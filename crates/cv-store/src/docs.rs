@@ -870,6 +870,17 @@ impl DiskStore {
         }
     }
 
+    /// Closes the store and waits — bounded — for the actor to drain and
+    /// exit, releasing its journal, index, and writer-lock handles.
+    /// `Drop` deliberately never blocks, so callers that must observe file
+    /// teardown deterministically (tests removing the index, workspace
+    /// deletion) use this explicit close.
+    pub fn close(mut self) {
+        self.gate.sender_dropped();
+        drop(self.tx.take());
+        self.gate.wait_done();
+    }
+
     /// Test/maintenance barrier. This intentionally rendezvous-waits for
     /// already queued work; production UI code must not call it.
     #[doc(hidden)]

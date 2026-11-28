@@ -245,8 +245,10 @@ fn a_corrupt_index_is_deleted_and_rebuilt() {
         store.get_blocking(&ns, &key("n1")).unwrap(),
         Some(json!({"status": "open"}))
     );
-    // Deleting it outright takes the same recovery path.
-    drop(store);
+    // Deleting it outright takes the same recovery path. `close` waits
+    // for the actor's exit — `drop` alone leaves its SQLite handle open,
+    // which Windows refuses to delete (sharing violation).
+    store.close();
     std::fs::remove_file(&index).unwrap();
     let (store, report) = DiskStore::open(root.path()).unwrap();
     assert!(report.index_rebuilt);
