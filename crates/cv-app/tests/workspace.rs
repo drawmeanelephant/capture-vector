@@ -10,7 +10,7 @@ mod doctor_evidence;
 use cv_app::{WorkspaceEnv, init, open_workspace};
 use cv_core::events::shell::DegradedReason;
 use cv_engine::locate::Locator;
-use cv_model::dialog::PickPurpose;
+use cv_model::dialog::{DialogKind, PickPurpose, Value};
 use cv_model::module::RowModel;
 use cv_model::new_workspace;
 use cv_model::windows::Companion;
@@ -171,6 +171,120 @@ fn cancelling_creation_kills_the_init_worker_and_never_opens_the_workspace() {
             .any(|r| matches!(r, ShellRequest::OpenWorkspace(_))),
         "cancelled init must never open: {:?}",
         wb.requests
+    );
+}
+
+#[test]
+fn an_empty_open_workspace_offers_new_workspace_here_prefilled_to_recover() {
+    let ws = tempfile::tempdir().unwrap();
+    let recent = tempfile::tempdir().unwrap();
+    let fake = Fake::new("content-only", None);
+    fake.set(
+        "verbs/init/stderr.txt",
+        cv_fixtures::StubEngine::init_help().as_bytes(),
+    );
+    let env = fake.env(recent.path());
+    let mut wb = init();
+    cv_app::new_workspace::probe_archetypes(&mut wb, &env)
+        .expect("inventory worker")
+        .join()
+        .unwrap();
+    wb.drain();
+    assert!(wb.archetypes.is_ok(), "{:?}", wb.archetypes.as_ref().err());
+
+    open(&mut wb, ws.path(), &env);
+    wait_for(&mut wb, "initial build failure", |wb| {
+        matches!(
+            wb.app.degraded,
+            Some(DegradedReason::InitialBuildFailed { .. })
+        )
+    });
+    let root = cv_app::workspace::normalize(ws.path()).unwrap();
+    assert_eq!(wb.workspace.as_deref(), Some(root.as_path()));
+    assert_eq!(module_len(&wb, "pages", None), 0, "no pages");
+    assert!(
+        wb.commands()
+            .iter()
+            .any(|c| c.id == "shell.workspace.new-here"),
+        "the recovery command is offered"
+    );
+
+    let mut h = Harness::new(wb);
+    assert!(
+        h.has("list-empty-new-here"),
+        "the empty state carries the recovery action"
+    );
+    h.script(&["click:list-empty-new-here"]);
+    let d = h.state().dialogs.open().expect("New workspace form open");
+    assert_eq!(d.spec.id, new_workspace::NEW);
+    let DialogKind::Form(fields) = &d.spec.kind else {
+        panic!("{:?}", d.spec.kind)
+    };
+    let field = |id: &str| fields.iter().find(|f| f.id == id).expect(id).value();
+    assert_eq!(
+        field("parent"),
+        Value::Path(root.display().to_string()),
+        "the empty folder is the creation location"
+    );
+    assert_eq!(
+        field("name"),
+        Value::Text(String::new()),
+        "the child folder name is left for the author"
+    );
+}
+
+#[test]
+fn reopening_an_empty_workspace_keeps_recovery_despite_the_shell_sidecar() {
+    let ws = tempfile::tempdir().unwrap();
+    let recent = tempfile::tempdir().unwrap();
+    let fake = Fake::new("content-only", None);
+    let env = fake.env(recent.path());
+    let mut wb = init();
+    for open_n in 0..2 {
+        open(&mut wb, ws.path(), &env);
+        wait_for(&mut wb, "initial build failure", |wb| {
+            matches!(
+                wb.app.degraded,
+                Some(DegradedReason::InitialBuildFailed { .. })
+            )
+        });
+        assert!(
+            wb.commands()
+                .iter()
+                .any(|c| c.id == "shell.workspace.new-here"),
+            "open {open_n}: .cv must not make the empty folder look occupied"
+        );
+        assert!(ws.path().join(".cv").is_dir(), "open {open_n}");
+    }
+}
+
+#[test]
+fn a_non_empty_initial_build_failure_has_no_empty_workspace_recovery_action() {
+    let ws = workspace("content-only");
+    let recent = tempfile::tempdir().unwrap();
+    let fake = Fake::new("content-only", None);
+    let env = fake.env(recent.path());
+    let mut wb = init();
+    open(&mut wb, ws.path(), &env);
+    wait_for(&mut wb, "initial build failure", |wb| {
+        matches!(
+            wb.app.degraded,
+            Some(DegradedReason::InitialBuildFailed { .. })
+        )
+    });
+    assert!(
+        module_len(&wb, "pages", None) > 0,
+        "content-only is a bare content tree, not an empty folder"
+    );
+    assert!(
+        !wb.commands()
+            .iter()
+            .any(|c| c.id == "shell.workspace.new-here"),
+        "the recovery command stays specific to empty folders"
+    );
+    assert!(
+        !Harness::new(wb).has("list-empty-new-here"),
+        "a bare content tree keeps the existing diagnostic recovery only"
     );
 }
 

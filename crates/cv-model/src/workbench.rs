@@ -312,6 +312,10 @@ pub struct Workbench {
     visible_status_operation: Option<StatusOperation>,
     /// Root of the open workspace, if any.
     pub workspace: Option<PathBuf>,
+    /// Whether `workspace` had no user entries when its open worker first
+    /// looked. Capture Vector's own `.cv` sidecar does not count; without
+    /// that, reopening the still-empty folder would hide its recovery path.
+    pub workspace_opened_empty: bool,
     /// Instance identity of `workspace`, shared with scheduler registration.
     pub workspace_key: Option<WorkspaceKey>,
     /// Identity evidence errors already surfaced for this shell, by path/error.
@@ -401,6 +405,7 @@ impl Workbench {
             status_operations: BTreeMap::new(),
             visible_status_operation: None,
             workspace: None,
+            workspace_opened_empty: false,
             workspace_key: None,
             identity_disclosures: BTreeSet::new(),
             recent: Vec::new(),
@@ -558,6 +563,7 @@ impl Workbench {
         self.registry = registry;
         self.active = 0;
         self.app = AppState::default();
+        self.workspace_opened_empty = false;
         self.seen.clear();
         self.unjournaled.clear();
         self.journal_pending.clear();

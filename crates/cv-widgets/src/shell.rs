@@ -655,6 +655,8 @@ fn list(s: &Workbench) -> El {
         let mut state = empty_state(t, "list-empty", &icons::INBOX, "Nothing here yet", hint);
         if s.workspace.is_none() {
             state = state.child(workspace_actions(s));
+        } else if s.empty_workspace_recovery_available() {
+            state = state.child(empty_workspace_recovery(s));
         }
         pane = empty_glow(t, pane, t.spacing.list_w).child(state);
     }
@@ -663,6 +665,51 @@ fn list(s: &Workbench) -> El {
             .grow(if empty { 0.0 } else { 1.0 })
             .child(rows),
     )
+}
+
+/// An opened empty folder whose initial Boris build produced no pages:
+/// keep the failure disclosed, and offer the ordinary New workspace form
+/// with this folder prefilled as the child workspace's location.
+fn empty_workspace_recovery(s: &Workbench) -> El {
+    let t = &s.theme;
+    let why = s.archetypes.as_ref().err();
+    let mut actions = col()
+        .key("list-empty-recovery")
+        .items_center()
+        .gap(t.spacing.unit * 1.5)
+        .pt(t.spacing.unit)
+        .child(
+            label(
+                t,
+                "This folder is empty. Create a starter workspace in a child folder.",
+            )
+            .key("list-empty-recovery-hint")
+            .truncate(),
+        )
+        .child(controls::button_tx(
+            t,
+            "list-empty-new-here",
+            "New workspace here…",
+            controls::Variant::Primary,
+            why.is_none(),
+            |s: &mut Workbench, _| s.run_command(cv_model::new_workspace::NEW_HERE),
+        ));
+    if let Some(why) = why {
+        actions = actions
+            .child(
+                label(t, format!("New workspace needs Boris: {why}"))
+                    .key("list-empty-new-here-why")
+                    .truncate(),
+            )
+            .child(controls::button(
+                t,
+                "list-empty-doctor",
+                "Open Doctor",
+                controls::Variant::Neutral,
+                |s: &mut Workbench| s.run_command("shell.doctor"),
+            ));
+    }
+    actions
 }
 
 /// No workspace open: open one, or create one from a Boris starter.

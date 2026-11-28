@@ -118,6 +118,26 @@ pub fn normalize(root: &Path) -> std::io::Result<PathBuf> {
     cv_engine::paths::canonical_display(root)
 }
 
+/// Whether `root` has no user entries for workspace-open recovery purposes.
+/// `.cv` is Capture Vector's own sidecar, not user content: it may already
+/// exist from an earlier open of the same still-empty folder. Anything else,
+/// visible or hidden, means the folder is not the empty-folder case.
+pub(crate) fn no_user_entries(root: &Path) -> bool {
+    let entries = match std::fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(_) => return false,
+    };
+    for entry in entries {
+        let Ok(entry) = entry else {
+            return false;
+        };
+        if entry.file_name() != ".cv" {
+            return false;
+        }
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,6 +169,16 @@ mod tests {
             Some("/arg".into())
         );
         assert_eq!(resolve(None, None, &RecentList::default()), None);
+    }
+
+    #[test]
+    fn empty_workspace_evidence_ignores_only_the_shell_sidecar() {
+        let t = tempfile::tempdir().unwrap();
+        assert!(no_user_entries(t.path()));
+        std::fs::create_dir(t.path().join(".cv")).unwrap();
+        assert!(no_user_entries(t.path()));
+        std::fs::write(t.path().join("notes.txt"), "user content").unwrap();
+        assert!(!no_user_entries(t.path()));
     }
 
     #[test]
