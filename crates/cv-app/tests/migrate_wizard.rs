@@ -441,6 +441,7 @@ fn foreign_workspace_completion_does_not_close_the_active_cancellation_dialog() 
     if let Some(boot) = cv_app::open_workspace(h.state_mut(), root_b.clone(), &env(&root_b)) {
         boot.join().unwrap();
     }
+    h.state_mut().drain();
     reseed_fixture_migrate(&mut h, &root_b);
 
     // Start an import in B: its wizard is Running and its progress dialog
@@ -485,6 +486,7 @@ fn stale_completion_after_reopen_does_not_complete_the_wrong_wizard() {
     if let Some(boot) = cv_app::open_workspace(h.state_mut(), root.clone(), &env(&root)) {
         boot.join().unwrap();
     }
+    h.state_mut().drain();
     reseed_fixture_migrate(&mut h, &root);
 
     // Start import B in the reopened workspace. Nothing was ever written to
@@ -543,6 +545,7 @@ fn collision_retarget_for_a_different_operation_does_not_rebind_the_wizard() {
     if let Some(boot) = cv_app::open_workspace(h.state_mut(), root.clone(), &env(&root)) {
         boot.join().unwrap();
     }
+    h.state_mut().drain();
     reseed_fixture_migrate(&mut h, &root);
 
     // Import B is accepted in the reopened workspace. Nothing was ever

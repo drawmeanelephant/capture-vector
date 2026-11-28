@@ -115,7 +115,7 @@ pub(crate) fn open_existing_no_follow(path: &Path, write: bool) -> std::io::Resu
     #[cfg(unix)]
     {
         let flags = if write { libc::O_RDWR } else { libc::O_RDONLY } | libc::O_NOCTTY;
-        return open_confined(&with_resolved_parent(path)?, flags, 0);
+        open_confined(&with_resolved_parent(path)?, flags, 0)
     }
     #[cfg(windows)]
     {

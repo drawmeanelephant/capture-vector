@@ -749,6 +749,14 @@ impl ExitGate {
         self.sender_closed.store(true, Ordering::SeqCst);
     }
 
+    /// The actor thread reports its own exit; waiting on Drop alone would
+    /// deadlock because `await_actor_handoff` keeps a strong `Arc` alive
+    /// for the wait, which would hold `done` false for the full window.
+    fn finish(&self) {
+        *self.done.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        self.wake.notify_all();
+    }
+
     /// A closing actor gets a bounded drain window; past it the opener
     /// proceeds and the file lock reports whatever state actually holds.
     fn wait_done(&self) {
@@ -931,8 +939,8 @@ impl DiskStore {
         std::thread::Builder::new()
             .name("cv-store-docs".into())
             .spawn(move || {
-                let _gate = actor_gate;
                 actor_loop(rx, inner);
+                actor_gate.finish();
             })?;
         let gate_key = std::fs::canonicalize(&dir).unwrap_or(dir);
         exit_gates()
