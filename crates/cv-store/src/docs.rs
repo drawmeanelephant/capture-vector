@@ -527,14 +527,29 @@ fn repair_truncated_tail(file: &mut File, base: u64) -> Result<(), Error> {
 /// Append and fsync the truth record. The probe after a write/sync error
 /// distinguishes three states: the full line is already present (retry
 /// fsync, never duplicate it), a partial tail exists (truncate to the
-/// committed base and write once), or nothing landed (write once). A
-/// persistent fsync failure is reported as failed even though the bytes
-/// may be readable later; that residual uncertainty is explicit. `Ok`
+/// committed base and write once), or nothing landed (write once). `Ok`
 /// always means the record is committed — freshly appended or recovered
 /// as already durable at `base` — so the caller advances the watermark
-/// either way.
+/// either way. `Err` means the record was not acknowledged and the
+/// journal tail was restored to `base` before returning: a remnant of a
+/// failed write must never linger past `committed_len`, or the next
+/// append fuses into one undecodable line and a later tail repair cuts
+/// at a base the file no longer matches.
 fn commit_journal_line(inner: &mut Inner, line: &[u8]) -> Result<(), Error> {
     let base = inner.committed_len;
+    let result = append_journal_line(inner, base, line);
+    if result.is_err() {
+        // The record is not acknowledged; unacknowledged bytes are not
+        // committed either. Rewinding keeps `committed_len` the
+        // authoritative append base for every later commit and repair.
+        // The original error stands even if the rewind itself fails —
+        // open-time scan repairs whatever a crash leaves behind.
+        let _ = repair_truncated_tail(&mut inner.journal, base);
+    }
+    result
+}
+
+fn append_journal_line(inner: &mut Inner, base: u64, line: &[u8]) -> Result<(), Error> {
     if tail_matches(&mut inner.journal, base, line)? {
         journal_sync_data(inner)?;
         return Ok(());
