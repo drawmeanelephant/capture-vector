@@ -55,7 +55,12 @@ fn open_confined(path: &Path, flags: libc::c_int, mode: libc::c_int) -> std::io:
     let mut fd = match components.peek() {
         Some(std::path::Component::RootDir) => {
             components.next();
-            unsafe { libc::open(c"/".as_ptr(), libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC) }
+            unsafe {
+                libc::open(
+                    c"/".as_ptr(),
+                    libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC,
+                )
+            }
         }
         _ => libc::AT_FDCWD,
     };
@@ -146,7 +151,11 @@ pub(crate) fn open_create_no_follow_status(path: &Path) -> std::io::Result<(File
     let path = resolved.as_path();
     for _ in 0..2 {
         #[cfg(unix)]
-        let created = open_confined(path, libc::O_RDWR | libc::O_CREAT | libc::O_EXCL | libc::O_NOCTTY, 0o666);
+        let created = open_confined(
+            path,
+            libc::O_RDWR | libc::O_CREAT | libc::O_EXCL | libc::O_NOCTTY,
+            0o666,
+        );
         #[cfg(not(unix))]
         let created = OpenOptions::new()
             .read(true)

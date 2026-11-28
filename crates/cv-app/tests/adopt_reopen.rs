@@ -203,7 +203,12 @@ fn join_with_timeout<T: Send + 'static>(
 /// then runs detached. Join the worker and apply its effect so the boot
 /// actually starts; callers then wait for whatever boot evidence they
 /// need.
-fn open_apply(wb: &mut cv_model::workbench::Workbench, root: PathBuf, env: &WorkspaceEnv, what: &str) {
+fn open_apply(
+    wb: &mut cv_model::workbench::Workbench,
+    root: PathBuf,
+    env: &WorkspaceEnv,
+    what: &str,
+) {
     join_with_timeout(
         open_workspace(wb, root, env).expect(what),
         Duration::from_secs(8),
@@ -237,8 +242,7 @@ fn wait_for_watch(wb: &mut cv_model::workbench::Workbench, root: &Path, what: &s
     let deadline = Instant::now() + Duration::from_secs(8);
     loop {
         wb.drain();
-        let live = cv_app::slots::scheduler_for(root)
-            .is_some_and(|s| s.watch_session().is_some());
+        let live = cv_app::slots::scheduler_for(root).is_some_and(|s| s.watch_session().is_some());
         if live || wb.app.degraded.is_some() {
             return;
         }

@@ -52,7 +52,6 @@ pub trait ShellEffect: Send {
     fn apply(self: Box<Self>, wb: &mut Workbench);
 }
 
-
 /// Type-erased composition-root effect. Constructing the closure does no
 /// UI mutation; applying it once on the UI loop does.
 pub struct FnEffect<F: FnOnce(&mut Workbench) + Send> {
@@ -628,8 +627,9 @@ impl Workbench {
                     "workspace instance evidence for {path} is unusable; held outcomes stay unowned: {error}"
                 ));
                 let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-                identity_degraded =
-                    self.degraded_envelope(DegradedReason::StoreCorrupt).map(|env| (seq, env));
+                identity_degraded = self
+                    .degraded_envelope(DegradedReason::StoreCorrupt)
+                    .map(|env| (seq, env));
             }
         }
         if evicted > 0 {
@@ -671,21 +671,15 @@ impl Workbench {
                                 false
                             }
                             Inbound::WatchStopped(session) => {
-                                if self
-                                    .watch
-                                    .as_ref()
-                                    .is_some_and(|h| *h.session() == session)
-                                {
+                                if self.watch.as_ref().is_some_and(|h| *h.session() == session) {
                                     self.watch = None;
                                 }
                                 false
                             }
-                            Inbound::Degraded(reason) => {
-                                match self.degraded_envelope(reason) {
-                                    Some(env) => self.commit(&env, seq),
-                                    None => false,
-                                }
-                            }
+                            Inbound::Degraded(reason) => match self.degraded_envelope(reason) {
+                                Some(env) => self.commit(&env, seq),
+                                None => false,
+                            },
                             Inbound::Status(s) => self.set_status_notice(s),
                             Inbound::JournalOutcome {
                                 store_generation,
@@ -741,9 +735,7 @@ impl Workbench {
         event_id: String,
         result: Result<(), String>,
     ) -> bool {
-        if store_generation != self.store_generation
-            || !self.journal_pending.remove(&event_id)
-        {
+        if store_generation != self.store_generation || !self.journal_pending.remove(&event_id) {
             return false;
         }
         match result {

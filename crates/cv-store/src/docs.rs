@@ -159,10 +159,7 @@ struct JournalScan {
 /// Decode the committed journal prefix one line at a time. Unlike the
 /// original read-all scan, peak memory is one journal line plus the
 /// caller's chosen projection; valid records are reported in append order.
-fn scan_journal_file(
-    file: &mut File,
-    mut valid: impl FnMut(Record),
-) -> Result<JournalScan, Error> {
+fn scan_journal_file(file: &mut File, mut valid: impl FnMut(Record)) -> Result<JournalScan, Error> {
     file.seek(SeekFrom::Start(0))?;
     let mut scan = Scan::default();
     let mut committed_len = 0u64;
@@ -327,13 +324,15 @@ fn owned_schema_valid(conn: &Connection) -> Result<bool, Error> {
     if ddl("meta") != meta_ddl || ddl("docs") != docs_ddl {
         return Ok(false);
     }
-    Ok(table_columns(conn, "meta")? == [col("k", "TEXT", false, 1), col("v", "TEXT", true, 0)]
-        && table_columns(conn, "docs")?
-            == [
-                col("ns", "TEXT", true, 1),
-                col("key", "TEXT", true, 2),
-                col("json", "TEXT", true, 0),
-            ])
+    Ok(
+        table_columns(conn, "meta")? == [col("k", "TEXT", false, 1), col("v", "TEXT", true, 0)]
+            && table_columns(conn, "docs")?
+                == [
+                    col("ns", "TEXT", true, 1),
+                    col("key", "TEXT", true, 2),
+                    col("json", "TEXT", true, 0),
+                ],
+    )
 }
 
 fn meta_value(conn: &Connection, k: &str) -> Result<Option<String>, Error> {
@@ -385,9 +384,8 @@ fn rebuild_index_from_journal(
         let mut conn = connect_index(tmp_path)?;
         {
             let tx = conn.transaction()?;
-            let mut insert = tx.prepare(
-                "INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)",
-            )?;
+            let mut insert =
+                tx.prepare("INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)")?;
             scan_journal_file(journal, |r| {
                 if let Ok(json) = serde_json::to_string(&r.doc) {
                     let _ = insert.execute(params![r.ns, r.key, json]);
@@ -944,10 +942,7 @@ impl DiskStore {
             .or_default()
             .push(Arc::downgrade(&gate));
         Ok((
-            Self {
-                tx: Some(tx),
-                gate,
-            },
+            Self { tx: Some(tx), gate },
             Report {
                 scan,
                 index_rebuilt,

@@ -124,30 +124,46 @@ pub trait Store: Send {
     #[doc(hidden)]
     fn put_blocking(&self, ns: &Namespace, key: &StableId, doc: &Value) -> crate::Result<()> {
         let (tx, rx) = std::sync::mpsc::channel();
-        self.put(ns, key, doc, Box::new(move |r| {
-            let _ = tx.send(r);
-        }));
-        rx.recv().map_err(|_| crate::Error::Store("store reply dropped".into()))?
+        self.put(
+            ns,
+            key,
+            doc,
+            Box::new(move |r| {
+                let _ = tx.send(r);
+            }),
+        );
+        rx.recv()
+            .map_err(|_| crate::Error::Store("store reply dropped".into()))?
     }
 
     /// Test/maintenance rendezvous helper; never call from a UI frame.
     #[doc(hidden)]
     fn get_blocking(&self, ns: &Namespace, key: &StableId) -> crate::Result<Option<Value>> {
         let (tx, rx) = std::sync::mpsc::channel();
-        self.get(ns, key, Box::new(move |r| {
-            let _ = tx.send(r);
-        }));
-        rx.recv().map_err(|_| crate::Error::Store("store reply dropped".into()))?
+        self.get(
+            ns,
+            key,
+            Box::new(move |r| {
+                let _ = tx.send(r);
+            }),
+        );
+        rx.recv()
+            .map_err(|_| crate::Error::Store("store reply dropped".into()))?
     }
 
     /// Test/maintenance rendezvous helper; never call from a UI frame.
     #[doc(hidden)]
     fn query_blocking(&self, ns: &Namespace, pred: &Predicate) -> crate::Result<Vec<Value>> {
         let (tx, rx) = std::sync::mpsc::channel();
-        self.query(ns, pred, Box::new(move |r| {
-            let _ = tx.send(r);
-        }));
-        rx.recv().map_err(|_| crate::Error::Store("store reply dropped".into()))?
+        self.query(
+            ns,
+            pred,
+            Box::new(move |r| {
+                let _ = tx.send(r);
+            }),
+        );
+        rx.recv()
+            .map_err(|_| crate::Error::Store("store reply dropped".into()))?
     }
 }
 

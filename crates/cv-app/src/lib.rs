@@ -290,9 +290,8 @@ pub fn open_workspace(
                     let bad = report.notes.undecodable + report.provenance.undecodable;
                     (
                         Some(r),
-                        (bad > 0).then(|| {
-                            format!("research journal skipped {bad} undecodable line(s)")
-                        }),
+                        (bad > 0)
+                            .then(|| format!("research journal skipped {bad} undecodable line(s)")),
                     )
                 }
                 Err(e) => {
@@ -489,7 +488,8 @@ pub fn open_workspace(
             });
             inbox.send(cv_model::workbench::Inbound::Effect(Box::new(effect)));
         })
-        .ok()}
+        .ok()
+}
 
 /// Native boot: `--project` → `CV_PROJECT` → most recent workspace. With
 /// none, see [`boot_without_workspace`]. A `--scene` that loaded its own project is left alone.

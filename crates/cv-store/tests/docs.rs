@@ -31,10 +31,18 @@ fn term(field: &str, op: Op, value: AttrValue) -> Term {
 fn conformance(store: &dyn Store) {
     let research = ns("research.notes");
     store
-        .put_blocking(&research, &key("n1"), &json!({"status": "open", "count": 3}))
+        .put_blocking(
+            &research,
+            &key("n1"),
+            &json!({"status": "open", "count": 3}),
+        )
         .unwrap();
     store
-        .put_blocking(&research, &key("n2"), &json!({"status": "closed", "count": 1}))
+        .put_blocking(
+            &research,
+            &key("n2"),
+            &json!({"status": "closed", "count": 1}),
+        )
         .unwrap();
     store
         .put_blocking(&ns("publish.runs"), &key("r1"), &json!({"status": "open"}))
@@ -46,7 +54,10 @@ fn conformance(store: &dyn Store) {
     );
     assert_eq!(store.get_blocking(&research, &key("absent")).unwrap(), None);
     // A `get` in another namespace never sees the doc.
-    assert_eq!(store.get_blocking(&ns("publish.runs"), &key("n1")).unwrap(), None);
+    assert_eq!(
+        store.get_blocking(&ns("publish.runs"), &key("n1")).unwrap(),
+        None
+    );
 
     let open = Predicate {
         conj: vec![term("status", Op::Eq, AttrValue::Text("open".into()))],
@@ -67,7 +78,10 @@ fn conformance(store: &dyn Store) {
         conj: vec![term("count", Op::Le, AttrValue::Int(5))],
     };
     assert_eq!(
-        store.query_blocking(&ns("publish.runs"), &no_field).unwrap().len(),
+        store
+            .query_blocking(&ns("publish.runs"), &no_field)
+            .unwrap()
+            .len(),
         0
     );
 
@@ -116,7 +130,10 @@ fn disk_and_stub_queries_return_the_same_documents_in_the_same_order() {
     let ge = Predicate {
         conj: vec![term("rank", Op::Ge, AttrValue::Int(2))],
     };
-    assert_eq!(disk.query_blocking(&ns, &ge).unwrap(), stub.query_blocking(&ns, &ge).unwrap());
+    assert_eq!(
+        disk.query_blocking(&ns, &ge).unwrap(),
+        stub.query_blocking(&ns, &ge).unwrap()
+    );
 }
 
 #[test]
@@ -127,12 +144,19 @@ fn last_write_wins_and_persists_across_instances() {
         let (store, report) = DiskStore::open(root.path()).unwrap();
         assert!(report.index_rebuilt, "fresh open builds the index");
         assert_eq!(report.schema, sidecar::Outcome::Fresh);
-        store.put_blocking(&ns, &key("e1"), &json!({"seq": 1})).unwrap();
-        store.put_blocking(&ns, &key("e1"), &json!({"seq": 2})).unwrap();
+        store
+            .put_blocking(&ns, &key("e1"), &json!({"seq": 1}))
+            .unwrap();
+        store
+            .put_blocking(&ns, &key("e1"), &json!({"seq": 2}))
+            .unwrap();
     }
     let (store, report) = DiskStore::open(root.path()).unwrap();
     assert!(!report.index_rebuilt, "a fresh index is reused");
-    assert_eq!(store.get_blocking(&ns, &key("e1")).unwrap(), Some(json!({"seq": 2})));
+    assert_eq!(
+        store.get_blocking(&ns, &key("e1")).unwrap(),
+        Some(json!({"seq": 2}))
+    );
     assert_eq!(report.scan.lines, 2, "both writes stay on the trail");
     // Stamped exactly once, at the current schema.
     assert_eq!(
@@ -147,7 +171,9 @@ fn a_same_size_journal_replacement_is_not_trusted_as_fresh() {
     let ns = ns("shell.journal");
     {
         let (store, _) = DiskStore::open(root.path()).unwrap();
-        store.put_blocking(&ns, &key("e1"), &json!({"n": 1})).unwrap();
+        store
+            .put_blocking(&ns, &key("e1"), &json!({"n": 1}))
+            .unwrap();
     }
     let journal = root.path().join(DIR).join(DOCS);
     let before = std::fs::read_to_string(&journal).unwrap();
@@ -161,7 +187,10 @@ fn a_same_size_journal_replacement_is_not_trusted_as_fresh() {
         report.index_rebuilt,
         "content freshness must reject equal-length foreign truth"
     );
-    assert_eq!(store.get_blocking(&ns, &key("e1")).unwrap(), Some(json!({"n": 2})));
+    assert_eq!(
+        store.get_blocking(&ns, &key("e1")).unwrap(),
+        Some(json!({"n": 2}))
+    );
 }
 
 #[test]
@@ -170,7 +199,9 @@ fn a_stale_index_is_rebuilt_from_jsonl() {
     let ns = ns("shell.journal");
     {
         let (store, _) = DiskStore::open(root.path()).unwrap();
-        store.put_blocking(&ns, &key("e1"), &json!({"n": 1})).unwrap();
+        store
+            .put_blocking(&ns, &key("e1"), &json!({"n": 1}))
+            .unwrap();
     }
     // Direct journal append behind the index's back: journal_len is
     // stale, so the next open replays the trail.
@@ -189,7 +220,10 @@ fn a_stale_index_is_rebuilt_from_jsonl() {
     drop(f);
     let (store, report) = DiskStore::open(root.path()).unwrap();
     assert!(report.index_rebuilt);
-    assert_eq!(store.get_blocking(&ns, &key("e2")).unwrap(), Some(json!({"n": 2})));
+    assert_eq!(
+        store.get_blocking(&ns, &key("e2")).unwrap(),
+        Some(json!({"n": 2}))
+    );
 }
 
 #[test]
@@ -239,7 +273,10 @@ fn a_foreign_index_shape_is_rebuilt() {
     conn.close().unwrap();
     let (store, report) = DiskStore::open(root.path()).unwrap();
     assert!(report.index_rebuilt);
-    assert_eq!(store.get_blocking(&ns("a"), &key("k")).unwrap(), Some(json!({})));
+    assert_eq!(
+        store.get_blocking(&ns("a"), &key("k")).unwrap(),
+        Some(json!({}))
+    );
     let conn = rusqlite::Connection::open(&index).unwrap();
     assert!(
         conn.prepare("SELECT x FROM foreign_table").is_err(),
@@ -264,7 +301,9 @@ fn torn_tail_and_foreign_lines_are_skipped() {
     let ns = ns("shell.journal");
     {
         let (store, _) = DiskStore::open(root.path()).unwrap();
-        store.put_blocking(&ns, &key("e1"), &json!({"n": 1})).unwrap();
+        store
+            .put_blocking(&ns, &key("e1"), &json!({"n": 1}))
+            .unwrap();
     }
     let journal = root.path().join(DIR).join(DOCS);
     let mut f = std::fs::OpenOptions::new()
@@ -291,8 +330,13 @@ fn torn_tail_and_foreign_lines_are_skipped() {
     );
     assert!(std::fs::read(&journal).unwrap().ends_with(b"\n"));
     // The store keeps working after the cleanup.
-    store.put_blocking(&ns, &key("e3"), &json!({"n": 3})).unwrap();
-    assert_eq!(store.get_blocking(&ns, &key("e3")).unwrap(), Some(json!({"n": 3})));
+    store
+        .put_blocking(&ns, &key("e3"), &json!({"n": 3}))
+        .unwrap();
+    assert_eq!(
+        store.get_blocking(&ns, &key("e3")).unwrap(),
+        Some(json!({"n": 3}))
+    );
 }
 
 #[test]
@@ -403,7 +447,10 @@ fn put_after_index_write_failure_is_committed_and_the_index_is_rebuilt() {
         !report.index_rebuilt,
         "the in-session rebuild stamped the exact journal it projected"
     );
-    assert_eq!(store.get_blocking(&ns("a"), &key("k")).unwrap(), Some(json!({})));
+    assert_eq!(
+        store.get_blocking(&ns("a"), &key("k")).unwrap(),
+        Some(json!({}))
+    );
 }
 
 #[test]
