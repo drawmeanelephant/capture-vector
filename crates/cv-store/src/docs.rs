@@ -1,34 +1,32 @@
 //! `.cv/store/` on disk — the on-disk `cv_core::store::Store` port.
-//! `docs.jsonl` is the source of truth (append-only, fsync'd, a torn
+//! `docs.jsonl` is the source of truth (append-only, fsync'd; a torn
 //! tail is truncated on open, undecodable or other-schema lines are
 //! counted and skipped). `index.sqlite` in OS app-data (keyed by the
-//! canonical project root, never under `.cv/`) is a rebuildable index
-//! that serves `get`/`query`; a missing, stale, foreign or corrupt
-//! index is deleted and rebuilt by replaying the journal.
+//! canonical project root, never under `.cv/`) is a rebuildable index.
+//!
+//! The store is a channel-sink actor: callers enqueue work and receive
+//! exactly one completion. They never rendezvous-wait for journal,
+//! fsync, SQLite, scan, or rebuild work. `DiskStore::open` is the one
+//! blocking constructor; the composition root calls it on a workspace
+//! worker, never in a rune frame.
 //!
 //! Predicate evaluation never reaches SQL: `query` scans the index's
-//! JSON column and delegates each document to `Predicate::matches_json`,
-//! the same comparator `Predicate::matches` and `StubStore` use, so the
-//! disk store and the in-memory oracle cannot diverge. Boris IR is
-//! never persisted — callers journal event envelopes and lane documents,
-//! not `GraphDocument`s.
-//!
-//! `.cv/` lives inside cloned (untrusted) projects, so a symlinked
-//! `.cv`, `.cv/store`, journal or lock is refused rather than followed.
+//! JSON column and delegates each document to `Predicate::matches_json`.
+//! Boris IR is never persisted.
 
 use crate::sidecar::{self, ADOPT_UNSTAMPED, SidecarError};
 use cv_core::id::StableId;
-use cv_core::store::{Namespace, Predicate, Store, Value};
+use cv_core::store::{Namespace, Predicate, Reply, Store, Value};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs::{File, TryLockError};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use std::sync::mpsc::{Receiver, Sender, SyncSender, channel, sync_channel};
-use std::thread::JoinHandle;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
+use std::sync::{Arc, Condvar, Mutex, Weak};
 
 pub const DIR: &str = ".cv/store";
 pub const DOCS: &str = "docs.jsonl";
@@ -153,61 +151,63 @@ pub fn index_path(root: &Path) -> std::io::Result<PathBuf> {
 }
 
 struct JournalScan {
-    records: Vec<Record>,
     scan: Scan,
-    committed_len: usize,
+    committed_len: u64,
     hash: Sha256,
 }
 
-/// Decode the committed prefix of journal bytes. Blank lines do not name
-/// records, but they remain part of the hash input because the index must
-/// track the exact journal bytes it projected.
-fn scan_bytes(raw: &[u8]) -> JournalScan {
-    let committed_len = raw.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
-    let committed = &raw[..committed_len];
+/// Decode the committed journal prefix one line at a time. Unlike the
+/// original read-all scan, peak memory is one journal line plus the
+/// caller's chosen projection; valid records are reported in append order.
+fn scan_journal_file(
+    file: &mut File,
+    mut valid: impl FnMut(Record),
+) -> Result<JournalScan, Error> {
+    file.seek(SeekFrom::Start(0))?;
+    let mut scan = Scan::default();
+    let mut committed_len = 0u64;
     let mut hash = Sha256::new();
-    hash.update(committed);
-    let mut scan = Scan {
-        torn_bytes: (raw.len() - committed_len) as u64,
-        ..Scan::default()
-    };
-    let mut records = Vec::new();
-    for line in committed.split(|b| *b == b'\n') {
-        if line.iter().all(u8::is_ascii_whitespace) {
-            continue;
-        }
-        scan.lines += 1;
-        match serde_json::from_slice::<Record>(line) {
-            Ok(r) if r.schema_version == RECORD_SCHEMA => records.push(r),
-            Ok(_) => scan.unsupported += 1,
-            Err(_) => scan.undecodable += 1,
+    {
+        let mut reader = BufReader::new(&mut *file);
+        loop {
+            let mut line = Vec::new();
+            let n = reader.read_until(b'\n', &mut line)? as u64;
+            if n == 0 {
+                break;
+            }
+            if !line.ends_with(b"\n") {
+                scan.torn_bytes += n;
+                break;
+            }
+            committed_len += n;
+            hash.update(&line);
+            let content = &line[..line.len() - 1];
+            if content.iter().all(u8::is_ascii_whitespace) {
+                continue;
+            }
+            scan.lines += 1;
+            match serde_json::from_slice::<Record>(content) {
+                Ok(r) if r.schema_version == RECORD_SCHEMA => valid(r),
+                Ok(_) => scan.unsupported += 1,
+                Err(_) => scan.undecodable += 1,
+            }
         }
     }
-    JournalScan {
-        records,
+    file.seek(SeekFrom::End(0))?;
+    Ok(JournalScan {
         scan,
         committed_len,
         hash,
-    }
+    })
 }
 
-/// Read the currently committed journal prefix through the writer's open
-/// file. The actor serializes every use of this file, so the end-position
-/// restore cannot race another store operation.
-fn scan_journal_file(file: &mut File) -> Result<JournalScan, Error> {
-    file.seek(SeekFrom::Start(0))?;
-    let mut buf = Vec::new();
-    file.read_to_end(&mut buf)?;
-    file.seek(SeekFrom::End(0))?;
-    Ok(scan_bytes(&buf))
-}
-
-/// A `docs.jsonl` scan: the file replayed into records, in append order.
+/// Open the journal and count/decode its committed prefix. A torn final
+/// line is crash evidence: it is truncated before any new append.
 fn read_journal(path: &Path) -> Result<(File, JournalScan, bool), Error> {
     let (mut file, created) = crate::open::open_create_no_follow_status(path)?;
-    let scan = scan_journal_file(&mut file)?;
+    let scan = scan_journal_file(&mut file, |_| {})?;
     if scan.scan.torn_bytes > 0 {
-        file.set_len(scan.committed_len as u64)?;
+        file.set_len(scan.committed_len)?;
         file.sync_all()?;
         file.seek(SeekFrom::End(0))?;
     }
@@ -255,19 +255,49 @@ fn connect_index(path: &Path) -> Result<Connection, Error> {
     Ok(conn)
 }
 
-/// Column names of `table` in order; empty when the table is absent.
-fn table_columns(conn: &Connection, table: &str) -> Result<Vec<String>, Error> {
+/// Whitespace/case-normalized DDL for contract comparison.
+fn normalize_ddl(sql: &str) -> String {
+    sql.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Column {
+    name: String,
+    ty: String,
+    not_null: bool,
+    pk: u8,
+}
+
+fn table_columns(conn: &Connection, table: &str) -> Result<Vec<Column>, Error> {
     let mut st = conn.prepare(&format!("PRAGMA table_info({table})"))?;
     let cols = st
-        .query_map([], |r| r.get::<_, String>(1))?
+        .query_map([], |r| {
+            Ok(Column {
+                name: r.get(1)?,
+                ty: r.get::<_, String>(2)?.to_ascii_uppercase(),
+                not_null: r.get::<_, i64>(3)? != 0,
+                pk: r.get::<_, i64>(5)? as u8,
+            })
+        })?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(cols)
 }
 
-/// Whether the opened database is exactly the owned projection shape:
-/// the meta and docs tables with their expected columns and nothing
-/// else. Foreign debris or wrong columns mean the file cannot be
-/// trusted however fresh its metadata counters look.
+fn col(name: &str, ty: &str, not_null: bool, pk: u8) -> Column {
+    Column {
+        name: name.into(),
+        ty: ty.into(),
+        not_null,
+        pk,
+    }
+}
+
+/// Whether the opened database is exactly the owned projection. Column
+/// names alone are not evidence: types, nullability, primary-key order,
+/// the table set, foreign objects, and canonical DDL all have to match.
 fn owned_schema_valid(conn: &Connection) -> Result<bool, Error> {
     let mut st = conn.prepare(
         "SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND type != 'table'",
@@ -276,17 +306,34 @@ fn owned_schema_valid(conn: &Connection) -> Result<bool, Error> {
         return Ok(false);
     }
     let mut st = conn.prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+        "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
     )?;
-    let mut tables: Vec<String> = st
-        .query_map([], |r| r.get::<_, String>(0))?
+    let mut tables: Vec<(String, String)> = st
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         .collect::<Result<Vec<_>, _>>()?;
     tables.sort();
-    if tables != ["docs", "meta"] {
+    if tables.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>() != ["docs", "meta"] {
         return Ok(false);
     }
-    Ok(table_columns(conn, "meta")? == ["k", "v"]
-        && table_columns(conn, "docs")? == ["ns", "key", "json"])
+    let ddl = |name: &str| {
+        tables
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, sql)| normalize_ddl(sql))
+            .unwrap_or_default()
+    };
+    let meta_ddl = "create table meta (k text primary key, v text not null)";
+    let docs_ddl = "create table docs ( ns text not null, key text not null, json text not null, primary key (ns, key))";
+    if ddl("meta") != meta_ddl || ddl("docs") != docs_ddl {
+        return Ok(false);
+    }
+    Ok(table_columns(conn, "meta")? == [col("k", "TEXT", false, 1), col("v", "TEXT", true, 0)]
+        && table_columns(conn, "docs")?
+            == [
+                col("ns", "TEXT", true, 1),
+                col("key", "TEXT", true, 2),
+                col("json", "TEXT", true, 0),
+            ])
 }
 
 fn meta_value(conn: &Connection, k: &str) -> Result<Option<String>, Error> {
@@ -298,10 +345,7 @@ fn meta_value(conn: &Connection, k: &str) -> Result<Option<String>, Error> {
 }
 
 /// Whether the index at `path` cannot stand in for a replay of this exact
-/// journal: missing, unreadable, foreign, wrong-shaped, wrong schema version,
-/// or built from different journal bytes. The probe connection is always
-/// closed before returning, so the caller may replace the file immediately
-/// afterwards.
+/// journal. The probe connection is always closed before returning.
 fn needs_rebuild(path: &Path, lines: u64, journal_hash: &str) -> bool {
     if !path.is_file() {
         return true;
@@ -319,13 +363,12 @@ fn needs_rebuild(path: &Path, lines: u64, journal_hash: &str) -> bool {
     .unwrap_or(true)
 }
 
-/// Build a complete replacement index beside `path` and install it with
-/// a same-directory rename, clearing stale sidecars before and after the
-/// swap. The old index remains readable until the replacement is
-/// complete.
-fn rebuild_index_atomic(
+/// Build a complete replacement index beside `path`, streaming the
+/// journal rather than materializing every record, then install it with
+/// a same-directory rename.
+fn rebuild_index_from_journal(
+    journal: &mut File,
     path: &Path,
-    records: &[Record],
     lines: u64,
     journal_hash: &str,
 ) -> Result<(), Error> {
@@ -342,24 +385,23 @@ fn rebuild_index_atomic(
         let mut conn = connect_index(tmp_path)?;
         {
             let tx = conn.transaction()?;
-            for r in records {
-                tx.execute(
-                    "INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)",
-                    params![r.ns, r.key, serde_json::to_string(&r.doc)?],
-                )?;
-            }
+            let mut insert = tx.prepare(
+                "INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)",
+            )?;
+            scan_journal_file(journal, |r| {
+                if let Ok(json) = serde_json::to_string(&r.doc) {
+                    let _ = insert.execute(params![r.ns, r.key, json]);
+                }
+            })?;
+            drop(insert);
             tx.execute(
                 "INSERT INTO meta (k, v) VALUES
                  ('index_schema', ?1), ('journal_len', ?2), ('journal_hash', ?3)",
-                params![INDEX_SCHEMA, lines.to_string(), journal_hash,],
+                params![INDEX_SCHEMA, lines.to_string(), journal_hash],
             )?;
             tx.commit()?;
         }
         conn.close().map_err(|(_, e)| Error::Sql(e))?;
-        // The replacement rename covers only the database file: a WAL
-        // or hot journal the old index left behind would replay into
-        // the replacement on next open. Connections are quiesced (the
-        // writer lock is ours), so sidecars here are always stale.
         crate::paths::remove_sqlite_sidecars(path)?;
         crate::paths::replace_file(tmp_path, path)?;
         crate::paths::remove_sqlite_sidecars(path)?;
@@ -374,6 +416,7 @@ struct Inner {
     index_path: PathBuf,
     index: Option<Connection>,
     lines: u64,
+    committed_len: u64,
     journal_hash: Sha256,
     /// Held until the store drops; the lock file stays on disk.
     _writer_lock: File,
@@ -386,14 +429,6 @@ fn close_index(conn: Connection) {
     }
 }
 
-fn projection(records: &[Record]) -> BTreeMap<(String, String), Value> {
-    let mut out = BTreeMap::new();
-    for r in records {
-        out.insert((r.ns.clone(), r.key.clone()), r.doc.clone());
-    }
-    out
-}
-
 fn index_put(
     conn: &mut Connection,
     ns: &Namespace,
@@ -403,9 +438,6 @@ fn index_put(
     journal_hash: &str,
 ) -> Result<(), Error> {
     let json = serde_json::to_string(doc)?;
-    // The journal already holds the truth; index the row in the same
-    // transaction as the freshness token so a failed index write leaves
-    // the index stale (rebuilt from the journal), never half-fresh.
     let tx = conn.transaction()?;
     tx.execute(
         "INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)",
@@ -424,20 +456,104 @@ fn rebuild_inner_index(inner: &mut Inner) -> Result<(), Error> {
     if let Some(conn) = inner.index.take() {
         close_index(conn);
     }
-    let scan = scan_journal_file(&mut inner.journal)?;
-    let hash = hash_hex(&scan.hash);
-    rebuild_index_atomic(&inner.index_path, &scan.records, scan.scan.lines, &hash)?;
+    let hash = hash_hex(&inner.journal_hash);
+    rebuild_index_from_journal(&mut inner.journal, &inner.index_path, inner.lines, &hash)?;
     inner.index = Some(connect_index(&inner.index_path)?);
-    inner.lines = scan.scan.lines;
-    inner.journal_hash = scan.hash;
     Ok(())
 }
 
+#[cfg(test)]
+fn fault(counter: &'static std::sync::atomic::AtomicUsize) -> bool {
+    counter
+        .try_update(
+            std::sync::atomic::Ordering::SeqCst,
+            std::sync::atomic::Ordering::SeqCst,
+            |n| (n > 0).then(|| n - 1),
+        )
+        .is_ok()
+}
+
+#[cfg(test)]
+static WRITE_FAILS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+#[cfg(test)]
+static SYNC_FAILS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn journal_write_all(file: &mut File, line: &[u8]) -> std::io::Result<()> {
+    #[cfg(test)]
+    if fault(&WRITE_FAILS) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::WriteZero,
+            "injected journal write failure",
+        ));
+    }
+    file.write_all(line)
+}
+
+fn journal_sync_data(file: &mut File) -> std::io::Result<()> {
+    #[cfg(test)]
+    if fault(&SYNC_FAILS) {
+        return Err(std::io::Error::other("injected journal fsync failure"));
+    }
+    file.sync_data()
+}
+
+/// Whether the exact complete line sits at the previously committed end.
+/// The actor is the only writer, so this is the commit probe used after
+/// an ambiguous write/fsync failure; it prevents a retry from appending a
+/// duplicate copy of the same record.
+fn tail_matches(file: &mut File, base: u64, line: &[u8]) -> Result<bool, Error> {
+    if file.metadata()?.len() != base + line.len() as u64 {
+        file.seek(SeekFrom::End(0))?;
+        return Ok(false);
+    }
+    let mut got = vec![0; line.len()];
+    file.seek(SeekFrom::Start(base))?;
+    let read = file.read_exact(&mut got);
+    file.seek(SeekFrom::End(0))?;
+    read?;
+    Ok(got == line)
+}
+
+fn repair_truncated_tail(file: &mut File, base: u64) -> Result<(), Error> {
+    file.set_len(base)?;
+    file.seek(SeekFrom::End(0))?;
+    Ok(())
+}
+
+/// Append and fsync the truth record. The probe after a write/sync error
+/// distinguishes three states: the full line is already present (retry
+/// fsync, never duplicate it), a partial tail exists (truncate to the
+/// committed base and write once), or nothing landed (write once). A
+/// persistent fsync failure is reported as failed even though the bytes
+/// may be readable later; that residual uncertainty is explicit.
+fn commit_journal_line(inner: &mut Inner, line: &[u8]) -> Result<bool, Error> {
+    let base = inner.committed_len;
+    if tail_matches(&mut inner.journal, base, line)? {
+        journal_sync_data(&mut inner.journal)?;
+        return Ok(false);
+    }
+    if let Err(e) = journal_write_all(&mut inner.journal, line) {
+        if tail_matches(&mut inner.journal, base, line)? {
+            journal_sync_data(&mut inner.journal)?;
+            return Ok(false);
+        }
+        repair_truncated_tail(&mut inner.journal, base)?;
+        journal_write_all(&mut inner.journal, line).map_err(|_| e)?;
+    }
+    if let Err(e) = journal_sync_data(&mut inner.journal) {
+        if tail_matches(&mut inner.journal, base, line)? {
+            journal_sync_data(&mut inner.journal).map_err(|_| e)?;
+            return Ok(false);
+        }
+        repair_truncated_tail(&mut inner.journal, base)?;
+        journal_write_all(&mut inner.journal, line)?;
+        journal_sync_data(&mut inner.journal)?;
+    }
+    Ok(true)
+}
+
 /// Append the truth record first. That append is the commit point: once it
-/// is durable, an index failure can never make the write uncommitted. The
-/// index transaction is refreshed afterwards, with an immediate rebuild as
-/// its recovery path; a failed rebuild leaves no index connection and reads
-/// scan the journal until the next open retries recovery.
+/// is durable, an index failure can never make the write uncommitted.
 fn put_inner(inner: &mut Inner, ns: &Namespace, key: &StableId, doc: &Value) -> Result<(), Error> {
     let rec = Record {
         schema_version: RECORD_SCHEMA,
@@ -447,10 +563,12 @@ fn put_inner(inner: &mut Inner, ns: &Namespace, key: &StableId, doc: &Value) -> 
     };
     let mut line = serde_json::to_vec(&rec)?;
     line.push(b'\n');
-    inner.journal.write_all(&line)?;
-    inner.journal.sync_data()?;
-    inner.journal_hash.update(&line);
-    inner.lines += 1;
+    let appended = commit_journal_line(inner, &line)?;
+    if appended {
+        inner.journal_hash.update(&line);
+        inner.lines += 1;
+        inner.committed_len += line.len() as u64;
+    }
 
     if inner.index.is_some() {
         let hash = hash_hex(&inner.journal_hash);
@@ -479,10 +597,13 @@ fn index_get(conn: &Connection, ns: &Namespace, key: &StableId) -> Result<Option
 }
 
 fn fallback_get(inner: &mut Inner, ns: &Namespace, key: &StableId) -> Result<Option<Value>, Error> {
-    let scan = scan_journal_file(&mut inner.journal)?;
-    Ok(projection(&scan.records)
-        .get(&(ns.0.clone(), key.0.clone()))
-        .cloned())
+    let mut found = None;
+    scan_journal_file(&mut inner.journal, |r| {
+        if r.ns == ns.0 && r.key == key.0 {
+            found = Some(r.doc);
+        }
+    })?;
+    Ok(found)
 }
 
 fn get_inner(inner: &mut Inner, ns: &Namespace, key: &StableId) -> Result<Option<Value>, Error> {
@@ -523,8 +644,11 @@ fn fallback_query(
     ns: &Namespace,
     pred: &Predicate,
 ) -> Result<Vec<Value>, Error> {
-    let scan = scan_journal_file(&mut inner.journal)?;
-    Ok(projection(&scan.records)
+    let mut projection = BTreeMap::new();
+    scan_journal_file(&mut inner.journal, |r| {
+        projection.insert((r.ns, r.key), r.doc);
+    })?;
+    Ok(projection
         .into_iter()
         .filter(|((n, _), _)| n == &ns.0)
         .map(|(_, doc)| doc)
@@ -553,18 +677,32 @@ enum Command {
         ns: Namespace,
         key: StableId,
         doc: Value,
-        reply: Sender<cv_core::Result<()>>,
+        reply: Reply<()>,
     },
     Get {
         ns: Namespace,
         key: StableId,
-        reply: Sender<cv_core::Result<Option<Value>>>,
+        reply: Reply<Option<Value>>,
     },
     Query {
         ns: Namespace,
         pred: Predicate,
-        reply: Sender<cv_core::Result<Vec<Value>>>,
+        reply: Reply<Vec<Value>>,
     },
+    Flush {
+        reply: Reply<()>,
+    },
+}
+
+impl Command {
+    fn fail(self, err: cv_core::Error) {
+        match self {
+            Command::Put { reply, .. } => reply(Err(err)),
+            Command::Get { reply, .. } => reply(Err(err)),
+            Command::Query { reply, .. } => reply(Err(err)),
+            Command::Flush { reply } => reply(Err(err)),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -588,6 +726,82 @@ fn note_put_thread(slot: usize) {
     });
 }
 
+/// Process-local handoff between a closing actor and the next opener of
+/// the same store dir. The writer lock only releases when the actor
+/// thread exits, so a legitimate same-root reopen waits on this gate
+/// instead of racing the previous writer's drain and self-reporting
+/// `Locked`. A still-open in-process sibling skips the wait and is
+/// reported by the lock attempt itself.
+struct ExitGate {
+    sender_closed: AtomicBool,
+    done: Mutex<bool>,
+    wake: Condvar,
+}
+
+impl ExitGate {
+    fn new() -> Self {
+        Self {
+            sender_closed: AtomicBool::new(false),
+            done: Mutex::new(false),
+            wake: Condvar::new(),
+        }
+    }
+
+    fn sender_dropped(&self) {
+        self.sender_closed.store(true, Ordering::SeqCst);
+    }
+
+    /// A closing actor gets a bounded drain window; past it the opener
+    /// proceeds and the file lock reports whatever state actually holds.
+    fn wait_done(&self) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let mut done = self.done.lock().unwrap_or_else(|e| e.into_inner());
+        while !*done {
+            let remain = deadline.saturating_duration_since(std::time::Instant::now());
+            if remain.is_zero() {
+                return;
+            }
+            let (guard, _) = self
+                .wake
+                .wait_timeout(done, remain)
+                .unwrap_or_else(|e| e.into_inner());
+            done = guard;
+        }
+    }
+}
+
+impl Drop for ExitGate {
+    fn drop(&mut self) {
+        // The last reference is the actor thread's (its own exit) or the
+        // store's (when the actor died first); either way the writer lock
+        // has been released with the actor's `Inner`.
+        *self.done.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        self.wake.notify_all();
+    }
+}
+
+fn exit_gates() -> &'static Mutex<BTreeMap<PathBuf, Vec<Weak<ExitGate>>>> {
+    static GATES: std::sync::OnceLock<Mutex<BTreeMap<PathBuf, Vec<Weak<ExitGate>>>>> =
+        std::sync::OnceLock::new();
+    GATES.get_or_init(|| Mutex::new(BTreeMap::new()))
+}
+
+/// Wait for closing actors that still hold this dir's writer lock.
+fn await_actor_handoff(dir: &Path) {
+    let key = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let pending: Vec<Arc<ExitGate>> = {
+        let mut gates = exit_gates().lock().unwrap_or_else(|e| e.into_inner());
+        let live = gates.entry(key).or_default();
+        live.retain(|w| w.strong_count() > 0);
+        live.iter().filter_map(Weak::upgrade).collect()
+    };
+    for gate in pending {
+        if gate.sender_closed.load(Ordering::SeqCst) {
+            gate.wait_done();
+        }
+    }
+}
+
 fn actor_loop(rx: Receiver<Command>, mut inner: Inner) {
     while let Ok(cmd) = rx.recv() {
         match cmd {
@@ -599,51 +813,67 @@ fn actor_loop(rx: Receiver<Command>, mut inner: Inner) {
             } => {
                 #[cfg(test)]
                 note_put_thread(1);
-                let _ = reply.send(put_inner(&mut inner, &ns, &key, &doc).map_err(store_err));
+                reply(put_inner(&mut inner, &ns, &key, &doc).map_err(store_err));
             }
             Command::Get { ns, key, reply } => {
-                let _ = reply.send(get_inner(&mut inner, &ns, &key).map_err(store_err));
+                reply(get_inner(&mut inner, &ns, &key).map_err(store_err));
             }
             Command::Query { ns, pred, reply } => {
-                let _ = reply.send(query_inner(&mut inner, &ns, &pred).map_err(store_err));
+                reply(query_inner(&mut inner, &ns, &pred).map_err(store_err));
             }
+            Command::Flush { reply } => reply(Ok(())),
         }
     }
 }
 
 /// The on-disk `Store`: `.cv/store/docs.jsonl` is truth, the app-data
-/// SQLite index serves reads. One writer lock covers the journal and
-/// the index for the life of the store. Journal and SQLite work run on
-/// this store's single actor thread; callers keep the synchronous port
-/// semantics without performing disk work inline.
+/// SQLite index serves reads. One writer lock covers the journal and the
+/// index for the life of the store. Work runs on this store's actor and
+/// every result is delivered by callback; callers never wait for it.
 pub struct DiskStore {
     tx: Option<SyncSender<Command>>,
-    join: Option<JoinHandle<()>>,
+    gate: Arc<ExitGate>,
 }
 
 impl DiskStore {
-    /// Open `.cv/store/` under `root`, stamping/migrating the sidecar
-    /// schema first and rebuilding the index when it is missing, stale,
-    /// foreign or corrupt.
+    /// Blocking open/recovery. This scans the journal and may rebuild the
+    /// index; call it from a workspace/open worker, never from a UI frame.
     pub fn open(root: &Path) -> Result<(Self, Report), Error> {
         Self::open_inner(root, false)
     }
 
-    /// Open after forcibly rebuilding the SQLite index from the journal.
+    /// Blocking open after forcibly rebuilding the SQLite index. Same
+    /// off-frame rule as [`DiskStore::open`].
     pub fn open_rebuilding_index(root: &Path) -> Result<(Self, Report), Error> {
         Self::open_inner(root, true)
     }
 
-    fn request<T>(
-        &self,
-        command: impl FnOnce(Sender<cv_core::Result<T>>) -> Command,
-    ) -> cv_core::Result<T> {
+    fn send(&self, command: Command) {
         let Some(tx) = &self.tx else {
-            return Err(store_err("store actor stopped"));
+            command.fail(store_err("store actor stopped"));
+            return;
         };
-        let (reply, rx) = channel();
-        tx.send(command(reply))
-            .map_err(|_| store_err("store actor stopped"))?;
+        match tx.try_send(command) {
+            Ok(()) => {}
+            Err(TrySendError::Full(command)) => {
+                command.fail(store_err("store actor queue is full"));
+            }
+            Err(TrySendError::Disconnected(command)) => {
+                command.fail(store_err("store actor stopped"));
+            }
+        }
+    }
+
+    /// Test/maintenance barrier. This intentionally rendezvous-waits for
+    /// already queued work; production UI code must not call it.
+    #[doc(hidden)]
+    pub fn flush(&self) -> cv_core::Result<()> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.send(Command::Flush {
+            reply: Box::new(move |r| {
+                let _ = tx.send(r);
+            }),
+        });
         rx.recv().map_err(|_| store_err("store actor stopped"))?
     }
 
@@ -656,12 +886,13 @@ impl DiskStore {
             refuse_symlink(p)?;
         }
         let schema = sidecar::ensure(root, &SCHEMA)?;
+        await_actor_handoff(&dir);
         let writer = crate::open::open_create_no_follow(&writer_path)?;
         crate::lock::try_lock_settled(&writer).map_err(|e| match e {
             TryLockError::WouldBlock => Error::Locked(writer_path.clone()),
             TryLockError::Error(e) => Error::Io(e),
         })?;
-        let (journal, journal_scan, journal_created) = read_journal(&journal_path)?;
+        let (mut journal, journal_scan, journal_created) = read_journal(&journal_path)?;
         let mut journal_dir_synced = false;
         if journal_created {
             journal.sync_all()?;
@@ -674,21 +905,20 @@ impl DiskStore {
         let mut index_rebuilt = false;
         if force_index_rebuild || needs_rebuild(&index_path, journal_scan.scan.lines, &journal_hash)
         {
-            rebuild_index_atomic(
+            rebuild_index_from_journal(
+                &mut journal,
                 &index_path,
-                &journal_scan.records,
                 journal_scan.scan.lines,
                 &journal_hash,
             )?;
             index_rebuilt = true;
         }
         let index = connect_index(&index_path)?;
-        // Drop a pre-app-data index (and its journal artifacts); it
-        // rebuilds from `docs.jsonl`.
         for suffix in ["", "-journal", "-wal", "-shm"] {
             let _ = std::fs::remove_file(dir.join(format!("{INDEX}{suffix}")));
         }
         let inner = Inner {
+            committed_len: journal_scan.committed_len,
             journal,
             index_path,
             index: Some(index),
@@ -698,13 +928,25 @@ impl DiskStore {
         };
         let scan = journal_scan.scan;
         let (tx, rx) = sync_channel(ACTOR_QUEUE);
-        let join = std::thread::Builder::new()
+        let gate = Arc::new(ExitGate::new());
+        let actor_gate = gate.clone();
+        std::thread::Builder::new()
             .name("cv-store-docs".into())
-            .spawn(move || actor_loop(rx, inner))?;
+            .spawn(move || {
+                let _gate = actor_gate;
+                actor_loop(rx, inner);
+            })?;
+        let gate_key = std::fs::canonicalize(&dir).unwrap_or(dir);
+        exit_gates()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(gate_key)
+            .or_default()
+            .push(Arc::downgrade(&gate));
         Ok((
             Self {
                 tx: Some(tx),
-                join: Some(join),
+                gate,
             },
             Report {
                 scan,
@@ -719,38 +961,42 @@ impl DiskStore {
 
 impl Drop for DiskStore {
     fn drop(&mut self) {
+        // Closing the channel asks the actor to drain queued work and exit.
+        // Deliberately do not join it here: Drop can run on the UI thread
+        // during workspace switches, and joining would reintroduce the
+        // disk/fsync rendezvous this type exists to remove. The exit gate
+        // lets a same-root opener serialize the handoff instead.
+        self.gate.sender_dropped();
         drop(self.tx.take());
-        if let Some(join) = self.join.take() {
-            let _ = join.join();
-        }
     }
 }
 
 impl Store for DiskStore {
-    fn put(&self, ns: &Namespace, key: &StableId, doc: &Value) -> cv_core::Result<()> {
+    fn put(&self, ns: &Namespace, key: &StableId, doc: &Value, reply: Reply<()>) {
         #[cfg(test)]
         note_put_thread(0);
-        let ns = ns.clone();
-        let key = key.clone();
-        let doc = doc.clone();
-        self.request(|reply| Command::Put {
-            ns,
-            key,
-            doc,
+        self.send(Command::Put {
+            ns: ns.clone(),
+            key: key.clone(),
+            doc: doc.clone(),
             reply,
-        })
+        });
     }
 
-    fn get(&self, ns: &Namespace, key: &StableId) -> cv_core::Result<Option<Value>> {
-        let ns = ns.clone();
-        let key = key.clone();
-        self.request(|reply| Command::Get { ns, key, reply })
+    fn get(&self, ns: &Namespace, key: &StableId, reply: Reply<Option<Value>>) {
+        self.send(Command::Get {
+            ns: ns.clone(),
+            key: key.clone(),
+            reply,
+        });
     }
 
-    fn query(&self, ns: &Namespace, pred: &Predicate) -> cv_core::Result<Vec<Value>> {
-        let ns = ns.clone();
-        let pred = pred.clone();
-        self.request(|reply| Command::Query { ns, pred, reply })
+    fn query(&self, ns: &Namespace, pred: &Predicate, reply: Reply<Vec<Value>>) {
+        self.send(Command::Query {
+            ns: ns.clone(),
+            pred: pred.clone(),
+            reply,
+        });
     }
 }
 
@@ -770,53 +1016,113 @@ impl EphemeralStore {
 }
 
 impl Store for EphemeralStore {
-    fn put(&self, ns: &Namespace, key: &StableId, doc: &Value) -> cv_core::Result<()> {
+    fn put(&self, ns: &Namespace, key: &StableId, doc: &Value, reply: Reply<()>) {
         self.inner
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .insert((ns.clone(), key.clone()), doc.clone());
-        Ok(())
+        reply(Ok(()));
     }
 
-    fn get(&self, ns: &Namespace, key: &StableId) -> cv_core::Result<Option<Value>> {
-        Ok(self
+    fn get(&self, ns: &Namespace, key: &StableId, reply: Reply<Option<Value>>) {
+        let value = self
             .inner
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get(&(ns.clone(), key.clone()))
-            .cloned())
+            .cloned();
+        reply(Ok(value));
     }
 
-    fn query(&self, ns: &Namespace, pred: &Predicate) -> cv_core::Result<Vec<Value>> {
+    fn query(&self, ns: &Namespace, pred: &Predicate, reply: Reply<Vec<Value>>) {
         let inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        Ok(inner
+        let docs = inner
             .iter()
             .filter(|((n, _), _)| n == ns)
             .filter(|(_, doc)| pred.matches_json(doc))
             .map(|(_, doc)| doc.clone())
-            .collect())
+            .collect();
+        reply(Ok(docs));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cv_core::store::Reply;
+    use std::sync::mpsc::channel;
+
+    fn wait<T: Send + 'static>(f: impl FnOnce(Reply<T>)) -> cv_core::Result<T> {
+        let (tx, rx) = channel();
+        f(Box::new(move |r| {
+            let _ = tx.send(r);
+        }));
+        rx.recv().unwrap()
+    }
 
     #[test]
     fn journal_appends_run_on_the_store_actor_not_the_caller() {
         let root = tempfile::tempdir().unwrap();
         let (store, _) = DiskStore::open(root.path()).unwrap();
-        store
-            .put(
+        wait(|reply| {
+            store.put(
                 &Namespace("a".into()),
                 &StableId("k".into()),
                 &serde_json::json!({}),
+                reply,
             )
-            .unwrap();
+        })
+        .unwrap();
         let (caller, actor) = put_threads()
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .expect("put thread ids recorded");
         assert_ne!(caller, actor, "disk work must not run inline");
+    }
+
+    #[test]
+    fn injected_write_failure_uses_the_commit_probe_instead_of_duplicating() {
+        let root = tempfile::tempdir().unwrap();
+        let (store, _) = DiskStore::open(root.path()).unwrap();
+        WRITE_FAILS.store(1, std::sync::atomic::Ordering::SeqCst);
+        wait(|reply| {
+            store.put(
+                &Namespace("a".into()),
+                &StableId("k".into()),
+                &serde_json::json!({}),
+                reply,
+            )
+        })
+        .unwrap();
+        store.flush().unwrap();
+        let lines = std::fs::read_to_string(root.path().join(DIR).join(DOCS))
+            .unwrap()
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .count();
+        assert_eq!(lines, 1, "write recovery must not duplicate the record");
+    }
+
+    #[test]
+    fn injected_sync_failure_is_retried_on_the_same_committed_tail() {
+        let root = tempfile::tempdir().unwrap();
+        let (store, _) = DiskStore::open(root.path()).unwrap();
+        SYNC_FAILS.store(1, std::sync::atomic::Ordering::SeqCst);
+        wait(|reply| {
+            store.put(
+                &Namespace("a".into()),
+                &StableId("k".into()),
+                &serde_json::json!({}),
+                reply,
+            )
+        })
+        .unwrap();
+        store.flush().unwrap();
+        let lines = std::fs::read_to_string(root.path().join(DIR).join(DOCS))
+            .unwrap()
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .count();
+        assert_eq!(lines, 1, "fsync recovery must not duplicate the record");
     }
 }

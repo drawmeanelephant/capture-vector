@@ -198,6 +198,58 @@ fn join_with_timeout<T: Send + 'static>(
         .unwrap_or_else(|_| panic!("{what} panicked"))
 }
 
+/// `open_workspace`'s returned handle covers preparation only: the
+/// workspace transition applies on the next drain and the engine boot
+/// then runs detached. Join the worker and apply its effect so the boot
+/// actually starts; callers then wait for whatever boot evidence they
+/// need.
+fn open_apply(wb: &mut cv_model::workbench::Workbench, root: PathBuf, env: &WorkspaceEnv, what: &str) {
+    join_with_timeout(
+        open_workspace(wb, root, env).expect(what),
+        Duration::from_secs(8),
+        what,
+    );
+    wb.drain();
+}
+
+/// The detached boot installed its stable scheduler or disclosed a
+/// failure. On a same-root reopen the scheduler already exists, so this
+/// returns early — callers asserting fresh-boot evidence keep their own
+/// polls after this.
+fn wait_boot(wb: &mut cv_model::workbench::Workbench, root: &Path, what: &str) {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    loop {
+        wb.drain();
+        if wb.app.degraded.is_some() || cv_app::slots::scheduler_for(root).is_some() {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "{what}: engine boot did not converge"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// The fresh boot published a new watch session (the caller-side
+/// `stop_watch` cleared the old one) or disclosed a failure.
+fn wait_for_watch(wb: &mut cv_model::workbench::Workbench, root: &Path, what: &str) {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    loop {
+        wb.drain();
+        let live = cv_app::slots::scheduler_for(root)
+            .is_some_and(|s| s.watch_session().is_some());
+        if live || wb.app.degraded.is_some() {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "{what}: fresh watch session never started"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
 /// Round-4 natural hang shape, bounded: three reopens can queue behind
 /// one another while the profile changes. Every boot must finish, and the
 /// final live watch must belong to the last requested configuration.
@@ -230,11 +282,8 @@ Docs
     let recent_tmp = tempfile::tempdir().unwrap();
     let env = env_for(&boris, &recent_tmp.path().join("recent.json"));
     let mut wb = cv_app::init();
-    join_with_timeout(
-        open_workspace(&mut wb, ws.clone(), &env).expect("first boot starts"),
-        Duration::from_secs(5),
-        "first boot",
-    );
+    open_apply(&mut wb, ws.clone(), &env, "first boot starts");
+    wait_boot(&mut wb, &ws, "first boot");
 
     for round in 0..rounds {
         let mut boots = Vec::new();
@@ -254,6 +303,16 @@ Docs
                 Duration::from_secs(5),
                 &format!("round {round} reopen boot {k}"),
             );
+        }
+        wb.drain();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !cv_app::slots::scheduler_for(&ws).is_some_and(|s| s.watch_session().is_some()) {
+            wb.drain();
+            assert!(
+                Instant::now() < deadline,
+                "round {round}: the winning reopen's fresh watch never started"
+            );
+            std::thread::sleep(Duration::from_millis(2));
         }
         settle(&mut wb, Duration::from_millis(300));
         let want = if last_has_profile {
@@ -342,11 +401,8 @@ fn adoption_gate_outcomes_survive_reopen_generation_retirement() {
                 exit.as_bytes(),
             );
             let mut wb = cv_app::init();
-            join_with_timeout(
-                open_workspace(&mut wb, ws.clone(), &env).expect("initial boot starts"),
-                Duration::from_secs(5),
-                "initial boot",
-            );
+            open_apply(&mut wb, ws.clone(), &env, "initial boot starts");
+            wait_boot(&mut wb, &ws, "initial boot");
             let held_verb = if retire_during_build {
                 "build"
             } else {
@@ -388,6 +444,7 @@ fn adoption_gate_outcomes_survive_reopen_generation_retirement() {
             std::fs::remove_file(boris_dir.path().join(format!("verbs/{held_verb}/hold"))).unwrap();
             join_with_timeout(worker, Duration::from_secs(8), "adoption worker");
             join_with_timeout(boot, Duration::from_secs(8), "replacement boot");
+            wb.drain();
             settle(&mut wb, Duration::from_millis(400));
             let sched = cv_app::slots::scheduler_for(&ws).expect("stable scheduler");
             assert!(sched.watch_session().is_some(), "replacement watch missing");
@@ -454,11 +511,8 @@ fn adoption_outcomes_wait_for_their_owning_workspace_across_a_foreign_switch() {
         let run_id = format!("r10-foreign-{rep}");
         seed_long_run(&ws_a, &run_id, 1);
         let mut wb = cv_app::init();
-        join_with_timeout(
-            open_workspace(&mut wb, ws_a.clone(), &env_a).expect("workspace A boot starts"),
-            Duration::from_secs(5),
-            "workspace A boot",
-        );
+        open_apply(&mut wb, ws_a.clone(), &env_a, "workspace A boot starts");
+        wait_boot(&mut wb, &ws_a, "workspace A boot");
         write(&boris_a_dir.path().join("verbs/validate/hold"), b"");
         let worker = cv_app::migrate::adopt::adopt(
             &mut wb,
@@ -476,11 +530,7 @@ fn adoption_outcomes_wait_for_their_owning_workspace_across_a_foreign_switch() {
         )
         .expect("adoption starts");
         wait_for_argv(boris_a_dir.path(), "validate");
-        join_with_timeout(
-            open_workspace(&mut wb, ws_b.clone(), &env_b).expect("workspace B boot starts"),
-            Duration::from_secs(5),
-            "workspace B boot",
-        );
+        open_apply(&mut wb, ws_b.clone(), &env_b, "workspace B boot starts");
         std::fs::remove_file(boris_a_dir.path().join("verbs/validate/hold")).unwrap();
         join_with_timeout(worker, Duration::from_secs(8), "adoption worker");
         settle(&mut wb, Duration::from_millis(400));
@@ -493,11 +543,7 @@ fn adoption_outcomes_wait_for_their_owning_workspace_across_a_foreign_switch() {
             (0, 0),
             "workspace A outcomes polluted foreign workspace B"
         );
-        join_with_timeout(
-            open_workspace(&mut wb, ws_a.clone(), &env_a).expect("workspace A reopen starts"),
-            Duration::from_secs(5),
-            "workspace A reopen",
-        );
+        open_apply(&mut wb, ws_a.clone(), &env_a, "workspace A reopen starts");
         settle(&mut wb, Duration::from_millis(400));
         assert_eq!(
             (
@@ -542,11 +588,8 @@ Home
         let recent_tmp = tempfile::tempdir().unwrap();
         let env = env_for(&boris, &recent_tmp.path().join("recent.json"));
         let mut wb = cv_app::init();
-        join_with_timeout(
-            open_workspace(&mut wb, ws.clone(), &env).expect("first boot starts"),
-            Duration::from_secs(5),
-            "first boot",
-        );
+        open_apply(&mut wb, ws.clone(), &env, "first boot starts");
+        wait_boot(&mut wb, &ws, "first boot");
         settle(&mut wb, Duration::from_millis(150));
 
         write(
@@ -564,6 +607,7 @@ Home
             cancel: CancelToken::new(),
         });
         join_with_timeout(boot, Duration::from_secs(5), "replacement boot");
+        wb.drain();
         settle(&mut wb, Duration::from_millis(250));
         assert!(
             unavailable.is_some() && started.is_err() && build_count(boris_dir.path()) == before,
@@ -602,11 +646,8 @@ Home
         let recent_tmp = tempfile::tempdir().unwrap();
         let env = env_for(&boris, &recent_tmp.path().join("recent.json"));
         let mut wb = cv_app::init();
-        join_with_timeout(
-            open_workspace(&mut wb, ws.clone(), &env).expect("first boot starts"),
-            Duration::from_secs(5),
-            "first boot",
-        );
+        open_apply(&mut wb, ws.clone(), &env, "first boot starts");
+        wait_boot(&mut wb, &ws, "first boot");
         settle(&mut wb, Duration::from_millis(150));
 
         write(
@@ -616,14 +657,18 @@ Home
         );
         let before = build_count(boris_dir.path());
         let boot = open_workspace(&mut wb, ws.clone(), &env).expect("reopen boot starts");
-        let command = wb
+        // During the reopen window the registry is already reset and the
+        // verb route retired: `engine.build` is either absent from the
+        // palette or explicitly disabled, so a click cannot execute.
+        let boot_window_disabled = wb
             .commands()
             .into_iter()
             .find(|c| c.id == "engine.build")
-            .expect("build command exists");
-        let boot_window_disabled = command.disabled.is_some();
+            .is_none_or(|c| c.disabled.is_some());
         wb.run_command("engine.build");
         join_with_timeout(boot, Duration::from_secs(5), "replacement boot");
+        wb.drain();
+        wait_for_watch(&mut wb, &ws, "replacement boot");
         settle(&mut wb, Duration::from_millis(350));
         let dialog = wb.dialogs.open().map(|d| d.spec.id.clone());
         let after = build_count(boris_dir.path());
@@ -691,10 +736,8 @@ B
         seed_long_run(&ws_a, run_id, 1);
 
         let mut wb = cv_app::init();
-        open_workspace(&mut wb, ws_a.clone(), &env_a)
-            .expect("first boot starts")
-            .join()
-            .unwrap();
+        open_apply(&mut wb, ws_a.clone(), &env_a, "first boot starts");
+        wait_boot(&mut wb, &ws_a, "first boot");
         write(&boris_dir.path().join("verbs/validate/hold"), b"");
         let worker = cv_app::migrate::adopt::adopt(
             &mut wb,
@@ -716,10 +759,7 @@ B
             "the adoption journal",
         );
         wait_for_argv(boris_dir.path(), "validate ");
-        open_workspace(&mut wb, ws_b.clone(), &env_b)
-            .expect("switch-away boot starts")
-            .join()
-            .unwrap();
+        open_apply(&mut wb, ws_b.clone(), &env_b, "switch-away boot starts");
         std::fs::remove_file(boris_dir.path().join("verbs/validate/hold")).unwrap();
 
         let (done_tx, done_rx) = std::sync::mpsc::channel();
@@ -799,10 +839,8 @@ Home
         let env = env_for(&boris, &recent_tmp.path().join("recent.json"));
 
         let mut wb = cv_app::init();
-        open_workspace(&mut wb, ws.clone(), &env)
-            .expect("first boot starts")
-            .join()
-            .unwrap();
+        open_apply(&mut wb, ws.clone(), &env, "first boot starts");
+        wait_boot(&mut wb, &ws, "first boot");
         settle(&mut wb, Duration::from_millis(250));
         let initial_versions = std::fs::read_to_string(boris_dir.path().join("argv.log"))
             .unwrap_or_default()
@@ -815,12 +853,15 @@ Home
 ",
         );
         let boot = open_workspace(&mut wb, ws.clone(), &env).expect("reopen boot starts");
+        wb.drain();
 
         // Once the replacement has entered its delayed version probe, the
         // old watch is already stopped and the pre-reset verb route is still
         // installed. Queue restore there; it waits on the replacement writer.
+        // Draining applies the open effect so the boot thread starts probing.
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
+            wb.drain();
             let versions = std::fs::read_to_string(boris_dir.path().join("argv.log"))
                 .unwrap_or_default()
                 .lines()
@@ -841,7 +882,9 @@ Home
         });
         join_with_timeout(restore, Duration::from_secs(3), "stale restore");
         join_with_timeout(boot, Duration::from_secs(5), "replacement boot");
-        settle(&mut wb, Duration::from_millis(1000));
+        wb.drain();
+        wait_for_watch(&mut wb, &ws, "replacement watch");
+        settle(&mut wb, Duration::from_millis(500));
 
         let sched = cv_app::slots::scheduler_for(&ws).expect("scheduler remains");
         assert_eq!(
@@ -883,10 +926,8 @@ fn adoption_cannot_run_inside_a_stale_scheduler_after_workspace_reopen() {
     seed_long_run(&ws, run_id, 1500);
 
     let mut wb = cv_app::init();
-    open_workspace(&mut wb, ws.clone(), &env)
-        .expect("first boot starts")
-        .join()
-        .unwrap();
+    open_apply(&mut wb, ws.clone(), &env, "first boot starts");
+    wait_boot(&mut wb, &ws, "first boot");
     let first = cv_app::slots::scheduler_for(&ws).expect("first scheduler booted");
 
     let job = AdoptionJob {
@@ -912,14 +953,8 @@ fn adoption_cannot_run_inside_a_stale_scheduler_after_workspace_reopen() {
 
     // Exact user shape: switch away, then switch back while the adoption
     // copy is still inside its first scheduler batch.
-    open_workspace(&mut wb, other.clone(), &env)
-        .expect("switch-away boot starts")
-        .join()
-        .unwrap();
-    open_workspace(&mut wb, ws.clone(), &env)
-        .expect("switch-back boot starts")
-        .join()
-        .unwrap();
+    open_apply(&mut wb, other.clone(), &env, "switch-away boot starts");
+    open_apply(&mut wb, ws.clone(), &env, "switch-back boot starts");
     let second = cv_app::slots::scheduler_for(&ws).expect("second scheduler booted");
 
     let pending_before = pending.exists();
@@ -961,11 +996,20 @@ fn reopen_after_profile_input_change_refreshes_the_watch_args() {
             .collect::<Vec<_>>()
     };
 
+    let wait_for_workspace_watches = |want: usize| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while workspace_watches().len() < want {
+            assert!(
+                Instant::now() < deadline,
+                "never saw {want} workspace watch(es)"
+            );
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    };
+
     let mut wb = cv_app::init();
-    open_workspace(&mut wb, ws.clone(), &env)
-        .expect("first boot starts")
-        .join()
-        .unwrap();
+    open_apply(&mut wb, ws.clone(), &env, "first boot starts");
+    wait_for_workspace_watches(1);
     let first = workspace_watches().last().cloned().unwrap_or_default();
     assert_eq!(first, "watch --watch-json --input content");
 
@@ -974,10 +1018,8 @@ fn reopen_after_profile_input_change_refreshes_the_watch_args() {
     // Pages already does, so silently keeping `--input content` splits the
     // UI from the compiler.
     write(&ws.join("boris.json"), b"{\"input\":\"docs\"}\n");
-    open_workspace(&mut wb, ws.clone(), &env)
-        .expect("reopen boot starts")
-        .join()
-        .unwrap();
+    open_apply(&mut wb, ws.clone(), &env, "reopen boot starts");
+    wait_for_workspace_watches(2);
     let reopened = workspace_watches().last().cloned().unwrap_or_default();
     assert_eq!(
         reopened, "watch --watch-json",
@@ -1006,15 +1048,12 @@ fn a_failed_reopen_refresh_makes_adoption_and_palette_refuse_before_any_write() 
     seed_long_run(&ws, "failed-refresh", 5);
 
     let mut wb = cv_app::init();
-    open_workspace(&mut wb, ws.clone(), &env)
-        .expect("first boot starts")
-        .join()
-        .unwrap();
+    open_apply(&mut wb, ws.clone(), &env, "first boot starts");
+    wait_boot(&mut wb, &ws, "first boot");
     write(&boris_dir.path().join("version.txt"), b"0.8.2\n");
-    open_workspace(&mut wb, ws.clone(), &env)
-        .expect("failed reopen boot starts")
-        .join()
-        .unwrap();
+    open_apply(&mut wb, ws.clone(), &env, "failed reopen boot starts");
+    wait_boot(&mut wb, &ws, "failed reopen boot");
+    settle(&mut wb, Duration::from_millis(300));
 
     let slot = cv_app::slots::slot_for(&ws).expect("stable slot remains");
     assert!(

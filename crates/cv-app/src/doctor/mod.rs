@@ -61,6 +61,15 @@ fn home() -> Option<String> {
 /// available, the feed carries a read-only probe that disclosure moments
 /// use to refresh sidecar health from disk.
 pub fn install(root: Option<&Path>, opened: Option<&StoreOpen>) -> Feed {
+    let feed = feed_for(root, opened);
+    doctor::install(feed.clone());
+    feed
+}
+
+/// The feed [`install`] registers, built without the thread-local install
+/// so an open worker can prepare it off the UI thread. The effect that
+/// publishes the workspace installs it there.
+pub fn feed_for(root: Option<&Path>, opened: Option<&StoreOpen>) -> Feed {
     let feed = match (root, opened) {
         (Some(root), Some(opened)) => {
             let root = root.to_path_buf();
@@ -80,7 +89,6 @@ pub fn install(root: Option<&Path>, opened: Option<&StoreOpen>) -> Feed {
         }
         f.redact.extend(home().map(|h| (h, "~".into())));
     });
-    doctor::install(feed.clone());
     feed
 }
 

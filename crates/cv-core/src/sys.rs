@@ -62,13 +62,13 @@ impl<'de> Deserialize<'de> for Hash {
     }
 }
 
-pub trait Clock {
+pub trait Clock: Send {
     fn now(&self) -> Timestamp;
 }
 
 /// Deterministic id source. Implementations must be seedable so tests
 /// and replays produce identical streams.
-pub trait IdGen {
+pub trait IdGen: Send {
     fn next(&mut self) -> crate::id::StableId;
 }
 

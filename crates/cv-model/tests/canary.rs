@@ -55,14 +55,14 @@ fn replay_is_idempotent_and_journaled() {
     let store = Arc::new(StubStore::new());
     struct Shared(Arc<StubStore>);
     impl Store for Shared {
-        fn put(&self, ns: &Namespace, k: &StableId, d: &Value) -> cv_core::Result<()> {
-            self.0.put(ns, k, d)
+        fn put(&self, ns: &Namespace, k: &StableId, d: &Value, reply: cv_core::store::Reply<()>) {
+            self.0.put(ns, k, d, reply);
         }
-        fn get(&self, ns: &Namespace, k: &StableId) -> cv_core::Result<Option<Value>> {
-            self.0.get(ns, k)
+        fn get(&self, ns: &Namespace, k: &StableId, reply: cv_core::store::Reply<Option<Value>>) {
+            self.0.get(ns, k, reply);
         }
-        fn query(&self, ns: &Namespace, p: &Predicate) -> cv_core::Result<Vec<Value>> {
-            self.0.query(ns, p)
+        fn query(&self, ns: &Namespace, p: &Predicate, reply: cv_core::store::Reply<Vec<Value>>) {
+            self.0.query(ns, p, reply);
         }
     }
     let mut wb = Workbench::new(Registry::with_all()).with_store(Box::new(Shared(store.clone())));
@@ -81,7 +81,7 @@ fn replay_is_idempotent_and_journaled() {
         "same event ids: replay is a no-op"
     );
     let first = store
-        .get(&Namespace(JOURNAL.into()), &StableId("stub-0".into()))
+        .get_blocking(&Namespace(JOURNAL.into()), &StableId("stub-0".into()))
         .unwrap();
     assert!(first.is_some(), "envelope journaled through the Store port");
 }
@@ -174,14 +174,14 @@ fn demo_exercises_every_degraded_state() {
 fn corrupt_store_is_disclosed() {
     struct Broken;
     impl Store for Broken {
-        fn put(&self, _: &Namespace, _: &StableId, _: &Value) -> cv_core::Result<()> {
-            Err(cv_core::Error::Store("checksum mismatch".into()))
+        fn put(&self, _: &Namespace, _: &StableId, _: &Value, reply: cv_core::store::Reply<()>) {
+            reply(Err(cv_core::Error::Store("checksum mismatch".into())));
         }
-        fn get(&self, _: &Namespace, _: &StableId) -> cv_core::Result<Option<Value>> {
-            Ok(None)
+        fn get(&self, _: &Namespace, _: &StableId, reply: cv_core::store::Reply<Option<Value>>) {
+            reply(Ok(None));
         }
-        fn query(&self, _: &Namespace, _: &Predicate) -> cv_core::Result<Vec<Value>> {
-            Ok(vec![])
+        fn query(&self, _: &Namespace, _: &Predicate, reply: cv_core::store::Reply<Vec<Value>>) {
+            reply(Ok(vec![]));
         }
     }
     let mut wb = Workbench::new(Registry::with_all()).with_store(Box::new(Broken));
@@ -257,17 +257,18 @@ fn enter_on_a_page_without_a_workspace_opens_a_reading_companion() {
 fn journal_writes_that_failed_are_retried_on_replay() {
     struct Flaky(Arc<StubStore>, Arc<std::sync::atomic::AtomicBool>);
     impl Store for Flaky {
-        fn put(&self, ns: &Namespace, k: &StableId, d: &Value) -> cv_core::Result<()> {
+        fn put(&self, ns: &Namespace, k: &StableId, d: &Value, reply: cv_core::store::Reply<()>) {
             if self.1.load(Ordering::SeqCst) {
-                return Err(cv_core::Error::Store("disk full".into()));
+                reply(Err(cv_core::Error::Store("disk full".into())));
+            } else {
+                self.0.put(ns, k, d, reply);
             }
-            self.0.put(ns, k, d)
         }
-        fn get(&self, ns: &Namespace, k: &StableId) -> cv_core::Result<Option<Value>> {
-            self.0.get(ns, k)
+        fn get(&self, ns: &Namespace, k: &StableId, reply: cv_core::store::Reply<Option<Value>>) {
+            self.0.get(ns, k, reply);
         }
-        fn query(&self, ns: &Namespace, p: &Predicate) -> cv_core::Result<Vec<Value>> {
-            self.0.query(ns, p)
+        fn query(&self, ns: &Namespace, p: &Predicate, reply: cv_core::store::Reply<Vec<Value>>) {
+            self.0.query(ns, p, reply);
         }
     }
     let store = Arc::new(StubStore::new());
@@ -282,7 +283,7 @@ fn journal_writes_that_failed_are_retried_on_replay() {
         envs.iter()
             .filter(|e| {
                 store
-                    .get(&Namespace(JOURNAL.into()), &StableId(e.event_id.0.clone()))
+                    .get_blocking(&Namespace(JOURNAL.into()), &StableId(e.event_id.0.clone()))
                     .unwrap()
                     .is_some()
             })

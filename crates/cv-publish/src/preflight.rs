@@ -15,7 +15,7 @@ use std::path::Path;
 
 /// Ruleset port (cv-rules implements it). Only engine-documented
 /// findings may land in `blocking`; heuristics are advisory by contract.
-pub trait Ruleset {
+pub trait Ruleset: Send {
     /// Identity of the ruleset configuration (`ruleset_hash`).
     fn hash(&self) -> Hash;
     fn evaluate(&self, artifacts: &PreflightArtifacts<'_>) -> RulesetVerdict;

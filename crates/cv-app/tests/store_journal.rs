@@ -26,6 +26,29 @@ fn open(wb: &mut Workbench, root: &Path, env: &WorkspaceEnv) {
     wb.drain();
 }
 
+/// Drain until `cond` holds or the deadline passes. Journal writes are
+/// committed by the store actor off the UI loop, so their evidence and
+/// the boot's disclosures arrive on later wakes.
+fn wait_until(wb: &mut Workbench, what: &str, cond: impl Fn(&Workbench) -> bool) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    while !cond(wb) {
+        wb.drain();
+        assert!(
+            std::time::Instant::now() < deadline,
+            "{what} did not arrive in time; status: {}",
+            wb.status
+        );
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    wb.drain();
+}
+
+/// Every issued journal write has reached its durable outcome: the file
+/// contents below are complete for everything committed so far.
+fn journal_idle(wb: &mut Workbench) {
+    wait_until(wb, "journal outcomes", |wb| wb.journal_pending() == 0);
+}
+
 #[test]
 fn open_workspace_journals_envelopes_to_the_cv_sidecar() {
     let root = tempfile::tempdir().unwrap();
@@ -34,6 +57,12 @@ fn open_workspace_journals_envelopes_to_the_cv_sidecar() {
     open(&mut wb, root.path(), &absent_env(recent.path()));
 
     let journal = root.path().join(".cv/store/docs.jsonl");
+    wait_until(&mut wb, "journaled evidence", |wb| {
+        wb.journal_pending() == 0
+            && std::fs::read_to_string(&journal)
+                .map(|body| body.lines().any(|l| !l.trim().is_empty()))
+                .unwrap_or(false)
+    });
     let body = std::fs::read_to_string(&journal).expect("the journal exists");
     assert!(body.contains("\"shell.journal\""), "{body}");
     assert!(
@@ -56,7 +85,7 @@ fn open_workspace_journals_envelopes_to_the_cv_sidecar() {
     drop(wb);
     let (store, _) = cv_store::docs::DiskStore::open(root.path()).unwrap();
     let journaled = store
-        .query(
+        .query_blocking(
             &cv_core::store::Namespace("shell.journal".into()),
             &cv_core::store::Predicate::default(),
         )
@@ -81,13 +110,14 @@ fn journal_keys(root: &Path) -> Vec<String> {
 }
 
 #[test]
-fn sequential_workbenches_resume_the_durable_shell_event_sequence() {
+fn sequential_workbenches_journal_disjoint_shell_event_sessions() {
     let root = tempfile::tempdir().unwrap();
     let recent = tempfile::tempdir().unwrap();
     {
         let mut wb = init();
         open(&mut wb, root.path(), &absent_env(recent.path()));
         wb.disclose(DegradedReason::WatchDead);
+        journal_idle(&mut wb);
     }
     let first = journal_keys(root.path());
     assert!(
@@ -99,6 +129,7 @@ fn sequential_workbenches_resume_the_durable_shell_event_sequence() {
         let mut wb = init();
         open(&mut wb, root.path(), &absent_env(recent.path()));
         wb.disclose(DegradedReason::WatchDead);
+        journal_idle(&mut wb);
     }
     let all = journal_keys(root.path());
     assert!(
@@ -129,7 +160,7 @@ fn recoverable_shell_journal_corruption_is_disclosed_without_hiding_valid_record
     {
         let (store, _) = cv_store::docs::DiskStore::open(root.path()).unwrap();
         store
-            .put(
+            .put_blocking(
                 &cv_core::store::Namespace("shell.journal".into()),
                 &cv_core::id::StableId("preexisting".into()),
                 &serde_json::json!({"valid": true}),
@@ -164,7 +195,7 @@ fn recoverable_shell_journal_corruption_is_disclosed_without_hiding_valid_record
 
     let (store, _) = cv_store::docs::DiskStore::open(root.path()).unwrap();
     let docs = store
-        .query(
+        .query_blocking(
             &cv_core::store::Namespace("shell.journal".into()),
             &cv_core::store::Predicate::default(),
         )
@@ -182,6 +213,12 @@ fn fixture_sessions_never_write_into_a_projects_journal() {
     let recent = tempfile::tempdir().unwrap();
     let mut wb = init();
     open(&mut wb, root.path(), &absent_env(recent.path()));
+    // The engine boot is a detached worker: wait for its outcome so the
+    // journal is complete before counting.
+    wait_until(&mut wb, "engine outcome", |wb| {
+        wb.app.degraded.is_some() || wb.app.engine.is_some()
+    });
+    journal_idle(&mut wb);
     let journal = root.path().join(".cv/store/docs.jsonl");
     let before = std::fs::read_to_string(&journal).unwrap().lines().count();
 

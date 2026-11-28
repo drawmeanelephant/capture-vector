@@ -144,7 +144,15 @@ fn undrained_snapshots_coalesce_to_the_latest_in_the_first_ones_place() {
         assert!(inbox.send(m));
     }
     assert!(wb.drain());
-    assert_eq!(take(&log), ["load 3", "e1", "e2", "shell-1", "e3"]);
+    let log = take(&log);
+    let [load, e1, e2, disclosure, e3] = log.as_slice() else {
+        panic!("expected five commits in order, got {log:?}");
+    };
+    assert_eq!([load, e1, e2, e3], ["load 3", "e1", "e2", "e3"]);
+    assert!(
+        disclosure.starts_with("shell-") && disclosure.ends_with("-1"),
+        "local disclosure commits in place under its per-open session: {disclosure}"
+    );
     assert_eq!(wb.app.snapshot_epoch, 3);
     assert_eq!(wb.app.committed, 4);
     assert_eq!(wb.list_len(), 3);

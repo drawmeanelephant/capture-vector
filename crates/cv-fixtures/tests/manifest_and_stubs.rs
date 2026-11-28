@@ -189,9 +189,9 @@ fn stub_store_roundtrip_and_query() {
     let ns = Namespace("research.notes".into());
     let id = cv_core::id::StableId("n1".into());
     store
-        .put(&ns, &id, &serde_json::json!({"status": "open", "count": 3}))
+        .put_blocking(&ns, &id, &serde_json::json!({"status": "open", "count": 3}))
         .unwrap();
-    assert!(store.get(&ns, &id).unwrap().is_some());
+    assert!(store.get_blocking(&ns, &id).unwrap().is_some());
 
     let pred = Predicate {
         conj: vec![cv_core::store::Term {
@@ -200,7 +200,7 @@ fn stub_store_roundtrip_and_query() {
             value: cv_core::id::AttrValue::Text("open".into()),
         }],
     };
-    assert_eq!(store.query(&ns, &pred).unwrap().len(), 1);
+    assert_eq!(store.query_blocking(&ns, &pred).unwrap().len(), 1);
 }
 
 #[test]

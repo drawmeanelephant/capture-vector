@@ -3,7 +3,7 @@
 //! no persistence and production workspace journals use `cv_store::docs`.
 
 use cv_core::id::StableId;
-use cv_core::store::{Namespace, Predicate, Store, Value};
+use cv_core::store::{Namespace, Predicate, Reply, Store, Value};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
@@ -19,37 +19,32 @@ impl StubStore {
 }
 
 impl Store for StubStore {
-    fn put(&self, ns: &Namespace, key: &StableId, doc: &Value) -> cv_core::Result<()> {
+    fn put(&self, ns: &Namespace, key: &StableId, doc: &Value, reply: Reply<()>) {
         self.inner
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .insert((ns.clone(), key.clone()), doc.clone());
-        Ok(())
+        reply(Ok(()));
     }
 
-    fn get(&self, ns: &Namespace, key: &StableId) -> cv_core::Result<Option<Value>> {
-        Ok(self
+    fn get(&self, ns: &Namespace, key: &StableId, reply: Reply<Option<Value>>) {
+        let value = self
             .inner
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get(&(ns.clone(), key.clone()))
-            .cloned())
+            .cloned();
+        reply(Ok(value));
     }
 
-    fn query(&self, ns: &Namespace, pred: &Predicate) -> cv_core::Result<Vec<Value>> {
+    fn query(&self, ns: &Namespace, pred: &Predicate, reply: Reply<Vec<Value>>) {
         let inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        Ok(inner
+        let docs = inner
             .iter()
             .filter(|((n, _), _)| n == ns)
-            .filter(|(_, doc)| predicate_matches_json(pred, doc))
+            .filter(|(_, doc)| pred.matches_json(doc))
             .map(|(_, doc)| doc.clone())
-            .collect())
+            .collect();
+        reply(Ok(docs));
     }
-}
-
-/// JSON-document predicate evaluation — delegates to the shared
-/// `Predicate::matches_json` so the stub oracle, `Predicate::matches`,
-/// and any indexed implementation can never diverge.
-fn predicate_matches_json(pred: &Predicate, doc: &Value) -> bool {
-    pred.matches_json(doc)
 }

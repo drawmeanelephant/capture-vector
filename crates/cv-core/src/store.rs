@@ -1,4 +1,4 @@
-//! Store port. This crate defines only the synchronous contract and
+//! Store port. This crate defines the channel-sink contract and
 //! predicate semantics. `cv_store::docs::DiskStore` implements the port
 //! on disk; `cv_fixtures::stub_store::StubStore` is the in-memory test
 //! oracle. JSONL in `.cv/` is the source of truth. Any SQLite index lives
@@ -103,10 +103,52 @@ fn attr_cmp(v: &AttrValue, op: &Op, want: &AttrValue) -> bool {
     }
 }
 
+/// One store outcome, delivered to the caller's sink. `put` success means
+/// the record reached the implementation's commit point; it does not mean
+/// merely that a request was accepted.
+pub type Reply<T> = Box<dyn FnOnce(crate::Result<T>) + Send>;
+
+/// Channel-sink store port. Methods return after queueing or applying
+/// in-memory work only; they must not perform disk I/O or wait for another
+/// thread. Implementations deliver exactly one reply for every accepted
+/// call, and deliver queue-full/closed failures through the same reply.
+/// This shape is what lets the rune loop issue store work without a
+/// rendezvous while still learning the durable commit outcome.
 pub trait Store: Send {
-    fn put(&self, ns: &Namespace, key: &StableId, doc: &Value) -> crate::Result<()>;
-    fn get(&self, ns: &Namespace, key: &StableId) -> crate::Result<Option<Value>>;
-    fn query(&self, ns: &Namespace, pred: &Predicate) -> crate::Result<Vec<Value>>;
+    fn put(&self, ns: &Namespace, key: &StableId, doc: &Value, reply: Reply<()>);
+    fn get(&self, ns: &Namespace, key: &StableId, reply: Reply<Option<Value>>);
+    fn query(&self, ns: &Namespace, pred: &Predicate, reply: Reply<Vec<Value>>);
+
+    /// Test/maintenance rendezvous helper. Production shell code uses the
+    /// channel-sink methods above; never call this from a UI frame.
+    #[doc(hidden)]
+    fn put_blocking(&self, ns: &Namespace, key: &StableId, doc: &Value) -> crate::Result<()> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.put(ns, key, doc, Box::new(move |r| {
+            let _ = tx.send(r);
+        }));
+        rx.recv().map_err(|_| crate::Error::Store("store reply dropped".into()))?
+    }
+
+    /// Test/maintenance rendezvous helper; never call from a UI frame.
+    #[doc(hidden)]
+    fn get_blocking(&self, ns: &Namespace, key: &StableId) -> crate::Result<Option<Value>> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.get(ns, key, Box::new(move |r| {
+            let _ = tx.send(r);
+        }));
+        rx.recv().map_err(|_| crate::Error::Store("store reply dropped".into()))?
+    }
+
+    /// Test/maintenance rendezvous helper; never call from a UI frame.
+    #[doc(hidden)]
+    fn query_blocking(&self, ns: &Namespace, pred: &Predicate) -> crate::Result<Vec<Value>> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.query(ns, pred, Box::new(move |r| {
+            let _ = tx.send(r);
+        }));
+        rx.recv().map_err(|_| crate::Error::Store("store reply dropped".into()))?
+    }
 }
 
 #[cfg(test)]
