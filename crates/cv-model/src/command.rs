@@ -3,6 +3,7 @@
 
 use crate::adoption::AdoptionRequest;
 use crate::dialog::{DialogSpec, Pick};
+use crate::status::{StatusOperation, StatusOperationScope};
 use cv_core::engine::CancelToken;
 use cv_core::events::pages::PagesEvent;
 use cv_core::events::shell::DegradedReason;
@@ -44,6 +45,22 @@ impl Intent {
     pub fn dialog(spec: DialogSpec) -> Self {
         Self::Dialog(Box::new(spec))
     }
+
+    pub fn outcome(text: impl Into<String>) -> Self {
+        Self::Outcome(text.into())
+    }
+
+    pub fn progress(text: impl Into<String>) -> Self {
+        Self::Progress(text.into())
+    }
+
+    pub fn bookkeeping(text: impl Into<String>) -> Self {
+        Self::Bookkeeping(text.into())
+    }
+
+    pub fn engine_evidence(text: impl Into<String>) -> Self {
+        Self::EngineEvidence(text.into())
+    }
 }
 
 /// One migration-lab execution the shell is asked to run for Migrate.
@@ -82,6 +99,8 @@ pub struct ImportJob {
     /// `(flag, value)` scalar pass-through options; empty means lab defaults.
     pub extras: Vec<(String, String)>,
     pub cancel: CancelToken,
+    /// Causal shell-status identity for the worker's progress/completion.
+    pub operation: StatusOperation,
 }
 
 /// What a module asks the shell to do. Modules emit intents; the shell
@@ -93,7 +112,21 @@ pub enum Intent {
     /// A page lifecycle fact the model just performed; committed as a
     /// local envelope so Activity and the journal see it like any event.
     Pages(PagesEvent),
-    Status(String),
+    /// The result of an operation the user asked for.
+    Outcome(String),
+    /// Live progress of a foreground operation.
+    Progress(String),
+    /// Refresh or presentation bookkeeping.
+    Bookkeeping(String),
+    /// Machinery evidence Activity also carries.
+    EngineEvidence(String),
+    /// Register a long-running operation before any tagged notice can arrive.
+    BeginStatusOperation {
+        operation: StatusOperation,
+        scope: StatusOperationScope,
+    },
+    /// A classified status notice, used when it carries causal operation identity.
+    Status(crate::status::StatusNotice),
     /// Close the open stores, rebuild every SQLite index from `.cv/` JSONL,
     /// and reopen the same workspace.
     RebuildIndexes,
@@ -142,15 +175,40 @@ pub struct Palette {
     pub cursor: usize,
 }
 
-/// Subsequence fuzzy score over `title` and `id`; lower is better.
-fn score(query: &str, c: &CommandSpec) -> Option<usize> {
+/// Subsequence fuzzy score over `title` and `id`; lower is better, with an
+/// exact word match first.
+fn score(query: &str, c: &CommandSpec) -> Option<(u8, usize)> {
     if query.is_empty() {
-        return Some(0);
+        return Some((0, 0));
     }
     let q = query.to_lowercase();
     [c.title.to_lowercase(), c.id.to_lowercase()]
         .iter()
         .filter_map(|hay| {
+            let mut at = 0usize;
+            let mut exact_word = None;
+            while let Some(found) = hay[at..].find(q.as_str()) {
+                let first = at + found;
+                let end = first + q.len();
+                let before = first == 0
+                    || hay[..first]
+                        .chars()
+                        .next_back()
+                        .is_some_and(|c| !c.is_alphanumeric());
+                let after = end == hay.len()
+                    || hay[end..]
+                        .chars()
+                        .next()
+                        .is_some_and(|c| !c.is_alphanumeric());
+                if before && after {
+                    exact_word.get_or_insert(first);
+                }
+                at = end;
+            }
+            if let Some(first) = exact_word {
+                return Some((0, first));
+            }
+
             let mut pos = 0usize;
             let mut gaps = 0usize;
             let mut first = None;
@@ -160,7 +218,7 @@ fn score(query: &str, c: &CommandSpec) -> Option<usize> {
                 gaps += found;
                 pos += found + qc.len_utf8();
             }
-            Some(first.unwrap_or(0) + gaps * 2)
+            Some((1, first.unwrap_or(0) + gaps * 2))
         })
         .min()
 }
@@ -235,6 +293,21 @@ mod tests {
         assert_eq!(m[0].id, "demo.replay");
         p.query = "zzz".into();
         assert!(p.matches(&c).is_empty());
+    }
+
+    #[test]
+    fn exact_word_matches_rank_before_embedded_matches() {
+        let cmds = vec![
+            CommandSpec::new(
+                "doctor.rebuild-index",
+                "Rebuild local indexes from .cv JSONL",
+            ),
+            CommandSpec::new("engine.build", "Boris: Build site"),
+        ];
+        let mut p = Palette::default();
+        "build".chars().for_each(|ch| p.type_char(ch));
+        let m = p.matches(&cmds);
+        assert_eq!(m[0].id, "engine.build");
     }
 
     #[test]

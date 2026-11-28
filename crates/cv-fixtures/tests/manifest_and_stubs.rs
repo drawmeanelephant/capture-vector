@@ -6,6 +6,97 @@ use cv_core::events::engine::EngineEvent;
 use cv_core::store::{Namespace, Predicate, Store};
 use cv_fixtures::{Corpus, Manifest, StubEngine, StubStore, corpora, corpus, fixtures_root};
 
+fn lab_pin_table(zig_series: Option<&str>, zig_version: &str) -> String {
+    let zig_series = zig_series
+        .map(|series| format!("zig_series = \"{series}\"\n"))
+        .unwrap_or_default();
+    format!(
+        r#"repo = "https://github.com/drawmeanelephant/boris-migration-lab"
+commit = "ce40d78a0cd20f3e36550c7a85391903672bcb5a"
+tool_id = "boris-migration-lab/0.8.1"
+{zig_series}zig_version = "{zig_version}"
+"#
+    )
+}
+
+fn manifest_with_lab(lab_table: &str) -> String {
+    format!(
+        r#"schema_version = 1
+engine_version = "boris/0.9.0"
+capture_command = "test"
+captured = "2026-11-28T00:00:00Z"
+
+[migration_lab]
+{lab_table}
+"#
+    )
+}
+
+fn parse_migration_lab(lab_table: &str) -> Result<cv_fixtures::manifest::MigrationLabPin, String> {
+    let raw = manifest_with_lab(lab_table);
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Manifest::parse(&raw)))
+        .map(|manifest| manifest.migration_lab.expect("[migration_lab]"))
+        .map_err(|payload| {
+            if let Some(message) = payload.downcast_ref::<&str>() {
+                (*message).to_string()
+            } else if let Some(message) = payload.downcast_ref::<String>() {
+                message.clone()
+            } else {
+                "non-string panic".to_string()
+            }
+        })
+}
+
+#[test]
+fn schema_one_migration_lab_without_zig_series_derives_it_from_zig_version() {
+    let pin = parse_migration_lab(&lab_pin_table(None, "0.17.1")).unwrap();
+    assert_eq!(pin.zig_series, "0.17");
+    assert_eq!(pin.zig_version, "0.17.1");
+}
+
+#[test]
+fn schema_one_migration_lab_accepts_a_matching_zig_series() {
+    let pin = parse_migration_lab(&lab_pin_table(Some("0.17"), "0.17.1")).unwrap();
+    assert_eq!(pin.zig_series, "0.17");
+    assert_eq!(pin.zig_version, "0.17.1");
+}
+
+#[test]
+fn schema_one_migration_lab_rejects_a_zig_series_outside_zig_version() {
+    let err = parse_migration_lab(&lab_pin_table(Some("0.16"), "0.17.1")).unwrap_err();
+    assert!(err.contains("`zig_series`"), "{err}");
+    assert!(err.contains("does not match"), "{err}");
+    assert!(err.contains("0.16"), "{err}");
+    assert!(err.contains("0.17.1"), "{err}");
+}
+
+#[test]
+fn schema_one_migration_lab_rejects_malformed_zig_series_values() {
+    for series in ["0.17.1", "0.17 ", "00.17", "0.17-rc.1"] {
+        let err = parse_migration_lab(&lab_pin_table(Some(series), "0.17.1")).unwrap_err();
+        assert!(err.contains("`zig_series`"), "{series}: {err}");
+        assert!(err.contains("not a major.minor series"), "{series}: {err}");
+        assert!(err.contains(series), "{series}: {err}");
+    }
+}
+
+#[test]
+fn schema_one_migration_lab_rejects_malformed_zig_versions() {
+    for version in [
+        "0.17.1-rc.1",
+        "0.17.1+build.5",
+        "0.17",
+        "0.17.x",
+        "0.17.01",
+        "0.17.1 ",
+    ] {
+        let err = parse_migration_lab(&lab_pin_table(None, version)).unwrap_err();
+        assert!(err.contains("`zig_version`"), "{version}: {err}");
+        assert!(err.contains("not a release semver"), "{version}: {err}");
+        assert!(err.contains(version), "{version}: {err}");
+    }
+}
+
 #[test]
 fn manifest_covers_every_corpus_on_disk() {
     let manifest = Manifest::load(&fixtures_root().join("MANIFEST.toml"));
@@ -49,7 +140,27 @@ fn manifest_pins_one_migration_lab_build_outside_the_file_list() {
     assert!(lab.commit.bytes().all(|b| b.is_ascii_hexdigit()));
     assert!(lab.tool_id.starts_with("boris-migration-lab/"));
     assert!(lab.repo.starts_with("https://"));
-    assert!(!lab.zig_version.is_empty());
+    let numeric = |part: &str| {
+        !part.is_empty()
+            && part.bytes().all(|b| b.is_ascii_digit())
+            && (part == "0" || !part.starts_with('0'))
+    };
+    let series: Vec<&str> = lab.zig_series.split('.').collect();
+    assert_eq!(series.len(), 2, "{}", lab.zig_series);
+    assert!(
+        series.iter().all(|part| numeric(part)),
+        "{}",
+        lab.zig_series
+    );
+    let version: Vec<&str> = lab.zig_version.split('.').collect();
+    assert_eq!(version.len(), 3, "{}", lab.zig_version);
+    assert!(
+        version.iter().all(|part| numeric(part)),
+        "{}",
+        lab.zig_version
+    );
+    assert_eq!(version[0], series[0]);
+    assert_eq!(version[1], series[1]);
     // A tool pin is not a capture: it must not join the hashed file list.
     assert!(
         manifest

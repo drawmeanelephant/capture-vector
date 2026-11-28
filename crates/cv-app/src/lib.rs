@@ -28,6 +28,7 @@ use cv_model::module::{
     GraphProjection, GraphProjectionAvailability, PageRecord, ProjectSnapshot, Registry,
 };
 use cv_model::modules::doctor::{EngineState, LockHolder};
+use cv_model::status::StatusNotice;
 use cv_model::theme::Mode;
 use cv_model::workbench::{FnEffect, Workbench};
 use cv_store::docs::{DiskStore, EphemeralStore};
@@ -196,7 +197,10 @@ pub fn open_workspace(
                     ("reason", serde_json::json!("not a folder")),
                 ],
             );
-            wb.status = format!("cannot open workspace {}: not a folder", root.display());
+            wb.outcome_status(format!(
+                "cannot open workspace {}: not a folder",
+                root.display()
+            ));
             return None;
         }
     };
@@ -211,10 +215,10 @@ pub fn open_workspace(
             "workspace_switch_blocked",
             &[("editors", serde_json::json!(editors))],
         );
-        wb.status = format!(
+        wb.outcome_status(format!(
             "close {editors} editor window(s) before opening {}",
             root.display()
-        );
+        ));
         return None;
     }
     if let Some(previous) = wb.workspace.as_ref() {
@@ -453,14 +457,24 @@ pub fn open_workspace(
                 }
                 cv_model::modules::migrate::install(Box::new(prepared.migrate));
                 wb.reset_project(workspace_registry());
+                let status_operation = wb.begin_status_operation();
                 wb.workspace_key = Some(slots::workspace_key(&effect_root));
                 wb.workspace = Some(effect_root.clone());
                 show(wb, "pages");
                 if let Some(w) = &warning {
                     wb.disclose(DegradedReason::StoreCorrupt);
-                    wb.status = w.clone();
+                    // Storage degradation is evidence carried by the engine boot status;
+                    // classing it as a completed operation would make it sticky across
+                    // the reopen that clears it.
+                    wb.set_status_notice(StatusNotice::operation_evidence(
+                        status_operation,
+                        w.clone(),
+                    ));
                 } else {
-                    wb.status = format!("{} · locating Boris…", effect_root.display());
+                    wb.set_status_notice(StatusNotice::operation_progress(
+                        status_operation,
+                        format!("Opening workspace {}…", effect_root.display()),
+                    ));
                 }
                 wb.recent = recent_entries;
                 let _engine_boot = live::spawn(live::EngineBoot {
@@ -470,12 +484,12 @@ pub fn open_workspace(
                     warning,
                     notice,
                     doctor: feed,
+                    status_operation: Some(status_operation),
                 });
             });
             inbox.send(cv_model::workbench::Inbound::Effect(Box::new(effect)));
         })
-        .ok()
-}
+        .ok()}
 
 /// Native boot: `--project` → `CV_PROJECT` → most recent workspace. With
 /// none, see [`boot_without_workspace`]. A `--scene` that loaded its own project is left alone.
@@ -518,15 +532,17 @@ pub fn demo_available() -> bool {
 /// present, otherwise an empty workbench. Either way, say how to open one.
 pub fn boot_without_workspace(wb: &mut Workbench, demo: bool) {
     let how = "Open workspace… (mod+shift+O) or launch with --project <dir>.";
-    wb.status = if demo {
+    if demo {
         let _ = open_corpus(wb, CANARY_CORPUS);
-        format!("No workspace open — showing the fixture demo. {how}")
+        wb.bookkeeping_status(format!(
+            "No workspace open — showing the fixture demo. {how}"
+        ));
     } else {
         cv_model::modules::engine::detach();
         wb.workspace_key = None;
         wb.reset_project(workspace_registry());
-        format!("No workspace open. {how}")
-    };
+        wb.bookkeeping_status(format!("No workspace open. {how}"));
+    }
 }
 
 /// `CV_DEBUG=1` keeps the demo module in every workspace.
@@ -843,7 +859,7 @@ fn engine_absent_toast(wb: &mut Workbench) {
         .map(|i| PathBuf::from(format!("/opt/tool-{i}/bin/boris")))
         .collect();
     let e = cv_engine::error::EngineError::NotFound { searched };
-    wb.status = format!("/workspace/happy: {e}");
+    wb.evidence_status(format!("/workspace/happy: {e}"));
 }
 
 fn audit(wb: &mut Workbench) {
