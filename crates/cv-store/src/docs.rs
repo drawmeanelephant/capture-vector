@@ -25,7 +25,7 @@ use std::fs::{File, TryLockError};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, Weak};
 
 pub const DIR: &str = ".cv/store";
@@ -35,7 +35,6 @@ pub const WRITER_LOCK_REL: &str = ".cv/store/writer.lock";
 pub const INDEX: &str = "index.sqlite";
 const RECORD_SCHEMA: u32 = 1;
 const INDEX_SCHEMA: &str = "2";
-const ACTOR_QUEUE: usize = 128;
 
 /// `.cv/store/` sidecar schema. v1 = `docs.jsonl` of [`Record`] lines;
 /// v0 is the same shape, unstamped.
@@ -418,6 +417,16 @@ struct Inner {
     journal_hash: Sha256,
     /// Held until the store drops; the lock file stays on disk.
     _writer_lock: File,
+    /// Per-store injected-fault counters (writes, fsyncs, torn mid-writes)
+    /// — scoped to this actor so parallel tests never share them.
+    #[cfg(test)]
+    write_fails: u32,
+    #[cfg(test)]
+    sync_fails: u32,
+    #[cfg(test)]
+    partial_fails: u32,
+    #[cfg(test)]
+    panic_fails: u32,
 }
 
 fn close_index(conn: Connection) {
@@ -460,39 +469,36 @@ fn rebuild_inner_index(inner: &mut Inner) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(test)]
-fn fault(counter: &'static std::sync::atomic::AtomicUsize) -> bool {
-    counter
-        .try_update(
-            std::sync::atomic::Ordering::SeqCst,
-            std::sync::atomic::Ordering::SeqCst,
-            |n| (n > 0).then(|| n - 1),
-        )
-        .is_ok()
-}
-
-#[cfg(test)]
-static WRITE_FAILS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-#[cfg(test)]
-static SYNC_FAILS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-fn journal_write_all(file: &mut File, line: &[u8]) -> std::io::Result<()> {
+fn journal_write_all(inner: &mut Inner, line: &[u8]) -> std::io::Result<()> {
     #[cfg(test)]
-    if fault(&WRITE_FAILS) {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::WriteZero,
-            "injected journal write failure",
-        ));
+    {
+        if inner.write_fails > 0 {
+            inner.write_fails -= 1;
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WriteZero,
+                "injected journal write failure",
+            ));
+        }
+        if inner.partial_fails > 0 {
+            inner.partial_fails -= 1;
+            // A torn mid-write tail: some bytes landed, the call failed.
+            inner.journal.write_all(&line[..line.len() / 2])?;
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WriteZero,
+                "injected partial journal write",
+            ));
+        }
     }
-    file.write_all(line)
+    inner.journal.write_all(line)
 }
 
-fn journal_sync_data(file: &mut File) -> std::io::Result<()> {
+fn journal_sync_data(inner: &mut Inner) -> std::io::Result<()> {
     #[cfg(test)]
-    if fault(&SYNC_FAILS) {
+    if inner.sync_fails > 0 {
+        inner.sync_fails -= 1;
         return Err(std::io::Error::other("injected journal fsync failure"));
     }
-    file.sync_data()
+    inner.journal.sync_data()
 }
 
 /// Whether the exact complete line sits at the previously committed end.
@@ -523,36 +529,44 @@ fn repair_truncated_tail(file: &mut File, base: u64) -> Result<(), Error> {
 /// fsync, never duplicate it), a partial tail exists (truncate to the
 /// committed base and write once), or nothing landed (write once). A
 /// persistent fsync failure is reported as failed even though the bytes
-/// may be readable later; that residual uncertainty is explicit.
-fn commit_journal_line(inner: &mut Inner, line: &[u8]) -> Result<bool, Error> {
+/// may be readable later; that residual uncertainty is explicit. `Ok`
+/// always means the record is committed — freshly appended or recovered
+/// as already durable at `base` — so the caller advances the watermark
+/// either way.
+fn commit_journal_line(inner: &mut Inner, line: &[u8]) -> Result<(), Error> {
     let base = inner.committed_len;
     if tail_matches(&mut inner.journal, base, line)? {
-        journal_sync_data(&mut inner.journal)?;
-        return Ok(false);
+        journal_sync_data(inner)?;
+        return Ok(());
     }
-    if let Err(e) = journal_write_all(&mut inner.journal, line) {
+    if let Err(e) = journal_write_all(inner, line) {
         if tail_matches(&mut inner.journal, base, line)? {
-            journal_sync_data(&mut inner.journal)?;
-            return Ok(false);
+            journal_sync_data(inner)?;
+            return Ok(());
         }
         repair_truncated_tail(&mut inner.journal, base)?;
-        journal_write_all(&mut inner.journal, line).map_err(|_| e)?;
+        journal_write_all(inner, line).map_err(|_| e)?;
     }
-    if let Err(e) = journal_sync_data(&mut inner.journal) {
+    if let Err(e) = journal_sync_data(inner) {
         if tail_matches(&mut inner.journal, base, line)? {
-            journal_sync_data(&mut inner.journal).map_err(|_| e)?;
-            return Ok(false);
+            journal_sync_data(inner).map_err(|_| e)?;
+            return Ok(());
         }
         repair_truncated_tail(&mut inner.journal, base)?;
-        journal_write_all(&mut inner.journal, line)?;
-        journal_sync_data(&mut inner.journal)?;
+        journal_write_all(inner, line)?;
+        journal_sync_data(inner)?;
     }
-    Ok(true)
+    Ok(())
 }
 
 /// Append the truth record first. That append is the commit point: once it
 /// is durable, an index failure can never make the write uncommitted.
 fn put_inner(inner: &mut Inner, ns: &Namespace, key: &StableId, doc: &Value) -> Result<(), Error> {
+    #[cfg(test)]
+    if inner.panic_fails > 0 {
+        inner.panic_fails -= 1;
+        panic!("injected store panic");
+    }
     let rec = Record {
         schema_version: RECORD_SCHEMA,
         ns: ns.0.clone(),
@@ -561,12 +575,14 @@ fn put_inner(inner: &mut Inner, ns: &Namespace, key: &StableId, doc: &Value) -> 
     };
     let mut line = serde_json::to_vec(&rec)?;
     line.push(b'\n');
-    let appended = commit_journal_line(inner, &line)?;
-    if appended {
-        inner.journal_hash.update(&line);
-        inner.lines += 1;
-        inner.committed_len += line.len() as u64;
-    }
+    // A recovered commit still advances the watermark: the bytes are
+    // committed either way, and `committed_len` is the base every later
+    // tail repair must preserve — a stale base would let a repair
+    // truncate this acknowledged record.
+    commit_journal_line(inner, &line)?;
+    inner.journal_hash.update(&line);
+    inner.lines += 1;
+    inner.committed_len += line.len() as u64;
 
     if inner.index.is_some() {
         let hash = hash_hex(&inner.journal_hash);
@@ -670,35 +686,75 @@ fn query_inner(inner: &mut Inner, ns: &Namespace, pred: &Predicate) -> Result<Ve
     fallback_query(inner, ns, pred)
 }
 
+/// The one-completion contract, enforced: a `Reply` dropped unanswered
+/// — a panicked command, or a send landing as the actor exits — still
+/// delivers an error instead of wedging the caller's pending bookkeeping.
+struct AutoReply<T>(Option<Reply<T>>);
+
+impl<T> AutoReply<T> {
+    fn new(r: Reply<T>) -> Self {
+        Self(Some(r))
+    }
+    fn call(mut self, r: cv_core::Result<T>) {
+        if let Some(f) = self.0.take() {
+            f(r)
+        }
+    }
+    fn fail(mut self, err: cv_core::Error) {
+        if let Some(f) = self.0.take() {
+            f(Err(err))
+        }
+    }
+}
+
+impl<T> Drop for AutoReply<T> {
+    fn drop(&mut self) {
+        if let Some(f) = self.0.take() {
+            f(Err(store_err("store actor stopped")));
+        }
+    }
+}
+
 enum Command {
     Put {
         ns: Namespace,
         key: StableId,
         doc: Value,
-        reply: Reply<()>,
+        reply: AutoReply<()>,
     },
     Get {
         ns: Namespace,
         key: StableId,
-        reply: Reply<Option<Value>>,
+        reply: AutoReply<Option<Value>>,
     },
     Query {
         ns: Namespace,
         pred: Predicate,
-        reply: Reply<Vec<Value>>,
+        reply: AutoReply<Vec<Value>>,
     },
     Flush {
-        reply: Reply<()>,
+        reply: AutoReply<()>,
+    },
+    /// Arms per-store fault counters on the actor itself, so parallel
+    /// stores in the same test process never consume each other's faults.
+    #[cfg(test)]
+    ArmFaults {
+        write: u32,
+        sync: u32,
+        partial: u32,
+        panic: u32,
     },
 }
 
 impl Command {
     fn fail(self, err: cv_core::Error) {
         match self {
-            Command::Put { reply, .. } => reply(Err(err)),
-            Command::Get { reply, .. } => reply(Err(err)),
-            Command::Query { reply, .. } => reply(Err(err)),
-            Command::Flush { reply } => reply(Err(err)),
+            Command::Put { reply, .. } => reply.fail(err),
+            Command::Get { reply, .. } => reply.fail(err),
+            Command::Query { reply, .. } => reply.fail(err),
+            Command::Flush { reply } => reply.fail(err),
+            #[cfg(test)]
+            Command::ArmFaults { .. } => {}
         }
     }
 }
@@ -808,6 +864,16 @@ fn await_actor_handoff(dir: &Path) {
     }
 }
 
+fn panic_detail(p: &(dyn std::any::Any + Send)) -> String {
+    if let Some(s) = p.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = p.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "non-string panic".to_string()
+    }
+}
+
 fn actor_loop(rx: Receiver<Command>, mut inner: Inner) {
     while let Ok(cmd) = rx.recv() {
         match cmd {
@@ -819,16 +885,71 @@ fn actor_loop(rx: Receiver<Command>, mut inner: Inner) {
             } => {
                 #[cfg(test)]
                 note_put_thread(1);
-                reply(put_inner(&mut inner, &ns, &key, &doc).map_err(store_err));
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    put_inner(&mut inner, &ns, &key, &doc).map_err(store_err)
+                }));
+                match r {
+                    Ok(res) => reply.call(res),
+                    Err(p) => {
+                        reply.fail(store_err(format!(
+                            "store actor panicked: {}",
+                            panic_detail(&*p)
+                        )));
+                        break;
+                    }
+                }
             }
             Command::Get { ns, key, reply } => {
-                reply(get_inner(&mut inner, &ns, &key).map_err(store_err));
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    get_inner(&mut inner, &ns, &key).map_err(store_err)
+                }));
+                match r {
+                    Ok(res) => reply.call(res),
+                    Err(p) => {
+                        reply.fail(store_err(format!(
+                            "store actor panicked: {}",
+                            panic_detail(&*p)
+                        )));
+                        break;
+                    }
+                }
             }
             Command::Query { ns, pred, reply } => {
-                reply(query_inner(&mut inner, &ns, &pred).map_err(store_err));
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    query_inner(&mut inner, &ns, &pred).map_err(store_err)
+                }));
+                match r {
+                    Ok(res) => reply.call(res),
+                    Err(p) => {
+                        reply.fail(store_err(format!(
+                            "store actor panicked: {}",
+                            panic_detail(&*p)
+                        )));
+                        break;
+                    }
+                }
             }
-            Command::Flush { reply } => reply(Ok(())),
+            Command::Flush { reply } => reply.call(Ok(())),
+            #[cfg(test)]
+            Command::ArmFaults {
+                write,
+                sync,
+                partial,
+                panic,
+            } => {
+                inner.write_fails = write;
+                inner.sync_fails = sync;
+                inner.partial_fails = partial;
+                inner.panic_fails = panic;
+            }
         }
+    }
+    // A panic exits the loop with a possibly torn Inner; it must not serve
+    // more writes. Fail every reply still queued — a dropped reply wedges
+    // the caller's pending bookkeeping — then the actor exits and the
+    // writer lock releases so a reopen recovers the tail.
+    while let Ok(queued) = rx.try_recv() {
+        queued.fail(store_err("store actor stopped"));
     }
 }
 
@@ -837,7 +958,7 @@ fn actor_loop(rx: Receiver<Command>, mut inner: Inner) {
 /// index for the life of the store. Work runs on this store's actor and
 /// every result is delivered by callback; callers never wait for it.
 pub struct DiskStore {
-    tx: Option<SyncSender<Command>>,
+    tx: Option<Sender<Command>>,
     gate: Arc<ExitGate>,
 }
 
@@ -859,14 +980,8 @@ impl DiskStore {
             command.fail(store_err("store actor stopped"));
             return;
         };
-        match tx.try_send(command) {
-            Ok(()) => {}
-            Err(TrySendError::Full(command)) => {
-                command.fail(store_err("store actor queue is full"));
-            }
-            Err(TrySendError::Disconnected(command)) => {
-                command.fail(store_err("store actor stopped"));
-            }
+        if let Err(std::sync::mpsc::SendError(command)) = tx.send(command) {
+            command.fail(store_err("store actor stopped"));
         }
     }
 
@@ -881,15 +996,39 @@ impl DiskStore {
         self.gate.wait_done();
     }
 
+    /// Arms this store's injected-fault counters. Ordered on the actor
+    /// queue, so a following `put`/`get`/`query` observes them; each
+    /// store's counters are its own, keeping parallel tests isolated.
+    #[cfg(test)]
+    fn inject_faults(&self, write: u32, sync: u32, partial: u32) {
+        self.send(Command::ArmFaults {
+            write,
+            sync,
+            partial,
+            panic: 0,
+        });
+    }
+
+    /// Arms an injected panic inside the next `put`'s commit work.
+    #[cfg(test)]
+    fn inject_panics(&self, panic: u32) {
+        self.send(Command::ArmFaults {
+            write: 0,
+            sync: 0,
+            partial: 0,
+            panic,
+        });
+    }
+
     /// Test/maintenance barrier. This intentionally rendezvous-waits for
     /// already queued work; production UI code must not call it.
     #[doc(hidden)]
     pub fn flush(&self) -> cv_core::Result<()> {
         let (tx, rx) = std::sync::mpsc::channel();
         self.send(Command::Flush {
-            reply: Box::new(move |r| {
+            reply: AutoReply::new(Box::new(move |r| {
                 let _ = tx.send(r);
-            }),
+            })),
         });
         rx.recv().map_err(|_| store_err("store actor stopped"))?
     }
@@ -942,9 +1081,20 @@ impl DiskStore {
             lines: journal_scan.scan.lines,
             journal_hash: journal_scan.hash,
             _writer_lock: writer,
+            #[cfg(test)]
+            write_fails: 0,
+            #[cfg(test)]
+            sync_fails: 0,
+            #[cfg(test)]
+            partial_fails: 0,
+            #[cfg(test)]
+            panic_fails: 0,
         };
         let scan = journal_scan.scan;
-        let (tx, rx) = sync_channel(ACTOR_QUEUE);
+        // Unbounded: a truth sink must never drop an acknowledged put
+        // under burst; the actor's fsync pace is the bound, and senders
+        // (the frame included) never block on disk.
+        let (tx, rx) = channel();
         let gate = Arc::new(ExitGate::new());
         let actor_gate = gate.clone();
         std::thread::Builder::new()
@@ -993,7 +1143,7 @@ impl Store for DiskStore {
             ns: ns.clone(),
             key: key.clone(),
             doc: doc.clone(),
-            reply,
+            reply: AutoReply::new(reply),
         });
     }
 
@@ -1001,7 +1151,7 @@ impl Store for DiskStore {
         self.send(Command::Get {
             ns: ns.clone(),
             key: key.clone(),
-            reply,
+            reply: AutoReply::new(reply),
         });
     }
 
@@ -1009,7 +1159,7 @@ impl Store for DiskStore {
         self.send(Command::Query {
             ns: ns.clone(),
             pred: pred.clone(),
-            reply,
+            reply: AutoReply::new(reply),
         });
     }
 }
@@ -1098,7 +1248,7 @@ mod tests {
     fn injected_write_failure_uses_the_commit_probe_instead_of_duplicating() {
         let root = tempfile::tempdir().unwrap();
         let (store, _) = DiskStore::open(root.path()).unwrap();
-        WRITE_FAILS.store(1, std::sync::atomic::Ordering::SeqCst);
+        store.inject_faults(1, 0, 0);
         wait(|reply| {
             store.put(
                 &Namespace("a".into()),
@@ -1121,7 +1271,7 @@ mod tests {
     fn injected_sync_failure_is_retried_on_the_same_committed_tail() {
         let root = tempfile::tempdir().unwrap();
         let (store, _) = DiskStore::open(root.path()).unwrap();
-        SYNC_FAILS.store(1, std::sync::atomic::Ordering::SeqCst);
+        store.inject_faults(0, 1, 0);
         wait(|reply| {
             store.put(
                 &Namespace("a".into()),
@@ -1138,5 +1288,90 @@ mod tests {
             .filter(|l| !l.trim().is_empty())
             .count();
         assert_eq!(lines, 1, "fsync recovery must not duplicate the record");
+    }
+
+    #[test]
+    fn a_recovered_commit_advances_the_watermark_so_repairs_preserve_it() {
+        let root = tempfile::tempdir().unwrap();
+        let ns = Namespace("a".into());
+        let (store, _) = DiskStore::open(root.path()).unwrap();
+        // k1's fsync fails after its bytes land; the commit probe recovers
+        // it as already durable at the old base instead of re-appending.
+        store.inject_faults(0, 1, 0);
+        wait(|reply| store.put(&ns, &StableId("k1".into()), &serde_json::json!({}), reply))
+            .unwrap();
+        // k2's write lands a torn tail then fails; its repair must rewind
+        // to the true committed end — past k1 — not over it.
+        store.inject_faults(0, 0, 1);
+        wait(|reply| store.put(&ns, &StableId("k2".into()), &serde_json::json!({}), reply))
+            .unwrap();
+        store.flush().unwrap();
+        let journal = std::fs::read_to_string(root.path().join(DIR).join(DOCS)).unwrap();
+        let lines: Vec<&str> = journal.lines().filter(|l| !l.trim().is_empty()).collect();
+        assert_eq!(
+            lines.len(),
+            2,
+            "k1's recovered commit must survive k2's repair"
+        );
+        assert!(journal.contains("\"k1\"") && journal.contains("\"k2\""));
+        store.close();
+        let (store, report) = DiskStore::open(root.path()).unwrap();
+        assert!(
+            !report.index_rebuilt,
+            "recovered commits stamp index freshness so reopen stays clean"
+        );
+        assert_eq!(
+            store.get_blocking(&ns, &StableId("k1".into())).unwrap(),
+            Some(serde_json::json!({}))
+        );
+        assert_eq!(
+            store.get_blocking(&ns, &StableId("k2".into())).unwrap(),
+            Some(serde_json::json!({}))
+        );
+    }
+
+    #[test]
+    fn a_panicking_put_fails_every_reply_and_stops_the_actor() {
+        let root = tempfile::tempdir().unwrap();
+        let ns = Namespace("a".into());
+        let (store, _) = DiskStore::open(root.path()).unwrap();
+        store.inject_panics(1);
+        // The panicking put must still answer its reply, and the queued
+        // put behind it must be failed rather than dropped — a dropped
+        // completion wedges every caller's pending bookkeeping.
+        let (tx1, rx1) = channel();
+        store.put(
+            &ns,
+            &StableId("k1".into()),
+            &serde_json::json!({}),
+            Box::new(move |r| {
+                let _ = tx1.send(r);
+            }),
+        );
+        let (tx2, rx2) = channel();
+        store.put(
+            &ns,
+            &StableId("k2".into()),
+            &serde_json::json!({}),
+            Box::new(move |r| {
+                let _ = tx2.send(r);
+            }),
+        );
+        let r1 = rx1
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("panicking command's reply still arrives");
+        assert!(r1.is_err(), "the panic is reported, not retried as Ok");
+        let r2 = rx2
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("queued command's reply still arrives");
+        assert!(r2.is_err());
+        // The actor is gone: later commands fail fast instead of hanging.
+        store.close();
+        let (store, _) = DiskStore::open(root.path()).unwrap();
+        assert_eq!(
+            store.get_blocking(&ns, &StableId("k1".into())).unwrap(),
+            None,
+            "the panicked put committed nothing"
+        );
     }
 }
