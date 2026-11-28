@@ -62,11 +62,36 @@ pub struct EngineSlot {
     /// a switch-away/back during the first locate could create two
     /// successful engines before either OnceLock became visible.
     boot: Arc<Mutex<()>>,
+    /// Boot attempts spawned but not yet converged (running or queued on
+    /// `boot`). Incremented on the spawning thread so a readiness read can
+    /// never observe "no boot" inside the spawn→lock gap; decremented by
+    /// the worker on exit.
+    boot_pending: Arc<(Mutex<u32>, Condvar)>,
 }
 
 impl EngineSlot {
     pub fn get(&self) -> Option<&Arc<Scheduler>> {
         self.sched.get()
+    }
+
+    /// The workspace's scheduler once one exists or no boot attempt can
+    /// still install it. `boot_pending` is raised on the spawning thread,
+    /// so this also covers the gap between a boot's spawn and its
+    /// acquisition of `boot`: a workspace whose engine is still starting
+    /// is not mistaken for one without an engine. Once the scheduler
+    /// exists, later boots only refresh the incarnation behind the same
+    /// mutation identity, so they need not be awaited. `None` stays the
+    /// honest absent/failed answer. The wait happens before the caller
+    /// takes the scheduler's own serialization lock, so boot's
+    /// `boot` → `rw` order is preserved.
+    pub fn get_after_boot(&self) -> Option<Arc<Scheduler>> {
+        let (lock, idle) = &*self.boot_pending;
+        let mut pending = lock.lock().unwrap_or_else(|e| e.into_inner());
+        while self.sched.get().is_none() && *pending > 0 {
+            pending = idle.wait(pending).unwrap_or_else(|e| e.into_inner());
+        }
+        drop(pending);
+        self.sched.get().cloned()
     }
 
     /// Why the current serialized engine incarnation is unavailable.
@@ -479,12 +504,18 @@ pub fn spawn(b: EngineBoot) -> Option<JoinHandle<()>> {
     let doctor = b.doctor.clone();
     let status_operation = b.status_operation;
     let shell_generation = b.slot.generation();
+    // Raised before the thread exists so a readiness read can never slip
+    // between this spawn and the worker's own `boot` acquisition.
+    let boot_pending = b.slot.boot_pending.clone();
+    *boot_pending.0.lock().unwrap_or_else(|e| e.into_inner()) += 1;
     match std::thread::Builder::new()
         .name("cv-engine-boot".into())
         .spawn(move || run(b, shell_generation))
     {
         Ok(handle) => Some(handle),
         Err(e) => {
+            *boot_pending.0.lock().unwrap_or_else(|e| e.into_inner()) -= 1;
+            boot_pending.1.notify_all();
             doctor.update(|f| {
                 f.engine = EngineState::Failed {
                     error: format!("engine boot thread failed to start: {e}"),
@@ -812,6 +843,21 @@ fn recover_build(
     );
 }
 
+/// Marks one spawned boot attempt as still converging. Dropping it before
+/// the `boot` guard releases lets a waiter observe the attempt's final
+/// `sched` state rather than a mid-boot read.
+struct PendingBoot(Arc<(Mutex<u32>, Condvar)>);
+
+impl Drop for PendingBoot {
+    fn drop(&mut self) {
+        let (lock, idle) = &*self.0;
+        let mut pending = lock.lock().unwrap_or_else(|e| e.into_inner());
+        *pending = pending.saturating_sub(1);
+        drop(pending);
+        idle.notify_all();
+    }
+}
+
 fn run(b: EngineBoot, shell_generation: u64) {
     let EngineBoot {
         cfg,
@@ -823,6 +869,7 @@ fn run(b: EngineBoot, shell_generation: u64) {
         status_operation,
     } = b;
     let _boot = slot.boot.lock().unwrap_or_else(|e| e.into_inner());
+    let _pending = PendingBoot(slot.boot_pending.clone());
     let root: PathBuf = cfg.root.clone();
     let epoch = Arc::new(AtomicU64::new(1));
     // Browsable from disk whether or not the engine passes.
@@ -947,6 +994,13 @@ fn run(b: EngineBoot, shell_generation: u64) {
             resyncer,
         }
     };
+    // The scheduler is the workspace's durable mutation identity: install
+    // it even when this boot's shell generation already died, so
+    // workspace-stable work (migration adoption, held outcomes) converges
+    // instead of finding a permanently engine-less slot. Staleness gates
+    // only the shell-facing route and watch — a dead inbox must not be
+    // resurrected, and the newest open's boot owns them.
+    let _ = slot.sched.set(sched.clone());
     if !slot.install_verbs(
         slot.verb_route(delivery.clone(), warning.clone()),
         shell_generation,
@@ -954,7 +1008,6 @@ fn run(b: EngineBoot, shell_generation: u64) {
         return;
     }
     let route = slot.route().expect("installed above");
-    let _ = slot.sched.set(sched.clone());
     start_workspace_watch_gated(
         sched,
         delivery,

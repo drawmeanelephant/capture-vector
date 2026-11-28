@@ -352,7 +352,11 @@ fn execute(
             }
             let slot = slots::slot_for(&root)
                 .ok_or_else(|| "the workspace engine slot is not registered".to_string())?;
-            let sched = slot.get().cloned().ok_or_else(|| {
+            // An async open installs the scheduler inside the serialized
+            // boot; a workspace whose engine is still booting must not be
+            // refused as engine-absent — wait for that attempt to converge
+            // before judging readiness.
+            let sched = slot.get_after_boot().ok_or_else(|| {
                 "the workspace engine is not ready; nothing was written".to_string()
             })?;
             // Capture the already-open workspace's identity before mutation.
@@ -433,7 +437,7 @@ fn execute(
             }
             let slot = slots::slot_for(&root)
                 .ok_or_else(|| "the workspace engine slot is not registered".to_string())?;
-            let sched = slot.get().cloned().ok_or_else(|| {
+            let sched = slot.get_after_boot().ok_or_else(|| {
                 "the workspace engine is not ready; nothing was written".to_string()
             })?;
             let instance_token = workspace_key.instance_token().ok_or_else(|| {
