@@ -201,11 +201,7 @@ fn reopening_workspace_releases_and_reloads_the_findings_journal() {
     let env = fake.env(recent.path());
     let mut wb = init();
     for n in 0..2 {
-        open_workspace(&mut wb, project.path().into(), &env)
-            .unwrap()
-            .join()
-            .unwrap();
-        wb.drain();
+        open(&mut wb, project.path(), &env);
         assert!(
             !wb.status.contains("finding snoozes not persisted"),
             "{}",
@@ -370,7 +366,22 @@ fn open(wb: &mut Workbench, root: &Path, env: &WorkspaceEnv) {
         .expect("workspace opens")
         .join()
         .unwrap();
-    wb.drain();
+    // The handle is only the preparation worker: the apply effect lands on
+    // drain and the engine boot it spawns converges through inbox messages.
+    // The boot's terminal status is queued after every degraded disclosure,
+    // so gating on it means the disclosures have already drained.
+    wait_for(wb, "engine boot", |wb| {
+        matches!(
+            wb.status_kind(),
+            Some(cv_model::status::StatusKind::Outcome)
+                | Some(cv_model::status::StatusKind::EngineEvidence)
+        ) && (wb.app.snapshot_epoch > 0
+            || !matches!(
+                cv_model::modules::doctor::installed().get().engine,
+                cv_model::modules::doctor::EngineState::NotStarted
+                    | cv_model::modules::doctor::EngineState::Locating
+            ))
+    });
 }
 
 fn module_len(wb: &Workbench, id: &str, nav: Option<&str>) -> usize {

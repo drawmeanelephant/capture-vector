@@ -6,15 +6,15 @@
 use crate::adoption::AdoptionJob;
 use crate::app_state::AppState;
 use crate::cascade;
-use crate::command::{CommandSpec, Intent, Palette};
+use crate::command::{Intent, Palette};
 use crate::dialog::{Dialogs, PickPurpose, SecretPort};
 use crate::module::{Link, ProjectSnapshot, Registry};
-use crate::modules::activity;
 use crate::new_workspace::{self, Archetypes, Notices, ShellNotice};
 use crate::status::{StatusKind, StatusNotice, StatusOperation, StatusOperationScope};
 use crate::theme::{Mode, Theme};
 use crate::windows::{CloseOutcome, PRIMARY, WindowId, Windows};
 use crate::workspace_key::WorkspaceKey;
+mod commands;
 mod disclosure;
 mod input;
 mod navigation;
@@ -45,6 +45,33 @@ pub type Waker = Arc<dyn Fn() + Send + Sync>;
 
 pub const JOURNAL: &str = "shell.journal";
 
+/// A composition-root effect applied to the shell on the UI loop. The
+/// effect is carried as a message so expensive preparation can happen on a
+/// worker while the state mutation itself remains single-threaded.
+pub trait ShellEffect: Send {
+    fn apply(self: Box<Self>, wb: &mut Workbench);
+}
+
+/// Type-erased composition-root effect. Constructing the closure does no
+/// UI mutation; applying it once on the UI loop does.
+pub struct FnEffect<F: FnOnce(&mut Workbench) + Send> {
+    f: Option<F>,
+}
+
+impl<F: FnOnce(&mut Workbench) + Send> FnEffect<F> {
+    pub fn new(f: F) -> Self {
+        Self { f: Some(f) }
+    }
+}
+
+impl<F: FnOnce(&mut Workbench) + Send> ShellEffect for FnEffect<F> {
+    fn apply(mut self: Box<Self>, wb: &mut Workbench) {
+        if let Some(f) = self.f.take() {
+            f(wb);
+        }
+    }
+}
+
 /// Something a background thread (engine boot, watch pump) hands the UI
 /// loop. One queue so a resync snapshot lands before the envelope that
 /// triggered it. Snapshots not yet drained coalesce to the latest: see
@@ -57,6 +84,15 @@ pub enum Inbound {
     WatchStopped(SessionId),
     Degraded(DegradedReason),
     Status(StatusNotice),
+    /// Durable outcome of one journaled envelope, reported by the store's
+    /// commit worker rather than waited for inside `commit`.
+    JournalOutcome {
+        store_generation: u64,
+        event_id: String,
+        result: Result<(), String>,
+    },
+    /// Apply a composition-root prepared state transition.
+    Effect(Box<dyn ShellEffect>),
 }
 
 /// What the queue carries. A snapshot waits in the `SnapshotSlot`; the
@@ -306,6 +342,9 @@ pub struct Workbench {
     seen: BTreeSet<(String, u64)>,
     /// Applied but not yet journaled (store write failed); retried on replay.
     unjournaled: BTreeSet<String>,
+    /// Journal writes accepted by the store whose durable outcomes are
+    /// still in flight. Replays do not enqueue a second copy of these.
+    journal_pending: BTreeSet<String>,
     tx: Sender<Queued>,
     rx: Receiver<Queued>,
     causal: Arc<AtomicU64>,
@@ -316,6 +355,21 @@ pub struct Workbench {
     watch: Option<Box<dyn WatchHandle>>,
     index_rebuild_requested: bool,
     local_seq: u64,
+    local_session: SessionId,
+    store_generation: u64,
+    /// Latest `open_workspace` request on this shell. Preparation workers
+    /// and parked prepared state read it to detect supersession; only the
+    /// UI thread mints new values.
+    open_gen: Arc<AtomicU64>,
+}
+
+fn mint_local_session() -> SessionId {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let n = COUNTER.fetch_add(1, Ordering::SeqCst) + 1;
+    SessionId(format!("shell-{:x}-{:x}-{n:x}", std::process::id(), nanos))
 }
 
 impl Workbench {
@@ -363,6 +417,7 @@ impl Workbench {
             pending_outcomes: Vec::new(),
             seen: BTreeSet::new(),
             unjournaled: BTreeSet::new(),
+            journal_pending: BTreeSet::new(),
             tx,
             rx,
             causal,
@@ -373,12 +428,52 @@ impl Workbench {
             watch: None,
             index_rebuild_requested: false,
             local_seq: 0,
+            local_session: mint_local_session(),
+            store_generation: 0,
+            open_gen: Arc::new(AtomicU64::new(0)),
         }
     }
 
+    /// Mint the next `open_workspace` generation. The caller thread bumps
+    /// it before spawning the preparation worker; a prepared-but-unapplied
+    /// older generation drops rather than overwriting a newer open.
+    pub fn next_open_gen(&self) -> u64 {
+        self.open_gen.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    /// Whether `generation` is still the newest open request on this shell.
+    pub fn open_current(&self, generation: u64) -> bool {
+        self.open_gen.load(Ordering::SeqCst) == generation
+    }
+
+    /// The counter a preparation worker or parked-state staleness check
+    /// reads; `open_current` is the same predicate on the shell side.
+    pub fn open_gen_shared(&self) -> Arc<AtomicU64> {
+        self.open_gen.clone()
+    }
+
     pub fn with_store(mut self, store: Box<dyn Store>) -> Self {
-        self.store = Some(store);
+        self.install_store(store);
         self
+    }
+
+    /// Swap the `Store` port: the composition root binds the on-disk
+    /// store when a workspace opens and drops it back to an ephemeral
+    /// one for fixture sessions, so journaled evidence is never
+    /// attributed to the wrong project.
+    pub fn set_store(&mut self, store: Box<dyn Store>) {
+        self.install_store(store);
+    }
+
+    /// Install a store generation. Shell event sessions are collision-safe
+    /// rather than recovered by scanning the journal on the UI thread, so
+    /// installing a store is pure ownership transfer. Late outcomes from
+    /// the previous generation are ignored.
+    fn install_store(&mut self, store: Box<dyn Store>) {
+        self.store_generation += 1;
+        self.journal_pending.clear();
+        self.unjournaled.clear();
+        self.store = Some(store);
     }
 
     /// Where `Secret` dialogs store what was typed.
@@ -464,6 +559,7 @@ impl Workbench {
         self.app = AppState::default();
         self.seen.clear();
         self.unjournaled.clear();
+        self.journal_pending.clear();
         self.sections_flipped.clear();
         self.values_expanded.clear();
         self.palette = Palette::default();
@@ -531,8 +627,9 @@ impl Workbench {
                     "workspace instance evidence for {path} is unusable; held outcomes stay unowned: {error}"
                 ));
                 let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-                identity_degraded =
-                    Some((seq, self.degraded_envelope(DegradedReason::StoreCorrupt)));
+                identity_degraded = self
+                    .degraded_envelope(DegradedReason::StoreCorrupt)
+                    .map(|env| (seq, env));
             }
         }
         if evicted > 0 {
@@ -541,42 +638,60 @@ impl Workbench {
             ));
         }
         self.pending_outcomes = keep;
-        while let Ok(q) = self.rx.try_recv() {
-            ordered.push((queued_seq(&q), Item::Inbox(q)));
-        }
-        ordered.sort_by_key(|(seq, _)| *seq);
+        // A store that answers its reply synchronously (StubStore,
+        // EphemeralStore) enqueues JournalOutcome mid-drain; collect until
+        // the queue is actually empty so one drain settles the whole
+        // causal chain. Later-arriving outcomes simply drain next wake.
+        loop {
+            while let Ok(q) = self.rx.try_recv() {
+                ordered.push((queued_seq(&q), Item::Inbox(q)));
+            }
+            if ordered.is_empty() {
+                break;
+            }
+            ordered.sort_by_key(|(seq, _)| *seq);
 
-        for (seq, item) in ordered {
-            match item {
-                Item::Outcome(env) => changed |= self.commit(&env, seq),
-                Item::Inbox(q) => {
-                    let m = match q {
-                        Queued::Msg { msg, .. } => msg,
-                        Queued::Snapshot { .. } => match lock(&self.snapshot).latest.take() {
-                            Some(snap) => Inbound::Snapshot(snap),
-                            None => continue,
-                        },
-                    };
-                    changed |= match m {
-                        Inbound::Envelope(env) => self.commit(&env, seq),
-                        Inbound::Snapshot(snap) => self.load_snapshot(&snap),
-                        Inbound::Watch(h) => {
-                            self.stop_watch();
-                            self.watch = Some(h);
-                            false
-                        }
-                        Inbound::WatchStopped(session) => {
-                            if self.watch.as_ref().is_some_and(|h| *h.session() == session) {
-                                self.watch = None;
+            for (seq, item) in ordered.drain(..) {
+                match item {
+                    Item::Outcome(env) => changed |= self.commit(&env, seq),
+                    Item::Inbox(q) => {
+                        let m = match q {
+                            Queued::Msg { msg, .. } => msg,
+                            Queued::Snapshot { .. } => match lock(&self.snapshot).latest.take() {
+                                Some(snap) => Inbound::Snapshot(snap),
+                                None => continue,
+                            },
+                        };
+                        changed |= match m {
+                            Inbound::Envelope(env) => self.commit(&env, seq),
+                            Inbound::Snapshot(snap) => self.load_snapshot(&snap),
+                            Inbound::Watch(h) => {
+                                self.stop_watch();
+                                self.watch = Some(h);
+                                false
                             }
-                            false
-                        }
-                        Inbound::Degraded(reason) => {
-                            let env = self.degraded_envelope(reason);
-                            self.commit(&env, seq)
-                        }
-                        Inbound::Status(s) => self.set_status_notice(s),
-                    };
+                            Inbound::WatchStopped(session) => {
+                                if self.watch.as_ref().is_some_and(|h| *h.session() == session) {
+                                    self.watch = None;
+                                }
+                                false
+                            }
+                            Inbound::Degraded(reason) => match self.degraded_envelope(reason) {
+                                Some(env) => self.commit(&env, seq),
+                                None => false,
+                            },
+                            Inbound::Status(s) => self.set_status_notice(s),
+                            Inbound::JournalOutcome {
+                                store_generation,
+                                event_id,
+                                result,
+                            } => self.journal_outcome(store_generation, event_id, result),
+                            Inbound::Effect(effect) => {
+                                effect.apply(self);
+                                true
+                            }
+                        };
+                    }
                 }
             }
         }
@@ -591,17 +706,55 @@ impl Workbench {
 
     fn journal(&mut self, env: &Envelope) {
         let Some(store) = &self.store else { return };
-        let id = &env.event_id.0;
-        let doc = serde_json::to_value(env).unwrap_or(serde_json::Value::Null);
-        if store
-            .put(&Namespace(JOURNAL.into()), &StableId(id.clone()), &doc)
-            .is_ok()
-        {
-            self.unjournaled.remove(id);
-        } else {
-            self.unjournaled.insert(id.clone());
-            self.app.degraded = Some(DegradedReason::StoreCorrupt);
+        let id = env.event_id.0.clone();
+        if self.journal_pending.contains(&id) {
+            return;
         }
+        let doc = serde_json::to_value(env).unwrap_or(serde_json::Value::Null);
+        let generation = self.store_generation;
+        let outcome_inbox = self.inbox();
+        let outcome_id = id.clone();
+        self.journal_pending.insert(id.clone());
+        store.put(
+            &Namespace(JOURNAL.into()),
+            &StableId(id),
+            &doc,
+            Box::new(move |result| {
+                outcome_inbox.send(Inbound::JournalOutcome {
+                    store_generation: generation,
+                    event_id: outcome_id,
+                    result: result.map_err(|e| e.to_string()),
+                });
+            }),
+        );
+    }
+
+    fn journal_outcome(
+        &mut self,
+        store_generation: u64,
+        event_id: String,
+        result: Result<(), String>,
+    ) -> bool {
+        if store_generation != self.store_generation || !self.journal_pending.remove(&event_id) {
+            return false;
+        }
+        match result {
+            Ok(()) => {
+                self.unjournaled.remove(&event_id);
+            }
+            Err(_) => {
+                self.unjournaled.insert(event_id);
+                self.app.degraded = Some(DegradedReason::StoreCorrupt);
+            }
+        }
+        true
+    }
+
+    /// Durable journal writes whose outcomes have not reached the shell.
+    /// Tests and Doctor evidence use this as a quiescence signal; production
+    /// rendering must not wait for it to become zero.
+    pub fn journal_pending(&self) -> usize {
+        self.journal_pending.len()
     }
 
     fn commit(&mut self, env: &Envelope, causal: u64) -> bool {
@@ -663,7 +816,9 @@ impl Workbench {
 
     /// Disclose a degraded state through the same commit path as engine events.
     pub fn disclose(&mut self, reason: DegradedReason) {
-        let env = self.degraded_envelope(reason);
+        let Some(env) = self.degraded_envelope(reason) else {
+            return;
+        };
         let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
         let _ = self.tx.send(Queued::Msg {
             seq,
@@ -672,23 +827,28 @@ impl Workbench {
         self.drain();
     }
 
-    fn local_envelope(&mut self, payload: AppEvent) -> Envelope {
-        self.local_seq += 1;
-        Envelope {
+    fn local_envelope(&mut self, payload: AppEvent) -> Option<Envelope> {
+        let Some(seq) = self.local_seq.checked_add(1) else {
+            self.app.degraded = Some(DegradedReason::StoreCorrupt);
+            self.status = "local shell event sequence is exhausted; reopen the workspace to start a fresh session without reusing event keys".into();
+            return None;
+        };
+        self.local_seq = seq;
+        Some(Envelope {
             cause: None,
             workspace: WorkspaceId("local".into()),
             snapshot_epoch: SnapshotEpoch(self.app.snapshot_epoch),
             build_id: None,
             cursor: Cursor {
-                session: SessionId("shell".into()),
-                seq: self.local_seq,
+                session: self.local_session.clone(),
+                seq,
             },
-            event_id: EventId(format!("shell-{}", self.local_seq)),
+            event_id: EventId(format!("{}-{seq}", self.local_session.0)),
             payload,
-        }
+        })
     }
 
-    fn degraded_envelope(&mut self, reason: DegradedReason) -> Envelope {
+    fn degraded_envelope(&mut self, reason: DegradedReason) -> Option<Envelope> {
         self.local_envelope(AppEvent::Shell(ShellEvent::Degraded { reason }))
     }
 
@@ -713,210 +873,14 @@ impl Workbench {
         self.theme.effects = effects;
     }
 
-    // ---- commands ----
-
-    pub fn commands(&self) -> Vec<CommandSpec> {
-        let mut out = vec![
-            CommandSpec::new("shell.palette", "Command palette").chord("mod+k"),
-            CommandSpec::new("shell.theme.toggle", "Toggle light/dark theme"),
-            CommandSpec::new("shell.motion.toggle", "Toggle reduced motion"),
-            CommandSpec::new("shell.inspector.toggle", "Toggle inspector").chord("mod+i"),
-            CommandSpec::new("shell.debug.windows", "Toggle window debug info"),
-            CommandSpec::new(
-                "shell.window.companion",
-                "Open selection in companion window",
-            )
-            .chord("enter"),
-            CommandSpec::new("shell.window.close-companions", "Close companion windows"),
-            CommandSpec::new("shell.degraded.dismiss", "Dismiss degraded banner"),
-            CommandSpec::new("shell.watch.restart", "Restart watch (reopen workspace)"),
-            CommandSpec::new("shell.follow", "Open linked noun").chord("mod+o"),
-            CommandSpec::new("shell.workspace.open", "Open workspace…").chord("mod+shift+o"),
-            CommandSpec::new("shell.doctor", "Open Doctor"),
-            CommandSpec::new(new_workspace::NEW, "New workspace…")
-                .chord("mod+shift+n")
-                .disabled(self.archetypes.as_ref().err().cloned()),
-        ];
-        // Offered only while the banner it backs is up; a live watch
-        // needs no restart and the palette stays honest.
-        if self.app.degraded == Some(DegradedReason::WatchDead) {
-            out.push(CommandSpec::new("watch.restart", "Restart watch"));
-        }
-        if !self.recent.is_empty() {
-            out.push(CommandSpec::new(
-                crate::dialog::RECENT,
-                "Open recent workspace…",
-            ));
-        }
-        if matches!(
-            self.app.degraded,
-            Some(DegradedReason::InitialBuildFailed { .. })
-        ) {
-            out.push(CommandSpec::new(
-                "shell.degraded.reveal",
-                "Show the failed build's diagnostic",
-            ));
-        }
-        for (i, p) in self.recent.iter().enumerate() {
-            out.push(CommandSpec::new(
-                format!("shell.workspace.recent.{i}"),
-                format!("Open recent workspace: {}", p.display()),
-            ));
-        }
-        for (i, m) in self.registry.iter().enumerate() {
-            let s = m.spec();
-            if s.slot == crate::module::Slot::Utility {
-                out.extend(m.commands());
-                continue;
-            }
-            let mut c =
-                CommandSpec::new(format!("shell.goto.{}", s.id), format!("Go to {}", s.title));
-            // Utilities stay off the number row so a workspace and the
-            // fixture demo (which adds Demo) number the same modules.
-            if i < 9 && s.slot != crate::module::Slot::Utilities {
-                c = c.chord(&format!("mod+{}", i + 1));
-            }
-            out.push(c);
-            out.extend(m.commands());
-        }
-        out
-    }
-
-    pub fn run_command(&mut self, id: &str) {
-        match id {
-            "shell.palette" => self.palette.toggle(),
-            "shell.theme.toggle" => self.set_mode(match self.theme.mode {
-                Mode::Dark => Mode::Light,
-                Mode::Light => Mode::Dark,
-            }),
-            "shell.motion.toggle" => self.set_reduced_motion(!self.theme.motion.reduced),
-            "shell.inspector.toggle" => self.inspector_open = !self.inspector_open,
-            "shell.debug.windows" => self.debug_windows = !self.debug_windows,
-            "shell.window.companion" => {
-                if let Some(key) = self.selected_key().map(str::to_string) {
-                    self.apply(Intent::OpenCompanion { key });
-                }
-            }
-            "shell.window.close-companions" => {
-                let ids: Vec<WindowId> = self.windows.companions.iter().map(|c| c.id).collect();
-                for w in ids {
-                    self.close_window(w, false);
-                }
-            }
-            "shell.degraded.dismiss" => self.apply(Intent::Recover),
-            "shell.degraded.reveal" => self.reveal_degraded_cause(),
-            "shell.follow" => self.follow_link(),
-            "shell.doctor" => self.open_doctor(),
-            // Reopening the workspace is the restart: `open_workspace`
-            // stops the dead handle and respawns the engine boot thread,
-            // and the next `WatchSessionStarted` clears `WatchDead`.
-            "watch.restart" => match &self.workspace {
-                Some(p) => self.requests.push(ShellRequest::OpenWorkspace(p.clone())),
-                None => {
-                    self.outcome_status("no workspace open");
-                }
-            },
-            "shell.workspace.open" => self.requests.push(ShellRequest::PickWorkspace),
-            new_workspace::NEW => self.new_workspace(),
-            crate::dialog::RECENT => self.choose_recent(),
-            // Reopening the open workspace starts a new watch and rearms recovery.
-            "shell.watch.restart" => match self.workspace.clone() {
-                Some(root) => self.requests.push(ShellRequest::OpenWorkspace(root)),
-                None => {
-                    self.outcome_status("no workspace is open; open one to start a watch");
-                }
-            },
-            _ => {
-                if let Some(i) = id.strip_prefix("shell.workspace.recent.") {
-                    match i.parse::<usize>().ok().and_then(|i| self.recent.get(i)) {
-                        Some(p) => self.requests.push(ShellRequest::OpenWorkspace(p.clone())),
-                        None => {
-                            self.outcome_status(format!("unknown command {id}"));
-                        }
-                    }
-                    return;
-                }
-                if let Some(target) = id.strip_prefix("shell.goto.") {
-                    if let Some(i) = self.registry.index_of(target) {
-                        self.activate(i);
-                    }
-                    return;
-                }
-                let module = id.split('.').next().unwrap_or_default();
-                let Some(i) = self.registry.index_of(module) else {
-                    self.outcome_status(format!("unknown command {id}"));
-                    return;
-                };
-                // Re-resolve the selection so the module acts on what is
-                // selected now, not on a noun it resolved earlier. A
-                // utility module's verbs act on the active selection.
-                let utility = self
-                    .registry
-                    .get(i)
-                    .is_some_and(|m| m.spec().slot == crate::module::Slot::Utility);
-                if i == self.active || utility {
-                    let key = self.selected_key().map(str::to_string);
-                    if let Some(m) = self.registry.get_mut(i) {
-                        m.select(key.as_deref());
-                    }
-                }
-                let intents = self
-                    .registry
-                    .get_mut(i)
-                    .map(|m| m.run(id))
-                    .unwrap_or_default();
-                for it in intents {
-                    self.apply(it);
-                }
-                if i == self.active {
-                    self.revalidate_selection();
-                }
-            }
-        }
-    }
-
-    /// Select, in Activity, the diagnostic a failed initial build names.
-    fn reveal_degraded_cause(&mut self) {
-        let Some(DegradedReason::InitialBuildFailed { code, message }) = &self.app.degraded else {
-            self.outcome_status("no failed build to show");
-            return;
-        };
-        let title = activity::diagnostic_title(code, message);
-        let key = self
-            .registry
-            .index_of(activity::ID)
-            .and_then(|i| self.registry.get(i))
-            .and_then(|m| {
-                (0..m.list_len(None))
-                    .map(|i| m.row(None, i))
-                    .find(|r| r.title == title)
-            })
-            .map(|r| r.key);
-        match key {
-            Some(key) => self.apply(Intent::Reveal {
-                module: activity::ID.into(),
-                key,
-                nav: None,
-            }),
-            None => {
-                self.outcome_status(format!("{code} is not in Activity"));
-            }
-        }
-    }
-
-    /// Consume a queued index-rebuild maintenance request. The
-    /// composition root uses it while reopening the same workspace.
-    pub fn take_index_rebuild_request(&mut self) -> bool {
-        std::mem::take(&mut self.index_rebuild_requested)
-    }
-
     pub fn apply(&mut self, intent: Intent) {
         match intent {
             Intent::Degrade(reason) => self.disclose(reason),
             Intent::Pages(ev) => {
-                let env = self.local_envelope(AppEvent::Pages(ev));
-                let causal = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-                self.commit(&env, causal);
+                if let Some(env) = self.local_envelope(AppEvent::Pages(ev)) {
+                    let causal = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
+                    self.commit(&env, causal);
+                }
             }
             Intent::Recover => self.app.degraded = None,
             Intent::Outcome(s) => {

@@ -140,6 +140,43 @@ fn join_with_timeout<T: Send + 'static>(
     }
 }
 
+/// Wait only for the open effect to apply (registry repopulated). Needed
+/// where a later engine boot legitimately waits behind an in-flight
+/// scheduler mutation — the watch session cannot be the gate there.
+fn wait_applied(wb: &mut Workbench, what: &str) {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while wb.registry.index_of("activity").is_none() {
+        wb.drain();
+        assert!(
+            Instant::now() < deadline,
+            "{what}: open effect never applied"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+fn wait_boot(wb: &mut Workbench, root: &Path, what: &str) {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    loop {
+        wb.drain();
+        // The caller-side reset empties the registry; only the queued open
+        // effect reinstalls the workspace modules, so activity presence is
+        // the "prepared state applied" gate — `wb.workspace` cannot say it
+        // on a same-root reopen.
+        let applied = wb.registry.index_of("activity").is_some();
+        let booted =
+            cv_app::slots::scheduler_for(root).is_some_and(|s| s.watch_session().is_some());
+        if applied && (booted || wb.app.degraded.is_some()) {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "{what}: engine boot did not converge"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
 fn argv_lines(dir: &Path) -> Vec<String> {
     std::fs::read_to_string(dir.join("argv.log"))
         .unwrap_or_default()
@@ -457,6 +494,7 @@ fn r11_recreated_workspace_at_same_path_must_not_inherit_stale_held_outcome() {
         Duration::from_secs(8),
         "foreign boot",
     );
+    wait_applied(&mut wb, "foreign open");
     settle(&mut wb, Duration::from_millis(100));
     std::fs::remove_file(boris_dir_a.path().join("verbs/validate/hold")).unwrap();
     join_with_timeout(adoption, Duration::from_secs(12), "adoption worker");
@@ -670,7 +708,7 @@ fn r10_passing_gate_interleaved_drains_repeated_retirement_exactly_once_ordered(
             Duration::from_secs(8),
             "initial boot",
         );
-        settle(&mut wb, Duration::from_millis(100));
+        wait_boot(&mut wb, &ws, "initial boot");
         write(&boris_dir.path().join("verbs/validate/hold"), b"");
         write(&boris_dir.path().join("verbs/build/hold"), b"");
         let adoption =
@@ -687,6 +725,7 @@ fn r10_passing_gate_interleaved_drains_repeated_retirement_exactly_once_ordered(
         join_with_timeout(adoption, Duration::from_secs(12), "adoption worker");
         join_with_timeout(boot_a, Duration::from_secs(8), "replacement A");
         join_with_timeout(boot_b, Duration::from_secs(8), "replacement B");
+        wait_boot(&mut wb, &ws, "replacement B");
         settle(&mut wb, Duration::from_millis(700));
 
         let validate = exact_rows(&wb, "validate finished");
@@ -748,7 +787,7 @@ fn r10_multiple_adoptions_across_one_retirement_exactly_once_per_run() {
         Duration::from_secs(8),
         "initial boot",
     );
-    settle(&mut wb, Duration::from_millis(100));
+    wait_boot(&mut wb, &ws, "initial boot");
     write(&boris_dir.path().join("verbs/validate/hold"), b"");
     let adoption_a =
         cv_app::migrate::adopt::adopt(&mut wb, adoption_job(&ws, "r10multi-a", "imported-a"), &env)
@@ -763,6 +802,7 @@ fn r10_multiple_adoptions_across_one_retirement_exactly_once_per_run() {
     join_with_timeout(adoption_a, Duration::from_secs(12), "adoption A");
     join_with_timeout(adoption_b, Duration::from_secs(12), "adoption B");
     join_with_timeout(boot, Duration::from_secs(8), "replacement boot");
+    wait_boot(&mut wb, &ws, "replacement boot");
     settle(&mut wb, Duration::from_millis(900));
 
     let validate = exact_rows(&wb, "validate finished");
@@ -819,7 +859,7 @@ fn r12_pre_reset_validate_replay_precesses_after_causally_later_watch_build() {
         Duration::from_secs(8),
         "initial boot",
     );
-    settle(&mut wb, Duration::from_millis(150));
+    wait_boot(&mut wb, &ws, "initial boot");
 
     write(&boris_dir.path().join("verbs/build/hold"), b"");
     let adoption = cv_app::migrate::adopt::adopt(
@@ -838,6 +878,7 @@ fn r12_pre_reset_validate_replay_precesses_after_causally_later_watch_build() {
     );
 
     let boot = open_workspace(&mut wb, ws.clone(), &env).expect("replacement boot starts");
+    wait_applied(&mut wb, "replacement open");
     wb.disclose(cv_core::events::shell::DegradedReason::StoreCorrupt);
     let pre_rows = print_rows("R12-PRECESSION-BEFORE-RELEASE", &wb);
     let ideg = pre_rows
@@ -852,6 +893,7 @@ fn r12_pre_reset_validate_replay_precesses_after_causally_later_watch_build() {
     std::fs::remove_file(boris_dir.path().join("verbs/build/hold")).unwrap();
     join_with_timeout(adoption, Duration::from_secs(12), "adoption worker");
     join_with_timeout(boot, Duration::from_secs(12), "replacement boot");
+    wait_boot(&mut wb, &ws, "replacement boot");
     settle(&mut wb, Duration::from_millis(700));
     let rows = print_rows("R12-PRECESSION-FINAL", &wb);
     let iv = rows.iter().position(|(_, t, _)| t == "validate finished");
@@ -901,6 +943,7 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
         Duration::from_secs(8),
         "original boot",
     );
+    wait_applied(&mut wb, "original open");
     settle(&mut wb, Duration::from_millis(150));
     write(&boris_dir.path().join("verbs/validate/hold"), b"");
     let adoption = cv_app::migrate::adopt::adopt(
@@ -915,6 +958,7 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
         Duration::from_secs(8),
         "foreign boot",
     );
+    wait_applied(&mut wb, "foreign open");
     settle(&mut wb, Duration::from_millis(100));
     std::fs::remove_file(boris_dir.path().join("verbs/validate/hold")).unwrap();
     join_with_timeout(adoption, Duration::from_secs(12), "adoption worker");
@@ -939,6 +983,7 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
         Duration::from_secs(8),
         "old-path replacement boot",
     );
+    wait_applied(&mut wb, "old-path replacement open");
     settle(&mut wb, Duration::from_millis(350));
     let status_at_replacement = wb.status.clone();
     let rows_at_replacement = print_rows("R12-MOVE-REUSED-PATH", &wb);
@@ -949,6 +994,7 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
         Duration::from_secs(8),
         "moved owner boot",
     );
+    wait_applied(&mut wb, "moved owner open");
     settle(&mut wb, Duration::from_millis(500));
     let rows = print_rows("R12-MOVE-FINAL", &wb);
     let got = validate_rows(&wb).len();
@@ -963,4 +1009,115 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
     stop_all(&original);
     stop_all(&moved);
     stop_all(&foreign);
+}
+
+/// An adoption requested while the owning workspace's first engine boot is
+/// still converging must serialize behind that boot, not be refused as
+/// engine-absent: async opens install the scheduler inside the detached
+/// boot, so a readiness read that does not wait for it races the open the
+/// user just made. The probe's own validate hold keeps the boot in flight
+/// deterministically.
+#[cfg(unix)]
+#[test]
+fn r11_adoption_during_first_boot_waits_for_the_scheduler() {
+    let (boris_dir, boris) = fake_boris();
+    write(&boris_dir.path().join("verbs/validate/exit-code.txt"), b"1");
+    // Hold every validate — the boot probe's own included — so the engine
+    // is still mid-boot when the adoption worker asks for the scheduler.
+    write(&boris_dir.path().join("verbs/validate/hold"), b"");
+    let (_w, ws) = workspace();
+    let recent = tempfile::tempdir().unwrap();
+    let env = env_for(&boris, &recent.path().join("recent.json"));
+    seed_unique_run(&ws, "r11bootwait");
+    let mut wb = cv_app::init();
+    join_with_timeout(
+        open_workspace(&mut wb, ws.clone(), &env).expect("initial boot starts"),
+        Duration::from_secs(8),
+        "initial boot",
+    );
+    settle(&mut wb, Duration::from_millis(100));
+    let adoption =
+        cv_app::migrate::adopt::adopt(&mut wb, adoption_job(&ws, "r11bootwait", "imported"), &env)
+            .expect("adoption starts");
+    // The boot is still held by the probe's validate: an adoption that
+    // refuses instead of serializing behind the boot is already lost.
+    std::fs::remove_file(boris_dir.path().join("verbs/validate/hold")).unwrap();
+    join_with_timeout(adoption, Duration::from_secs(12), "adoption worker");
+    settle(&mut wb, Duration::from_millis(400));
+    let rows = print_rows("R11-BOOT-WAIT", &wb);
+    let v = validate_rows(&wb).len();
+    assert_eq!(
+        v, 1,
+        "an adoption queued behind the first boot must still run its gate exactly once: {rows:?}"
+    );
+    stop_all(&ws);
+}
+
+/// A workspace switched away from while its first boot is still probing
+/// still owns a live scheduler: staleness gates the dead shell's delivery
+/// and watch, not the workspace's durable mutation identity. Without that
+/// install the slot stays engine-less forever and the in-flight adoption
+/// is refused where its held outcome should have been produced.
+#[cfg(unix)]
+#[test]
+fn r11_superseded_first_boot_still_installs_the_workspace_scheduler() {
+    let (boris_dir_a, boris_a) = fake_boris();
+    write(
+        &boris_dir_a.path().join("verbs/validate/exit-code.txt"),
+        b"1",
+    );
+    // Keep workspace A's boot probe mid-flight across the switch to B so
+    // the first boot's route install is refused as a stale generation.
+    write(&boris_dir_a.path().join("verbs/validate/hold"), b"");
+    let (_boris_dir_b, boris_b) = fake_boris();
+    let (_wa, ws_a) = workspace();
+    let (_wb, ws_b) = workspace();
+    let recent = tempfile::tempdir().unwrap();
+    let env_a = env_for(&boris_a, &recent.path().join("recent-a.json"));
+    let env_b = env_for(&boris_b, &recent.path().join("recent-b.json"));
+    seed_unique_run(&ws_a, "r11staleboot");
+    let mut wb = cv_app::init();
+    join_with_timeout(
+        open_workspace(&mut wb, ws_a.clone(), &env_a).expect("workspace A boot starts"),
+        Duration::from_secs(8),
+        "workspace A boot",
+    );
+    // Apply A's open so its boot is spawned and held mid-probe before the
+    // switch retires A's shell delivery.
+    settle(&mut wb, Duration::from_millis(100));
+    join_with_timeout(
+        open_workspace(&mut wb, ws_b.clone(), &env_b).expect("workspace B boot starts"),
+        Duration::from_secs(8),
+        "workspace B boot",
+    );
+    settle(&mut wb, Duration::from_millis(100));
+    let adoption = cv_app::migrate::adopt::adopt(
+        &mut wb,
+        adoption_job(&ws_a, "r11staleboot", "imported"),
+        &env_a,
+    )
+    .expect("adoption starts");
+    std::fs::remove_file(boris_dir_a.path().join("verbs/validate/hold")).unwrap();
+    join_with_timeout(adoption, Duration::from_secs(12), "adoption worker");
+    settle(&mut wb, Duration::from_millis(400));
+    assert_eq!(
+        validate_rows(&wb).len(),
+        0,
+        "harness precondition: outcome stays held while foreign"
+    );
+    join_with_timeout(
+        open_workspace(&mut wb, ws_a.clone(), &env_a).expect("return to owner starts"),
+        Duration::from_secs(8),
+        "return to owner",
+    );
+    settle(&mut wb, Duration::from_millis(500));
+    let rows = print_rows("R11-STALE-BOOT", &wb);
+    let v = validate_rows(&wb).len();
+    println!("R11-STALE-BOOT ws_a={ws_a:?} validate_rows={v}");
+    assert_eq!(
+        v, 1,
+        "a workspace switched away mid-first-boot must still run workspace-stable work: {rows:?}"
+    );
+    stop_all(&ws_a);
+    stop_all(&ws_b);
 }

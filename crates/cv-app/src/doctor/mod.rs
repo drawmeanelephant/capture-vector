@@ -61,6 +61,15 @@ fn home() -> Option<String> {
 /// available, the feed carries a read-only probe that disclosure moments
 /// use to refresh sidecar health from disk.
 pub fn install(root: Option<&Path>, opened: Option<&StoreOpen>) -> Feed {
+    let feed = feed_for(root, opened);
+    doctor::install(feed.clone());
+    feed
+}
+
+/// The feed [`install`] registers, built without the thread-local install
+/// so an open worker can prepare it off the UI thread. The effect that
+/// publishes the workspace installs it there.
+pub fn feed_for(root: Option<&Path>, opened: Option<&StoreOpen>) -> Feed {
     let feed = match (root, opened) {
         (Some(root), Some(opened)) => {
             let root = root.to_path_buf();
@@ -80,7 +89,6 @@ pub fn install(root: Option<&Path>, opened: Option<&StoreOpen>) -> Feed {
         }
         f.redact.extend(home().map(|h| (h, "~".into())));
     });
-    doctor::install(feed.clone());
     feed
 }
 
@@ -161,6 +169,8 @@ pub struct StoreOpen {
     pub ledger: Opened,
     /// Imports is read-only here; there is no session-long open outcome.
     pub imports: Opened,
+    /// The `cv_core::store::Store` sidecar (`.cv/store/`).
+    pub journal: Opened,
 }
 
 fn stamp(root: &Path, ns: &sidecar::Namespace) -> Stamp {
@@ -233,6 +243,9 @@ pub fn store(root: &Path, opened: &StoreOpen) -> Store {
     let ledger_index = cv_ledger::LedgerIndex::path_for(root)
         .ok()
         .map(|p| p.display().to_string());
+    let journal_index = cv_store::docs::index_path(root)
+        .ok()
+        .map(|p| p.display().to_string());
     let observed_lock = |path: String, known: Option<LockHolder>| {
         lock_state(root, &path, known).map(|holder| Lock { path, holder })
     };
@@ -277,6 +290,12 @@ pub fn store(root: &Path, opened: &StoreOpen) -> Store {
                     imports_store::REVIEW_LOCK
                 )),
                 None,
+            ),
+            ns(
+                &cv_store::docs::SCHEMA,
+                &opened.journal,
+                Some(cv_store::docs::WRITER_LOCK_REL.into()),
+                journal_index,
             ),
         ],
         imports: Some(imports_health(root)),

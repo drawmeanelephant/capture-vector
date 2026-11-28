@@ -12,6 +12,7 @@ pub mod live;
 pub mod logging;
 pub mod migrate;
 pub mod new_workspace;
+mod open_lane;
 pub mod pages;
 pub mod publish;
 pub mod slots;
@@ -23,14 +24,14 @@ use cv_core::engine::{Engine, Verb};
 use cv_core::events::shell::DegradedReason;
 use cv_core::events::{Envelope, EventId};
 use cv_fixtures::stub_engine::StubEngine;
-use cv_fixtures::stub_store::StubStore;
 use cv_model::module::{
     GraphProjection, GraphProjectionAvailability, PageRecord, ProjectSnapshot, Registry,
 };
 use cv_model::modules::doctor::{EngineState, LockHolder};
 use cv_model::status::StatusNotice;
 use cv_model::theme::Mode;
-use cv_model::workbench::Workbench;
+use cv_model::workbench::{FnEffect, Workbench};
+use cv_store::docs::{DiskStore, EphemeralStore};
 use cv_widgets::app::{Launch, Scene};
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
@@ -63,7 +64,9 @@ fn init_ports(
     cv_model::modules::engine::detach();
     cv_model::modules::migrate::install(migrate);
     doctor::install(None, None);
-    Workbench::new(Registry::with_all()).with_store(Box::new(StubStore::new()))
+    // The journal store is ephemeral until `open_workspace` binds the
+    // on-disk `.cv/store/` sidecar for the project.
+    Workbench::new(Registry::with_all()).with_store(Box::new(EphemeralStore::new()))
 }
 
 /// A publish ledger that cannot be trusted is disclosed like any other
@@ -71,6 +74,14 @@ fn init_ports(
 fn publish_warning(port: &publish::DiskPort) -> Option<String> {
     port.error()
         .map(|e| format!("publish ledger unreadable: {e}"))
+}
+
+/// Valid journal records still load when neighbors are undecodable or
+/// unsupported; the skipped evidence is a degraded-open warning, not a
+/// reason to hide the whole store.
+fn journal_scan_warning(report: &cv_store::docs::Report) -> Option<String> {
+    let bad = report.scan.undecodable + report.scan.unsupported;
+    (bad > 0).then(|| format!("shell journal skipped {bad} undecodable or unsupported line(s)"))
 }
 
 /// Locate the engine, start its watch session into the shell's sink.
@@ -158,9 +169,12 @@ impl cv_core::sys::Clock for SystemClock {
 
 /// Open `root` as the workspace: Research persists under `root/.cv/`,
 /// module state resets, the recent list is updated, and the engine boots
-/// on a worker thread (returned so tests can join it; `None` when the
-/// root does not open or the thread cannot start). Runs on a
-/// boot/command path, never inside a frame.
+/// after the prepared state applies. Every blocking open/scan/rebuild runs
+/// on a `cv-workspace-open` worker whose `JoinHandle` is returned (tests
+/// join it, then drain to apply the effect; the engine boot itself runs
+/// detached and converges through inbox messages). `None` when the root
+/// does not open or the thread cannot start. Runs on a boot/command path,
+/// never inside a frame.
 pub fn open_workspace(
     wb: &mut Workbench,
     root: PathBuf,
@@ -190,8 +204,6 @@ pub fn open_workspace(
             return None;
         }
     };
-    // Editor buffers belong to the workspace they were opened from; their
-    // saves and Problems rails must not follow a switch.
     let editors = wb
         .windows
         .companions
@@ -209,11 +221,6 @@ pub fn open_workspace(
         ));
         return None;
     }
-    // Do not rely on the shell having already drained the asynchronous
-    // watch-handle publication: closing/switching a workspace must stop
-    // the scheduler-owned watch directly before the shared scheduler can
-    // be reopened. Adoption batches tolerate this because they stop the
-    // same session inside their serialized mutation batch.
     if let Some(previous) = wb.workspace.as_ref() {
         if let Some(slot) = slots::slot_for(previous) {
             slot.retire_verbs();
@@ -223,179 +230,265 @@ pub fn open_workspace(
         }
     }
     wb.stop_watch();
+    // Release the previous workspace's modules now, on the caller's
+    // thread: dropping the registry frees every installed `.cv` port and
+    // writer lock so the open worker below does not race its own
+    // predecessor's locks. Clearing the outcome-ownership key keeps
+    // workspace-stable outcomes arriving during the window held for their
+    // owner; the apply effect installs the new key before they re-merge.
     wb.registry = Registry::default();
-    // Scheduler identity is workspace identity from the first open,
-    // including the boot window itself. Reopening this root reuses its
-    // slot/scheduler so long-running mutations serialized on it cannot
-    // split-brain against a replacement scheduler. A boot failure leaves
-    // the OnceLocks empty, so a later boot of the same stable slot can
-    // still retry; the slot's boot mutex prevents concurrent first boots
-    // from winning that race with duplicate engines.
+    wb.workspace_key = None;
+    // Unbind the previous store now, on the caller's thread: dropping its
+    // channel marks the store actor closing so a same-root reopen can
+    // serialize the writer-lock handoff on the open worker below instead
+    // of self-reporting Locked. Journaled evidence stays out of the wrong
+    // project's `.cv/` if the open then fails.
+    wb.set_store(Box::new(EphemeralStore::new()));
+    let generation = wb.next_open_gen();
+    let latest = wb.open_gen_shared();
     let slot = slots::slot_or_register(&root);
     let input = snapshot::content_input(&root);
-    cv_model::modules::engine::install(Box::new(live::SlotVerbs(slot.clone())));
-    cv_model::modules::pages::install_in(
-        Box::new(pages::WorkspacePages::new(&root, slot.clone())),
-        &input,
-    );
-    let research = if rebuild_indexes {
-        cv_notes::disk::open_rebuilding_index(
-            &root,
-            cv_core::id::AccountId("local".into()),
-            Box::new(SystemClock),
-        )
-    } else {
-        cv_notes::disk::open(
-            &root,
-            cv_core::id::AccountId("local".into()),
-            Box::new(SystemClock),
-        )
-    };
-    let mut opened = doctor::StoreOpen::default();
-    let mut research_opened = false;
-    let research_err = match research {
-        Ok((r, report)) => {
-            research_opened = true;
-            opened.research.lock = Some(LockHolder::ThisWindow);
-            // Promotion writes under the input; one that resolves outside
-            // the workspace (a symlink) gets no writer, so promotion
-            // refuses instead of writing elsewhere.
-            let inside =
-                workspace::normalize(&root.join(&input)).is_ok_and(|p| p.starts_with(&root));
-            let port = if inside {
-                r.port.with_writer(Box::new(live::SlotEngine(slot.clone())))
-            } else {
-                r.port
-            };
-            cv_model::modules::research::install_in(Box::new(port), r.notebook, &input);
-            // Undecodable journal lines stay on disk but load as nothing;
-            // disclose that instead of opening cleanly.
-            let bad = report.notes.undecodable + report.provenance.undecodable;
-            (bad > 0).then(|| format!("research journal skipped {bad} undecodable line(s)"))
-        }
-        Err(e) => {
-            if matches!(e, cv_notes::disk::DiskError::Locked(_)) {
-                opened.research.lock = Some(LockHolder::OtherProcess);
-            }
-            opened.research.error = Some(e.to_string());
-            Some(format!("research notes not persisted: {e}"))
-        }
-    };
-    let audit_err = match audit::DiskPort::open(&root) {
-        Ok(p) => {
-            cv_model::modules::audit::install(Box::new(p));
-            opened.audit.lock = Some(LockHolder::ThisWindow);
-            None
-        }
-        Err(e) => {
-            if matches!(e, cv_store::audit::Error::Locked(_)) {
-                opened.audit.lock = Some(LockHolder::OtherProcess);
-            }
-            cv_model::modules::audit::install(Box::new(audit::DiskPort::ephemeral()));
-            opened.audit.error = Some(e.to_string());
-            Some(e.to_string())
-        }
-    };
-    let mut rebuild_errors = Vec::new();
-    if rebuild_indexes {
-        if !research_opened {
-            rebuild_errors.push(format!(
-                "research: {}",
-                opened.research.error.as_deref().unwrap_or("open failed")
-            ));
-        }
-        match cv_ledger::LedgerIndex::rebuild_from_journal(&root) {
-            Ok(_) => {}
-            Err(e) => {
-                rebuild_errors.push(format!("ledger: {e}"));
-            }
-        }
-    }
-    let publish = publish::DiskPort::writable(
-        &root,
-        publish::write::Writer {
-            engine: Box::new(live::SlotEngine(slot.clone())),
-            rules: Box::new(publish::write::AuditRules::shipped()),
-            clock: Box::new(SystemClock),
-            ids: Box::new(cv_core::sys::SeqIdGen::new("run")),
-        },
-    );
-    let publish_err = publish_warning(&publish);
-    opened.ledger.error = publish.error().map(str::to_string);
-    cv_model::modules::publish::install(Box::new(publish));
-    let lab = migrate::locate_detailed(&root, env.lab_locator.as_ref());
-    cv_model::modules::migrate::install(Box::new(migrate::DiskPort::open(
-        &root,
-        lab.state.clone(),
-    )));
-    let feed = doctor::install(Some(&root), Some(&opened));
-    feed.update(|f| {
-        f.store = doctor::store(&root, &opened);
-        f.lab.state = lab.state;
-        f.lab.candidates = lab.candidates;
-    });
-    wb.reset_project(workspace_registry());
-    let status_operation = wb.begin_status_operation();
-    wb.workspace_key = Some(slots::workspace_key(&root));
-    wb.workspace = Some(root.clone());
-    show(wb, "pages");
-    let warning = research_err
-        .or_else(|| audit_err.map(|e| format!("finding snoozes not persisted: {e}")))
-        .or(publish_err);
-    if let Some(w) = &warning {
-        wb.disclose(DegradedReason::StoreCorrupt);
-        // Storage degradation is evidence carried by the engine boot status;
-        // classing it as a completed operation would make it sticky across
-        // the reopen that clears it.
-        wb.set_status_notice(StatusNotice::operation_evidence(
-            status_operation,
-            w.clone(),
-        ));
-    } else {
-        wb.set_status_notice(StatusNotice::operation_progress(
-            status_operation,
-            format!("Opening workspace {}…", root.display()),
-        ));
-    }
-    let mut recent = env.recent();
-    recent.push(&root);
-    if let Err(e) = recent.save() {
-        logging::warn(
-            "recent_save_failed",
-            &[("error", serde_json::json!(e.to_string()))],
-        );
-    }
-    wb.recent = recent.entries;
+    let inbox = wb.inbox();
+    let locator = env.locator.clone();
+    let lab_locator = env.lab_locator.clone();
+    let recent_file = env.recent_file.clone();
 
-    let notice = rebuild_indexes.then(|| {
-        if rebuild_errors.is_empty() {
-            "indexes rebuilt from .cv JSONL (research, ledger)".to_string()
-        } else {
-            format!("index rebuild failed: {}", rebuild_errors.join("; "))
-        }
-    });
-    let mut cfg = cv_engine::EngineConfig::new(&root);
-    cfg.content_input = input.clone().into();
-    if let Some(l) = &env.locator {
-        cfg.locator = l.clone();
-    }
-    feed.update(|f| {
-        f.engine = EngineState::Locating;
-        f.candidates = doctor::candidates(&cfg.locator);
-    });
-    // A bare corpus (no profile) must name its input to boris.
-    if !root.join("boris.json").is_file() && input != "." {
-        cfg.watch_args = vec!["--input".into(), input];
-    }
-    live::spawn(live::EngineBoot {
-        cfg,
-        slot,
-        inbox: wb.inbox(),
-        warning,
-        notice,
-        doctor: feed,
-        status_operation: Some(status_operation),
-    })
+    // The worker owns every blocking open/scan/rebuild, serialized on the
+    // root's open lane so same-root opens never compete for `.cv` writer
+    // locks. A generation superseded before it parks drops on the worker;
+    // a parked one is dropped by the next lane holder. When preparation
+    // finishes it sends one effect; the UI applies the state transition
+    // without ever rendezvous-waiting on that worker.
+    std::thread::Builder::new()
+        .name("cv-workspace-open".into())
+        .spawn(move || {
+            let lane = open_lane::for_root(&root);
+            let _hold = lane.hold();
+            lane.drop_stale();
+            if latest.load(std::sync::atomic::Ordering::SeqCst) != generation {
+                return;
+            }
+            let research = if rebuild_indexes {
+                cv_notes::disk::open_rebuilding_index(
+                    &root,
+                    cv_core::id::AccountId("local".into()),
+                    Box::new(SystemClock),
+                )
+            } else {
+                cv_notes::disk::open(
+                    &root,
+                    cv_core::id::AccountId("local".into()),
+                    Box::new(SystemClock),
+                )
+            };
+            let mut opened = doctor::StoreOpen::default();
+            let mut research_opened = false;
+            let (research_ok, research_err) = match research {
+                Ok((r, report)) => {
+                    research_opened = true;
+                    opened.research.lock = Some(LockHolder::ThisWindow);
+                    let bad = report.notes.undecodable + report.provenance.undecodable;
+                    (
+                        Some(r),
+                        (bad > 0)
+                            .then(|| format!("research journal skipped {bad} undecodable line(s)")),
+                    )
+                }
+                Err(e) => {
+                    if matches!(e, cv_notes::disk::DiskError::Locked(_)) {
+                        opened.research.lock = Some(LockHolder::OtherProcess);
+                    }
+                    opened.research.error = Some(e.to_string());
+                    (None, Some(format!("research notes not persisted: {e}")))
+                }
+            };
+            let (audit_ok, audit_err) = match audit::DiskPort::open(&root) {
+                Ok(p) => {
+                    opened.audit.lock = Some(LockHolder::ThisWindow);
+                    (Some(p), None)
+                }
+                Err(e) => {
+                    if matches!(e, cv_store::audit::Error::Locked(_)) {
+                        opened.audit.lock = Some(LockHolder::OtherProcess);
+                    }
+                    opened.audit.error = Some(e.to_string());
+                    (None, Some(e.to_string()))
+                }
+            };
+            let mut rebuild_errors = Vec::new();
+            if rebuild_indexes {
+                if !research_opened {
+                    rebuild_errors.push(format!(
+                        "research: {}",
+                        opened.research.error.as_deref().unwrap_or("open failed")
+                    ));
+                }
+                if let Err(e) = cv_ledger::LedgerIndex::rebuild_from_journal(&root) {
+                    rebuild_errors.push(format!("ledger: {e}"));
+                }
+            }
+            let publish = publish::DiskPort::writable(
+                &root,
+                publish::write::Writer {
+                    engine: Box::new(live::SlotEngine(slot.clone())),
+                    rules: Box::new(publish::write::AuditRules::shipped()),
+                    clock: Box::new(SystemClock),
+                    ids: Box::new(cv_core::sys::SeqIdGen::new("run")),
+                },
+            );
+            let publish_err = publish_warning(&publish);
+            opened.ledger.error = publish.error().map(str::to_string);
+            let (journal_ok, journal_err) = match if rebuild_indexes {
+                DiskStore::open_rebuilding_index(&root)
+            } else {
+                DiskStore::open(&root)
+            } {
+                Ok((store, report)) => {
+                    opened.journal.lock = Some(LockHolder::ThisWindow);
+                    (Some(store), journal_scan_warning(&report))
+                }
+                Err(e) => {
+                    if matches!(e, cv_store::docs::Error::Locked(_)) {
+                        opened.journal.lock = Some(LockHolder::OtherProcess);
+                    }
+                    opened.journal.error = Some(e.to_string());
+                    (None, Some(format!("shell journal not persisted: {e}")))
+                }
+            };
+            let lab = migrate::locate_detailed(&root, lab_locator.as_ref());
+            let migrate_port = migrate::DiskPort::open(&root, lab.state.clone());
+            let feed = doctor::feed_for(Some(&root), Some(&opened));
+            feed.update(|f| {
+                f.store = doctor::store(&root, &opened);
+                f.lab.state = lab.state.clone();
+                f.lab.candidates = lab.candidates.clone();
+            });
+            let mut cfg = cv_engine::EngineConfig::new(&root);
+            cfg.content_input = input.clone().into();
+            if let Some(l) = &locator {
+                cfg.locator = l.clone();
+            }
+            feed.update(|f| {
+                f.engine = EngineState::Locating;
+                f.candidates = doctor::candidates(&cfg.locator);
+            });
+            if !root.join("boris.json").is_file() && input != "." {
+                cfg.watch_args = vec!["--input".into(), input.clone()];
+            }
+            let mut recent = RecentList::load(recent_file);
+            recent.push(&root);
+            if let Err(e) = recent.save() {
+                logging::warn(
+                    "recent_save_failed",
+                    &[("error", serde_json::json!(e.to_string()))],
+                );
+            }
+            let recent_entries = recent.entries.clone();
+            let warnings: Vec<String> = [
+                research_err,
+                audit_err.map(|e| format!("finding snoozes not persisted: {e}")),
+                publish_err,
+                journal_err,
+            ]
+            .into_iter()
+            .flatten()
+            .collect();
+            let warning = (!warnings.is_empty()).then(|| warnings.join(" · "));
+            let notice = rebuild_indexes.then(|| {
+                if rebuild_errors.is_empty() {
+                    "indexes rebuilt from .cv JSONL (research, ledger)".to_string()
+                } else {
+                    format!("index rebuild failed: {}", rebuild_errors.join("; "))
+                }
+            });
+            let prepared = open_lane::Prepared::new(
+                generation,
+                &latest,
+                research_ok,
+                audit_ok,
+                publish,
+                journal_ok,
+                migrate_port,
+            );
+            if latest.load(std::sync::atomic::Ordering::SeqCst) != generation {
+                return;
+            }
+            lane.park(prepared);
+            let effect_lane = lane.clone();
+            let effect_root = root.clone();
+            let effect_input = input.clone();
+            let effect = FnEffect::new(move |wb: &mut Workbench| {
+                if !wb.open_current(generation) {
+                    return;
+                }
+                let Some(prepared) = effect_lane.take(generation) else {
+                    return;
+                };
+                cv_model::modules::doctor::install(feed.clone());
+                cv_model::modules::engine::install(Box::new(live::SlotVerbs(slot.clone())));
+                cv_model::modules::pages::install_in(
+                    Box::new(pages::WorkspacePages::new(&effect_root, slot.clone())),
+                    &effect_input,
+                );
+                if let Some(r) = prepared.research {
+                    let inside = workspace::normalize(&effect_root.join(&effect_input))
+                        .is_ok_and(|p| p.starts_with(&effect_root));
+                    let port = if inside {
+                        r.port.with_writer(Box::new(live::SlotEngine(slot.clone())))
+                    } else {
+                        r.port
+                    };
+                    cv_model::modules::research::install_in(
+                        Box::new(port),
+                        r.notebook,
+                        &effect_input,
+                    );
+                }
+                if let Some(p) = prepared.audit {
+                    cv_model::modules::audit::install(Box::new(p));
+                } else {
+                    cv_model::modules::audit::install(Box::new(audit::DiskPort::ephemeral()));
+                }
+                cv_model::modules::publish::install(Box::new(prepared.publish));
+                wb.set_store(Box::new(EphemeralStore::new()));
+                if let Some(store) = prepared.journal {
+                    wb.set_store(Box::new(store));
+                }
+                cv_model::modules::migrate::install(Box::new(prepared.migrate));
+                wb.reset_project(workspace_registry());
+                let status_operation = wb.begin_status_operation();
+                wb.workspace_key = Some(slots::workspace_key(&effect_root));
+                wb.workspace = Some(effect_root.clone());
+                show(wb, "pages");
+                if let Some(w) = &warning {
+                    wb.disclose(DegradedReason::StoreCorrupt);
+                    // Storage degradation is evidence carried by the engine boot status;
+                    // classing it as a completed operation would make it sticky across
+                    // the reopen that clears it.
+                    wb.set_status_notice(StatusNotice::operation_evidence(
+                        status_operation,
+                        w.clone(),
+                    ));
+                } else {
+                    wb.set_status_notice(StatusNotice::operation_progress(
+                        status_operation,
+                        format!("Opening workspace {}…", effect_root.display()),
+                    ));
+                }
+                wb.recent = recent_entries;
+                let _engine_boot = live::spawn(live::EngineBoot {
+                    cfg,
+                    slot,
+                    inbox: wb.inbox(),
+                    warning,
+                    notice,
+                    doctor: feed,
+                    status_operation: Some(status_operation),
+                });
+            });
+            inbox.send(cv_model::workbench::Inbound::Effect(Box::new(effect)));
+        })
+        .ok()
 }
 
 /// Native boot: `--project` → `CV_PROJECT` → most recent workspace. With
@@ -483,6 +576,8 @@ fn open_corpus_tapped(
     corpus: &str,
     tap: impl FnMut(&Envelope) + Send + 'static,
 ) -> StubEngine {
+    // Fixture evidence never lands in a real workspace's journal.
+    wb.set_store(Box::new(EphemeralStore::new()));
     wb.load_snapshot(&snapshot::corpus_snapshot(corpus));
     let engine = StubEngine::new(corpus);
     cv_model::modules::engine::install(Box::new(verbs::FixtureVerbs::new(
@@ -555,6 +650,7 @@ fn show(wb: &mut Workbench, module: &str) {
 /// A live session mid-watch: every captured envelope but the last, so
 /// the session is open and the rebuild has not landed yet.
 pub fn mid_watch(wb: &mut Workbench, corpus: &str) {
+    wb.set_store(Box::new(EphemeralStore::new()));
     wb.load_snapshot(&snapshot::corpus_snapshot(corpus));
     let captured = std::sync::Arc::new(std::sync::Mutex::new(Vec::<Envelope>::new()));
     let c = captured.clone();

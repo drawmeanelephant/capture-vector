@@ -112,7 +112,13 @@ fn boot_workspace(
         .unwrap()
         .join()
         .unwrap();
-    wb.drain();
+    // The returned handle is only the preparation worker: applying the open
+    // effect needs a drain, and the engine boot it spawns converges through
+    // inbox messages — the initial build is the evidence the snapshot landed.
+    // A degraded store does not stop the engine, so there is no early exit.
+    wait_for(&mut wb, "initial build", |wb| {
+        activity_has(wb, "Build succeeded")
+    });
     (ws, bin_dir, recent, wb)
 }
 
