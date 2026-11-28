@@ -236,13 +236,17 @@ fn wait_boot(wb: &mut cv_model::workbench::Workbench, root: &Path, what: &str) {
     }
 }
 
-/// The fresh boot published a new watch session (the caller-side
-/// `stop_watch` cleared the old one) or disclosed a failure.
+/// The fresh boot published a new watch session and its `WatchSessionStarted`
+/// envelope committed into UI state (the caller-side `stop_watch` cleared the
+/// old one), or the boot disclosed a failure. The slot fills on the same
+/// publication turn that queues the envelope, so the session can be visible
+/// one drain before `watch_live` flips — callers must wait on both.
 fn wait_for_watch(wb: &mut cv_model::workbench::Workbench, root: &Path, what: &str) {
     let deadline = Instant::now() + Duration::from_secs(8);
     loop {
         wb.drain();
-        let live = cv_app::slots::scheduler_for(root).is_some_and(|s| s.watch_session().is_some());
+        let live = cv_app::slots::scheduler_for(root).is_some_and(|s| s.watch_session().is_some())
+            && wb.app.watch_live;
         if live || wb.app.degraded.is_some() {
             return;
         }
@@ -449,8 +453,23 @@ fn adoption_gate_outcomes_survive_reopen_generation_retirement() {
             std::fs::remove_file(boris_dir.path().join(format!("verbs/{held_verb}/hold"))).unwrap();
             join_with_timeout(worker, Duration::from_secs(8), "adoption worker");
             join_with_timeout(boot, Duration::from_secs(8), "replacement boot");
-            wb.drain();
-            settle(&mut wb, Duration::from_millis(400));
+            // The boot joins when its lane work is done, but the replacement
+            // watch's `WatchSessionStarted` commits on a drain after the
+            // session slot fills. Wait for the committed evidence this block
+            // asserts instead of a fixed settle.
+            wait_for_watch(&mut wb, &ws, "replacement watch");
+            let want_build = usize::from(exit == "0");
+            let deadline = Instant::now() + Duration::from_secs(8);
+            while activity_title_count(&wb, "validate") != 1
+                || activity_title_count(&wb, "build") != want_build
+            {
+                wb.drain();
+                assert!(
+                    Instant::now() < deadline,
+                    "rep {rep}, exit {exit}, retirement {retirement}: adoption gate outcome never landed"
+                );
+                std::thread::sleep(Duration::from_millis(2));
+            }
             let sched = cv_app::slots::scheduler_for(&ws).expect("stable scheduler");
             assert!(sched.watch_session().is_some(), "replacement watch missing");
             assert!(
@@ -460,7 +479,6 @@ fn adoption_gate_outcomes_survive_reopen_generation_retirement() {
             assert_eq!(wb.app.degraded, None, "replacement generation degraded");
             let validate_rows = activity_title_count(&wb, "validate");
             let build_rows = activity_title_count(&wb, "build");
-            let want_build = usize::from(exit == "0");
             let i = wb.registry.index_of("activity").expect("activity module");
             let m = wb.registry.get(i).expect("activity module");
             let titles: Vec<_> = (0..m.list_len(None))
