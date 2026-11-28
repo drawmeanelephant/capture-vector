@@ -17,7 +17,7 @@
 use crate::sidecar::{self, ADOPT_UNSTAMPED, SidecarError};
 use cv_core::id::StableId;
 use cv_core::store::{Namespace, Predicate, Reply, Store, Value};
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -28,13 +28,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, Weak};
 
+mod index;
+use self::index::{
+    connect_index, index_get, index_put, index_query, needs_rebuild, rebuild_index_from_journal,
+    rebuild_inner_index,
+};
+
 pub const DIR: &str = ".cv/store";
 pub const DOCS: &str = "docs.jsonl";
 pub const WRITER_LOCK: &str = "writer.lock";
 pub const WRITER_LOCK_REL: &str = ".cv/store/writer.lock";
 pub const INDEX: &str = "index.sqlite";
 const RECORD_SCHEMA: u32 = 1;
-const INDEX_SCHEMA: &str = "2";
 
 /// `.cv/store/` sidecar schema. v1 = `docs.jsonl` of [`Record`] lines;
 /// v0 is the same shape, unstamped.
@@ -238,187 +243,22 @@ fn sync_dirs(project_root: &Path, path: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-const INDEX_DDL: &str = "
-CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS docs (
-  ns TEXT NOT NULL, key TEXT NOT NULL, json TEXT NOT NULL,
-  PRIMARY KEY (ns, key));
-";
-
-fn connect_index(path: &Path) -> Result<Connection, Error> {
-    let conn = Connection::open(path)?;
-    conn.execute_batch(INDEX_DDL)?;
-    Ok(conn)
-}
-
-/// Whitespace/case-normalized DDL for contract comparison.
-fn normalize_ddl(sql: &str) -> String {
-    sql.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_ascii_lowercase()
-}
-
-#[derive(Debug, PartialEq, Eq)]
-struct Column {
-    name: String,
-    ty: String,
-    not_null: bool,
-    pk: u8,
-}
-
-fn table_columns(conn: &Connection, table: &str) -> Result<Vec<Column>, Error> {
-    let mut st = conn.prepare(&format!("PRAGMA table_info({table})"))?;
-    let cols = st
-        .query_map([], |r| {
-            Ok(Column {
-                name: r.get(1)?,
-                ty: r.get::<_, String>(2)?.to_ascii_uppercase(),
-                not_null: r.get::<_, i64>(3)? != 0,
-                pk: r.get::<_, i64>(5)? as u8,
-            })
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(cols)
-}
-
-fn col(name: &str, ty: &str, not_null: bool, pk: u8) -> Column {
-    Column {
-        name: name.into(),
-        ty: ty.into(),
-        not_null,
-        pk,
-    }
-}
-
-/// Whether the opened database is exactly the owned projection. Column
-/// names alone are not evidence: types, nullability, primary-key order,
-/// the table set, foreign objects, and canonical DDL all have to match.
-fn owned_schema_valid(conn: &Connection) -> Result<bool, Error> {
-    let mut st = conn.prepare(
-        "SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND type != 'table'",
-    )?;
-    if st.exists([])? {
-        return Ok(false);
-    }
-    let mut st = conn.prepare(
-        "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
-    )?;
-    let mut tables: Vec<(String, String)> = st
-        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
-        .collect::<Result<Vec<_>, _>>()?;
-    tables.sort();
-    if tables.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>() != ["docs", "meta"] {
-        return Ok(false);
-    }
-    let ddl = |name: &str| {
-        tables
-            .iter()
-            .find(|(n, _)| n == name)
-            .map(|(_, sql)| normalize_ddl(sql))
-            .unwrap_or_default()
-    };
-    let meta_ddl = "create table meta (k text primary key, v text not null)";
-    let docs_ddl = "create table docs ( ns text not null, key text not null, json text not null, primary key (ns, key))";
-    if ddl("meta") != meta_ddl || ddl("docs") != docs_ddl {
-        return Ok(false);
-    }
-    Ok(
-        table_columns(conn, "meta")? == [col("k", "TEXT", false, 1), col("v", "TEXT", true, 0)]
-            && table_columns(conn, "docs")?
-                == [
-                    col("ns", "TEXT", true, 1),
-                    col("key", "TEXT", true, 2),
-                    col("json", "TEXT", true, 0),
-                ],
-    )
-}
-
-fn meta_value(conn: &Connection, k: &str) -> Result<Option<String>, Error> {
-    Ok(conn
-        .query_row("SELECT v FROM meta WHERE k = ?1", params![k], |r| {
-            r.get::<_, String>(0)
-        })
-        .optional()?)
-}
-
-/// Whether the index at `path` cannot stand in for a replay of this exact
-/// journal. The probe connection is always closed before returning.
-fn needs_rebuild(path: &Path, lines: u64, journal_hash: &str) -> bool {
-    if !path.is_file() {
-        return true;
-    }
-    (|| -> Result<bool, Error> {
-        let conn = connect_index(path)?;
-        let lines = lines.to_string();
-        let stale = meta_value(&conn, "index_schema")?.as_deref() != Some(INDEX_SCHEMA)
-            || meta_value(&conn, "journal_len")?.as_deref() != Some(lines.as_str())
-            || meta_value(&conn, "journal_hash")?.as_deref() != Some(journal_hash)
-            || !owned_schema_valid(&conn)?;
-        conn.close().map_err(|(_, e)| Error::Sql(e))?;
-        Ok(stale)
-    })()
-    .unwrap_or(true)
-}
-
-/// Build a complete replacement index beside `path`, streaming the
-/// journal rather than materializing every record, then install it with
-/// a same-directory rename.
-fn rebuild_index_from_journal(
-    journal: &mut File,
-    path: &Path,
-    lines: u64,
-    journal_hash: &str,
-) -> Result<(), Error> {
-    let dir = path.parent().ok_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::InvalidInput, "index path has no parent")
-    })?;
-    let tmp = tempfile::Builder::new()
-        .prefix("index-rebuild-")
-        .suffix(".sqlite")
-        .tempfile_in(dir)?;
-    let tmp = tmp.into_temp_path();
-    let tmp_path: &Path = tmp.as_ref();
-    let result = (|| {
-        let mut conn = connect_index(tmp_path)?;
-        {
-            let tx = conn.transaction()?;
-            let mut insert =
-                tx.prepare("INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)")?;
-            scan_journal_file(journal, |r| {
-                if let Ok(json) = serde_json::to_string(&r.doc) {
-                    let _ = insert.execute(params![r.ns, r.key, json]);
-                }
-            })?;
-            drop(insert);
-            tx.execute(
-                "INSERT INTO meta (k, v) VALUES
-                 ('index_schema', ?1), ('journal_len', ?2), ('journal_hash', ?3)",
-                params![INDEX_SCHEMA, lines.to_string(), journal_hash],
-            )?;
-            tx.commit()?;
-        }
-        conn.close().map_err(|(_, e)| Error::Sql(e))?;
-        crate::paths::remove_sqlite_sidecars(path)?;
-        crate::paths::replace_file(tmp_path, path)?;
-        crate::paths::remove_sqlite_sidecars(path)?;
-        Ok(())
-    })();
-    let _ = crate::paths::remove_sqlite_sidecars(tmp_path);
-    result
-}
-
 struct Inner {
     journal: File,
     index_path: PathBuf,
     index: Option<Connection>,
     lines: u64,
     committed_len: u64,
+    /// A failed commit's tail could not be rewound. No operation may
+    /// interpret or append past those unacknowledged bytes until repair
+    /// succeeds; `committed_len` is the only valid append base.
+    tail_dirty: bool,
     journal_hash: Sha256,
     /// Held until the store drops; the lock file stays on disk.
     _writer_lock: File,
-    /// Per-store injected-fault counters (writes, fsyncs, torn mid-writes)
-    /// — scoped to this actor so parallel tests never share them.
+    /// Per-store injected-fault counters (writes, fsyncs, torn mid-writes,
+    /// and failed-commit rewinds) — scoped to this actor so parallel tests
+    /// never share them.
     #[cfg(test)]
     write_fails: u32,
     #[cfg(test)]
@@ -426,47 +266,9 @@ struct Inner {
     #[cfg(test)]
     partial_fails: u32,
     #[cfg(test)]
+    rewind_fails: u32,
+    #[cfg(test)]
     panic_fails: u32,
-}
-
-fn close_index(conn: Connection) {
-    match conn.close() {
-        Ok(()) => {}
-        Err((conn, _)) => drop(conn),
-    }
-}
-
-fn index_put(
-    conn: &mut Connection,
-    ns: &Namespace,
-    key: &StableId,
-    doc: &Value,
-    lines: u64,
-    journal_hash: &str,
-) -> Result<(), Error> {
-    let json = serde_json::to_string(doc)?;
-    let tx = conn.transaction()?;
-    tx.execute(
-        "INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)",
-        params![ns.0, key.0, json],
-    )?;
-    tx.execute(
-        "INSERT INTO meta (k, v) VALUES ('journal_len', ?1), ('journal_hash', ?2)
-         ON CONFLICT(k) DO UPDATE SET v = excluded.v",
-        params![lines.to_string(), journal_hash],
-    )?;
-    tx.commit()?;
-    Ok(())
-}
-
-fn rebuild_inner_index(inner: &mut Inner) -> Result<(), Error> {
-    if let Some(conn) = inner.index.take() {
-        close_index(conn);
-    }
-    let hash = hash_hex(&inner.journal_hash);
-    rebuild_index_from_journal(&mut inner.journal, &inner.index_path, inner.lines, &hash)?;
-    inner.index = Some(connect_index(&inner.index_path)?);
-    Ok(())
 }
 
 fn journal_write_all(inner: &mut Inner, line: &[u8]) -> std::io::Result<()> {
@@ -524,27 +326,55 @@ fn repair_truncated_tail(file: &mut File, base: u64) -> Result<(), Error> {
     Ok(())
 }
 
+/// Repair at a commit boundary. Test injection belongs here rather than
+/// in the append probe's internal repairs, so tests can fail the final
+/// failed-commit rewind precisely.
+fn repair_commit_tail(inner: &mut Inner, base: u64) -> Result<(), Error> {
+    #[cfg(test)]
+    if inner.rewind_fails > 0 {
+        inner.rewind_fails -= 1;
+        return Err(Error::Io(std::io::Error::other(
+            "injected journal tail rewind failure",
+        )));
+    }
+    repair_truncated_tail(&mut inner.journal, base)
+}
+
+fn ensure_committed_tail(inner: &mut Inner) -> Result<(), Error> {
+    if inner.tail_dirty {
+        let base = inner.committed_len;
+        repair_commit_tail(inner, base)?;
+        inner.tail_dirty = false;
+    }
+    Ok(())
+}
+
 /// Append and fsync the truth record. The probe after a write/sync error
 /// distinguishes three states: the full line is already present (retry
 /// fsync, never duplicate it), a partial tail exists (truncate to the
 /// committed base and write once), or nothing landed (write once). `Ok`
 /// always means the record is committed — freshly appended or recovered
 /// as already durable at `base` — so the caller advances the watermark
-/// either way. `Err` means the record was not acknowledged and the
-/// journal tail was restored to `base` before returning: a remnant of a
-/// failed write must never linger past `committed_len`, or the next
-/// append fuses into one undecodable line and a later tail repair cuts
-/// at a base the file no longer matches.
+/// either way. `Err` means the record was not acknowledged. The commit
+/// rewinds unacknowledged bytes before returning; if that rewind itself
+/// fails, the actor remembers the dirty tail and every later operation
+/// retries repair before interpreting or appending the journal. A remnant
+/// of a failed write must never linger past `committed_len`, or the next
+/// append fuses into one undecodable line and a later tail repair cuts at
+/// a base the file no longer matches.
 fn commit_journal_line(inner: &mut Inner, line: &[u8]) -> Result<(), Error> {
+    ensure_committed_tail(inner)?;
     let base = inner.committed_len;
     let result = append_journal_line(inner, base, line);
     if result.is_err() {
         // The record is not acknowledged; unacknowledged bytes are not
         // committed either. Rewinding keeps `committed_len` the
         // authoritative append base for every later commit and repair.
-        // The original error stands even if the rewind itself fails —
-        // open-time scan repairs whatever a crash leaves behind.
-        let _ = repair_truncated_tail(&mut inner.journal, base);
+        // The original error stands even if the rewind itself fails, but
+        // the dirty marker stops later operations from trusting the tail.
+        if repair_commit_tail(inner, base).is_err() {
+            inner.tail_dirty = true;
+        }
     }
     result
 }
@@ -613,18 +443,6 @@ fn put_inner(inner: &mut Inner, ns: &Namespace, key: &StableId, doc: &Value) -> 
     Ok(())
 }
 
-fn index_get(conn: &Connection, ns: &Namespace, key: &StableId) -> Result<Option<Value>, Error> {
-    let json = conn
-        .query_row(
-            "SELECT json FROM docs WHERE ns = ?1 AND key = ?2",
-            params![ns.0, key.0],
-            |r| r.get::<_, String>(0),
-        )
-        .optional()?;
-    json.map(|j| serde_json::from_str(&j).map_err(Error::from))
-        .transpose()
-}
-
 fn fallback_get(inner: &mut Inner, ns: &Namespace, key: &StableId) -> Result<Option<Value>, Error> {
     let mut found = None;
     scan_journal_file(&mut inner.journal, |r| {
@@ -636,6 +454,7 @@ fn fallback_get(inner: &mut Inner, ns: &Namespace, key: &StableId) -> Result<Opt
 }
 
 fn get_inner(inner: &mut Inner, ns: &Namespace, key: &StableId) -> Result<Option<Value>, Error> {
+    ensure_committed_tail(inner)?;
     if inner.index.is_some() {
         let first = index_get(inner.index.as_ref().expect("checked"), ns, key);
         if let Ok(value) = first {
@@ -649,23 +468,6 @@ fn get_inner(inner: &mut Inner, ns: &Namespace, key: &StableId) -> Result<Option
         }
     }
     fallback_get(inner, ns, key)
-}
-
-fn index_query(
-    conn: &mut Connection,
-    ns: &Namespace,
-    pred: &Predicate,
-) -> Result<Vec<Value>, Error> {
-    let mut st = conn.prepare("SELECT json FROM docs WHERE ns = ?1 ORDER BY key")?;
-    let rows = st.query_map(params![ns.0], |r| r.get::<_, String>(0))?;
-    let mut out = Vec::new();
-    for row in rows {
-        let doc: Value = serde_json::from_str(&row?)?;
-        if pred.matches_json(&doc) {
-            out.push(doc);
-        }
-    }
-    Ok(out)
 }
 
 fn fallback_query(
@@ -686,6 +488,7 @@ fn fallback_query(
 }
 
 fn query_inner(inner: &mut Inner, ns: &Namespace, pred: &Predicate) -> Result<Vec<Value>, Error> {
+    ensure_committed_tail(inner)?;
     if inner.index.is_some() {
         let first = index_query(inner.index.as_mut().expect("checked"), ns, pred);
         if let Ok(value) = first {
@@ -757,6 +560,7 @@ enum Command {
         write: u32,
         sync: u32,
         partial: u32,
+        rewind: u32,
         panic: u32,
     },
 }
@@ -950,11 +754,13 @@ fn actor_loop(rx: Receiver<Command>, mut inner: Inner) {
                 write,
                 sync,
                 partial,
+                rewind,
                 panic,
             } => {
                 inner.write_fails = write;
                 inner.sync_fails = sync;
                 inner.partial_fails = partial;
+                inner.rewind_fails = rewind;
                 inner.panic_fails = panic;
             }
         }
@@ -1016,10 +822,16 @@ impl DiskStore {
     /// store's counters are its own, keeping parallel tests isolated.
     #[cfg(test)]
     fn inject_faults(&self, write: u32, sync: u32, partial: u32) {
+        self.inject_faults_with_rewind(write, sync, partial, 0);
+    }
+
+    #[cfg(test)]
+    fn inject_faults_with_rewind(&self, write: u32, sync: u32, partial: u32, rewind: u32) {
         self.send(Command::ArmFaults {
             write,
             sync,
             partial,
+            rewind,
             panic: 0,
         });
     }
@@ -1031,6 +843,7 @@ impl DiskStore {
             write: 0,
             sync: 0,
             partial: 0,
+            rewind: 0,
             panic,
         });
     }
@@ -1090,6 +903,7 @@ impl DiskStore {
         }
         let inner = Inner {
             committed_len: journal_scan.committed_len,
+            tail_dirty: false,
             journal,
             index_path,
             index: Some(index),
@@ -1102,6 +916,8 @@ impl DiskStore {
             sync_fails: 0,
             #[cfg(test)]
             partial_fails: 0,
+            #[cfg(test)]
+            rewind_fails: 0,
             #[cfg(test)]
             panic_fails: 0,
         };

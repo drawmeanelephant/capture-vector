@@ -242,6 +242,122 @@ fn a_failed_sync_leaves_no_unacknowledged_line_for_later_repairs_to_straddle() {
 }
 
 #[test]
+fn a_failed_rewind_of_a_torn_tail_is_repaired_before_the_next_append() {
+    let root = tempfile::tempdir().unwrap();
+    let ns = Namespace("a".into());
+    let (store, _) = DiskStore::open(root.path()).unwrap();
+    wait(|reply| {
+        store.put(
+            &ns,
+            &StableId("k1".into()),
+            &serde_json::json!({"v": 1}),
+            reply,
+        )
+    })
+    .unwrap();
+    // The first write fails cleanly, the retry lands half a line and fails,
+    // and the final failed-commit rewind fails too. Without a dirty-tail
+    // barrier the next acknowledged append fuses into that remnant.
+    store.inject_faults_with_rewind(1, 0, 1, 1);
+    let r = wait(|reply| {
+        store.put(
+            &ns,
+            &StableId("k2".into()),
+            &serde_json::json!({"v": 2}),
+            reply,
+        )
+    });
+    assert!(r.is_err(), "the failed retry still refuses the put");
+    wait(|reply| {
+        store.put(
+            &ns,
+            &StableId("k3".into()),
+            &serde_json::json!({"v": 3}),
+            reply,
+        )
+    })
+    .unwrap();
+    store.close();
+    let (store, report) = DiskStore::open(root.path()).unwrap();
+    assert_eq!(
+        (report.scan.undecodable, report.scan.torn_bytes),
+        (0, 0),
+        "the next commit must repair the dirty tail before appending"
+    );
+    assert_eq!(
+        store.get_blocking(&ns, &StableId("k1".into())).unwrap(),
+        Some(serde_json::json!({"v": 1}))
+    );
+    assert_eq!(
+        store.get_blocking(&ns, &StableId("k2".into())).unwrap(),
+        None,
+        "the refused put stays absent"
+    );
+    assert_eq!(
+        store.get_blocking(&ns, &StableId("k3".into())).unwrap(),
+        Some(serde_json::json!({"v": 3}))
+    );
+}
+
+#[test]
+fn a_failed_rewind_of_a_complete_tail_is_repaired_before_the_next_append() {
+    let root = tempfile::tempdir().unwrap();
+    let ns = Namespace("a".into());
+    let (store, _) = DiskStore::open(root.path()).unwrap();
+    wait(|reply| {
+        store.put(
+            &ns,
+            &StableId("k1".into()),
+            &serde_json::json!({"v": 1}),
+            reply,
+        )
+    })
+    .unwrap();
+    // Both sync attempts fail after the complete line lands, and the final
+    // failed-commit rewind fails too. Without a dirty-tail barrier that
+    // refused line silently resurrects when the journal is scanned.
+    store.inject_faults_with_rewind(0, 2, 0, 1);
+    let r = wait(|reply| {
+        store.put(
+            &ns,
+            &StableId("k2".into()),
+            &serde_json::json!({"v": 2}),
+            reply,
+        )
+    });
+    assert!(r.is_err(), "the failed sync still refuses the put");
+    wait(|reply| {
+        store.put(
+            &ns,
+            &StableId("k3".into()),
+            &serde_json::json!({"v": 3}),
+            reply,
+        )
+    })
+    .unwrap();
+    store.close();
+    let (store, report) = DiskStore::open(root.path()).unwrap();
+    assert_eq!(
+        (report.scan.undecodable, report.scan.torn_bytes),
+        (0, 0),
+        "the next commit must restore a clean committed tail"
+    );
+    assert_eq!(
+        store.get_blocking(&ns, &StableId("k1".into())).unwrap(),
+        Some(serde_json::json!({"v": 1}))
+    );
+    assert_eq!(
+        store.get_blocking(&ns, &StableId("k2".into())).unwrap(),
+        None,
+        "the refused complete line must not resurrect"
+    );
+    assert_eq!(
+        store.get_blocking(&ns, &StableId("k3".into())).unwrap(),
+        Some(serde_json::json!({"v": 3}))
+    );
+}
+
+#[test]
 fn a_panicking_put_fails_every_reply_and_stops_the_actor() {
     let root = tempfile::tempdir().unwrap();
     let ns = Namespace("a".into());
