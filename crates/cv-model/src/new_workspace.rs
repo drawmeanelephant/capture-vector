@@ -470,10 +470,18 @@ impl Workbench {
                         }
                     }
                     Err(e) => {
-                        self.set_status_notice(StatusNotice::operation_outcome(
-                            operation,
-                            format!("adoption of {run_id} refused: {e}"),
-                        ));
+                        // The shared cancel token decides the framing:
+                        // refusing and cancelling are different product
+                        // facts, and a cancelled adoption is not a refusal.
+                        let text = if cancel.is_cancelled() {
+                            match e.strip_prefix("adoption cancelled") {
+                                Some(rest) => format!("adoption of {run_id} cancelled{rest}"),
+                                None => format!("adoption of {run_id} cancelled · {e}"),
+                            }
+                        } else {
+                            format!("adoption of {run_id} refused: {e}")
+                        };
+                        self.set_status_notice(StatusNotice::operation_outcome(operation, text));
                     }
                 }
             }
@@ -578,10 +586,17 @@ impl Workbench {
                     self.revalidate_selection();
                 }
                 if let Err(e) = result {
-                    self.set_status_notice(StatusNotice::operation_outcome(
+                    // The worker's exact recording error is the terminal
+                    // fact. Module completion may have closed the operation
+                    // first, so fall back to an immediate outcome rather
+                    // than dropping the detail with the dead token.
+                    let text = format!("{} could not be recorded: {e}", job.phase.label());
+                    if !self.set_status_notice(StatusNotice::operation_outcome(
                         job.operation,
-                        format!("{} could not be recorded: {e}", job.phase.label()),
-                    ));
+                        text.clone(),
+                    )) {
+                        self.set_status_notice(StatusNotice::outcome(text));
+                    }
                 }
             }
         }
@@ -924,6 +939,81 @@ mod tests {
             wb.status,
             "adoption of matching-adoption refused: adoption collision"
         );
+    }
+
+    #[test]
+    fn a_cancelled_adoption_reports_cancellation_not_refusal() {
+        let mut wb = wb();
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Shell);
+        let cancel = CancelToken::new();
+        cancel.cancel();
+        wb.notice(ShellNotice::Adopted {
+            run_id: "import-1-hugo".into(),
+            cancel,
+            operation,
+            result: Err(
+                "adoption cancelled after the content converged; the workspace is adopted but was not opened".into(),
+            ),
+        });
+
+        assert_eq!(
+            wb.status,
+            "adoption of import-1-hugo cancelled after the content converged; the workspace is adopted but was not opened"
+        );
+        assert!(!wb.status.contains("refused"));
+    }
+
+    #[test]
+    fn a_refused_adoption_still_reports_refusal() {
+        let mut wb = wb();
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Shell);
+        wb.notice(ShellNotice::Adopted {
+            run_id: "import-1-hugo".into(),
+            cancel: CancelToken::new(),
+            operation,
+            result: Err("target directory is not empty".into()),
+        });
+        assert_eq!(
+            wb.status,
+            "adoption of import-1-hugo refused: target directory is not empty"
+        );
+    }
+
+    #[test]
+    fn a_recording_failure_still_discloses_the_workers_error_after_the_module_finished() {
+        use crate::modules::migrate::{self, ImportRun, Imports, MemoryPort, RunStatus};
+        let mut run = ImportRun::new("import-1-hugo", RunStatus::Ok);
+        run.mode = "hugo".into();
+        migrate::install(Box::new(MemoryPort {
+            imports: Imports {
+                runs: vec![run],
+                ..Imports::default()
+            },
+            records: Vec::new(),
+        }));
+        let mut wb = Workbench::new(Registry::with_all());
+        wb.workspace = Some(PathBuf::from("/current"));
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Workspace);
+        wb.notice(ShellNotice::ImportFinished {
+            job: crate::command::ImportJob {
+                workspace: PathBuf::from("/current"),
+                run_id: "import-1-hugo".into(),
+                mode: "hugo".into(),
+                phase: crate::command::ImportPhase::Emit,
+                inputs: Vec::new(),
+                extras: Vec::new(),
+                cancel: CancelToken::new(),
+                operation,
+            },
+            result: Err("review log locked".into()),
+        });
+
+        // The module's own terminal outcome closed the operation first;
+        // the worker's exact error must still land, not die with the token.
+        assert_eq!(wb.status, "import could not be recorded: review log locked");
     }
 
     #[test]

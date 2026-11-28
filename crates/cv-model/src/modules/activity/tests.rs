@@ -104,6 +104,7 @@ fn non_ok_verb_outcomes_are_error_rows_in_the_errors_mailbox() {
         EngineEvent::VerbFailed {
             verb: "ir".into(),
             error: "publish failed".into(),
+            operation: None,
         },
     ));
 

@@ -60,10 +60,16 @@ fn select_page(wb: &mut Workbench, path: &str) {
     assert_eq!(wb.selected_key(), Some(path));
 }
 
-/// Answer the oldest held run from the corpus's captured verb results.
+/// Answer the oldest held run from the corpus's captured verb results,
+/// the way the production port does: the terminal report carries the
+/// run's causal token so completion correlates by run identity.
 fn answer(wb: &mut Workbench, held: &Held, corpus: &str) -> VerbRun {
     let run = held.0.borrow_mut().remove(0);
-    let _ = StubEngine::new(corpus).run_reported(&run.verb, wb.sink(), &run.cancel);
+    let _ = StubEngine::new(corpus).run_reported(
+        &run.verb,
+        tag_sink(wb.sink(), run.operation),
+        &run.cancel,
+    );
     wb.drain();
     run
 }
@@ -238,6 +244,70 @@ fn impact_of_the_selected_page_opens_its_transitive_set() {
         .map(|l| l.text.as_str())
         .collect();
     assert_eq!(impacted, ["guides/publishing", "index"]);
+}
+
+#[test]
+fn an_untagged_same_name_report_cannot_complete_the_palettes_run() {
+    let (mut wb, held) = wb("happy");
+    wb.run_command("engine.validate");
+    assert_eq!(held.0.borrow().len(), 1);
+    assert_eq!(wb.status, "Validating the site…");
+
+    // An internal validate — the adoption gate runs `boris validate`
+    // through the same shared event path with no shell run identity.
+    // Its report must never close the palette's own run.
+    let _ = StubEngine::new("happy").run_reported(&Verb::Validate, wb.sink(), &CancelToken::new());
+    wb.drain();
+    assert_eq!(
+        wb.status, "Validating the site…",
+        "an untagged internal report stole the palette run's completion"
+    );
+    assert!(
+        activity_titles(&wb).contains(&"validate finished".to_string()),
+        "the internal run still lands in Activity"
+    );
+
+    answer(&mut wb, &held, "happy");
+    assert_eq!(wb.status, "Validation passed");
+}
+
+#[test]
+fn two_impact_reads_for_different_pages_run_concurrently() {
+    let (mut wb, held) = wb("happy");
+    select_page(&mut wb, "guides/getting-started.md");
+    wb.run_command("engine.impact");
+    select_page(&mut wb, "index.md");
+    wb.run_command("engine.impact");
+    assert_eq!(
+        held.0.borrow().len(),
+        2,
+        "concurrent reads must not serialize on a shared verb name"
+    );
+
+    // The later run finishing first completes only its own operation.
+    let second = held.0.borrow_mut().remove(1);
+    let _ = StubEngine::new("happy").run_reported(
+        &second.verb,
+        tag_sink(wb.sink(), second.operation),
+        &second.cancel,
+    );
+    wb.drain();
+    assert_eq!(wb.status, "Impact review finished");
+
+    let first = held.0.borrow_mut().remove(0);
+    let _ = StubEngine::new("happy").run_reported(
+        &first.verb,
+        tag_sink(wb.sink(), first.operation),
+        &first.cancel,
+    );
+    wb.drain();
+    assert_eq!(wb.status, "Impact review finished");
+    let engine = wb.registry.index_of(ID).unwrap();
+    assert_eq!(
+        wb.registry.get(engine).unwrap().list_len(None),
+        2,
+        "each run recorded its own impact"
+    );
 }
 
 #[test]

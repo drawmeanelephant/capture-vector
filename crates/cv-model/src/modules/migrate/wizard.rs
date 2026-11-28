@@ -2,7 +2,9 @@
 //! the answer state machine; picking is a shell request and the run itself
 //! is a shell-owned background job executed through `cv-engine`.
 
-use super::{ImportExtraKind, ImportInputKind, ImportMode, Imports, MigrateModule, RunStatus};
+use super::{
+    ImportExtraKind, ImportInputKind, ImportMode, ImportRun, Imports, MigrateModule, RunStatus,
+};
 use crate::command::{ImportJob, ImportPhase, Intent};
 use crate::dialog::{
     ActionTone, CHOICE, Choice, DialogAnswer, DialogKind, DialogSpec, Field, FileFilter, Pick,
@@ -650,14 +652,40 @@ impl MigrateModule {
             WizardStage::Running { cancel, .. } if *cancel == job.cancel
         );
         if !correlated {
-            return vec![Intent::bookkeeping(format!(
-                "{} import run(s) loaded",
-                self.imports.runs.len()
-            ))];
+            return self.complete_untracked_import(job);
         }
         let mut out = vec![Intent::CloseDialog(PROGRESS.into())];
         out.extend(self.complete_running_import());
         out
+    }
+
+    /// A completion the wizard can no longer correlate — a workspace
+    /// switch/reopen replaced the module generation and retired the job's
+    /// operation — still finished for this workspace. The run's own
+    /// outcome leads exactly like the correlated path's; only the bare
+    /// run-count reload stays bookkeeping, for completions whose run
+    /// never landed in the list at all.
+    fn complete_untracked_import(&mut self, job: &ImportJob) -> Vec<Intent> {
+        let Some(run) = self.imports.runs.iter().find(|r| r.id == job.run_id) else {
+            return vec![Intent::bookkeeping(format!(
+                "{} import run(s) loaded",
+                self.imports.runs.len()
+            ))];
+        };
+        match terminal_run_disclosure(job.phase, run, job.cancel.is_cancelled()) {
+            // The emit offer belongs to the wizard's own inventory→emit
+            // chain; a completion it cannot correlate reports the
+            // inventory as the finished run it is.
+            None => vec![
+                Intent::Outcome("Inventory finished; the run is in Runs".into()),
+                Intent::Reveal {
+                    module: super::ID.into(),
+                    key: format!("run:{}", run.id),
+                    nav: None,
+                },
+            ],
+            Some(intents) => intents,
+        }
     }
 
     fn complete_running_import(&mut self) -> Vec<Intent> {
@@ -683,136 +711,126 @@ impl MigrateModule {
                 phase.label()
             ))];
         };
-        if run.status == RunStatus::Running {
+        if let Some(intents) = terminal_run_disclosure(phase, &run, cancel.is_cancelled()) {
             self.wizard.reset();
-            return vec![
-                Intent::Outcome(format!(
-                    "The {} worker ended before the lab reported an outcome, but the run lock still appears held; another holder may still be writing. Inspect the run before retrying",
-                    phase.label()
-                )),
-                Intent::Reveal {
-                    module: super::ID.into(),
-                    key: format!("run:{run_id}"),
-                    nav: None,
-                },
-            ];
+            return intents;
         }
-        if run.status == RunStatus::Unfinished {
-            self.wizard.reset();
-            return vec![
+        self.wizard.stage = WizardStage::AwaitingEmit {
+            inventory_run: run_id.clone(),
+        };
+        vec![
+            Intent::Outcome("Inventory finished; review it or continue to emit".into()),
+            Intent::dialog(self.inventory_dialog(&run_id)),
+        ]
+    }
+}
+
+/// The outcome-first disclosure one finished run earns, shared by the
+/// correlated wizard path and a completion the wizard could not correlate.
+/// `None` only for the healthy read-only inventory the correlated wizard
+/// may still emit from; every other terminal state is one product outcome
+/// plus a reveal of the run record.
+fn terminal_run_disclosure(
+    phase: ImportPhase,
+    run: &ImportRun,
+    was_cancelled: bool,
+) -> Option<Vec<Intent>> {
+    let run_id = &run.id;
+    let reveal = || Intent::Reveal {
+        module: super::ID.into(),
+        key: format!("run:{run_id}"),
+        nav: None,
+    };
+    if run.status == RunStatus::Running {
+        return Some(vec![
+            Intent::Outcome(format!(
+                "The {} worker ended before the lab reported an outcome, but the run lock still appears held; another holder may still be writing. Inspect the run before retrying",
+                phase.label()
+            )),
+            reveal(),
+        ]);
+    }
+    if run.status == RunStatus::Unfinished {
+        return Some(vec![
+            Intent::Outcome(format!(
+                "The {} stopped before the lab reported an outcome; the unfinished run's output may be partial, it cannot be adopted, and a new import is the retry",
+                phase.label()
+            )),
+            reveal(),
+        ]);
+    }
+    // The recorded run status is the authority on what happened: a
+    // cancel token set after the run already finished ok or refused
+    // must not rewrite that outcome into a cancellation.
+    if run.status == RunStatus::Cancelled
+        || (was_cancelled && matches!(run.status, RunStatus::Running))
+    {
+        return Some(vec![
+            Intent::Outcome(format!(
+                "{} cancelled; partial output was left in the staged run",
+                phase.label()
+            )),
+            reveal(),
+        ]);
+    }
+    match (phase, run.status) {
+        (ImportPhase::Inventory, RunStatus::Ok) => {
+            // Emit requires positive decoded-count evidence: projection
+            // records whether the decoded document carries count data in
+            // this family's shape (structural for Hugo, known-class rows
+            // for the tabled families) — never inferred from the
+            // pre-seeded aggregate. A decodable but row-less or
+            // wrong-class inventory is not evidence, exactly like an
+            // unreadable or absent report; all are blocked outright
+            // rather than merely confirmed, and all are distinct from a
+            // valid inventory that simply counted zero.
+            let missing = run.problem.is_none() && !run.count_evidence;
+            if run.problem.is_none() && !missing {
+                return None;
+            }
+            let why = match run.problem.as_deref() {
+                Some(p) => format!("its report is unreadable — {p}"),
+                None => "no count data could be decoded from its output".to_string(),
+            };
+            Some(vec![
                 Intent::Outcome(format!(
-                    "The {} stopped before the lab reported an outcome; the unfinished run's output may be partial, it cannot be adopted, and a new import is the retry",
-                    phase.label()
+                    "The inventory finished but {why}, so there are no counts to base an emit on; emit is blocked. Inspect the run in Runs."
                 )),
-                Intent::Reveal {
-                    module: super::ID.into(),
-                    key: format!("run:{run_id}"),
-                    nav: None,
-                },
-            ];
+                reveal(),
+            ])
         }
-        // The recorded run status is the authority on what happened: a
-        // cancel token set after the run already finished ok or refused
-        // must not rewrite that outcome into a cancellation.
-        if run.status == RunStatus::Cancelled
-            || (cancel.is_cancelled() && matches!(run.status, RunStatus::Running))
-        {
-            self.wizard.reset();
-            return vec![
-                Intent::Outcome(format!(
-                    "{} cancelled; partial output was left in the staged run",
-                    phase.label()
-                )),
-                Intent::Reveal {
-                    module: super::ID.into(),
-                    key: format!("run:{run_id}"),
-                    nav: None,
-                },
-            ];
+        (_, RunStatus::Ok) => {
+            // Zero exit is not verification: the lab may have exited 0
+            // yet left no readable report or output evidence, which
+            // projection records as a problem. That is a durable
+            // could-not-verify state, never "finished". This relies on
+            // projection's role-specific authority invariant: any run
+            // whose authoritative document is missing, undecodable, or
+            // wrong-family carries a visible problem, so its absence
+            // here means the authoritative document decoded cleanly.
+            if let Some(problem) = &run.problem {
+                return Some(vec![
+                    Intent::Outcome(format!(
+                        "The import exited zero but its output could not be verified — {problem}. Inspect the run in Runs."
+                    )),
+                    reveal(),
+                ]);
+            }
+            Some(vec![
+                Intent::Outcome("Import finished; the run is in Runs".into()),
+                reveal(),
+            ])
         }
-        match (phase, run.status) {
-            (ImportPhase::Inventory, RunStatus::Ok) => {
-                // Emit requires positive decoded-count evidence: projection
-                // records whether the decoded document carries count data in
-                // this family's shape (structural for Hugo, known-class rows
-                // for the tabled families) — never inferred from the
-                // pre-seeded aggregate. A decodable but row-less or
-                // wrong-class inventory is not evidence, exactly like an
-                // unreadable or absent report; all are blocked outright
-                // rather than merely confirmed, and all are distinct from a
-                // valid inventory that simply counted zero.
-                let missing = run.problem.is_none() && !run.count_evidence;
-                if run.problem.is_some() || missing {
-                    self.wizard.reset();
-                    let why = match run.problem.as_deref() {
-                        Some(p) => format!("its report is unreadable — {p}"),
-                        None => "no count data could be decoded from its output".to_string(),
-                    };
-                    return vec![
-                        Intent::Outcome(format!(
-                            "The inventory finished but {why}, so there are no counts to base an emit on; emit is blocked. Inspect the run in Runs."
-                        )),
-                        Intent::Reveal {
-                            module: super::ID.into(),
-                            key: format!("run:{run_id}"),
-                            nav: None,
-                        },
-                    ];
-                }
-                self.wizard.stage = WizardStage::AwaitingEmit {
-                    inventory_run: run_id.clone(),
-                };
-                vec![
-                    Intent::Outcome("Inventory finished; review it or continue to emit".into()),
-                    Intent::dialog(self.inventory_dialog(&run_id)),
-                ]
-            }
-            (_, RunStatus::Ok) => {
-                self.wizard.reset();
-                // Zero exit is not verification: the lab may have exited 0
-                // yet left no readable report or output evidence, which
-                // projection records as a problem. That is a durable
-                // could-not-verify state, never "finished". This relies on
-                // projection's role-specific authority invariant: any run
-                // whose authoritative document is missing, undecodable, or
-                // wrong-family carries a visible problem, so its absence
-                // here means the authoritative document decoded cleanly.
-                if let Some(problem) = &run.problem {
-                    return vec![
-                        Intent::Outcome(format!(
-                            "The import exited zero but its output could not be verified — {problem}. Inspect the run in Runs."
-                        )),
-                        Intent::Reveal {
-                            module: super::ID.into(),
-                            key: format!("run:{run_id}"),
-                            nav: None,
-                        },
-                    ];
-                }
-                vec![
-                    Intent::Outcome("Import finished; the run is in Runs".into()),
-                    Intent::Reveal {
-                        module: super::ID.into(),
-                        key: format!("run:{run_id}"),
-                        nav: None,
-                    },
-                ]
-            }
-            (_, status) => {
-                self.wizard.reset();
-                let detail = run
-                    .refused
-                    .or(run.outcome)
-                    .unwrap_or_else(|| format!("the lab ended as {}", status.label()));
-                vec![
-                    Intent::Outcome(format!("{} did not complete: {detail}", phase.label())),
-                    Intent::Reveal {
-                        module: super::ID.into(),
-                        key: format!("run:{run_id}"),
-                        nav: None,
-                    },
-                ]
-            }
+        (_, status) => {
+            let detail = run
+                .refused
+                .clone()
+                .or_else(|| run.outcome.clone())
+                .unwrap_or_else(|| format!("the lab ended as {}", status.label()));
+            Some(vec![
+                Intent::Outcome(format!("{} did not complete: {detail}", phase.label())),
+                reveal(),
+            ])
         }
     }
 }

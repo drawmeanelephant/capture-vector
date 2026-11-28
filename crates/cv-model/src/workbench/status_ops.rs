@@ -1,6 +1,36 @@
 use super::*;
 
+/// Closed operations are retained only as correlation tombstones — a
+/// retired token must never revive or accept a late notice. The count is
+/// bounded like held-outcome retention so a long session cannot grow the
+/// map without limit; mint order is key order, so the oldest closed
+/// entries are evicted first.
+const MAX_CLOSED_STATUS_OPERATIONS: usize = 64;
+
 impl Workbench {
+    /// Evict the oldest closed tombstones beyond
+    /// [`MAX_CLOSED_STATUS_OPERATIONS`]. Live operations are never
+    /// eviction candidates.
+    pub(super) fn bound_status_tombstones(&mut self) {
+        let closed = self
+            .status_operations
+            .values()
+            .filter(|state| !state.live)
+            .count();
+        if closed <= MAX_CLOSED_STATUS_OPERATIONS {
+            return;
+        }
+        let victims: Vec<StatusOperation> = self
+            .status_operations
+            .iter()
+            .filter(|(_, state)| !state.live)
+            .take(closed - MAX_CLOSED_STATUS_OPERATIONS)
+            .map(|(operation, _)| *operation)
+            .collect();
+        for operation in victims {
+            self.status_operations.remove(&operation);
+        }
+    }
     /// Register an explicit operation before its worker can report. Re-registering
     /// a live operation is idempotent; a closed or retired operation never revives.
     pub fn register_status_operation(
@@ -76,6 +106,7 @@ impl Workbench {
             return false;
         }
         state.live = false;
+        self.bound_status_tombstones();
         true
     }
 
@@ -207,7 +238,16 @@ impl Workbench {
     pub(crate) fn apply_operation_intent(&mut self, intent: Intent, operation: StatusOperation) {
         match intent {
             Intent::Outcome(text) => {
-                self.set_status_notice(StatusNotice::operation_outcome(operation, text));
+                // An outcome the user asked for is a fact the shell owes
+                // them. When its operation is already retired — a workspace
+                // switch or reopen ended that generation mid-flight — the
+                // same product text still leads as an immediate outcome
+                // rather than degrading into bookkeeping or vanishing.
+                if self.live_operation(operation) {
+                    self.set_status_notice(StatusNotice::operation_outcome(operation, text));
+                } else {
+                    self.set_status_notice(StatusNotice::outcome(text));
+                }
             }
             Intent::Progress(text) => {
                 self.set_status_notice(StatusNotice::operation_progress(operation, text));

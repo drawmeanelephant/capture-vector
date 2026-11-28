@@ -458,6 +458,70 @@ fn choosing_emit_after_the_inventory_starts_the_emitting_mode() {
 }
 
 #[test]
+fn a_completion_the_wizard_lost_still_leads_with_the_runs_outcome() {
+    let (mut m, appeared) = dynamic_wizard_module();
+    // A workspace switch/reopen replaced the module generation: this
+    // wizard never held the Running stage the finished job belongs to.
+    let mut run = ImportRun::new("import-1-hugo", RunStatus::Ok);
+    run.mode = "hugo".into();
+    appeared.borrow_mut().push(run);
+    let job = crate::command::ImportJob {
+        workspace: std::path::PathBuf::from("/workspace"),
+        run_id: "import-1-hugo".into(),
+        mode: "hugo".into(),
+        phase: crate::command::ImportPhase::Emit,
+        inputs: Vec::new(),
+        extras: Vec::new(),
+        cancel: cv_core::engine::CancelToken::new(),
+        operation: crate::status::StatusOperation::mint(),
+    };
+    let finished = m.import_finished(&job);
+    assert!(
+        finished
+            .iter()
+            .any(|i| matches!(i, Intent::Outcome(s) if s == "Import finished; the run is in Runs")),
+        "the finished run's own outcome still leads: {finished:?}"
+    );
+    assert!(
+        finished.iter().any(|i| matches!(
+            i,
+            Intent::Reveal { key, .. } if key == "run:import-1-hugo"
+        )),
+        "the finished run remains inspectable: {finished:?}"
+    );
+    assert!(
+        !finished.iter().any(|i| matches!(
+            i,
+            Intent::Bookkeeping(s) if s.contains("import run(s) loaded")
+        )),
+        "a known finished run never degrades to reload bookkeeping: {finished:?}"
+    );
+}
+
+#[test]
+fn an_untracked_completion_without_a_run_stays_bookkeeping() {
+    let (mut m, _appeared) = dynamic_wizard_module();
+    let job = crate::command::ImportJob {
+        workspace: std::path::PathBuf::from("/workspace"),
+        run_id: "import-9-hugo".into(),
+        mode: "hugo".into(),
+        phase: crate::command::ImportPhase::Emit,
+        inputs: Vec::new(),
+        extras: Vec::new(),
+        cancel: cv_core::engine::CancelToken::new(),
+        operation: crate::status::StatusOperation::mint(),
+    };
+    let finished = m.import_finished(&job);
+    assert!(
+        finished.iter().all(|i| matches!(
+            i,
+            Intent::Bookkeeping(s) if s == "0 import run(s) loaded"
+        )),
+        "a run that never landed keeps the reload honest: {finished:?}"
+    );
+}
+
+#[test]
 fn verified_emit_completion_is_an_outcome_first_product_result() {
     let (mut m, appeared) = dynamic_wizard_module();
     let inventory = drive_hugo_to_inventory_job(&mut m);

@@ -37,6 +37,7 @@ fn verb_outcome(id: &str, verb: &str, seq: u64, stderr_bytes: usize) -> Envelope
             duration_ms: 1,
             stdout: String::new(),
             stderr: "x".repeat(stderr_bytes),
+            operation: None,
         })),
     }
 }

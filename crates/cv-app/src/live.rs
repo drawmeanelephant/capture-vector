@@ -24,7 +24,7 @@ use cv_engine::{
 };
 use cv_model::cascade::WANT_ENGINE;
 use cv_model::modules::doctor::{EngineState, Feed};
-use cv_model::modules::engine::{EnginePort, VerbRun, product_label};
+use cv_model::modules::engine::{EnginePort, VerbRun, product_label, tag_sink};
 use cv_model::status::{StatusNotice, StatusOperation};
 use cv_model::workbench::{Inbound, Inbox};
 use std::path::PathBuf;
@@ -246,9 +246,15 @@ impl VerbRoute {
         let name = run.verb.name();
         let watching = sched.watch_session();
         let generation_gate = self.clone();
+        // The terminal VerbReported/VerbFailed carries this run's causal
+        // token so the engine module closes exactly this run — an internal
+        // same-name run (the adoption gate) can never steal its outcome.
         let result = match sched.run_reported_admission(
             &run.verb,
-            self.delivery.resync_sink(|deliver, env| deliver(env)),
+            tag_sink(
+                self.delivery.resync_sink(|deliver, env| deliver(env)),
+                run.operation,
+            ),
             &run.cancel,
             move || generation_gate.is_current(),
         ) {

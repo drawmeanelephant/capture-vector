@@ -545,6 +545,7 @@ impl Workbench {
                 state.live = false;
             }
         }
+        self.bound_status_tombstones();
         let (tx, rx) = channel();
         self.tx = tx;
         self.rx = rx;

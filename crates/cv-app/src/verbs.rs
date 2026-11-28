@@ -4,7 +4,7 @@
 
 use cv_core::engine::Engine;
 use cv_fixtures::stub_engine::{StubEngine, verb_capture_key};
-use cv_model::modules::engine::{EnginePort, VerbRun};
+use cv_model::modules::engine::{EnginePort, VerbRun, tag_sink};
 use cv_model::workbench::{Inbox, Workbench};
 
 pub struct FixtureVerbs {
@@ -44,7 +44,11 @@ impl EnginePort for FixtureVerbs {
             ));
         }
         self.engine
-            .run_reported(&run.verb, self.inbox.sink(), &run.cancel)
+            .run_reported(
+                &run.verb,
+                tag_sink(self.inbox.sink(), run.operation),
+                &run.cancel,
+            )
             .map(|_| ())
             .map_err(|e| e.to_string())
     }

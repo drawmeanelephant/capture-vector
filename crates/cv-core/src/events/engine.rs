@@ -44,6 +44,10 @@ pub enum EngineEvent {
     VerbFailed {
         verb: String,
         error: String,
+        /// The caller-supplied run-correlation token, stamped like
+        /// [`VerbReport::operation`]. `None` for runs with no shell identity.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        operation: Option<u64>,
     },
     /// A user-requested verb ran to a Boris exit; the report is the
     /// Activity noun (see `Engine::run_reported`).
@@ -68,6 +72,13 @@ pub struct VerbReport {
     pub duration_ms: u64,
     pub stdout: String,
     pub stderr: String,
+    /// The caller-supplied run-correlation token: the composition root
+    /// stamps the run's causal identity here so a shell consumer completes
+    /// exactly the run that asked, never a same-name sibling emitted by an
+    /// internal run or an unrelated request. `None` for runs with no shell
+    /// identity (internal gates, utilities, replayed captures).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operation: Option<u64>,
 }
 
 impl VerbReport {

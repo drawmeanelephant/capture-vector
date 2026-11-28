@@ -218,6 +218,7 @@ impl ProcessEngine {
                     EngineEvent::VerbFailed {
                         verb: verb_name(verb),
                         error: e.to_string(),
+                        operation: None,
                     },
                     cause,
                 );
@@ -274,6 +275,7 @@ impl ProcessEngine {
                 duration_ms: out.duration_ms,
                 stdout: VerbReport::bounded_stdout(&out.stdout),
                 stderr: out.stderr,
+                operation: None,
             })
         } else {
             EngineEvent::VerbFinished {

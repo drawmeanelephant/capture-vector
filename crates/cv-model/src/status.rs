@@ -91,6 +91,13 @@ impl StatusOperation {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         Self(NEXT.fetch_add(1, Ordering::SeqCst))
     }
+
+    /// The token's raw correlation value. Composition roots stamp it into
+    /// engine reports so a terminal verb event names exactly the run that
+    /// asked rather than colliding on a verb name.
+    pub fn raw(self) -> u64 {
+        self.0
+    }
 }
 
 /// How long one operation remains causally relevant to the shell.
