@@ -4,11 +4,13 @@
 #
 # The pin lives in fixtures/MANIFEST.toml [migration_lab]; the
 # cv_engine::lab::PINNED mirror is checked against it by
-# `cargo test -p cv-engine --test pin`. Needs git, a zig release in the
-# pinned major.minor series, and network for the clone and zig's package
-# fetch. The exact zig_version in the manifest is the compiler version
-# recorded in the original tool pin; the capture pipeline does not record
-# the compiler, so it is not an exact-patch requirement.
+# `cargo test -p cv-engine --test pin`. Needs git, a Zig compiler release
+# in the pinned major.minor series, and network for the clone and zig's
+# package fetch. The exact zig_version in the manifest is the Zig compiler
+# version recorded in the original tool pin; the capture pipeline does not
+# record the Zig compiler, so it is not an exact-patch requirement. A
+# schema-1 pin without zig_series derives the series from zig_version;
+# when present, the two must agree.
 #
 #   ./scripts/fetch-migration-lab.sh
 #   ZIG=/path/to/zig ./scripts/fetch-migration-lab.sh   # POSIX shells
@@ -22,27 +24,33 @@ ZIG="${ZIG:-zig}"
 pin() {
   sed -n '/^\[migration_lab\]$/,/^\[/s/^'"$1"' = "\(.*\)"$/\1/p' "$MANIFEST"
 }
+pin_present() {
+  sed -n '/^\[migration_lab\]$/,/^\[/p' "$MANIFEST" | grep -q "^$1 = "
+}
 REPO=$(pin repo)
 COMMIT=$(pin commit)
 TOOL_ID=$(pin tool_id)
 ZIG_SERIES=$(pin zig_series)
 ZIG_VERSION=$(pin zig_version)
-if [ -z "$REPO" ] || [ -z "$COMMIT" ] || [ -z "$TOOL_ID" ] || [ -z "$ZIG_SERIES" ] || [ -z "$ZIG_VERSION" ]; then
+if [ -z "$REPO" ] || [ -z "$COMMIT" ] || [ -z "$TOOL_ID" ] || [ -z "$ZIG_VERSION" ]; then
   echo "fetch-migration-lab: no complete [migration_lab] pin in $MANIFEST" >&2
   exit 1
 fi
 
 series_re='^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$'
 release_re='^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$'
-if [[ ! $ZIG_SERIES =~ $series_re ]]; then
-  echo "fetch-migration-lab: migration-lab zig_series pin $ZIG_SERIES is not a major.minor series" >&2
-  exit 1
-fi
 if [[ ! $ZIG_VERSION =~ $release_re ]]; then
   echo "fetch-migration-lab: migration-lab zig_version pin $ZIG_VERSION is not a release semver" >&2
   exit 1
 fi
 zig_version_series="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+if ! pin_present zig_series; then
+  ZIG_SERIES=$zig_version_series
+fi
+if [[ ! $ZIG_SERIES =~ $series_re ]]; then
+  echo "fetch-migration-lab: migration-lab zig_series pin $ZIG_SERIES is not a major.minor series" >&2
+  exit 1
+fi
 if [ "$zig_version_series" != "$ZIG_SERIES" ]; then
   echo "fetch-migration-lab: migration-lab zig_version pin $ZIG_VERSION is outside zig_series $ZIG_SERIES" >&2
   exit 1

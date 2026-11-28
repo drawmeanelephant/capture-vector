@@ -177,14 +177,14 @@ def assert_refused_before_build(
 
 
 class ManifestPinTests(unittest.TestCase):
-    def test_zig_series_is_the_major_minor_series_of_the_compiler_recorded_in_the_tool_pin(self) -> None:
+    def test_zig_series_is_the_zig_compiler_major_minor_series_recorded_in_the_tool_pin(self) -> None:
         self.assertRegex(ZIG_SERIES, SERIES_RE)
         self.assertRegex(ZIG_VERSION, RELEASE_RE)
         major, minor, _patch = ZIG_VERSION.split(".", 2)
         self.assertEqual(f"{major}.{minor}", ZIG_SERIES)
 
 
-@unittest.skipIf(os.name == "nt", "the fake compiler and git are POSIX shell executables")
+@unittest.skipIf(os.name == "nt", "the fake Zig compiler and git are POSIX shell executables")
 class FetchMigrationLabScriptTests(unittest.TestCase):
     def test_inline_zig_override_reaches_directly_executed_script_on_posix(self) -> None:
         with tempfile.TemporaryDirectory() as raw_tmp:
@@ -202,6 +202,24 @@ class FetchMigrationLabScriptTests(unittest.TestCase):
             self.assertEqual(custom_log.read_text().splitlines(), ["version", "build"])
             self.assertFalse(default_log.exists())
             self.assertNotIn("warning", result.stderr)
+
+    def test_schema_one_pin_without_zig_series_derives_the_zig_compiler_series(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_tmp:
+            tmp = Path(raw_tmp)
+            root, bin_dir = prepare(tmp)
+            manifest = root / "fixtures" / MANIFEST.name
+            text = manifest.read_text()
+            without_series = text.replace(f'zig_series = "{ZIG_SERIES}"\n', "", 1)
+            self.assertNotEqual(without_series, text)
+            manifest.write_text(without_series)
+            custom_log = tmp / "custom-zig.log"
+            custom_zig = bin_dir / "zig-custom"
+            install_fake_zig(custom_zig, ZIG_SERIES + ".0", custom_log)
+
+            result = run_direct(root, bin_dir, str(custom_zig))
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(custom_log.read_text().splitlines(), ["version", "build"])
 
     def test_zig_outside_the_pinned_series_is_refused_before_build(self) -> None:
         with tempfile.TemporaryDirectory() as raw_tmp:

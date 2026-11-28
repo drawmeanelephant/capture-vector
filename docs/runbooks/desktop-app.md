@@ -80,12 +80,14 @@ it everything else works, and the app discloses the absence.
 - Doctor → Migration lab names the refused binary (or lists every
   searched path when none was found) and what the pin wants.
 - Build the pinned lab (commit and tool id are in `fixtures/MANIFEST.toml`
-  under `[migration_lab]`; needs git, zig 0.17.x, and network):
-  `./scripts/fetch-migration-lab.sh`. It builds into
+  under `[migration_lab]`; needs git, a Zig compiler in the 0.17.x series,
+  and network): `./scripts/fetch-migration-lab.sh`. It builds into
   `vendor/boris-migration-lab/zig-out/bin/` and prints the
-  `CV_MIGRATION_LAB_BIN` line to export. `zig_series` is the compiler
-  requirement; `zig_version` is the compiler version recorded in the
-  original tool pin. Capture metadata does not record the compiler, so
+  `CV_MIGRATION_LAB_BIN` line to export. `zig_series` is the Zig compiler
+  series requirement; `zig_version` is the Zig compiler version recorded
+  in the original tool pin. For schema-1 pins that omit `zig_series`,
+  readers derive it from `zig_version`; a present value must match that
+  series. Capture metadata does not record the Zig compiler, so
   `zig_version` is pin provenance, not capture evidence or an exact-patch
   requirement. The pinned lab's upstream minimum is Zig 0.17.0; Capture
   Vector accepts release versions in the proven 0.17.x series and refuses
