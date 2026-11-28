@@ -48,13 +48,13 @@ fn family_of(mode: &str) -> Option<String> {
 /// The pinned lab's mode table projected for the wizard. This is metadata
 /// only; `cv-engine` remains the sole validator of flags, path kinds, argv,
 /// overlap and output ownership.
-/// Issue #172 acceptance scope: one file-input mode (WordPress WXR) and one
-/// folder-input mode with inventory first (Hugo), plus cancellation. Every
-/// other emitting mode — including ones whose inventory contracts exist —
-/// stays hidden until its own issue widens the wizard. This is an explicit
-/// allowlist, not a decode-capability filter: what the wizard offers is a
-/// product decision, and #172 is exactly these two.
-const WIZARD_EMITTERS: &[&str] = &["wordpress", "hugo"];
+/// The wizard's evidence-backed emitting scope: the WordPress WXR file input,
+/// plus the Hugo and Jekyll folder inputs whose inventory companions, pinned
+/// captures, and report/inventory mirrors already exist. Every other emitting
+/// mode — including ones whose inventory contracts exist — stays hidden until
+/// its own evidence widens the wizard. This is an explicit allowlist, not a
+/// decode-capability filter: what the wizard offers is a product decision.
+const WIZARD_EMITTERS: &[&str] = &["wordpress", "hugo", "jekyll"];
 
 pub fn modes() -> Vec<ImportMode> {
     let emitters = engine_lab::MODES

@@ -584,7 +584,7 @@ fn wrong_role_or_wrong_family_primary_artifacts_never_supply_count_evidence() {
 }
 
 #[test]
-fn the_wizard_offers_exactly_the_issue_172_scope() {
+fn the_wizard_offers_only_evidence_backed_emitting_modes() {
     use cv_model::command::Intent;
     use cv_model::module::Module;
     use cv_model::modules::migrate::{Imports, MigrateModule, MigratePort};
@@ -622,12 +622,13 @@ fn the_wizard_offers_exactly_the_issue_172_scope() {
     };
     let mut family_ids: Vec<_> = families_offered.iter().map(|c| c.id.as_str()).collect();
     family_ids.sort();
-    // Dead-end families are hidden: exactly the two families of the #172
-    // scope survive, and no other.
+    // Dead-end families are hidden: only families with an evidence-backed
+    // emitting mode survive. Notes/social/cross-cutting modes stay invisible
+    // rather than failing late.
     assert_eq!(
         family_ids,
         ["blog-cms", "static-site"],
-        "family choices must be exactly the #172 scope"
+        "family choices must hide every family without an offered emitting mode"
     );
 
     let mode_choices = |m: &mut MigrateModule, family: &str| {
@@ -670,8 +671,8 @@ fn the_wizard_offers_exactly_the_issue_172_scope() {
     );
     assert_eq!(
         mode_choices(&mut m, "static-site"),
-        ["hugo"],
-        "static-site offers exactly hugo"
+        ["hugo", "jekyll"],
+        "static-site offers exactly the captured Hugo/Jekyll emitters; inventory companions and uncaptured modes such as mkdocs stay hidden"
     );
 }
 
