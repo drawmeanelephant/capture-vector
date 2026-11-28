@@ -146,7 +146,7 @@ fn run_gate_live(
         recording_sink(inner, outcomes, workspace, journal.clone())
     };
     let result =
-        adopt::validate_then_build_with_input(&run, &sink, Some(input)).map_err(|e| e.to_string());
+        adopt::validate_then_build_with_input(&run, &sink, Some(input)).map_err(gate_error_text);
     publish_journal(outcomes, workspace, &journal);
     let outcome = match &result {
         Ok((v, b)) => format!(
@@ -184,9 +184,23 @@ fn run_gate_fresh(
     let journal: SharedOutcomes = Arc::new(Mutex::new(Vec::new()));
     let sink = || recording_sink(inbox.sink(), outcomes, workspace, journal.clone());
     let result =
-        adopt::validate_then_build_with_input(&run, &sink, Some(input)).map_err(|e| e.to_string());
+        adopt::validate_then_build_with_input(&run, &sink, Some(input)).map_err(gate_error_text);
     publish_journal(outcomes, workspace, &journal);
     result
+}
+
+/// Normalize typed terminal evidence at the adoption boundary. In
+/// particular, validation cancelled by the user is the same terminal fact
+/// as the post-gate cancellation checkpoint; it must reach the shell as
+/// cancellation evidence rather than as a stringified engine refusal.
+fn gate_error_text(e: cv_core::Error) -> String {
+    match e {
+        cv_core::Error::EngineCancelled => {
+            "adoption cancelled during validation; the workspace is adopted but was not opened"
+                .into()
+        }
+        other => other.to_string(),
+    }
 }
 
 /// Restore-on-drop guard: the watch is put back even while a panic is
@@ -623,4 +637,26 @@ pub fn adopt(wb: &mut Workbench, job: AdoptionJob, env: &WorkspaceEnv) -> Option
 
 pub fn adopt_native(wb: &mut Workbench, job: AdoptionJob) {
     let _ = adopt(wb, job, &WorkspaceEnv::native());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::gate_error_text;
+
+    #[test]
+    fn typed_engine_cancellation_is_normalized_as_adoption_cancellation() {
+        let terminal: cv_core::Error = cv_engine::error::EngineError::Cancelled.into();
+        assert_eq!(
+            gate_error_text(terminal),
+            "adoption cancelled during validation; the workspace is adopted but was not opened"
+        );
+    }
+
+    #[test]
+    fn ordinary_engine_errors_keep_their_terminal_text() {
+        assert_eq!(
+            gate_error_text(cv_core::Error::Engine("spawn boris: missing".into())),
+            "engine: spawn boris: missing"
+        );
+    }
 }

@@ -70,7 +70,10 @@ pub enum EngineError {
 
 impl From<EngineError> for cv_core::Error {
     fn from(e: EngineError) -> Self {
-        cv_core::Error::Engine(e.to_string())
+        match e {
+            EngineError::Cancelled => cv_core::Error::EngineCancelled,
+            other => cv_core::Error::Engine(other.to_string()),
+        }
     }
 }
 
@@ -103,5 +106,15 @@ mod tests {
             .collect();
         let msg = EngineError::NotFound { searched }.to_string();
         assert_eq!(msg, "boris not found (searched 24 locations)");
+    }
+
+    #[test]
+    fn cancellation_crosses_the_core_boundary_as_typed_evidence() {
+        let err: cv_core::Error = EngineError::Cancelled.into();
+        assert!(matches!(err, cv_core::Error::EngineCancelled));
+        assert_eq!(
+            err.to_string(),
+            "engine: cancelled; child process group killed"
+        );
     }
 }

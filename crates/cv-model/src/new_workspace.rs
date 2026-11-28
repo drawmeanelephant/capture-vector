@@ -1045,6 +1045,26 @@ mod tests {
     }
 
     #[test]
+    fn a_validation_cancellation_reports_adoption_cancellation_not_refusal() {
+        let mut wb = wb();
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Shell);
+        wb.notice(ShellNotice::Adopted {
+            run_id: "import-1-hugo".into(),
+            cancel: CancelToken::new(),
+            operation,
+            result: Err(
+                "adoption cancelled during validation; the workspace is adopted but was not opened"
+                    .into(),
+            ),
+        });
+        assert_eq!(
+            wb.status,
+            "adoption of import-1-hugo cancelled during validation; the workspace is adopted but was not opened"
+        );
+    }
+
+    #[test]
     fn a_retargeted_untracked_completion_uses_the_actual_run_id() {
         use crate::modules::migrate::{self, ImportRun, Imports, MemoryPort, RunStatus};
         let mut collision = ImportRun::new("import-1-hugo", RunStatus::Unfinished);
