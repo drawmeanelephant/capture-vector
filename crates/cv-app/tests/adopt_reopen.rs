@@ -245,14 +245,24 @@ fn wait_for_watch(wb: &mut cv_model::workbench::Workbench, root: &Path, what: &s
     let deadline = Instant::now() + Duration::from_secs(8);
     loop {
         wb.drain();
-        let live = cv_app::slots::scheduler_for(root).is_some_and(|s| s.watch_session().is_some())
-            && wb.app.watch_live;
+        let sched = cv_app::slots::scheduler_for(root);
+        let live = sched.as_ref().is_some_and(|s| s.watch_session().is_some()) && wb.app.watch_live;
         if live || wb.app.degraded.is_some() {
             return;
         }
+        // A bound expiry must discriminate "the session ended" from "the
+        // start envelope never reached this generation": the scheduler
+        // session, the engine's child-liveness bit, the UI flag, and any
+        // degraded disclosure each name a different failure class.
         assert!(
             Instant::now() < deadline,
-            "{what}: fresh watch session never started"
+            "{what}: fresh watch session never reached the UI \
+             (session={:?}, engine_live={}, watch_live={}, degraded={:?}, committed={})",
+            sched.as_ref().and_then(|s| s.watch_session()),
+            sched.is_some_and(|s| s.engine().watch_live()),
+            wb.app.watch_live,
+            wb.app.degraded,
+            wb.app.committed,
         );
         std::thread::sleep(Duration::from_millis(2));
     }
@@ -471,12 +481,16 @@ fn adoption_gate_outcomes_survive_reopen_generation_retirement() {
                 std::thread::sleep(Duration::from_millis(2));
             }
             let sched = cv_app::slots::scheduler_for(&ws).expect("stable scheduler");
+            // Degraded first: a replacement session that died commits
+            // `WatchDead`, and that state — not the bare watch_live miss
+            // — is what distinguishes "the watch ended" from "its start
+            // envelope never reached this generation".
+            assert_eq!(wb.app.degraded, None, "replacement generation degraded");
             assert!(sched.watch_session().is_some(), "replacement watch missing");
             assert!(
                 wb.app.watch_live,
                 "replacement watch not reflected in the UI"
             );
-            assert_eq!(wb.app.degraded, None, "replacement generation degraded");
             let validate_rows = activity_title_count(&wb, "validate");
             let build_rows = activity_title_count(&wb, "build");
             let i = wb.registry.index_of("activity").expect("activity module");
