@@ -24,14 +24,36 @@ pub struct Manifest {
 }
 
 /// Where `scripts/fetch-migration-lab.sh` builds the lab from, and what
-/// the built binary must print for `--version`.
+/// the built binary must print for `--version`. `zig_version` is the
+/// Zig compiler version recorded in the original tool pin; capture
+/// metadata does not record the Zig compiler.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MigrationLabPin {
     pub repo: String,
     /// Full 40-hex commit.
     pub commit: String,
     pub tool_id: String,
+    pub zig_series: String,
     pub zig_version: String,
+}
+
+fn numeric_part(part: &str) -> bool {
+    !part.is_empty()
+        && part.bytes().all(|b| b.is_ascii_digit())
+        && (part == "0" || !part.starts_with('0'))
+}
+
+fn zig_release_series(version: &str) -> Option<String> {
+    let parts: Vec<&str> = version.split('.').collect();
+    if parts.len() != 3 || !parts.iter().all(|part| numeric_part(part)) {
+        return None;
+    }
+    Some(format!("{}.{}", parts[0], parts[1]))
+}
+
+fn valid_zig_series(series: &str) -> bool {
+    let parts: Vec<&str> = series.split('.').collect();
+    parts.len() == 2 && parts.iter().all(|part| numeric_part(part))
 }
 
 impl MigrationLabPin {
@@ -42,11 +64,37 @@ impl MigrationLabPin {
                 .unwrap_or_else(|| panic!("MANIFEST.toml [migration_lab] missing `{k}`"))
                 .to_string()
         };
+        let zig_version = get("zig_version");
+        let version_series = zig_release_series(&zig_version).unwrap_or_else(|| {
+            panic!(
+                "MANIFEST.toml [migration_lab] `zig_version` is not a release semver: `{zig_version}`"
+            )
+        });
+        let zig_series = match t.get("zig_series") {
+            None => version_series,
+            Some(value) => {
+                let series = value.as_str().unwrap_or_else(|| {
+                    panic!("MANIFEST.toml [migration_lab] `zig_series` is not a string")
+                });
+                if !valid_zig_series(series) {
+                    panic!(
+                        "MANIFEST.toml [migration_lab] `zig_series` is not a major.minor series: `{series}`"
+                    );
+                }
+                if series != version_series {
+                    panic!(
+                        "MANIFEST.toml [migration_lab] `zig_series` `{series}` does not match `zig_version` `{zig_version}` major.minor `{version_series}`"
+                    );
+                }
+                series.to_string()
+            }
+        };
         Self {
             repo: get("repo"),
             commit: get("commit"),
             tool_id: get("tool_id"),
-            zig_version: get("zig_version"),
+            zig_series,
+            zig_version,
         }
     }
 }
