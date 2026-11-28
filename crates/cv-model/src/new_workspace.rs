@@ -107,7 +107,13 @@ pub enum ShellNotice {
         job: ImportJob,
     },
     ImportFinished {
+        /// The original request. `job.run_id` is the wizard's candidate id,
+        /// not proof of the claimed run's identity.
         job: ImportJob,
+        /// The collision-resolved run the worker actually claimed, once
+        /// claiming succeeded. `None` means the attempt failed before any run
+        /// identity existed (or the worker panicked before reporting it).
+        actual_run_id: Option<String>,
         /// An error means the composition root could not even record the
         /// attempt; ordinary lab failures are recorded in the run itself.
         result: Result<(), String>,
@@ -470,10 +476,20 @@ impl Workbench {
                         }
                     }
                     Err(e) => {
-                        self.set_status_notice(StatusNotice::operation_outcome(
-                            operation,
-                            format!("adoption of {run_id} refused: {e}"),
-                        ));
+                        // Cancellation framing comes from terminal-time error
+                        // evidence, never the cancel token's later drain-time
+                        // state: pressing cancel after a refusal was produced
+                        // must not rewrite that refusal. Engine cancellations
+                        // arrive as EngineError::Cancelled's text; adoption's
+                        // own phase checkpoints carry the richer prefix.
+                        let text = if let Some(rest) = e.strip_prefix("adoption cancelled") {
+                            format!("adoption of {run_id} cancelled{rest}")
+                        } else if let Some(rest) = e.strip_prefix("cancelled;") {
+                            format!("adoption of {run_id} cancelled;{rest}")
+                        } else {
+                            format!("adoption of {run_id} refused: {e}")
+                        };
+                        self.set_status_notice(StatusNotice::operation_outcome(operation, text));
                     }
                 }
             }
@@ -548,7 +564,11 @@ impl Workbench {
                     m.merge_link_audit(&run_id, &findings);
                 }
             }
-            ShellNotice::ImportFinished { job, result } => {
+            ShellNotice::ImportFinished {
+                job,
+                actual_run_id,
+                result,
+            } => {
                 // Validate applicability before touching anything: a
                 // completion belongs to exactly one operation in exactly
                 // one workspace, and a foreign or stale completion must not
@@ -566,10 +586,22 @@ impl Workbench {
                 let Some(i) = self.registry.index_of(crate::modules::migrate::ID) else {
                     return;
                 };
+                // The requested id is only the wizard's stale candidate after
+                // collision retargeting. Module completion reads the claimed
+                // run identity; before a successful claim there is no truer id
+                // than the request.
+                let completion_job = match &actual_run_id {
+                    Some(actual) => {
+                        let mut job = job.clone();
+                        job.run_id = actual.clone();
+                        job
+                    }
+                    None => job.clone(),
+                };
                 let intents = self
                     .registry
                     .get_mut(i)
-                    .map(|m| m.import_finished(&job))
+                    .map(|m| m.import_finished(&completion_job))
                     .unwrap_or_default();
                 for it in intents {
                     self.apply_operation_intent(it, job.operation);
@@ -578,10 +610,17 @@ impl Workbench {
                     self.revalidate_selection();
                 }
                 if let Err(e) = result {
-                    self.set_status_notice(StatusNotice::operation_outcome(
+                    // The worker's exact recording error is the terminal
+                    // fact. Module completion may have closed the operation
+                    // first, so fall back to an immediate outcome rather
+                    // than dropping the detail with the dead token.
+                    let text = format!("{} could not be recorded: {e}", job.phase.label());
+                    if !self.set_status_notice(StatusNotice::operation_outcome(
                         job.operation,
-                        format!("{} could not be recorded: {e}", job.phase.label()),
-                    ));
+                        text.clone(),
+                    )) {
+                        self.set_status_notice(StatusNotice::outcome(text));
+                    }
                 }
             }
         }
@@ -927,6 +966,177 @@ mod tests {
     }
 
     #[test]
+    fn a_cancelled_adoption_reports_cancellation_not_refusal() {
+        let mut wb = wb();
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Shell);
+        let cancel = CancelToken::new();
+        cancel.cancel();
+        wb.notice(ShellNotice::Adopted {
+            run_id: "import-1-hugo".into(),
+            cancel,
+            operation,
+            result: Err(
+                "adoption cancelled after the content converged; the workspace is adopted but was not opened".into(),
+            ),
+        });
+
+        assert_eq!(
+            wb.status,
+            "adoption of import-1-hugo cancelled after the content converged; the workspace is adopted but was not opened"
+        );
+        assert!(!wb.status.contains("refused"));
+    }
+
+    #[test]
+    fn a_refused_adoption_still_reports_refusal() {
+        let mut wb = wb();
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Shell);
+        wb.notice(ShellNotice::Adopted {
+            run_id: "import-1-hugo".into(),
+            cancel: CancelToken::new(),
+            operation,
+            result: Err("target directory is not empty".into()),
+        });
+        assert_eq!(
+            wb.status,
+            "adoption of import-1-hugo refused: target directory is not empty"
+        );
+    }
+
+    #[test]
+    fn a_later_cancel_does_not_rewrite_an_adoption_refusal() {
+        let mut wb = wb();
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Shell);
+        let cancel = CancelToken::new();
+        // The worker already produced this refusal. Because the notice carries
+        // terminal error text, a cancel landing before the shell drains it
+        // must not rewrite the refusal into a cancellation.
+        cancel.cancel();
+        wb.notice(ShellNotice::Adopted {
+            run_id: "import-1-hugo".into(),
+            cancel,
+            operation,
+            result: Err("target directory is not empty".into()),
+        });
+        assert_eq!(
+            wb.status,
+            "adoption of import-1-hugo refused: target directory is not empty"
+        );
+    }
+
+    #[test]
+    fn an_engine_cancellation_reports_adoption_cancellation_not_refusal() {
+        let mut wb = wb();
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Shell);
+        wb.notice(ShellNotice::Adopted {
+            run_id: "import-1-hugo".into(),
+            cancel: CancelToken::new(),
+            operation,
+            result: Err("cancelled; child process group killed".into()),
+        });
+        assert_eq!(
+            wb.status,
+            "adoption of import-1-hugo cancelled; child process group killed"
+        );
+    }
+
+    #[test]
+    fn a_validation_cancellation_reports_adoption_cancellation_not_refusal() {
+        let mut wb = wb();
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Shell);
+        wb.notice(ShellNotice::Adopted {
+            run_id: "import-1-hugo".into(),
+            cancel: CancelToken::new(),
+            operation,
+            result: Err(
+                "adoption cancelled during validation; the workspace is adopted but was not opened"
+                    .into(),
+            ),
+        });
+        assert_eq!(
+            wb.status,
+            "adoption of import-1-hugo cancelled during validation; the workspace is adopted but was not opened"
+        );
+    }
+
+    #[test]
+    fn a_retargeted_untracked_completion_uses_the_actual_run_id() {
+        use crate::modules::migrate::{self, ImportRun, Imports, MemoryPort, RunStatus};
+        let mut collision = ImportRun::new("import-1-hugo", RunStatus::Unfinished);
+        collision.mode = "hugo".into();
+        let mut actual = ImportRun::new("import-2-hugo", RunStatus::Ok);
+        actual.mode = "hugo".into();
+        migrate::install(Box::new(MemoryPort {
+            imports: Imports {
+                runs: vec![collision, actual],
+                ..Imports::default()
+            },
+            records: Vec::new(),
+        }));
+        let mut wb = Workbench::new(Registry::with_all());
+        wb.workspace = Some(PathBuf::from("/current"));
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Workspace);
+        wb.notice(ShellNotice::ImportFinished {
+            job: crate::command::ImportJob {
+                workspace: PathBuf::from("/current"),
+                run_id: "import-1-hugo".into(),
+                mode: "hugo".into(),
+                phase: crate::command::ImportPhase::Emit,
+                inputs: Vec::new(),
+                extras: Vec::new(),
+                cancel: CancelToken::new(),
+                operation,
+            },
+            actual_run_id: Some("import-2-hugo".into()),
+            result: Ok(()),
+        });
+
+        assert_eq!(wb.status, "Import finished; the run is in Runs");
+    }
+
+    #[test]
+    fn a_recording_failure_still_discloses_the_workers_error_after_the_module_finished() {
+        use crate::modules::migrate::{self, ImportRun, Imports, MemoryPort, RunStatus};
+        let mut run = ImportRun::new("import-1-hugo", RunStatus::Ok);
+        run.mode = "hugo".into();
+        migrate::install(Box::new(MemoryPort {
+            imports: Imports {
+                runs: vec![run],
+                ..Imports::default()
+            },
+            records: Vec::new(),
+        }));
+        let mut wb = Workbench::new(Registry::with_all());
+        wb.workspace = Some(PathBuf::from("/current"));
+        let operation = crate::status::StatusOperation::mint();
+        wb.register_status_operation(operation, crate::status::StatusOperationScope::Workspace);
+        wb.notice(ShellNotice::ImportFinished {
+            job: crate::command::ImportJob {
+                workspace: PathBuf::from("/current"),
+                run_id: "import-1-hugo".into(),
+                mode: "hugo".into(),
+                phase: crate::command::ImportPhase::Emit,
+                inputs: Vec::new(),
+                extras: Vec::new(),
+                cancel: CancelToken::new(),
+                operation,
+            },
+            actual_run_id: Some("import-1-hugo".into()),
+            result: Err("review log locked".into()),
+        });
+
+        // The module's own terminal outcome closed the operation first;
+        // the worker's exact error must still land, not die with the token.
+        assert_eq!(wb.status, "import could not be recorded: review log locked");
+    }
+
+    #[test]
     fn a_foreign_import_completion_never_consumes_the_opening_operation() {
         let mut wb = wb();
         wb.workspace = Some(PathBuf::from("/current"));
@@ -948,6 +1158,7 @@ mod tests {
                 cancel: CancelToken::new(),
                 operation,
             },
+            actual_run_id: Some("foreign-run".into()),
             result: Ok(()),
         });
 

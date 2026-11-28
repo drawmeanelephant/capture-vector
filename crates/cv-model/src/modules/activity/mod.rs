@@ -505,7 +505,7 @@ impl ActivityModule {
                         }
                     }
                 }
-                EngineEvent::VerbFailed { verb, error } => {
+                EngineEvent::VerbFailed { verb, error, .. } => {
                     let key = (1u8, verb.clone(), error.clone());
                     self.last_build = None;
                     match self.verb_outcomes.get(&key).copied() {

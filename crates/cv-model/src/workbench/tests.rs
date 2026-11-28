@@ -444,6 +444,38 @@ fn shifted_command_chords_do_not_type_lowercase_during_rollover() {
 }
 
 #[test]
+fn closed_status_operation_tombstones_stay_bounded_under_many_operations() {
+    let mut wb = Workbench::new(Registry::with_all());
+    let mut first = None;
+    let mut last = None;
+    for _ in 0..104 {
+        let operation = wb.begin_status_operation();
+        first.get_or_insert(operation);
+        last = Some(operation);
+        assert!(wb.set_status_notice(StatusNotice::operation_outcome(operation, "done")));
+    }
+    let closed = wb
+        .status_operations
+        .values()
+        .filter(|state| !state.live)
+        .count();
+    assert!(
+        closed <= 64,
+        "closed tombstones must stay bounded, {closed} remain"
+    );
+    // An evicted tombstone can never revive or accept a late notice.
+    assert!(!wb.set_status_notice(StatusNotice::operation_outcome(
+        first.unwrap(),
+        "late outcome for a retired operation"
+    )));
+    // A tombstone still inside the bound stays causally dead too.
+    assert!(!wb.set_status_notice(StatusNotice::operation_outcome(
+        last.unwrap(),
+        "late outcome for a retired operation"
+    )));
+}
+
+#[test]
 fn command_k_still_closes_the_palette_during_a_rollover_hold() {
     let mut wb = Workbench::new(Registry::with_all());
     let primary = open_palette_in_primary_hold(&mut wb);

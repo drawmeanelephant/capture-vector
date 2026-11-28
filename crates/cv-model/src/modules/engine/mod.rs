@@ -14,7 +14,7 @@ use crate::module::{
     ReadingModel, Registry, RowModel, Slot, Tone,
 };
 use crate::status::{StatusNotice, StatusOperation, StatusOperationScope};
-use cv_core::engine::{CancelToken, ExitClass, ExportKind, Verb};
+use cv_core::engine::{CancelToken, EventSink, ExitClass, ExportKind, Verb};
 use cv_core::events::engine::{EngineEvent, VerbReport};
 use cv_core::events::{AppEvent, Envelope};
 use std::cell::RefCell;
@@ -39,6 +39,11 @@ pub struct VerbRun {
 
 /// IO boundary. `start` returns once the run is queued; the run ends with
 /// one `VerbReported` or `VerbFailed` envelope in the workbench inbox.
+/// Completion correlates by run identity, not verb name: implementations
+/// must deliver the terminal event through [`tag_sink`] (or stamp
+/// `VerbReport::operation`/`VerbFailed::operation` themselves), or an
+/// internal same-name run — the adoption validate/build gate — steals the
+/// outcome and the asked-for run never closes.
 pub trait EnginePort {
     /// Why no verb can run now (`None`: they can).
     fn unavailable(&self) -> Option<String>;
@@ -78,6 +83,25 @@ fn unavailable() -> Option<String> {
 
 fn start(run: VerbRun) -> Result<(), String> {
     PORT.with(|p| p.borrow_mut().start(run))
+}
+
+/// Stamp one run's terminal engine events with its causal operation token
+/// before `inner` receives them, so completion correlates to the run that
+/// asked rather than a verb name. Composition roots wrap the delivery sink
+/// they hand the engine for one started run.
+pub fn tag_sink(mut inner: EventSink, operation: StatusOperation) -> EventSink {
+    Box::new(move |mut env| {
+        match &mut env.payload {
+            AppEvent::Engine(EngineEvent::VerbReported(r)) => {
+                r.operation = Some(operation.raw());
+            }
+            AppEvent::Engine(EngineEvent::VerbFailed { operation: op, .. }) => {
+                *op = Some(operation.raw());
+            }
+            _ => {}
+        }
+        inner(env)
+    })
 }
 
 pub fn register(r: &mut Registry) {
@@ -211,7 +235,11 @@ impl EngineModule {
                 "{other} is still running; wait for it or cancel it first"
             ))];
         }
-        if self.running.iter().any(|(running, _)| running == &name) {
+        // Mutating verbs serialize per workspace even here at the UI seam;
+        // reads parallelize — two `impact` runs for different pages share
+        // the verb name without colliding, exactly as the scheduler orders
+        // them. Run identity, not the name, marks a run busy.
+        if verb.is_mutating() && self.running.iter().any(|(running, _)| running == &name) {
             return vec![Intent::outcome(format!(
                 "{} is already running; wait for it to finish",
                 lowercase_first(label.clone())
@@ -254,10 +282,14 @@ impl EngineModule {
         out
     }
 
-    /// The oldest started run of `verb`, removed; `None` for runs this
-    /// module did not start.
-    fn finish(&mut self, verb: &str) -> Option<VerbRun> {
-        let i = self.running.iter().position(|(n, _)| n == verb)?;
+    /// The started run whose causal token `operation` carries, removed;
+    /// `None` when the token is absent (internal runs carry no shell
+    /// identity) or names no run this module started.
+    fn finish(&mut self, operation: Option<u64>) -> Option<VerbRun> {
+        let i = self
+            .running
+            .iter()
+            .position(|(_, r)| Some(r.operation.raw()) == operation)?;
         let (_, run) = self.running.remove(i);
         if is_long(&run.verb) {
             self.owed.push(Intent::CloseDialog(RUNNING.into()));
@@ -266,7 +298,7 @@ impl EngineModule {
     }
 
     fn reported(&mut self, r: &VerbReport) -> bool {
-        let Some(run) = self.finish(&r.verb) else {
+        let Some(run) = self.finish(r.operation) else {
             return false;
         };
         let label = product_label(&r.verb);
@@ -294,8 +326,8 @@ impl EngineModule {
         true
     }
 
-    fn failed(&mut self, verb: &str, _error: &str) -> bool {
-        let Some(run) = self.finish(verb) else {
+    fn failed(&mut self, verb: &str, operation: Option<u64>, _error: &str) -> bool {
+        let Some(run) = self.finish(operation) else {
             return false;
         };
         let label = product_label(verb);
@@ -384,7 +416,11 @@ impl Module for EngineModule {
     fn ingest(&mut self, env: &Envelope) -> bool {
         match &env.payload {
             AppEvent::Engine(EngineEvent::VerbReported(r)) => self.reported(r),
-            AppEvent::Engine(EngineEvent::VerbFailed { verb, error }) => self.failed(verb, error),
+            AppEvent::Engine(EngineEvent::VerbFailed {
+                verb,
+                operation,
+                error,
+            }) => self.failed(verb, *operation, error),
             _ => false,
         }
     }

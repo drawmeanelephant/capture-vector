@@ -132,6 +132,17 @@ impl Verb {
             Self::Custom { name, .. } => name.clone(),
         }
     }
+
+    /// Does this verb write into the workspace? Mutating verbs are
+    /// serialized; reads parallelize (see `EngineScheduler`). Unknown
+    /// (`Custom`) verbs are assumed mutating — serializing a read is safe,
+    /// the reverse is not.
+    pub fn is_mutating(&self) -> bool {
+        !matches!(
+            self,
+            Self::Validate | Self::Check | Self::Plan | Self::Graph | Self::Impact { .. }
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

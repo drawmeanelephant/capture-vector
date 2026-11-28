@@ -142,7 +142,7 @@ fn describe(ev: &EngineEvent) -> (String, String, Tone, Vec<ReadingLine>) {
                 line("exit", format!("{:?}", r.exit)),
             ],
         ),
-        EngineEvent::VerbFailed { verb, error } => (
+        EngineEvent::VerbFailed { verb, error, .. } => (
             format!("{verb} failed"),
             error.clone(),
             Tone::Error,

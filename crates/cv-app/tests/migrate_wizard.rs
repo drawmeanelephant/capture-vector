@@ -81,6 +81,7 @@ fn finish_stub(h: &mut Harness, job: &ImportJob) {
     .unwrap();
     h.state().notices().send(ShellNotice::ImportFinished {
         job: job.clone(),
+        actual_run_id: Some(job.run_id.clone()),
         result: Ok(()),
     });
     h.settle();
@@ -455,6 +456,7 @@ fn foreign_workspace_completion_does_not_close_the_active_cancellation_dialog() 
     // A finishes: a foreign completion must not close B's dialog, reset B's
     // wizard, or otherwise touch the current operation.
     h.state().notices().send(ShellNotice::ImportFinished {
+        actual_run_id: Some(job_a.run_id.clone()),
         job: job_a,
         result: Ok(()),
     });
@@ -501,6 +503,7 @@ fn stale_completion_after_reopen_does_not_complete_the_wrong_wizard() {
     // A's completion arrives late. Same workspace, but a different
     // operation: it must not complete, reset, or close anything of B's.
     h.state().notices().send(ShellNotice::ImportFinished {
+        actual_run_id: Some(job_a.run_id.clone()),
         job: job_a,
         result: Ok(()),
     });
@@ -595,6 +598,7 @@ fn collision_retarget_for_a_different_operation_does_not_rebind_the_wizard() {
     // report a run that "ended before its run record could be written".
     h.state().notices().send(ShellNotice::ImportFinished {
         job: job_b.clone(),
+        actual_run_id: Some(job_b.run_id.clone()),
         result: Ok(()),
     });
     h.settle();

@@ -18,10 +18,7 @@ pub const IR_DIR: &str = ".cv/ir";
 /// serialized; the rest run in parallel. Unknown (`Custom`) verbs are
 /// assumed mutating — serializing a read is safe, the reverse is not.
 pub fn is_mutating(verb: &Verb) -> bool {
-    !matches!(
-        verb,
-        Verb::Validate | Verb::Check | Verb::Plan | Verb::Graph | Verb::Impact { .. }
-    )
+    verb.is_mutating()
 }
 
 /// Can this verb introduce or alter source/content truth rather than only

@@ -5,6 +5,11 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum Error {
+    /// Cancellation is causal terminal evidence, not an engine failure.
+    /// Keep it typed across the engine port so product surfaces cannot
+    /// confuse a user cancellation with a refusal after stringification.
+    #[error("engine: cancelled; child process group killed")]
+    EngineCancelled,
     #[error("engine: {0}")]
     Engine(String),
     #[error("store: {0}")]

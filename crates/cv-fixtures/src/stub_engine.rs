@@ -543,6 +543,7 @@ impl Engine for StubEngine {
                 duration_ms: 0,
                 stdout: VerbReport::bounded_stdout(&stdout),
                 stderr,
+                operation: None,
             }),
         );
         Ok(exit)

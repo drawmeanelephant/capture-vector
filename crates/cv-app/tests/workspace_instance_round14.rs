@@ -46,6 +46,7 @@ fn validate_outcome(id: &str) -> Envelope {
             duration_ms: 1,
             stdout: String::new(),
             stderr: String::new(),
+            operation: None,
         })),
     }
 }

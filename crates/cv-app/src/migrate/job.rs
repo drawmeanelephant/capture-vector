@@ -16,7 +16,8 @@ fn execute(
     job: &ImportJob,
     lab_override: Option<LabIdentity>,
     notices: &Notices,
-) -> Result<String, String> {
+    actual_run_id: &mut Option<String>,
+) -> Result<(), String> {
     let mode = engine_lab::mode(&job.mode)
         .ok_or_else(|| format!("migration mode {} is not registered", job.mode))?;
     let mut inputs = job.inputs.clone();
@@ -51,6 +52,10 @@ fn execute(
     // the run can complete.
     let (lock, actual_id) =
         claim_import_run(&job.workspace, &job.run_id, &job.mode).map_err(|e| e.to_string())?;
+    // The completion notice must carry run identity even when a later
+    // recording/spawn error prevents success: the requested id is only the
+    // wizard's stale candidate whenever collision resolution retargets.
+    *actual_run_id = Some(actual_id.clone());
     if actual_id != job.run_id {
         let mut actual = job.clone();
         actual.run_id = actual_id.clone();
@@ -68,7 +73,7 @@ fn execute(
         job.extras.clone(),
         &job.cancel,
     )
-    .map(|_| actual_id)
+    .map(|_| ())
     .map_err(|e| e.to_string())
 }
 
@@ -119,15 +124,16 @@ pub fn spawn_import_with(
             // The wizard blocks on this notice: a panic inside execute must
             // never strand it in Running, so the terminal notice is sent
             // from behind a catch boundary either way.
+            let mut actual_run_id = None;
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                execute(&job, lab_override, &notices)
+                execute(&job, lab_override, &notices, &mut actual_run_id)
             }))
             .unwrap_or_else(|_| {
                 Err("the import worker panicked; the run record shows what was written".into())
             });
             doctor.refresh_store();
-            let evidence = if notice_job.mode == "link-audit" {
-                result.as_ref().ok().and_then(|actual_id| {
+            let evidence = if notice_job.mode == "link-audit" && result.is_ok() {
+                actual_run_id.as_ref().and_then(|actual_id| {
                     link_audit_evidence(&notice_job.workspace, actual_id)
                         .map(|findings| (actual_id.clone(), findings))
                 })
@@ -137,7 +143,8 @@ pub fn spawn_import_with(
             let workspace = notice_job.workspace.clone();
             notices.send(ShellNotice::ImportFinished {
                 job: notice_job,
-                result: result.map(|_| ()),
+                actual_run_id,
+                result,
             });
             if let Some((run_id, findings)) = evidence {
                 notices.send(ShellNotice::LinkAuditEvidence {
@@ -155,6 +162,7 @@ pub fn spawn_import_with(
             let notices = wb.notices();
             notices.send(ShellNotice::ImportFinished {
                 job: spawnfail_job,
+                actual_run_id: None,
                 result: Err(format!("the import worker could not start: {e}")),
             });
             None
