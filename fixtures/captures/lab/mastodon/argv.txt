@@ -1,0 +1,3 @@
+--mode=mastodon
+--root=/CAPTURE_ROOT/src/mini-mastodon
+--out=/CAPTURE_ROOT/out/mastodon

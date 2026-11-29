@@ -1,0 +1,1 @@
+mkdocs: wrote /CAPTURE_ROOT/out/mkdocs/content/ (8 pages, 1 includes, 1 assets), report.json, REPORT.md, provenance_manifest.json

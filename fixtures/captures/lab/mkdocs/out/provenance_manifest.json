@@ -1,0 +1,14 @@
+{
+  "format": "boris-mkdocs-provenance",
+  "schema_version": 1,
+  "records": [
+    { "id": "about", "source": "about.md", "nav_title": null, "dropped_front_matter": [] },
+    { "id": "guide/advanced/deep", "source": "guide/advanced/deep.md", "nav_title": "Deep Dive", "dropped_front_matter": [] },
+    { "id": "guide/index", "source": "guide/index.md", "nav_title": null, "dropped_front_matter": [] },
+    { "id": "guide/setup", "source": "guide/setup.md", "nav_title": "Setup", "dropped_front_matter": [] },
+    { "id": "index", "source": "index.md", "nav_title": "Home", "dropped_front_matter": [] },
+    { "id": "orphan", "source": "orphan.md", "nav_title": null, "dropped_front_matter": [] },
+    { "id": "reference/index", "source": "reference/README.md", "nav_title": null, "dropped_front_matter": [] },
+    { "id": "reference/api", "source": "reference/api.md", "nav_title": "API", "dropped_front_matter": [] }
+  ]
+}

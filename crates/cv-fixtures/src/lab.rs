@@ -95,6 +95,30 @@ pub const LAB_CAPTURES: &[LabCaptureSpec] = &[
         inputs: &[("--root", Fixture("mini-jekyll"))],
     },
     LabCaptureSpec {
+        mode: "ghost-inventory",
+        inputs: &[("--root", Fixture("mini-ghost"))],
+    },
+    LabCaptureSpec {
+        mode: "ghost",
+        inputs: &[("--root", Fixture("mini-ghost"))],
+    },
+    LabCaptureSpec {
+        mode: "mkdocs-inventory",
+        inputs: &[("--root", Fixture("mini-mkdocs"))],
+    },
+    LabCaptureSpec {
+        mode: "mkdocs",
+        inputs: &[("--root", Fixture("mini-mkdocs"))],
+    },
+    LabCaptureSpec {
+        mode: "mastodon-inventory",
+        inputs: &[("--root", Fixture("mini-mastodon"))],
+    },
+    LabCaptureSpec {
+        mode: "mastodon",
+        inputs: &[("--root", Fixture("mini-mastodon"))],
+    },
+    LabCaptureSpec {
         mode: "substack-inventory",
         inputs: &[("--root", Fixture("mini-substack"))],
     },

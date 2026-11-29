@@ -62,6 +62,9 @@ fn key_of(doc: &Document) -> FormatKey {
             let (f, v) = match i {
                 Inventory::Hugo(i) => (&i.format, i.schema_version),
                 Inventory::Jekyll(i) => (&i.format, i.schema_version),
+                Inventory::Ghost(i) => (&i.format, i.schema_version),
+                Inventory::MkDocs(i) => (&i.format, i.schema_version),
+                Inventory::Mastodon(i) => (&i.format, i.schema_version),
                 Inventory::Substack(i) => (&i.format, i.schema_version),
                 Inventory::Enex(i) => (&i.format, i.schema_version),
             };
@@ -69,6 +72,12 @@ fn key_of(doc: &Document) -> FormatKey {
         }
         Document::PageProvenance(p) => (&p.format, p.schema_version, PAGE_PROVENANCE),
         Document::ProvenanceManifest(p) => (&p.format, p.schema_version, PROVENANCE_MANIFESTS),
+        Document::MastodonProvenanceManifest(p) => {
+            (&p.format, p.schema_version, MASTODON_PROVENANCE_MANIFESTS)
+        }
+        Document::MkDocsProvenanceManifest(p) => {
+            (&p.format, p.schema_version, MKDOCS_PROVENANCE_MANIFESTS)
+        }
         Document::Redirects(r) => (&r.format, r.schema_version, REDIRECTS),
         Document::MediaManifest(m) => (&m.format, m.schema_version, MEDIA_MANIFESTS),
         Document::AttachmentsManifest(a) => (&a.format, a.schema_version, ATTACHMENTS_MANIFESTS),
@@ -115,11 +124,13 @@ fn every_mirrored_format_key_is_backed_by_a_capture() {
             ));
         }
     }
-    let tables: [(&str, &[FormatKey]); 9] = [
+    let tables: [(&str, &[FormatKey]); 11] = [
         ("report.json", REPORTS),
         ("inventory.json", INVENTORIES),
         ("provenance", PAGE_PROVENANCE),
         ("provenance_manifest.json", PROVENANCE_MANIFESTS),
+        ("provenance_manifest.json", MASTODON_PROVENANCE_MANIFESTS),
+        ("provenance_manifest.json", MKDOCS_PROVENANCE_MANIFESTS),
         ("redirects.json", REDIRECTS),
         ("media_manifest.json", MEDIA_MANIFESTS),
         ("attachments_manifest.json", ATTACHMENTS_MANIFESTS),
@@ -180,6 +191,9 @@ fn every_report_page_row_points_at_a_captured_output() {
     for mode in [
         "hugo",
         "jekyll",
+        "ghost",
+        "mkdocs",
+        "mastodon",
         "substack",
         "enex",
         "obsidian",
@@ -188,7 +202,10 @@ fn every_report_page_row_points_at_a_captured_output() {
         let r = report(mode);
         let rows = r.pages();
         assert!(!rows.is_empty(), "{mode}");
-        assert!(r.tool_version().starts_with("0."), "{mode}");
+        match r.tool_version() {
+            Some(version) => assert!(version.starts_with("0."), "{mode}"),
+            None => assert_eq!(mode, "mastodon"),
+        }
         for row in rows {
             assert!(!row.entity_id.is_empty(), "{mode} {row:?}");
             if let Some(out) = row.output {
@@ -231,6 +248,9 @@ fn report_families_decode_with_their_own_keys() {
     assert!(matches!(report("substack"), Report::Substack(_)));
     assert!(matches!(report("enex"), Report::Enex(_)));
     assert!(matches!(report("obsidian"), Report::Obsidian(_)));
+    assert!(matches!(report("ghost"), Report::Ghost(_)));
+    assert!(matches!(report("mkdocs"), Report::MkDocs(_)));
+    assert!(matches!(report("mastodon"), Report::Mastodon(_)));
 }
 
 #[test]
@@ -262,6 +282,20 @@ fn inventory_modes_decode_their_inventories() {
         };
         assert!(!enex.dispositions().is_empty(), "{mode}");
     }
+    for (mode, family) in [
+        ("ghost-inventory", "ghost"),
+        ("mkdocs-inventory", "mkdocs"),
+        ("mastodon-inventory", "mastodon"),
+    ] {
+        let Document::Inventory(i) = decode(mode, "inventory.json") else {
+            panic!("{mode} inventory")
+        };
+        assert!(!i.dispositions().is_empty(), "{mode}");
+        assert_eq!(
+            key_of(&Document::Inventory(i)).format,
+            format!("boris-{family}-migration-lab")
+        );
+    }
 }
 
 #[test]
@@ -276,12 +310,21 @@ fn provenance_decodes_per_page_and_per_run() {
         assert_eq!(p.entity_id, page.entity_id);
         assert_eq!(p.class, page.class);
     }
-    for mode in ["substack", "enex"] {
+    for mode in ["ghost", "substack", "enex"] {
         let Document::ProvenanceManifest(m) = decode(mode, "provenance_manifest.json") else {
             panic!("{mode}")
         };
         assert!(!m.pages.is_empty(), "{mode}");
     }
+    let Document::MastodonProvenanceManifest(m) = decode("mastodon", "provenance_manifest.json")
+    else {
+        panic!("mastodon")
+    };
+    assert_eq!(m.pages.len(), 9);
+    let Document::MkDocsProvenanceManifest(m) = decode("mkdocs", "provenance_manifest.json") else {
+        panic!("mkdocs")
+    };
+    assert_eq!(m.records.len(), 8);
 }
 
 #[test]
@@ -379,6 +422,9 @@ fn document_to_value(doc: Document) -> serde_json::Value {
     match doc {
         Document::Report(Report::Hugo(v)) => serde_json::to_value(v),
         Document::Report(Report::Jekyll(v)) => serde_json::to_value(v),
+        Document::Report(Report::Ghost(v)) => serde_json::to_value(v),
+        Document::Report(Report::MkDocs(v)) => serde_json::to_value(v),
+        Document::Report(Report::Mastodon(v)) => serde_json::to_value(v),
         Document::Report(Report::Substack(v)) => serde_json::to_value(v),
         Document::Report(Report::Enex(v)) => serde_json::to_value(v),
         Document::Report(Report::Obsidian(v)) => serde_json::to_value(v),
@@ -386,10 +432,15 @@ fn document_to_value(doc: Document) -> serde_json::Value {
         Document::Report(Report::AssetFilename(v)) => serde_json::to_value(v),
         Document::Inventory(Inventory::Hugo(v)) => serde_json::to_value(v),
         Document::Inventory(Inventory::Jekyll(v)) => serde_json::to_value(v),
+        Document::Inventory(Inventory::Ghost(v)) => serde_json::to_value(v),
+        Document::Inventory(Inventory::MkDocs(v)) => serde_json::to_value(v),
+        Document::Inventory(Inventory::Mastodon(v)) => serde_json::to_value(v),
         Document::Inventory(Inventory::Substack(v)) => serde_json::to_value(v),
         Document::Inventory(Inventory::Enex(v)) => serde_json::to_value(v),
         Document::PageProvenance(v) => serde_json::to_value(v),
         Document::ProvenanceManifest(v) => serde_json::to_value(v),
+        Document::MastodonProvenanceManifest(v) => serde_json::to_value(v),
+        Document::MkDocsProvenanceManifest(v) => serde_json::to_value(v),
         Document::Redirects(v) => serde_json::to_value(v),
         Document::MediaManifest(v) => serde_json::to_value(v),
         Document::AttachmentsManifest(v) => serde_json::to_value(v),

@@ -1,0 +1,108 @@
+{
+  "format": "boris-mkdocs-migration-lab",
+  "schema_version": 1,
+  "mode": "inventory",
+  "tool_version": "0.1.0",
+  "source": {
+    "root": "/CAPTURE_ROOT/src/mini-mkdocs",
+    "config": "mkdocs.yml",
+    "config_sha256": "9437941d3c1d4d955a67bc448bbec49fbef827babcfbc80d49f9799bea8144f8",
+    "docs_dir": "docs"
+  },
+  "counts": {
+    "pages": 8,
+    "pages_in_nav": 7,
+    "pages_not_in_nav": 1,
+    "nav_entries": 11,
+    "links": 12,
+    "missing_link_targets": 0,
+    "bad_heading_fragments": 0,
+    "admonitions": 4,
+    "tabs": 2,
+    "snippets": 2,
+    "missing_snippet_targets": 1,
+    "python_tags": 1
+  },
+  "dispositions": [
+    { "construct": "mkdocs.yml config keys", "class": "unsupported", "count": 6 },
+    { "construct": "!!python YAML tags", "class": "unsupported", "count": 1 },
+    { "construct": "nav: entry - Title: page.md", "class": "transformed", "count": 4 },
+    { "construct": "nav: entry - page.md (bare)", "class": "transformed", "count": 3 },
+    { "construct": "nav: section with own page", "class": "transformed", "count": 2 },
+    { "construct": "nav: section without own page", "class": "transformed", "count": 1 },
+    { "construct": "nav: entry three or more levels deep", "class": "transformed", "count": 1 },
+    { "construct": "nav: external link", "class": "transformed", "count": 1 },
+    { "construct": "page not in nav", "class": "transformed", "count": 1 },
+    { "construct": "relative .md page link", "class": "transformed", "count": 10 },
+    { "construct": "heading anchor #fragment", "class": "transformed", "count": 3 },
+    { "construct": "inline image under docs/", "class": "transformed", "count": 1 },
+    { "construct": "front matter title", "class": "exact", "count": 6 },
+    { "construct": "front matter tags", "class": "exact", "count": 4 },
+    { "construct": "other front matter keys", "class": "unsupported", "count": 0 },
+    { "construct": "admonition !!!/??? with Aside kind", "class": "transformed", "count": 3 },
+    { "construct": "admonition !!!/??? with no Aside kind", "class": "human_review", "count": 1 },
+    { "construct": "pymdownx tabbed block === \"Label\"", "class": "human_review", "count": 2 },
+    { "construct": "snippet --8<-- present target", "class": "transformed", "count": 1 },
+    { "construct": "snippet --8<-- missing target", "class": "human_review", "count": 1 },
+    { "construct": "index.md as section index", "class": "transformed", "count": 1 },
+    { "construct": "README.md as section index", "class": "transformed", "count": 1 },
+    { "construct": "mkdocs plugins/macros/Python hooks", "class": "unsupported", "count": 1 }
+  ],
+  "config": {
+    "top_level_keys": ["markdown_extensions", "nav", "plugins", "site_description", "site_name", "site_url", "theme"],
+    "plugins": ["search"],
+    "markdown_extensions": ["admonition", "pymdownx.details", "pymdownx.snippets", "pymdownx.tabbed"],
+    "python_tags": ["!!python/name:material.extensions.emoji.twemoji"]
+  },
+  "nav": [
+    { "line": 23, "depth": 1, "kind": "page", "title": "Home", "target": "index.md", "resolved": true },
+    { "line": 24, "depth": 1, "kind": "page", "title": null, "target": "about.md", "resolved": true },
+    { "line": 25, "depth": 1, "kind": "section", "title": "Guide", "target": null, "has_own_page": true },
+    { "line": 26, "depth": 2, "kind": "page", "title": null, "target": "guide/index.md", "resolved": true },
+    { "line": 27, "depth": 2, "kind": "page", "title": "Setup", "target": "guide/setup.md", "resolved": true },
+    { "line": 28, "depth": 2, "kind": "section", "title": "Advanced", "target": null, "has_own_page": false },
+    { "line": 29, "depth": 3, "kind": "page", "title": "Deep Dive", "target": "guide/advanced/deep.md", "resolved": true },
+    { "line": 30, "depth": 1, "kind": "section", "title": "Reference", "target": null, "has_own_page": true },
+    { "line": 31, "depth": 2, "kind": "page", "title": null, "target": "reference/README.md", "resolved": true },
+    { "line": 32, "depth": 2, "kind": "page", "title": "API", "target": "reference/api.md", "resolved": true },
+    { "line": 33, "depth": 1, "kind": "external", "title": "Example", "target": "https://example.com/" }
+  ],
+  "pages": [
+    { "path": "about.md", "in_nav": true, "title": null, "frontmatter_keys": [] },
+    { "path": "guide/advanced/deep.md", "in_nav": true, "title": "Deep Dive", "frontmatter_keys": ["title"] },
+    { "path": "guide/index.md", "in_nav": true, "title": "Guide Section", "frontmatter_keys": ["tags", "title"] },
+    { "path": "guide/setup.md", "in_nav": true, "title": "Setup", "frontmatter_keys": ["tags", "title"] },
+    { "path": "index.md", "in_nav": true, "title": "Mini MkDocs Home", "frontmatter_keys": ["tags", "title"] },
+    { "path": "orphan.md", "in_nav": false, "title": "Orphan Page", "frontmatter_keys": ["title"] },
+    { "path": "reference/README.md", "in_nav": true, "title": null, "frontmatter_keys": [] },
+    { "path": "reference/api.md", "in_nav": true, "title": "API", "frontmatter_keys": ["tags", "title"] }
+  ],
+  "links": [
+    { "page": "about.md", "line": 5, "kind": "page", "target": "index.md", "resolved_path": "index.md", "fragment": null, "exists": true, "fragment_ok": true },
+    { "page": "guide/index.md", "line": 10, "kind": "page", "target": "setup.md", "resolved_path": "guide/setup.md", "fragment": null, "exists": true, "fragment_ok": true },
+    { "page": "guide/setup.md", "line": 16, "kind": "page", "target": "index.md", "resolved_path": "guide/index.md", "fragment": null, "exists": true, "fragment_ok": true },
+    { "page": "guide/setup.md", "line": 16, "kind": "page", "target": "../index.md", "resolved_path": "index.md", "fragment": null, "exists": true, "fragment_ok": true },
+    { "page": "index.md", "line": 8, "kind": "page", "target": "guide/setup.md", "resolved_path": "guide/setup.md", "fragment": null, "exists": true, "fragment_ok": true },
+    { "page": "index.md", "line": 9, "kind": "page", "target": "reference/api.md", "resolved_path": "reference/api.md", "fragment": null, "exists": true, "fragment_ok": true },
+    { "page": "index.md", "line": 9, "kind": "page", "target": "guide/advanced/deep.md", "resolved_path": "guide/advanced/deep.md", "fragment": "deep-details", "exists": true, "fragment_ok": true },
+    { "page": "index.md", "line": 10, "kind": "anchor", "target": "", "resolved_path": "index.md", "fragment": "overview", "exists": true, "fragment_ok": true },
+    { "page": "index.md", "line": 14, "kind": "image", "target": "img/hero.png", "resolved_path": "img/hero.png", "fragment": null, "exists": true, "fragment_ok": true },
+    { "page": "index.md", "line": 16, "kind": "page", "target": "guide/setup.md", "resolved_path": "guide/setup.md", "fragment": "prerequisites", "exists": true, "fragment_ok": true },
+    { "page": "orphan.md", "line": 9, "kind": "page", "target": "index.md", "resolved_path": "index.md", "fragment": null, "exists": true, "fragment_ok": true },
+    { "page": "reference/README.md", "line": 6, "kind": "page", "target": "api.md", "resolved_path": "reference/api.md", "fragment": null, "exists": true, "fragment_ok": true }
+  ],
+  "admonitions": [
+    { "page": "guide/advanced/deep.md", "line": 12, "kind": "tip", "collapsible": true, "custom_title": null, "class": "transformed" },
+    { "page": "guide/advanced/deep.md", "line": 15, "kind": "abstract", "collapsible": false, "custom_title": null, "class": "human_review" },
+    { "page": "guide/setup.md", "line": 10, "kind": "note", "collapsible": false, "custom_title": null, "class": "transformed" },
+    { "page": "guide/setup.md", "line": 13, "kind": "warning", "collapsible": false, "custom_title": "Custom title", "class": "transformed" }
+  ],
+  "tabs": [
+    { "page": "reference/api.md", "line": 10, "label": "Request" },
+    { "page": "reference/api.md", "line": 16, "label": "Response" }
+  ],
+  "snippets": [
+    { "page": "reference/api.md", "line": 24, "target": "snippets/shared.md", "resolved_path": "snippets/shared.md", "exists": true },
+    { "page": "reference/api.md", "line": 28, "target": "snippets/missing.md", "resolved_path": null, "exists": false }
+  ]
+}

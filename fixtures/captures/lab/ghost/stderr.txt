@@ -1,0 +1,1 @@
+ghost: wrote 6 pages under /CAPTURE_ROOT/out/ghost/content, report.json, REPORT.md, provenance_manifest.json

@@ -1,0 +1,1 @@
+mkdocs-inventory: wrote /CAPTURE_ROOT/out/mkdocs-inventory/inventory.json, /CAPTURE_ROOT/out/mkdocs-inventory/INVENTORY.md

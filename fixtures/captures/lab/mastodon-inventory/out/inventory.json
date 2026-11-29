@@ -1,0 +1,39 @@
+{
+  "format": "boris-mastodon-migration-lab",
+  "schema_version": 1,
+  "mode": "inventory",
+  "tool_version": "0.1.0",
+  "actor": {
+    "id": "https://example.com/users/testuser",
+    "actor_json_present": true,
+    "has_public_key": true,
+    "keys": ["@context", "attachment", "endpoints", "followers", "following", "id", "manuallyApprovesFollowers", "name", "preferredUsername", "publicKey", "published", "summary", "type", "url"]
+  },
+  "activities": { "create": 12, "announce": 1, "unknown": 0 },
+  "dispositions": [
+    { "construct": "Create wrapping a Note", "class": "transformed", "count": 11, "landing": "candidate page; id from status slug, published_at from published" },
+    { "construct": "Note.content (HTML)", "class": "transformed", "count": 12, "landing": "<p>/<br>/<a>/<span> to Markdown; other tags kept raw and flagged" },
+    { "construct": "Self-reply inReplyTo (thread)", "class": "transformed", "count": 3, "landing": "flat Satellite parent: under the thread root" },
+    { "construct": "Self-reply deeper than one level (flattened)", "class": "transformed", "count": 2, "landing": "Satellite of the thread root; depth recorded in report" },
+    { "construct": "Reply to another account", "class": "transformed", "count": 1, "landing": "mention link in body; inReplyTo in provenance only" },
+    { "construct": "Public visibility", "class": "transformed", "count": 7, "landing": "status: published candidate" },
+    { "construct": "Unlisted visibility", "class": "human_review", "count": 2, "landing": "status: draft candidate; audience in report" },
+    { "construct": "Followers-only visibility", "class": "human_review", "count": 2, "landing": "never emitted; counted only" },
+    { "construct": "Direct visibility", "class": "human_review", "count": 1, "landing": "never emitted; counted only" },
+    { "construct": "Announce (boost)", "class": "unsupported", "count": 1, "landing": "not a page; counted" },
+    { "construct": "Question (poll)", "class": "human_review", "count": 1, "landing": "draft page with a static option list" },
+    { "construct": "attachment[] Document media", "class": "transformed", "count": 1, "landing": "copied to <stem>.assets/; name is the image alt" },
+    { "construct": "Hashtag tag", "class": "exact", "count": 1, "landing": "tags: entry (leading # stripped)" },
+    { "construct": "Mention tag", "class": "transformed", "count": 3, "landing": "Markdown link to the actor in body" },
+    { "construct": "Emoji tag (custom emoji)", "class": "transformed", "count": 1, "landing": ":shortcode: kept in body; icon copied to <stem>.assets/emoji/" },
+    { "construct": "summary + sensitive (content warning)", "class": "transformed", "count": 1, "landing": "summary: frontmatter key and title; body unchanged" },
+    { "construct": "updated (edited post)", "class": "transformed", "count": 1, "landing": "published_at keeps published; updated in provenance" },
+    { "construct": "likes.json", "class": "unsupported", "count": 2, "landing": "URI membership inventoried; never pages" },
+    { "construct": "bookmarks.json", "class": "unsupported", "count": 1, "landing": "URI membership inventoried; never pages" },
+    { "construct": "actor.json publicKey / profile fields", "class": "unsupported", "count": 1, "landing": "keys inventoried only; never emitted" },
+    { "construct": "Unknown activity type", "class": "human_review", "count": 0, "landing": "not a page; counted" },
+    { "construct": "Unknown Create object type", "class": "human_review", "count": 0, "landing": "not a page; counted" }
+  ],
+  "likes": ["https://example.com/users/friend/statuses/9001", "https://example.com/users/stranger/statuses/9007"],
+  "bookmarks": ["https://example.com/users/stranger/statuses/9010"]
+}

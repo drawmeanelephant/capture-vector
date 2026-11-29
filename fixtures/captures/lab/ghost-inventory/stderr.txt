@@ -1,0 +1,1 @@
+ghost-inventory: wrote /CAPTURE_ROOT/out/ghost-inventory/inventory.json, /CAPTURE_ROOT/out/ghost-inventory/INVENTORY.md
