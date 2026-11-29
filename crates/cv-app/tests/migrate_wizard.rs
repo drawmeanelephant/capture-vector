@@ -208,8 +208,9 @@ fn hugo_folder_picker_inventories_first_then_emits_into_runs() {
 
 fn family_query(mode: &str) -> &'static str {
     match mode {
-        "substack" => "blog",
+        "substack" | "ghost" => "blog",
         "enex" | "obsidian" => "notes",
+        "mastodon" => "social",
         _ => "static",
     }
 }
@@ -413,6 +414,21 @@ fn inventory_first_folder_picker_emits_into_runs(mode: &str, source_file: &str) 
 #[test]
 fn substack_folder_picker_inventories_first_then_emits_into_runs() {
     inventory_first_folder_picker_emits_into_runs("substack", "posts.csv");
+}
+
+#[test]
+fn ghost_folder_picker_inventories_first_then_emits_into_runs() {
+    inventory_first_folder_picker_emits_into_runs("ghost", "ghost-export.json");
+}
+
+#[test]
+fn mkdocs_folder_picker_inventories_first_then_emits_into_runs() {
+    inventory_first_folder_picker_emits_into_runs("mkdocs", "mkdocs.yml");
+}
+
+#[test]
+fn mastodon_folder_picker_inventories_first_then_emits_into_runs() {
+    inventory_first_folder_picker_emits_into_runs("mastodon", "outbox.json");
 }
 
 #[test]
