@@ -14,10 +14,12 @@ use cv_engine::proc::CancelToken;
 use cv_model::modules::migrate::{LabState, MigratePort, RunStatus};
 use std::path::PathBuf;
 
-const MODES: &[(&str, &str)] = &[
-    ("hugo", "mini-hugo"),
-    ("jekyll", "mini-jekyll"),
-    ("substack", "mini-substack"),
+const MODES: &[(&str, &str, &str)] = &[
+    ("hugo", "--root", "mini-hugo"),
+    ("jekyll", "--root", "mini-jekyll"),
+    ("substack", "--root", "mini-substack"),
+    ("enex", "--root", "mini-enex"),
+    ("obsidian", "--vault", "mini-obsidian"),
 ];
 
 #[test]
@@ -35,13 +37,13 @@ fn real_lab_runs_project_like_the_captures() {
         engine_lab::PINNED,
     )
     .expect("pinned lab");
-    for (i, (mode, input)) in MODES.iter().enumerate() {
+    for (i, (mode, flag, input)) in MODES.iter().enumerate() {
         let rec = run_lab(
             &root,
             &format!("{}-{mode}", cv_app::migrate::now_ms() + i as i64),
             &lab,
             engine_lab::mode(mode).unwrap(),
-            vec![("--root".into(), fixtures.join(input))],
+            vec![(flag.to_string(), fixtures.join(input))],
             Vec::new(),
             &CancelToken::new(),
         )
@@ -85,6 +87,8 @@ fn real_inventory_modes_decode_with_count_evidence() {
     let cases: &[(&str, &str, &str)] = &[
         ("hugo-inventory", "--root", "mini-hugo"),
         ("jekyll-inventory", "--root", "mini-jekyll"),
+        ("substack-inventory", "--root", "mini-substack"),
+        ("enex-inventory", "--root", "mini-enex"),
     ];
     for (i, (mode, flag, input)) in cases.iter().enumerate() {
         let spec = engine_lab::mode(mode).unwrap();
@@ -125,11 +129,12 @@ fn real_inventory_modes_decode_with_count_evidence() {
 }
 
 /// The wizard projection is an explicit evidence-backed allowlist:
-/// `wordpress` (file input), `hugo`, and `jekyll` (folder inputs, inventory
-/// first). Every other emitting mode — even ones whose inventory contracts
-/// exist — stays unprojected until its own evidence widens the wizard. The
-/// Hugo/Jekyll inventory companions remain projected internally but are never
-/// standalone emitting choices.
+/// `wordpress` (file input), `obsidian` (vault input, direct emit), and
+/// `hugo`, `jekyll`, `substack`, and `enex` (folder inputs, inventory first).
+/// Every other emitting mode — even ones whose inventory contracts exist —
+/// stays unprojected until its own evidence widens the wizard. The paired
+/// inventory companions remain projected internally but are never standalone
+/// emitting choices.
 #[test]
 fn the_projection_is_the_evidence_backed_emitter_allowlist() {
     let projected: Vec<_> = cv_app::migrate::modes()
@@ -144,25 +149,33 @@ fn the_projection_is_the_evidence_backed_emitter_allowlist() {
     emitters.sort();
     assert_eq!(
         emitters,
-        ["hugo", "jekyll", "wordpress"],
+        [
+            "enex",
+            "hugo",
+            "jekyll",
+            "obsidian",
+            "substack",
+            "wordpress"
+        ],
         "exactly the evidence-backed emitters are projected"
     );
-    for companion in ["hugo-inventory", "jekyll-inventory"] {
+    for companion in [
+        "hugo-inventory",
+        "jekyll-inventory",
+        "substack-inventory",
+        "enex-inventory",
+    ] {
         assert!(
             projected.iter().any(|m| m == companion),
             "{companion} stays projected internally as its emitter's companion"
         );
     }
     for hidden in [
-        "substack",
-        "enex",
         "ghost",
         "mkdocs",
         "mastodon",
         "atproto",
         "tinderbox",
-        "substack-inventory",
-        "enex-inventory",
         "ghost-inventory",
         "mkdocs-inventory",
         "mastodon-inventory",

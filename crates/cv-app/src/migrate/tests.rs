@@ -623,11 +623,11 @@ fn the_wizard_offers_only_evidence_backed_emitting_modes() {
     let mut family_ids: Vec<_> = families_offered.iter().map(|c| c.id.as_str()).collect();
     family_ids.sort();
     // Dead-end families are hidden: only families with an evidence-backed
-    // emitting mode survive. Notes/social/cross-cutting modes stay invisible
+    // emitting mode survive. Social/cross-cutting modes stay invisible
     // rather than failing late.
     assert_eq!(
         family_ids,
-        ["blog-cms", "static-site"],
+        ["blog-cms", "notes", "static-site"],
         "family choices must hide every family without an offered emitting mode"
     );
 
@@ -666,8 +666,13 @@ fn the_wizard_offers_only_evidence_backed_emitting_modes() {
 
     assert_eq!(
         mode_choices(&mut m, "blog-cms"),
-        ["wordpress"],
-        "blog-cms offers exactly wordpress"
+        ["wordpress", "substack"],
+        "blog-cms offers exactly the captured WordPress/Substack emitters; substack-inventory and uncaptured modes such as ghost stay hidden"
+    );
+    assert_eq!(
+        mode_choices(&mut m, "notes"),
+        ["obsidian", "enex"],
+        "notes offers exactly the captured Obsidian/ENEX emitters; enex-inventory and uncaptured modes such as tinderbox stay hidden"
     );
     assert_eq!(
         mode_choices(&mut m, "static-site"),

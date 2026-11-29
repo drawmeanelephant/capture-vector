@@ -206,36 +206,78 @@ fn hugo_folder_picker_inventories_first_then_emits_into_runs() {
     );
 }
 
-fn drive_jekyll_to_inventory(h: &mut Harness, jekyll: PathBuf) -> ImportJob {
-    h.script(&["cmd:migrate.new"]);
-    choose(h, "static");
-    choose(h, "jekyll");
+fn family_query(mode: &str) -> &'static str {
+    match mode {
+        "substack" => "blog",
+        "enex" | "obsidian" => "notes",
+        _ => "static",
+    }
+}
 
-    let request = answer_picker(h, "dialog-field-root-browse", jekyll.clone());
+fn input_flag(mode: &str) -> &'static str {
+    match mode {
+        "obsidian" => "--vault",
+        _ => "--root",
+    }
+}
+
+/// Drive one folder-input mode through the wizard until its first import job
+/// is queued. The picker request itself is the file/folder contract under
+/// test; companion ordering is pinned by `expected_job_mode`.
+fn drive_folder_input_to_job(
+    h: &mut Harness,
+    mode: &str,
+    source: PathBuf,
+    expected_job_mode: &str,
+) -> ImportJob {
+    h.script(&["cmd:migrate.new"]);
+    choose(h, family_query(mode));
+    choose(h, mode);
+
+    let flag = input_flag(mode);
+    let browse_key = format!("dialog-field-{}-browse", flag.trim_start_matches('-'));
+    let request = answer_picker(h, &browse_key, source.clone());
     assert!(
         matches!(request, ShellRequest::PickFolder { .. }),
-        "jekyll --root must pick a folder"
+        "{mode} {flag} must pick a folder"
     );
     h.script(&["key:enter"]);
 
     assert!(h.has("dialog-progress"));
-    let inventory = take_import(h);
-    assert_eq!(inventory.mode, "jekyll-inventory");
-    assert_eq!(inventory.inputs, vec![("--root".into(), jekyll)]);
-    inventory
+    let job = take_import(h);
+    assert_eq!(job.mode, expected_job_mode);
+    assert_eq!(job.inputs, vec![(flag.into(), source)]);
+    job
 }
 
-fn complete_inventory_and_start_jekyll_emit(h: &mut Harness, inventory: &ImportJob) -> ImportJob {
+fn drive_inventory_first_to_inventory(h: &mut Harness, mode: &str, source: PathBuf) -> ImportJob {
+    let expected = format!("{mode}-inventory");
+    drive_folder_input_to_job(h, mode, source, &expected)
+}
+
+fn complete_inventory_and_start_emit(
+    h: &mut Harness,
+    inventory: &ImportJob,
+    emitter: &str,
+) -> ImportJob {
     finish_stub(h, inventory);
     assert!(h.has("dialog-dialog"), "inventory review gate opens");
     h.script(&["key:enter"]);
 
     assert!(h.has("dialog-progress"));
     let emit = take_import(h);
-    assert_eq!(emit.mode, "jekyll");
+    assert_eq!(emit.mode, emitter);
     assert_eq!(emit.inputs, inventory.inputs);
     assert_ne!(emit.run_id, inventory.run_id);
     emit
+}
+
+fn drive_jekyll_to_inventory(h: &mut Harness, jekyll: PathBuf) -> ImportJob {
+    drive_inventory_first_to_inventory(h, "jekyll", jekyll)
+}
+
+fn complete_inventory_and_start_jekyll_emit(h: &mut Harness, inventory: &ImportJob) -> ImportJob {
+    complete_inventory_and_start_emit(h, inventory, "jekyll")
 }
 
 #[test]
@@ -331,15 +373,179 @@ fn jekyll_zero_exit_without_authoritative_report_is_not_called_finished() {
     );
 }
 
+fn inventory_first_folder_picker_emits_into_runs(mode: &str, source_file: &str) {
+    let (_t, root) = workspace();
+    let source = root.join(format!("mini-{mode}-source"));
+    std::fs::create_dir_all(&source).unwrap();
+    std::fs::write(source.join(source_file), "source marker\n").unwrap();
+    let mut h = harness(&root);
+
+    let inventory = drive_inventory_first_to_inventory(&mut h, mode, source.clone());
+    let emit = complete_inventory_and_start_emit(&mut h, &inventory, mode);
+    finish_stub(&mut h, &emit);
+
+    assert!(!h.has("dialog-dialog"), "completion closes progress");
+    assert_eq!(
+        h.state().selected_key(),
+        Some(format!("run:{}", emit.run_id).as_str())
+    );
+    for (id, run_mode) in [
+        (&inventory.run_id, format!("{mode}-inventory")),
+        (&emit.run_id, mode.to_string()),
+    ] {
+        let rec = run_record(&root, id);
+        assert_eq!(rec.mode, run_mode);
+        assert_eq!(rec.finished.unwrap().exit, store::FinishedExit::Ok);
+        assert_eq!(rec.inputs[0].path, source.display().to_string());
+    }
+    let out = root.join(".cv/imports").join(&emit.run_id).join("out");
+    assert!(
+        out.join("provenance_manifest.json").is_file(),
+        "the captured {mode} emit carries provenance evidence under .cv/imports"
+    );
+    assert!(
+        !out.join(source_file).exists(),
+        "the source tree is not copied wholesale into the run"
+    );
+    assert!(h.state().status.contains("Import finished"));
+}
+
+#[test]
+fn substack_folder_picker_inventories_first_then_emits_into_runs() {
+    inventory_first_folder_picker_emits_into_runs("substack", "posts.csv");
+}
+
+#[test]
+fn enex_folder_picker_inventories_first_then_emits_into_runs() {
+    inventory_first_folder_picker_emits_into_runs("enex", "notebook.enex");
+}
+
+#[test]
+fn obsidian_vault_picker_emits_directly_into_runs_without_copying_the_vault() {
+    let (_t, root) = workspace();
+    let vault = root.join("mini-obsidian-source");
+    std::fs::create_dir_all(vault.join(".obsidian")).unwrap();
+    std::fs::create_dir_all(vault.join("Notes")).unwrap();
+    std::fs::write(vault.join(".obsidian/workspace"), "vault-private\n").unwrap();
+    std::fs::write(vault.join("Notes/Secret.md"), "source-only\n").unwrap();
+    let mut h = harness(&root);
+
+    let emit = drive_folder_input_to_job(&mut h, "obsidian", vault.clone(), "obsidian");
+    finish_stub(&mut h, &emit);
+
+    assert!(!h.has("dialog-dialog"), "completion closes progress");
+    assert_eq!(
+        h.state().selected_key(),
+        Some(format!("run:{}", emit.run_id).as_str())
+    );
+    let rec = run_record(&root, &emit.run_id);
+    assert_eq!(rec.mode, "obsidian");
+    assert_eq!(rec.finished.unwrap().exit, store::FinishedExit::Ok);
+    assert_eq!(rec.inputs[0].flag, "--vault");
+    assert_eq!(rec.inputs[0].path, vault.display().to_string());
+    let out = root.join(".cv/imports").join(&emit.run_id).join("out");
+    let emitted = std::fs::read_to_string(out.join("content/Notes/Beta.md")).unwrap();
+    assert!(
+        emitted.contains("boris-migration-provenance"),
+        "the captured Obsidian emit carries provenance evidence under .cv/imports"
+    );
+    assert!(
+        !out.join(".obsidian").exists(),
+        "vault-private configuration is not copied wholesale into the run"
+    );
+    assert!(
+        !out.join("Notes/Secret.md").exists(),
+        "the source vault is not copied wholesale into the run"
+    );
+    assert!(h.state().status.contains("Import finished"));
+}
+
+fn start_emit_after_wizard(
+    h: &mut Harness,
+    mode: &str,
+    source: PathBuf,
+    inventory_first: bool,
+) -> ImportJob {
+    if inventory_first {
+        let inventory = drive_inventory_first_to_inventory(h, mode, source);
+        complete_inventory_and_start_emit(h, &inventory, mode)
+    } else {
+        drive_folder_input_to_job(h, mode, source, mode)
+    }
+}
+
+fn zero_exit_without_authoritative_report_is_not_called_finished(
+    mode: &str,
+    inventory_first: bool,
+) {
+    let (_t, root) = workspace();
+    let source = root.join(format!("mini-{mode}-source"));
+    std::fs::create_dir_all(&source).unwrap();
+    let mut h = harness(&root);
+
+    let emit = start_emit_after_wizard(&mut h, mode, source, inventory_first);
+    run_stub_lab(
+        &emit.workspace,
+        &emit.run_id,
+        &emit.mode,
+        emit.inputs.clone(),
+        emit.extras.clone(),
+    )
+    .unwrap();
+    std::fs::remove_file(
+        root.join(".cv/imports")
+            .join(&emit.run_id)
+            .join("out")
+            .join("report.json"),
+    )
+    .unwrap();
+    h.state().notices().send(ShellNotice::ImportFinished {
+        job: emit.clone(),
+        actual_run_id: Some(emit.run_id.clone()),
+        result: Ok(()),
+    });
+    h.settle();
+
+    assert!(
+        h.state().status.contains("could not be verified"),
+        "zero exit without report.json is disclosed as unverified: {}",
+        h.state().status
+    );
+    assert!(
+        !h.state().status.contains("Import finished"),
+        "strict completion evidence never becomes a finish: {}",
+        h.state().status
+    );
+    assert_eq!(
+        h.state().selected_key(),
+        Some(format!("run:{}", emit.run_id).as_str())
+    );
+}
+
+#[test]
+fn substack_zero_exit_without_authoritative_report_is_not_called_finished() {
+    zero_exit_without_authoritative_report_is_not_called_finished("substack", true);
+}
+
+#[test]
+fn enex_zero_exit_without_authoritative_report_is_not_called_finished() {
+    zero_exit_without_authoritative_report_is_not_called_finished("enex", true);
+}
+
+#[test]
+fn obsidian_zero_exit_without_authoritative_report_is_not_called_finished() {
+    zero_exit_without_authoritative_report_is_not_called_finished("obsidian", false);
+}
+
 #[cfg(unix)]
-fn cancelling_inventory_first_import_records_cancelled(mode: &str) {
+fn cancelling_import_records_cancelled(mode: &str, expected_job_mode: &str) {
     use cv_core::engine::EngineSource;
     use cv_engine::lab::{self as engine_lab, PINNED};
     const FAKE: &str = include_str!("../../cv-engine/tests/fake-lab/boris-migration-lab");
 
     let (_t, root) = workspace();
     let source = root.join(format!("{mode}-source"));
-    std::fs::create_dir_all(source.join("content")).unwrap();
+    std::fs::create_dir_all(&source).unwrap();
     let lab_dir = tempfile::tempdir().unwrap();
     let bin = lab_dir.path().join(engine_lab::exe_name());
     common::install_executable(&bin, FAKE);
@@ -354,24 +560,10 @@ fn cancelling_inventory_first_import_records_cancelled(mode: &str) {
     let _ = std::fs::remove_file(lab_dir.path().join("argv.log"));
 
     let mut h = harness(&root);
-    h.script(&["cmd:migrate.new"]);
-    choose(&mut h, "static");
-    choose(&mut h, mode);
-    h.state_mut().dialog_browse(0);
-    let request = take_request(&mut h);
-    let ShellRequest::PickFolder { purpose } = request else {
-        panic!("{mode} --root must pick a folder");
-    };
-    h.state_mut().picked(purpose, Some(source));
-    h.settle();
-    h.script(&["key:enter"]);
-
-    let inventory = take_import(&mut h);
-    assert_eq!(inventory.mode, format!("{mode}-inventory"));
+    let job = drive_folder_input_to_job(&mut h, mode, source, expected_job_mode);
     assert!(h.has("dialog-progress"));
-    let worker =
-        cv_app::migrate::spawn_import_with(h.state_mut(), inventory.clone(), Some(identity))
-            .expect("import worker spawned");
+    let worker = cv_app::migrate::spawn_import_with(h.state_mut(), job.clone(), Some(identity))
+        .expect("import worker spawned");
     for _ in 0..100 {
         if lab_dir.path().join("argv.log").exists() {
             break;
@@ -381,17 +573,17 @@ fn cancelling_inventory_first_import_records_cancelled(mode: &str) {
     assert!(lab_dir.path().join("argv.log").exists(), "fake lab started");
 
     h.script(&["key:esc"]);
-    assert!(inventory.cancel.is_cancelled());
+    assert!(job.cancel.is_cancelled());
     worker.join().unwrap();
     h.settle();
 
-    let rec = run_record(&root, &inventory.run_id);
+    let rec = run_record(&root, &job.run_id);
     let finished = rec.finished.expect("cancelled run has a finish record");
     assert_eq!(finished.exit, store::FinishedExit::Cancelled);
     assert!(finished.outcome.contains("cancelled"));
     assert_eq!(
         h.state().selected_key(),
-        Some(format!("run:{}", inventory.run_id).as_str())
+        Some(format!("run:{}", job.run_id).as_str())
     );
     assert!(h.state().status.contains("cancelled"));
 }
@@ -399,13 +591,31 @@ fn cancelling_inventory_first_import_records_cancelled(mode: &str) {
 #[cfg(unix)]
 #[test]
 fn cancelling_hugo_progress_kills_the_lab_and_records_a_cancelled_run() {
-    cancelling_inventory_first_import_records_cancelled("hugo");
+    cancelling_import_records_cancelled("hugo", "hugo-inventory");
 }
 
 #[cfg(unix)]
 #[test]
 fn cancelling_jekyll_progress_kills_the_lab_and_records_a_cancelled_run() {
-    cancelling_inventory_first_import_records_cancelled("jekyll");
+    cancelling_import_records_cancelled("jekyll", "jekyll-inventory");
+}
+
+#[cfg(unix)]
+#[test]
+fn cancelling_substack_progress_kills_the_lab_and_records_a_cancelled_run() {
+    cancelling_import_records_cancelled("substack", "substack-inventory");
+}
+
+#[cfg(unix)]
+#[test]
+fn cancelling_enex_progress_kills_the_lab_and_records_a_cancelled_run() {
+    cancelling_import_records_cancelled("enex", "enex-inventory");
+}
+
+#[cfg(unix)]
+#[test]
+fn cancelling_obsidian_progress_kills_the_lab_and_records_a_cancelled_run() {
+    cancelling_import_records_cancelled("obsidian", "obsidian");
 }
 
 #[cfg(unix)]
