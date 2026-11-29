@@ -496,6 +496,14 @@ pub fn open_workspace(
 /// Native boot: `--project` → `CV_PROJECT` → most recent workspace. With
 /// none, see [`boot_without_workspace`]. A `--scene` that loaded its own project is left alone.
 pub fn native_boot(wb: &mut Workbench) {
+    native_boot_from(wb, std::env::args().skip(1));
+}
+
+/// [`native_boot`] with the process arguments supplied by the caller, so a
+/// test can drive the `--project` chain in-process instead of spawning a
+/// subprocess for the process-wide args. Hidden: tests only.
+#[doc(hidden)]
+pub fn native_boot_from(wb: &mut Workbench, args: impl IntoIterator<Item = String>) {
     let mut boot_root = None;
     if wb.app.snapshot_epoch == 0 {
         let env = WorkspaceEnv::native();
@@ -508,7 +516,7 @@ pub fn native_boot(wb: &mut Workbench) {
             .find_map(|p| p.parent().map(Path::to_path_buf))
             .or_else(workspace::home_dir);
         let pick = workspace::resolve(
-            workspace::project_arg(std::env::args().skip(1)),
+            workspace::project_arg(args),
             workspace::project_env(),
             &recent,
         );
