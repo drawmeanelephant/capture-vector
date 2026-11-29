@@ -1,0 +1,77 @@
+# 2026-11-29 macOS Japanese input replay probe - transcript
+# Host: macOS 27.3 arm64, rustc 1.99.1, real winit windows.
+# Probe: python3 spike/macos-probe/japanese_replay.py --iterations 20 --native-iterations 3
+# Artifact directory: target/macos-probe/japanese-replay-nonzpcdn (local evidence, not goldens).
+
+## Toolchain
+
+The vendored Rune checkout was aligned with `scripts/fetch-rune.sh` at the
+pinned rev 2a59b0f95b82972478a497c42151dbcb3ca5c69f. `cargo build -p cv-app
+--locked` completed with rustc 1.99.1 before this probe run.
+
+## Synthetic Rune --window-script lane
+
+Script per run: tap editor-body, End, preedit きょう with a target clause,
+preedit 今日 as the conversion-shaped candidate, commit 今日, cmd+S.
+Each run used a fresh copy of fixtures/corpus-src/happy and opened only the
+primary and editor windows.
+
+Result: 20/20 runs passed all byte and replay checks.
+
+- The saved file gained exactly one terminal 今日 in every run.
+- The saved file never contained the unconverted preedit きょう.
+- Every run attached window-script to editor-1-1 and reached rune-script-done.
+- No run emitted rune-script-error.
+- Mark timing drift was 0.000-0.003 s across focused, commit-sent, and
+  save-requested marks.
+- Every run showed exactly two CGWindowList rows for cv-app: the 1280x800
+  primary window at (260,109) and the 1100x760 editor window at (350,119).
+- Save detection after process launch took 5.275-6.872 s (median 5.352 s),
+  dominated by application boot; total wall time per run was 5.625-7.243 s.
+
+Interpretation: this is reliable evidence for focus acquisition, Rune replay
+delivery, and commit bytes after input-method events have been supplied to
+Rune. It also shows that preedit text was not mistakenly committed. It is not
+Kotoeri end-to-end evidence. --window-script injects input at Rune's runtime
+boundary, after the OS input message path. The saved-byte oracle cannot see
+painted marked text, so visual preedit visibility is not part of the 20 passes.
+
+## Native Kotoeri lane preflight
+
+The native lane did not post keys. Reproduction: 1 preflight, 0 attempts.
+
+Evidence at probe time:
+
+- AXIsProcessTrusted: false.
+- CGPreflightScreenCaptureAccess: false.
+- Frontmost application: loginwindow pid 53925.
+- CGSession secure input pid: 53925, the same loginwindow process.
+- The same state persisted after the synthetic runs.
+- A direct osascript keystroke preflight failed with error 1002:
+  "osascript is not allowed to send keystrokes."
+- A direct CGEvent preflight sent virtual key 0 (A) to a Cocoa control, but
+  the control's file-backed text remained empty while loginwindow stayed
+  frontmost.
+
+Because loginwindow held secure input, generated k/y/o/u keys would have gone
+to the lock screen rather than the probe window. The probe therefore skipped
+the native lane instead of typing into the lock screen. Kotoeri end-to-end
+focus acquisition, OS-produced preedit, conversion selection, commit, and
+cancellation remain unproven on this host.
+
+## Candidate-window placement
+
+No conclusion. No native composition ran, so no input-method candidate window
+appeared. Screen Recording and Accessibility were unavailable, and CGWindowList
+alone cannot place a candidate window that never existed. The probe records
+before/during/after window-position diffs when a future unlocked session can
+run the native lane.
+
+## Harness note
+
+Launching cv-app with --project and CV_EDIT but without CV_PROJECT did not
+open the editor in this checkout: editor_open ran before the asynchronous
+workspace open applied, fell back to the repository working directory, and
+logged "No such file or directory" for content/index.md. Setting CV_PROJECT
+to the same corpus path avoided that race and was used by the probe. This is
+recorded as evidence only; no product code changed.
