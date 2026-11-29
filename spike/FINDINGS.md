@@ -347,3 +347,52 @@ drive script, transcript, hash list, or artifact bundle. Treat the GUI
 pass's byte-identity, frontmatter-cleanliness, exact-drive-path, and
 #216/#217 details as requiring artifact-backed reproduction before they
 are independent repository evidence.
+
+## 2026-11-29 — issue #292 macOS Japanese input replay probe
+
+Run on macOS 27.3 arm64, rustc 1.99.1, with real winit windows. Probe:
+`python3 spike/macos-probe/japanese_replay.py --iterations 20 --native-iterations 3`.
+Artifacts: `target/macos-probe/japanese-replay-nonzpcdn`; committed transcript:
+`spike/macos-probe/japanese-replay-transcript.log`.
+
+The vendored Rune checkout was aligned with `scripts/fetch-rune.sh` at the
+pinned `2a59b0f95b82972478a497c42151dbcb3ca5c69f` rev, and `cargo build -p
+cv-app --locked` completed before the probe run.
+
+### Synthetic `--window-script` conversion replay — repeatable, but not Kotoeri
+
+The synthetic lane passed **20/20** fresh-corpus runs. Each run tapped
+`editor-body`, moved to the document end, supplied preedit `きょう`, supplied
+conversion-shaped preedit `今日`, committed `今日`, and saved with Cmd+S.
+Every run attached to `editor-1-1`, reached `rune-script-done`, wrote exactly
+one terminal `今日`, wrote no unconverted `きょう`, and emitted no
+`rune-script-error`. Mark timing drift stayed between 0.000 and 0.003 seconds.
+Every run had the expected two real windows in CGWindowList.
+
+This is repeatable evidence for focus acquisition, Rune replay delivery, and
+commit bytes. It also shows that the preedit text was not mistakenly committed.
+It does **not** prove painted marked text or a Kotoeri end-to-end path:
+`--window-script` starts inside Rune after the OS input-message path, and the
+saved-byte oracle cannot see the marked-text display.
+
+### Native Kotoeri replay — blocked before the first key
+
+The native lane made **0 attempts**. `loginwindow` was frontmost (pid 53925)
+and the same pid held secure input, so generated keys would have gone to the
+lock screen rather than the probe window. `AXIsProcessTrusted` and
+`CGPreflightScreenCaptureAccess` were both false. A direct osascript keystroke
+preflight failed with error 1002, and a direct CGEvent `A` did not reach a
+Cocoa control while `loginwindow` stayed frontmost. The probe therefore did
+not type `k/y/o/u` into the lock screen.
+
+Kotoeri focus acquisition, OS-produced preedit, conversion selection, commit,
+and cancellation remain unproven on macOS. Candidate-window placement also
+remains unproven: no native composition ran, no candidate window appeared,
+and there are no screenshots or positions to compare. The probe now records
+before/during/after CGWindowList position diffs when an unlocked, permitted
+macOS session can run the native lane.
+
+Harness evidence only: `CV_EDIT` plus `--project` did not open the editor
+unless `CV_PROJECT` also named the same corpus. In this checkout the editor
+open raced the asynchronous workspace open and fell back to the repository
+working directory. The probe sets both variables and changes no product code.

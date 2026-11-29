@@ -38,6 +38,33 @@ These PNGs are evidence from the local desktop, not canonical goldens.
 Lavapipe remains the canonical PNG gate.
 The recorded results and limits are in [the macOS findings](../FINDINGS.md#2026-11-23--issue-26-macos-native-probes).
 
+## Probe Japanese input replay
+
+Use a real macOS desktop. Build `cv-app` first, then run this command from
+the repository root:
+
+```sh
+python3 spike/macos-probe/japanese_replay.py --iterations 20
+```
+
+The probe opens one bounded set of windows at a time and closes each one.
+Its synthetic lane uses Rune `--window-script` events against the real editor
+window. That lane checks focus acquisition, commit, and saved bytes while
+sending conversion-shaped preedit events. It does not prove that Kotoeri can
+deliver those events through the macOS text-input path, and its saved-byte
+oracle cannot see painted marked text.
+
+When the login session permits native keys, the probe also enables Kotoeri
+Romaji typing, drives `kyou`, Space, and Enter through generated macOS key
+events, records candidate-window positions, and restores the previous input
+source. It skips the native lane rather than posting keys when `loginwindow`
+holds secure input. Accessibility and Screen Recording access are still needed
+for visual preedit evidence on the target window.
+
+Artifacts stay in a new `target/macos-probe/japanese-replay-*` directory.
+`report.json` contains the machine-readable evidence; `transcript.md` contains
+the review summary.
+
 ## Check the remaining IME cases manually
 
 Use an enabled Japanese input source for this check.
