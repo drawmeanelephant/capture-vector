@@ -1,0 +1,136 @@
+{
+  "format": "boris-astro-migration-lab",
+  "schema_version": 1,
+  "tool_version": "0.1.0",
+  "scan_root": "/CAPTURE_ROOT/src/mini-astro",
+  "summary": {
+    "inventory_count": 21,
+    "content_page_count": 7,
+    "stitch_count": 8,
+    "complete_stitch_count": 7,
+    "proposed_id_count": 9,
+    "parent_child_count": 3,
+    "link_count": 10,
+    "broken_link_count": 2,
+    "slug_conflict_count": 1,
+    "asset_count": 3,
+    "missing_asset_count": 2,
+    "hazard_count": 15,
+    "human_review_count": 8
+  },
+  "proposed_entity_kind_counts": {
+    "source_record": 7,
+    "generated_trunk": 0,
+    "generated_index": 0,
+    "custom_route": 2,
+    "alias": 0
+  },
+  "proposed_entity_accounting_valid": true,
+  "inventory": [
+    {"source_path": "README.md", "kind": "other", "bytes": 1041, "extension": ".md"},
+    {"source_path": "astro.config.mjs", "kind": "config", "bytes": 100, "extension": ".mjs"},
+    {"source_path": "package.json", "kind": "config", "bytes": 120, "extension": ".json"},
+    {"source_path": "public/favicon.svg", "kind": "public_asset", "bytes": 109, "extension": ".svg"},
+    {"source_path": "public/images/hero.png", "kind": "public_asset", "bytes": 31, "extension": ".png"},
+    {"source_path": "src/assets/logo.svg", "kind": "src_asset", "bytes": 112, "extension": ".svg"},
+    {"source_path": "src/components/Callout.astro", "kind": "component", "bytes": 109, "extension": ".astro"},
+    {"source_path": "src/content/blog/post-one.md", "kind": "content_page", "bytes": 116, "extension": ".md"},
+    {"source_path": "src/content/blog/post-one.mdx", "kind": "content_page", "bytes": 110, "extension": ".mdx"},
+    {"source_path": "src/content/config.ts", "kind": "config", "bytes": 344, "extension": ".ts"},
+    {"source_path": "src/content/docs/guides.md", "kind": "content_page", "bytes": 66, "extension": ".md"},
+    {"source_path": "src/content/docs/guides/components.mdx", "kind": "content_page", "bytes": 221, "extension": ".mdx"},
+    {"source_path": "src/content/docs/guides/deep.md", "kind": "content_page", "bytes": 244, "extension": ".md"},
+    {"source_path": "src/content/docs/guides/intro.md", "kind": "content_page", "bytes": 245, "extension": ".md"},
+    {"source_path": "src/content/docs/index.md", "kind": "content_page", "bytes": 291, "extension": ".md"},
+    {"source_path": "src/layouts/BaseLayout.astro", "kind": "layout", "bytes": 249, "extension": ".astro"},
+    {"source_path": "src/layouts/DocsLayout.astro", "kind": "layout", "bytes": 244, "extension": ".astro"},
+    {"source_path": "src/pages/about.astro", "kind": "page_route", "bytes": 187, "extension": ".astro"},
+    {"source_path": "src/pages/blog/[slug].astro", "kind": "page_route", "bytes": 437, "extension": ".astro"},
+    {"source_path": "src/pages/docs/[...slug].astro", "kind": "page_route", "bytes": 435, "extension": ".astro"},
+    {"source_path": "src/pages/index.astro", "kind": "page_route", "bytes": 248, "extension": ".astro"}
+  ],
+  "stitches": [
+    {"logical_slug": "about", "content_path": null, "route_path": "src/pages/about.astro", "layout_path": "src/layouts/BaseLayout.astro", "complete": false, "notes": "standalone astro route without content collection entry"},
+    {"logical_slug": "guides", "content_path": "src/content/docs/guides.md", "route_path": "src/pages/docs/[...slug].astro", "layout_path": "src/layouts/BaseLayout.astro", "complete": true, "notes": "content+route+layout resolved"},
+    {"logical_slug": "guides/components", "content_path": "src/content/docs/guides/components.mdx", "route_path": "src/pages/docs/[...slug].astro", "layout_path": "src/layouts/DocsLayout.astro", "complete": true, "notes": "content+route+layout resolved"},
+    {"logical_slug": "guides/deep", "content_path": "src/content/docs/guides/deep.md", "route_path": "src/pages/docs/[...slug].astro", "layout_path": "src/layouts/BaseLayout.astro", "complete": true, "notes": "content+route+layout resolved"},
+    {"logical_slug": "guides/intro", "content_path": "src/content/docs/guides/intro.md", "route_path": "src/pages/docs/[...slug].astro", "layout_path": "src/layouts/DocsLayout.astro", "complete": true, "notes": "content+route+layout resolved"},
+    {"logical_slug": "index", "content_path": "src/content/docs/index.md", "route_path": "src/pages/docs/[...slug].astro", "layout_path": "src/layouts/BaseLayout.astro", "complete": true, "notes": "content+route+layout resolved"},
+    {"logical_slug": "shared-slug", "content_path": "src/content/blog/post-one.md", "route_path": "src/pages/blog/[slug].astro", "layout_path": "src/layouts/BaseLayout.astro", "complete": true, "notes": "content+route+layout resolved"},
+    {"logical_slug": "shared-slug", "content_path": "src/content/blog/post-one.mdx", "route_path": "src/pages/blog/[slug].astro", "layout_path": "src/layouts/BaseLayout.astro", "complete": true, "notes": "content+route+layout resolved"}
+  ],
+  "proposed_ids": [
+    {"source_path": "src/content/blog/post-one.md", "proposed_entity_id": "blog/post-one", "basis": "path_under_content_root_strip_ext", "kind": "source_record"},
+    {"source_path": "src/content/blog/post-one.mdx", "proposed_entity_id": "blog/post-one", "basis": "path_under_content_root_strip_ext", "kind": "source_record"},
+    {"source_path": "src/content/docs/guides.md", "proposed_entity_id": "docs/guides", "basis": "path_under_content_root_strip_ext", "kind": "source_record"},
+    {"source_path": "src/content/docs/guides/components.mdx", "proposed_entity_id": "docs/guides/components", "basis": "path_under_content_root_strip_ext", "kind": "source_record"},
+    {"source_path": "src/content/docs/guides/deep.md", "proposed_entity_id": "docs/guides/deep", "basis": "path_under_content_root_strip_ext", "kind": "source_record"},
+    {"source_path": "src/content/docs/guides/intro.md", "proposed_entity_id": "docs/guides/intro", "basis": "path_under_content_root_strip_ext", "kind": "source_record"},
+    {"source_path": "src/content/docs/index.md", "proposed_entity_id": "docs/index", "basis": "path_under_content_root_strip_ext", "kind": "source_record"},
+    {"source_path": "src/pages/about.astro", "proposed_entity_id": "about", "basis": "path_under_src_pages_strip_ext", "kind": "custom_route"},
+    {"source_path": "src/pages/index.astro", "proposed_entity_id": "index", "basis": "path_under_src_pages_strip_ext", "kind": "custom_route"}
+  ],
+  "parent_child_candidates": [
+    {"child_source_path": "src/content/docs/guides/components.mdx", "child_entity_id": "docs/guides/components", "candidate_parent_id": "docs/guides", "reason": "directory_hierarchy", "confidence": "medium", "decision": "review", "resolved_target": "docs/guides", "target_kind": "directory_candidate", "EPARENTNOTTRUNK_risk": true},
+    {"child_source_path": "src/content/docs/guides/deep.md", "child_entity_id": "docs/guides/deep", "candidate_parent_id": "docs/guides", "reason": "frontmatter_parentEntry_legacy", "confidence": "medium", "decision": "relation", "resolved_target": "docs/guides", "target_kind": "legacy_entity_id", "EPARENTNOTTRUNK_risk": true},
+    {"child_source_path": "src/content/docs/guides/intro.md", "child_entity_id": "docs/guides/intro", "candidate_parent_id": "docs/guides", "reason": "frontmatter_parent", "confidence": "high", "decision": "parent", "resolved_target": "docs/guides", "target_kind": "entity_id", "EPARENTNOTTRUNK_risk": false}
+  ],
+  "links": [
+    {"source_path": "src/content/docs/guides/deep.md", "kind": "markdown_link", "target": "./ghost.md", "line": 17, "internal": true},
+    {"source_path": "src/content/docs/guides/intro.md", "kind": "markdown_image", "target": "../../../assets/logo.svg", "line": 12, "internal": true},
+    {"source_path": "src/content/docs/guides/intro.md", "kind": "markdown_link", "target": "./deep.md", "line": 14, "internal": true},
+    {"source_path": "src/content/docs/index.md", "kind": "markdown_link", "target": "./guides/does-not-exist.md", "line": 10, "internal": true},
+    {"source_path": "src/content/docs/index.md", "kind": "markdown_link", "target": "./guides/intro.md", "line": 10, "internal": true},
+    {"source_path": "src/content/docs/index.md", "kind": "markdown_image", "target": "/images/hero.png", "line": 12, "internal": true},
+    {"source_path": "src/content/docs/index.md", "kind": "markdown_image", "target": "/images/missing-banner.png", "line": 13, "internal": true},
+    {"source_path": "src/pages/index.astro", "kind": "html_href", "target": "/docs", "line": 6, "internal": true},
+    {"source_path": "src/pages/index.astro", "kind": "html_src", "target": "/images/hero.png", "line": 7, "internal": true},
+    {"source_path": "src/pages/index.astro", "kind": "html_src", "target": "/images/not-there.png", "line": 8, "internal": true}
+  ],
+  "broken_links": [
+    {"source_path": "src/content/docs/guides/deep.md", "target": "./ghost.md", "line": 17, "reason": "target_not_found"},
+    {"source_path": "src/content/docs/index.md", "target": "./guides/does-not-exist.md", "line": 10, "reason": "target_not_found"}
+  ],
+  "slug_conflicts": [
+    {"slug": "shared-slug", "kind": "duplicate_slug", "source_paths": ["src/content/blog/post-one.md", "src/content/blog/post-one.mdx"]}
+  ],
+  "assets": [
+    {"source_path": "public/favicon.svg", "kind": "public", "bytes": 109},
+    {"source_path": "public/images/hero.png", "kind": "public", "bytes": 31},
+    {"source_path": "src/assets/logo.svg", "kind": "src_assets", "bytes": 112}
+  ],
+  "missing_assets": [
+    {"source_path": "src/content/docs/index.md", "referenced": "/images/missing-banner.png", "line": 13},
+    {"source_path": "src/pages/index.astro", "referenced": "/images/not-there.png", "line": 8}
+  ],
+  "mdx_components": [
+    {"source_path": "src/content/docs/guides/components.mdx", "tag": "Callout", "classification": "manual_review", "deterministic_transform": false}
+  ],
+  "hazards": [
+    {"source_path": "src/content/blog/post-one.md", "code": "unknown_frontmatter_key", "severity": "high", "message": "Unknown Boris frontmatter key: slug"},
+    {"source_path": "src/content/blog/post-one.mdx", "code": "mdx_source", "severity": "high", "message": "MDX source requires JSX/component strip before Boris Markdown"},
+    {"source_path": "src/content/blog/post-one.mdx", "code": "unknown_frontmatter_key", "severity": "high", "message": "Unknown Boris frontmatter key: slug"},
+    {"source_path": "src/content/docs/guides/components.mdx", "code": "astro_layout_key", "severity": "high", "message": "Astro frontmatter layout: is not a Boris author key (use theme layout rules)"},
+    {"source_path": "src/content/docs/guides/components.mdx", "code": "jsx_component", "severity": "high", "message": "JSX/MDX component tag detected; Boris allows only registered static components such as Aside"},
+    {"source_path": "src/content/docs/guides/components.mdx", "code": "mdx_export", "severity": "high", "message": "ESM export in MDX body will not compile under Boris"},
+    {"source_path": "src/content/docs/guides/components.mdx", "code": "mdx_import", "severity": "high", "message": "ESM import in content body will not compile under Boris"},
+    {"source_path": "src/content/docs/guides/components.mdx", "code": "mdx_source", "severity": "high", "message": "MDX source requires JSX/component strip before Boris Markdown"},
+    {"source_path": "src/content/docs/guides/deep.md", "code": "draft_flag", "severity": "medium", "message": "draft: is not Boris status; map to status: draft"},
+    {"source_path": "src/content/docs/guides/deep.md", "code": "legacy_parent_key", "severity": "high", "message": "parentEntry/parent_entry rejected by Boris; use parent only"},
+    {"source_path": "src/content/docs/guides/deep.md", "code": "nested_yaml", "severity": "high", "message": "Nested YAML mappings are unsupported in Boris closed frontmatter"},
+    {"source_path": "src/content/docs/guides/deep.md", "code": "unknown_frontmatter_key", "severity": "high", "message": "Unknown Boris frontmatter key: sidebar"},
+    {"source_path": "src/content/docs/guides/deep.md", "code": "yaml_sequence", "severity": "high", "message": "YAML sequence form (- item) unsupported; tags must be [a, b] on one line"},
+    {"source_path": "src/content/docs/guides/intro.md", "code": "astro_layout_key", "severity": "high", "message": "Astro frontmatter layout: is not a Boris author key (use theme layout rules)"},
+    {"source_path": "src/content/docs/index.md", "code": "unknown_frontmatter_key", "severity": "high", "message": "Unknown Boris frontmatter key: description"}
+  ],
+  "human_review": [
+    {"source_path": "src/content/blog/post-one.md", "reason": "Unknown Boris frontmatter key: slug; slug conflict on 'shared-slug'", "codes": ["duplicate_slug", "unknown_frontmatter_key"]},
+    {"source_path": "src/content/blog/post-one.mdx", "reason": "MDX source requires JSX/component strip before Boris Markdown; Unknown Boris frontmatter key: slug; slug conflict on 'shared-slug'", "codes": ["duplicate_slug", "mdx_source", "unknown_frontmatter_key"]},
+    {"source_path": "src/content/docs/guides/components.mdx", "reason": "Astro frontmatter layout: is not a Boris author key (use theme layout rules); ESM export in MDX body will not compile under Boris; ESM import in content body will not compile under Boris; JSX/MDX component tag detected; Boris allows only registered static components such as Aside; MDX source requires JSX/component strip before Boris Markdown", "codes": ["astro_layout_key", "jsx_component", "mdx_export", "mdx_import", "mdx_source"]},
+    {"source_path": "src/content/docs/guides/deep.md", "reason": "Nested YAML mappings are unsupported in Boris closed frontmatter; Unknown Boris frontmatter key: sidebar; YAML sequence form (- item) unsupported; tags must be [a, b] on one line; broken link ./ghost.md; parentEntry/parent_entry rejected by Boris; use parent only", "codes": ["broken_link", "legacy_parent_key", "nested_yaml", "unknown_frontmatter_key", "yaml_sequence"]},
+    {"source_path": "src/content/docs/guides/intro.md", "reason": "Astro frontmatter layout: is not a Boris author key (use theme layout rules)", "codes": ["astro_layout_key"]},
+    {"source_path": "src/content/docs/index.md", "reason": "Unknown Boris frontmatter key: description; broken link ./guides/does-not-exist.md; missing asset /images/missing-banner.png", "codes": ["broken_link", "missing_asset", "unknown_frontmatter_key"]},
+    {"source_path": "src/pages/about.astro", "reason": "standalone astro route without content collection entry", "codes": ["incomplete_stitch"]},
+    {"source_path": "src/pages/index.astro", "reason": "missing asset /images/not-there.png", "codes": ["missing_asset"]}
+  ]
+}

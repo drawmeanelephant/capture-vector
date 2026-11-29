@@ -55,9 +55,9 @@ fn report(mode: &str) -> Report {
     }
 }
 
-fn key_of(doc: &Document) -> FormatKey {
+fn key_of(doc: &Document) -> Option<FormatKey> {
     let (f, v, table) = match doc {
-        Document::Report(r) => return r.key(),
+        Document::Report(r) => return r.key().versioned(),
         Document::Inventory(i) => {
             let (f, v) = match i {
                 Inventory::Hugo(i) => (&i.format, i.schema_version),
@@ -65,6 +65,8 @@ fn key_of(doc: &Document) -> FormatKey {
                 Inventory::Ghost(i) => (&i.format, i.schema_version),
                 Inventory::MkDocs(i) => (&i.format, i.schema_version),
                 Inventory::Mastodon(i) => (&i.format, i.schema_version),
+                Inventory::Atproto(_) => return None,
+                Inventory::Tinderbox(i) => (&i.format, i.schema_version),
                 Inventory::Substack(i) => (&i.format, i.schema_version),
                 Inventory::Enex(i) => (&i.format, i.schema_version),
             };
@@ -78,8 +80,11 @@ fn key_of(doc: &Document) -> FormatKey {
         Document::MkDocsProvenanceManifest(p) => {
             (&p.format, p.schema_version, MKDOCS_PROVENANCE_MANIFESTS)
         }
+        Document::AtprotoProvenance(_) => return None,
         Document::Redirects(r) => (&r.format, r.schema_version, REDIRECTS),
         Document::MediaManifest(m) => (&m.format, m.schema_version, MEDIA_MANIFESTS),
+        Document::InstagramMediaManifest(m) => (&m.format, m.schema_version, MEDIA_MANIFESTS),
+        Document::NotionMediaManifest(m) => (&m.format, m.schema_version, MEDIA_MANIFESTS),
         Document::AttachmentsManifest(a) => (&a.format, a.schema_version, ATTACHMENTS_MANIFESTS),
         Document::LinkAudit(l) => (&l.format, l.schema_version, LINK_AUDITS),
         Document::FrontmatterReview(r) => (&r.format, r.schema_version, FRONTMATTER_REVIEWS),
@@ -92,10 +97,12 @@ fn key_of(doc: &Document) -> FormatKey {
             ASSET_FILENAME_REWRITE_MANIFESTS,
         ),
     };
-    *table
-        .iter()
-        .find(|k| k.format == f && k.schema_version == v)
-        .unwrap()
+    Some(
+        *table
+            .iter()
+            .find(|k| k.format == f && k.schema_version == v)
+            .unwrap(),
+    )
 }
 
 #[test]
@@ -116,12 +123,13 @@ fn every_mirrored_format_key_is_backed_by_a_capture() {
     let mut seen = BTreeSet::new();
     for mode in modes() {
         for (rel, bytes) in documents(&mode) {
-            let k = key_of(&Document::decode(&rel, &bytes).unwrap());
-            seen.insert((
-                rel.split('/').next().unwrap().to_string(),
-                k.format,
-                k.schema_version,
-            ));
+            if let Some(k) = key_of(&Document::decode(&rel, &bytes).unwrap()) {
+                seen.insert((
+                    rel.split('/').next().unwrap().to_string(),
+                    k.format,
+                    k.schema_version,
+                ));
+            }
         }
     }
     let tables: [(&str, &[FormatKey]); 11] = [
@@ -198,6 +206,9 @@ fn every_report_page_row_points_at_a_captured_output() {
         "enex",
         "obsidian",
         "wordpress",
+        "instagram",
+        "notion",
+        "tinderbox",
     ] {
         let r = report(mode);
         let rows = r.pages();
@@ -251,6 +262,71 @@ fn report_families_decode_with_their_own_keys() {
     assert!(matches!(report("ghost"), Report::Ghost(_)));
     assert!(matches!(report("mkdocs"), Report::MkDocs(_)));
     assert!(matches!(report("mastodon"), Report::Mastodon(_)));
+    let Report::Astro(a) = report("astro") else {
+        panic!("astro family")
+    };
+    assert_eq!(a.schema_version, 1);
+    assert_eq!(a.summary.inventory_count, a.inventory.len() as u64);
+    assert!(a.proposed_entity_accounting_valid);
+    assert!(!a.human_review.is_empty());
+    let Report::Atproto(at) = report("atproto") else {
+        panic!("atproto family")
+    };
+    assert_eq!(at.tool, format::ATPROTO);
+    assert_eq!(at.mode, "atproto");
+    assert_eq!(at.emitted, 4);
+    assert!(at.review.is_empty());
+    let Report::Instagram(i) = report("instagram") else {
+        panic!("instagram family")
+    };
+    assert_eq!(i.schema_version, 2);
+    assert_eq!(i.summary.pages, i.pages.len() as u64);
+    let Report::Notion(n) = report("notion") else {
+        panic!("notion family")
+    };
+    assert_eq!(n.summary.pages, n.pages.len() as u64);
+    let Report::Tinderbox(t) = report("tinderbox") else {
+        panic!("tinderbox family")
+    };
+    assert_eq!(t.counts.pages_emitted, t.pages.len() as u64);
+}
+
+#[test]
+fn scan_only_atproto_and_astro_reports_have_no_page_rows_or_versions() {
+    assert!(report("astro").pages().is_empty());
+    let atproto = report("atproto");
+    assert!(atproto.pages().is_empty());
+    assert_eq!(atproto.key().schema_version(), None);
+    assert_eq!(atproto.tool_version(), None);
+
+    for (mode, rel) in [
+        ("atproto", "report.json"),
+        ("atproto-inventory", "inventory.json"),
+    ] {
+        let v: serde_json::Value = serde_json::from_slice(&read(mode, rel)).unwrap();
+        assert!(v.get("format").is_none(), "{mode}/{rel} format");
+        assert!(
+            v.get("schema_version").is_none(),
+            "{mode}/{rel} schema_version"
+        );
+        assert!(v.get("tool_version").is_none(), "{mode}/{rel} tool_version");
+    }
+}
+
+#[test]
+fn a_schema_version_on_the_unversioned_atproto_shape_is_drift() {
+    let bytes = edited("atproto", "report.json", |v| v["schema_version"] = 1.into());
+    assert!(matches!(
+        Report::decode(&bytes),
+        Err(DecodeError::UnsupportedSchemaVersion { found: 1, .. })
+    ));
+    let bytes = edited("atproto-inventory", "inventory.json", |v| {
+        v["schema_version"] = 1.into()
+    });
+    assert!(matches!(
+        Inventory::decode(&bytes),
+        Err(DecodeError::UnsupportedSchemaVersion { found: 1, .. })
+    ));
 }
 
 #[test]
@@ -292,10 +368,25 @@ fn inventory_modes_decode_their_inventories() {
         };
         assert!(!i.dispositions().is_empty(), "{mode}");
         assert_eq!(
-            key_of(&Document::Inventory(i)).format,
+            key_of(&Document::Inventory(i)).unwrap().format,
             format!("boris-{family}-migration-lab")
         );
     }
+    let Document::Inventory(Inventory::Atproto(a)) = decode("atproto-inventory", "inventory.json")
+    else {
+        panic!("atproto inventory")
+    };
+    assert_eq!(a.tool, format::ATPROTO);
+    assert_eq!(a.repo.records, 6);
+    assert!(a.blobs_dir_present);
+    let Document::Inventory(Inventory::Tinderbox(t)) =
+        decode("tinderbox-inventory", "inventory.json")
+    else {
+        panic!("tinderbox inventory")
+    };
+    assert_eq!(t.mode, "inventory");
+    assert_eq!(t.notes.len() as u64, t.counts.notes);
+    assert_eq!(t.links.len() as u64, t.counts.links);
 }
 
 #[test]
@@ -325,6 +416,12 @@ fn provenance_decodes_per_page_and_per_run() {
         panic!("mkdocs")
     };
     assert_eq!(m.records.len(), 8);
+    let Document::AtprotoProvenance(p) = decode("atproto", "provenance.json") else {
+        panic!("atproto provenance")
+    };
+    assert_eq!(p.format, format::ATPROTO_PROVENANCE);
+    assert_eq!(p.pages.len(), 4);
+    assert!(p.pages[0].reply_parent_uri.is_none());
 }
 
 #[test]
@@ -351,6 +448,14 @@ fn utility_modes_decode() {
     assert!(matches!(
         decode("wordpress", "media_manifest.json"),
         Document::MediaManifest(_)
+    ));
+    assert!(matches!(
+        decode("instagram", "media_manifest.json"),
+        Document::InstagramMediaManifest(_)
+    ));
+    assert!(matches!(
+        decode("notion", "media_manifest.json"),
+        Document::NotionMediaManifest(_)
     ));
     assert!(matches!(
         decode("obsidian", "attachments_manifest.json"),
@@ -425,6 +530,11 @@ fn document_to_value(doc: Document) -> serde_json::Value {
         Document::Report(Report::Ghost(v)) => serde_json::to_value(v),
         Document::Report(Report::MkDocs(v)) => serde_json::to_value(v),
         Document::Report(Report::Mastodon(v)) => serde_json::to_value(v),
+        Document::Report(Report::Astro(v)) => serde_json::to_value(v),
+        Document::Report(Report::Atproto(v)) => serde_json::to_value(v),
+        Document::Report(Report::Instagram(v)) => serde_json::to_value(v),
+        Document::Report(Report::Notion(v)) => serde_json::to_value(v),
+        Document::Report(Report::Tinderbox(v)) => serde_json::to_value(v),
         Document::Report(Report::Substack(v)) => serde_json::to_value(v),
         Document::Report(Report::Enex(v)) => serde_json::to_value(v),
         Document::Report(Report::Obsidian(v)) => serde_json::to_value(v),
@@ -435,14 +545,19 @@ fn document_to_value(doc: Document) -> serde_json::Value {
         Document::Inventory(Inventory::Ghost(v)) => serde_json::to_value(v),
         Document::Inventory(Inventory::MkDocs(v)) => serde_json::to_value(v),
         Document::Inventory(Inventory::Mastodon(v)) => serde_json::to_value(v),
+        Document::Inventory(Inventory::Atproto(v)) => serde_json::to_value(v),
+        Document::Inventory(Inventory::Tinderbox(v)) => serde_json::to_value(v),
         Document::Inventory(Inventory::Substack(v)) => serde_json::to_value(v),
         Document::Inventory(Inventory::Enex(v)) => serde_json::to_value(v),
         Document::PageProvenance(v) => serde_json::to_value(v),
         Document::ProvenanceManifest(v) => serde_json::to_value(v),
         Document::MastodonProvenanceManifest(v) => serde_json::to_value(v),
         Document::MkDocsProvenanceManifest(v) => serde_json::to_value(v),
+        Document::AtprotoProvenance(v) => serde_json::to_value(v),
         Document::Redirects(v) => serde_json::to_value(v),
         Document::MediaManifest(v) => serde_json::to_value(v),
+        Document::InstagramMediaManifest(v) => serde_json::to_value(v),
+        Document::NotionMediaManifest(v) => serde_json::to_value(v),
         Document::AttachmentsManifest(v) => serde_json::to_value(v),
         Document::LinkAudit(v) => serde_json::to_value(v),
         Document::FrontmatterReview(v) => serde_json::to_value(v),

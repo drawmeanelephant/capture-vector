@@ -1,0 +1,18 @@
+{
+  "format": "boris-notion-media-manifest",
+  "schema_version": 1,
+  "entries": [
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png",
+      "output_path": "media/Home/Nested-Guide/diagram.png",
+      "referenced": true,
+      "copied": true
+    },
+    {
+      "source_path": "README.md",
+      "output_path": "media/README.md",
+      "referenced": false,
+      "copied": true
+    }
+  ]
+}

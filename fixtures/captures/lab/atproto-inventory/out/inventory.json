@@ -1,0 +1,37 @@
+{
+  "tool": "boris-atproto-migration-lab",
+  "input": {
+    "root": "/CAPTURE_ROOT/src/mini-atproto",
+    "repo_car": "/CAPTURE_ROOT/src/mini-atproto/repo.car",
+    "sha256": "f775c58f68bf96442db85581d7d41f9d253772c64cf91016202cb8f03396edbd"
+  },
+  "repo": {
+    "did": "did:plc:testuser0000000000000",
+    "rev": "3kt2ze0ymf7er",
+    "records": 6,
+    "blocks": 8,
+    "unparseable": 0
+  },
+  "collections": [
+    {"nsid": "app.bsky.actor.profile", "count": 1},
+    {"nsid": "app.bsky.feed.like", "count": 1},
+    {"nsid": "app.bsky.feed.post", "count": 3},
+    {"nsid": "site.standard.document", "count": 1}
+  ],
+  "posts": {
+    "count": 3,
+    "top_level": 1,
+    "self_replies": 1,
+    "external_replies": 1,
+    "threads": [
+      {"root_rkey": "3kpost1", "replies": 1}
+    ]
+  },
+  "embeds": [
+    {"type": "app.bsky.embed.images", "count": 1}
+  ],
+  "blobs_dir_present": true,
+  "blobs": [
+    {"cid": "bafkreihrkbmxuxok3r5o6kkglaboi6cnadhghziqmvhcvlpsevvpydn2hi", "mimeType": "image/png", "cid_valid": true, "present": true, "used_by": ["app.bsky.feed.post/3kpost1"]}
+  ]
+}

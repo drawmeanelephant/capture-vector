@@ -1,7 +1,7 @@
 //! Lab captures: manifest pinning, the capture plan, and `StubLab`.
 
 use cv_fixtures::lab::{
-    CAPTURE_ROOT, LAB_CAPTURES, LAB_DIR, StubLabError, lab_capture, lab_captures,
+    CAPTURE_ROOT, LAB_CAPTURES, LAB_DIR, LabInput, StubLabError, lab_capture, lab_captures, spec,
 };
 use cv_fixtures::{Manifest, StubLab, corpora, fixtures_root};
 use std::collections::BTreeMap;
@@ -81,6 +81,40 @@ fn the_capture_plan_and_the_captures_on_disk_agree() {
         assert_eq!(t.argv.len(), s.inputs.len() + 2, "{}", s.mode);
         assert_eq!(t.exit_code, 0, "{}: {}", s.mode, t.stderr);
         assert!(!t.out.is_empty(), "{}", s.mode);
+    }
+}
+
+#[test]
+fn capture_specs_use_the_pinned_modes_input_shapes() {
+    let expected: &[(&str, &[(&str, LabInput)])] = &[
+        ("astro", &[("--root", LabInput::Fixture("mini-astro"))]),
+        (
+            "atproto-inventory",
+            &[("--root", LabInput::Fixture("mini-atproto"))],
+        ),
+        ("atproto", &[("--root", LabInput::Fixture("mini-atproto"))]),
+        (
+            "instagram",
+            &[("--dump", LabInput::Fixture("mini-instagram"))],
+        ),
+        ("notion", &[("--export", LabInput::Fixture("mini-notion"))]),
+        (
+            "tinderbox-inventory",
+            &[(
+                "--tbx",
+                LabInput::Fixture("mini-tinderbox/Grok-Bot-Feature-Corpus.tbx"),
+            )],
+        ),
+        (
+            "tinderbox",
+            &[(
+                "--tbx",
+                LabInput::Fixture("mini-tinderbox/Grok-Bot-Feature-Corpus.tbx"),
+            )],
+        ),
+    ];
+    for (mode, inputs) in expected {
+        assert_eq!(spec(mode).unwrap().inputs, *inputs, "{mode}");
     }
 }
 
@@ -169,6 +203,43 @@ fn publication_backed_stub_replaces_an_owned_output_and_drops_stale_files() {
     assert!(!out.join("stale.txt").exists());
     assert!(!out.join("stale-dir").exists());
     assert_eq!(read_output_tree(&out), captured.out);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn instagram_publication_uses_its_mode_specific_marker_and_siblings() {
+    let captured = lab_capture("instagram").transcript();
+    let marker = captured.out[".boris-instagram-migration-owned"].clone();
+    let root = test_dir("instagram-owned-replacement");
+    let out = root.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    std::fs::write(out.join(".boris-instagram-migration-owned"), marker).unwrap();
+    std::fs::write(out.join("stale.txt"), b"stale").unwrap();
+    let stage = publication_sibling(&out, ".instagram-stage");
+
+    StubLab::new().run("instagram", &out).unwrap();
+
+    assert!(!out.join("stale.txt").exists());
+    assert_eq!(read_output_tree(&out), captured.out);
+    assert!(!stage.exists());
+    assert!(!publication_sibling(&out, ".instagram-backup").exists());
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn instagram_publication_refuses_an_unowned_output_before_mutation() {
+    let root = test_dir("instagram-unowned-refusal");
+    let out = root.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    std::fs::write(out.join("stale.txt"), b"stale").unwrap();
+
+    let err = match StubLab::new().run("instagram", &out) {
+        Ok(_) => panic!("unowned instagram output replayed"),
+        Err(err) => err,
+    };
+
+    assert!(matches!(err, StubLabError::OutputNotOwned(_)), "{err}");
+    assert_eq!(std::fs::read(out.join("stale.txt")).unwrap(), b"stale");
     std::fs::remove_dir_all(&root).unwrap();
 }
 

@@ -5,6 +5,7 @@
 
 pub mod adopt;
 pub mod job;
+mod review_entries;
 pub mod scene;
 
 use cv_contracts::lab::{Disposition, Document, Inventory, Report};
@@ -19,6 +20,7 @@ use cv_model::modules::migrate::{
     ImportRunInput, Imports, LabState, MigratePort, ReviewItem, ReviewState, RunStatus,
 };
 use cv_store::imports::{self as store, ReviewLog, RunDir, RunRecord};
+use review_entries::{Entry, inventory_entries, report_entries};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -398,147 +400,6 @@ fn tally<'a>(classes: impl Iterator<Item = (&'a Disposition, u64)>) -> Vec<(Stri
     out
 }
 
-fn needs_review(d: &Disposition) -> bool {
-    matches!(d, Disposition::HumanReview | Disposition::Unsupported)
-}
-
-struct Entry<'a> {
-    tag: &'static str,
-    class: &'a Disposition,
-    source: String,
-    construct: String,
-    reason: String,
-}
-
-fn report_entries(r: &Report) -> Vec<Entry<'_>> {
-    let mut v = Vec::new();
-    match r {
-        Report::Hugo(h) => {
-            for p in h.pages.iter().filter(|p| needs_review(&p.class)) {
-                let reason = if p.notes.is_empty() && !p.dropped_keys.is_empty() {
-                    format!("dropped keys: {}", p.dropped_keys.join(", "))
-                } else {
-                    p.notes.join("; ")
-                };
-                v.push(Entry {
-                    tag: "page",
-                    class: &p.class,
-                    source: p.source.clone().unwrap_or_else(|| p.output.clone()),
-                    construct: p.kind.clone(),
-                    reason,
-                });
-            }
-        }
-        Report::Jekyll(j) => {
-            for p in j.pages.iter().filter(|p| needs_review(&p.class)) {
-                v.push(Entry {
-                    tag: "page",
-                    class: &p.class,
-                    source: p.source_path.clone().unwrap_or_else(|| p.output.clone()),
-                    construct: p.kind.clone(),
-                    reason: p.review.join("; "),
-                });
-            }
-            for n in j.not_emitted.iter().filter(|n| needs_review(&n.class)) {
-                v.push(Entry {
-                    tag: "not-emitted",
-                    class: &n.class,
-                    source: n.path.clone(),
-                    construct: "not emitted".into(),
-                    reason: n.reason.clone(),
-                });
-            }
-        }
-        Report::Ghost(g) => v.extend(finding_entries(&g.findings)),
-        Report::MkDocs(m) => {
-            for e in m.events.iter().filter(|e| needs_review(&e.class)) {
-                v.push(Entry {
-                    tag: "event",
-                    class: &e.class,
-                    source: e.page.clone(),
-                    construct: e.construct.clone(),
-                    reason: e.detail.clone(),
-                });
-            }
-        }
-        Report::Mastodon(m) => {
-            for r in m.review.iter().filter(|r| needs_review(&r.class)) {
-                v.push(Entry {
-                    tag: "review",
-                    class: &r.class,
-                    source: r.page.clone(),
-                    construct: "status".into(),
-                    reason: r.reason.clone(),
-                });
-            }
-        }
-        Report::Substack(s) => v.extend(finding_entries(&s.findings)),
-        Report::Enex(e) => v.extend(finding_entries(&e.findings)),
-        Report::Obsidian(o) => {
-            for p in o.pages.iter().filter(|p| needs_review(&p.conversion)) {
-                v.push(Entry {
-                    tag: "page",
-                    class: &p.conversion,
-                    source: p.source_path.clone(),
-                    construct: "note".into(),
-                    reason: p.notes.join("; "),
-                });
-            }
-        }
-        Report::AssetFilename(_) => {
-            // Aggregate counts are run evidence, not per-page human-review
-            // dispositions; the manifests carry the detailed rows.
-        }
-        Report::WordPress(w) => {
-            for p in w.pages.iter().filter(|p| needs_review(&p.conversion)) {
-                v.push(Entry {
-                    tag: "page",
-                    class: &p.conversion,
-                    source: p.output_path.clone(),
-                    construct: p.post_type.clone(),
-                    reason: p.feature_codes.join(", "),
-                });
-            }
-        }
-    }
-    v
-}
-
-fn finding_entries(f: &[cv_contracts::lab::Finding]) -> Vec<Entry<'_>> {
-    f.iter()
-        .filter(|f| needs_review(&f.class))
-        .map(|f| Entry {
-            tag: "finding",
-            class: &f.class,
-            source: if f.entity_id.is_empty() {
-                "(whole run)".into()
-            } else {
-                f.entity_id.clone()
-            },
-            construct: f.code.clone(),
-            reason: f.detail.clone(),
-        })
-        .collect()
-}
-
-fn inventory_entries(i: &Inventory) -> Vec<Entry<'_>> {
-    match i {
-        Inventory::Hugo(h) => h
-            .pages
-            .iter()
-            .filter(|p| needs_review(&p.class))
-            .map(|p| Entry {
-                tag: "inventory-page",
-                class: &p.class,
-                source: p.path.clone(),
-                construct: p.kind.clone(),
-                reason: String::new(),
-            })
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
 fn items(entries: Vec<Entry<'_>>) -> Vec<ReviewItem> {
     let mut seen: HashMap<String, u32> = HashMap::new();
     entries
@@ -578,13 +439,16 @@ fn expected_lab_format(mode: &str) -> String {
 
 fn report_facts(r: &Report, run: &mut ImportRun) {
     let k = r.key();
-    run.format = Some((k.format.into(), k.schema_version));
+    run.format = k
+        .schema_version()
+        .map(|version| (k.format().into(), version));
     run.tool_version = r.tool_version().map(str::to_owned);
     let expected = expected_lab_format(&run.mode);
-    if k.format != expected {
+    if k.format() != expected {
         run.problem = Some(format!(
             "report.json is a {} document but this run is mode {}; a wrong-family report supplies no count evidence",
-            k.format, run.mode
+            k.format(),
+            run.mode
         ));
         return;
     }
@@ -629,15 +493,15 @@ fn known_class(d: &Disposition) -> bool {
 
 fn inventory_facts(i: &Inventory, run: &mut ImportRun) {
     let (format, version, tool) = i.key_parts();
-    run.format = Some((format.into(), version));
-    run.tool_version = Some(tool.into());
+    run.format = version.map(|version| (format.into(), version));
+    run.tool_version = tool.map(str::to_owned);
     // Strict family/mode consistency: a decodable wrong-family inventory
     // must never supply count evidence for this run. The mode stem names
     // exactly one lab format family; anything else is a misplaced or
     // tampered document and fails closed with a visible problem.
     let stem = run.mode.trim_end_matches("-inventory");
     let expected = format!("boris-{stem}-migration-lab");
-    if *format != expected {
+    if format != expected {
         run.problem = Some(format!(
             "inventory.json is a {format} document but this run is mode {};              a wrong-family inventory supplies no count evidence",
             run.mode
@@ -733,7 +597,7 @@ fn read_documents(out: &Path, run: &mut ImportRun) -> Result<bool, String> {
         let bytes = bytes.map_err(|e| format!("{wrong_role}: {e}"))?;
         let decoded_family = if inventory_mode {
             let r = Report::decode(&bytes).map_err(|e| named(wrong_role, e))?;
-            r.key().format.to_string()
+            r.key().format().to_string()
         } else {
             let i = Inventory::decode(&bytes).map_err(|e| named(wrong_role, e))?;
             i.format().to_owned()

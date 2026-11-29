@@ -1,8 +1,19 @@
-//! Typed rows for the Ghost, MkDocs, and Mastodon lab families.
+//! Typed rows for the migration-lab families whose mirrors do not fit in `lab.rs`.
 
 use serde::{Deserialize, Serialize};
 
 use super::{Disposition, DispositionCount, Extra, FieldDisposition, Finding, SourceRoot};
+
+mod astro;
+mod atproto;
+mod instagram;
+mod notion;
+mod tinderbox;
+pub use astro::*;
+pub use atproto::*;
+pub use instagram::*;
+pub use notion::*;
+pub use tinderbox::*;
 
 /// Ghost `source`: the export path/hash/version. `exported_on` appears in
 /// inventory but not in the emit report.

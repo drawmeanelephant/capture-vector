@@ -1,0 +1,1 @@
+atproto-inventory: wrote /CAPTURE_ROOT/out/atproto-inventory/inventory.json, /CAPTURE_ROOT/out/atproto-inventory/INVENTORY.md

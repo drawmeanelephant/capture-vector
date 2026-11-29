@@ -1,0 +1,266 @@
+{
+  "format": "boris-notion-migration-lab",
+  "schema_version": 1,
+  "tool_version": "0.1.0",
+  "source_export": "/CAPTURE_ROOT/src/mini-notion",
+  "summary": {
+    "pages": 9,
+    "media": 2,
+    "links_resolved": 4,
+    "links_unresolved": 1,
+    "links_ambiguous": 1,
+    "databases": 1
+  },
+  "pages": [
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "entity_id": "Home",
+      "output_path": "content/Home.md",
+      "title": "Home",
+      "conversion": "human_review",
+      "notes": []
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md",
+      "entity_id": "Home/Nested-Guide",
+      "output_path": "content/Home/Nested-Guide.md",
+      "title": "Nested Guide",
+      "conversion": "transformed",
+      "notes": ["parent inferred from export folder: Home"]
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/Deep Page cccccccccccccccccccccccccccccccc.md",
+      "entity_id": "Home/Nested-Guide/Deep-Page",
+      "output_path": "content/Home/Nested-Guide/Deep-Page.md",
+      "title": "Deep Page",
+      "conversion": "human_review",
+      "notes": ["export nesting deeper than one hop; Boris graph is Trunk←Satellite only", "parent inferred from export folder: Home/Nested-Guide"]
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Shared Name f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0.md",
+      "entity_id": "Home/Shared-Name",
+      "output_path": "content/Home/Shared-Name.md",
+      "title": "Shared Name",
+      "conversion": "transformed",
+      "notes": ["parent inferred from export folder: Home"]
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Tasks Database dddddddddddddddddddddddddddddddd/Row Alpha eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.md",
+      "entity_id": "Home/Tasks-Database/Row-Alpha",
+      "output_path": "content/Home/Tasks-Database/Row-Alpha.md",
+      "title": "Row Alpha",
+      "conversion": "human_review",
+      "notes": ["page lives under a Notion database CSV export folder", "export nesting deeper than one hop; Boris graph is Trunk←Satellite only", "parent inferred from export folder: Home/Tasks-Database"]
+    },
+    {
+      "source_path": "Other Root 11111111111111111111111111111111.md",
+      "entity_id": "Other-Root",
+      "output_path": "content/Other-Root.md",
+      "title": "Other Root",
+      "conversion": "exact",
+      "notes": []
+    },
+    {
+      "source_path": "Other Root 11111111111111111111111111111111/Shared Name 22222222222222222222222222222222.md",
+      "entity_id": "Other-Root/Shared-Name",
+      "output_path": "content/Other-Root/Shared-Name.md",
+      "title": "Shared Name",
+      "conversion": "transformed",
+      "notes": ["parent inferred from export folder: Other-Root"]
+    },
+    {
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "entity_id": "Properties-Demo",
+      "output_path": "content/Properties-Demo.md",
+      "title": "Properties Demo",
+      "conversion": "unsupported",
+      "notes": ["hazard: relation_or_rollup", "hazard: synced_block", "hazard: embed", "hazard: unsupported_block"]
+    },
+    {
+      "source_path": "With Frontmatter 44444444444444444444444444444444.md",
+      "entity_id": "With-Frontmatter",
+      "output_path": "content/With-Frontmatter.md",
+      "title": "With Frontmatter",
+      "conversion": "human_review",
+      "notes": ["dropped unknown frontmatter key: cssclass"]
+    }
+  ],
+  "links": [
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "raw": "![diagram](Home%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png)",
+      "status": "resolved",
+      "resolved_to": "media/Home/Nested-Guide/diagram.png",
+      "note": "attachment path rewritten"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "raw": "[Missing](Missing%20Page%20zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.md)",
+      "status": "unresolved",
+      "resolved_to": null,
+      "note": "local target not found in export"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "raw": "[Nested Guide](Home%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md)",
+      "status": "resolved",
+      "resolved_to": "Home/Nested-Guide",
+      "note": "page link rewritten to entity id"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "raw": "[Nested Guide](Home%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md)",
+      "status": "skipped_fence",
+      "resolved_to": null,
+      "note": "inside fenced code; left unchanged"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "raw": "[Shared Name](Shared%20Name.md)",
+      "status": "ambiguous",
+      "resolved_to": null,
+      "note": "multiple matching page targets; left raw"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "raw": "[docs](https://example.com/docs)",
+      "status": "external_skipped",
+      "resolved_to": null,
+      "note": "external or fragment target left unchanged"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md",
+      "raw": "![diagram](Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png)",
+      "status": "resolved",
+      "resolved_to": "media/Home/Nested-Guide/diagram.png",
+      "note": "attachment path rewritten"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md",
+      "raw": "[Deep Page](Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/Deep%20Page%20cccccccccccccccccccccccccccccccc.md)",
+      "status": "resolved",
+      "resolved_to": "Home/Nested-Guide/Deep-Page",
+      "note": "page link rewritten to entity id"
+    }
+  ],
+  "hazards": [
+    {
+      "kind": "deep_hierarchy",
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/Deep Page cccccccccccccccccccccccccccccccc.md",
+      "detail": "entity depth 2; review parent attachment"
+    },
+    {
+      "kind": "database_csv",
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Tasks Database dddddddddddddddddddddddddddddddd.csv",
+      "detail": "Notion database CSV view is not converted to Boris pages; inventoried for human review"
+    },
+    {
+      "kind": "deep_hierarchy",
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Tasks Database dddddddddddddddddddddddddddddddd/Row Alpha eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.md",
+      "detail": "entity depth 2; review parent attachment"
+    },
+    {
+      "kind": "embed",
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "detail": "embed/iframe-like content retained raw (not fetched)"
+    },
+    {
+      "kind": "relation_or_rollup",
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "detail": "relation/rollup property markers retained raw (not evaluated)"
+    },
+    {
+      "kind": "synced_block",
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "detail": "synced block marker retained raw (not expanded)"
+    },
+    {
+      "kind": "unsupported_block",
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "detail": "unsupported Notion block placeholder retained raw"
+    },
+    {
+      "kind": "unknown_frontmatter_key",
+      "source_path": "With Frontmatter 44444444444444444444444444444444.md",
+      "detail": "key `cssclass` not in Boris closed grammar"
+    }
+  ],
+  "media": [
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png",
+      "output_path": "media/Home/Nested-Guide/diagram.png",
+      "referenced": true,
+      "copied": true
+    },
+    {
+      "source_path": "README.md",
+      "output_path": "media/README.md",
+      "referenced": false,
+      "copied": true
+    }
+  ],
+  "unsupported_items": [
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Tasks Database dddddddddddddddddddddddddddddddd.csv",
+      "kind": "database_csv",
+      "detail": "Notion database CSV view is not converted to Boris pages; inventoried for human review"
+    }
+  ],
+  "human_review": [
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "reason": "ambiguous",
+      "detail": "[Shared Name](Shared%20Name.md)"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
+      "reason": "unresolved",
+      "detail": "[Missing](Missing%20Page%20zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.md)"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/Deep Page cccccccccccccccccccccccccccccccc.md",
+      "reason": "deep_hierarchy",
+      "detail": "Home/Nested-Guide/Deep-Page"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Tasks Database dddddddddddddddddddddddddddddddd.csv",
+      "reason": "database_csv",
+      "detail": "Notion database CSV view is not converted to Boris pages; inventoried for human review"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Tasks Database dddddddddddddddddddddddddddddddd/Row Alpha eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.md",
+      "reason": "database_row_page",
+      "detail": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Tasks Database dddddddddddddddddddddddddddddddd.csv"
+    },
+    {
+      "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Tasks Database dddddddddddddddddddddddddddddddd/Row Alpha eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.md",
+      "reason": "deep_hierarchy",
+      "detail": "Home/Tasks-Database/Row-Alpha"
+    },
+    {
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "reason": "embed",
+      "detail": "embed/iframe-like content retained raw (not fetched)"
+    },
+    {
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "reason": "relation_or_rollup",
+      "detail": "relation/rollup property markers retained raw (not evaluated)"
+    },
+    {
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "reason": "synced_block",
+      "detail": "synced block marker retained raw (not expanded)"
+    },
+    {
+      "source_path": "Properties Demo 33333333333333333333333333333333.md",
+      "reason": "unsupported_block",
+      "detail": "unsupported Notion block placeholder retained raw"
+    },
+    {
+      "source_path": "With Frontmatter 44444444444444444444444444444444.md",
+      "reason": "unknown_frontmatter_key",
+      "detail": "cssclass"
+    }
+  ]
+}

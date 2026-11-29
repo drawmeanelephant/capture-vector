@@ -1,0 +1,818 @@
+{
+  "format": "boris-tinderbox-migration-lab",
+  "schema_version": 1,
+  "mode": "emit",
+  "tool_version": "0.1.0",
+  "source": {
+    "path": "/CAPTURE_ROOT/src/mini-tinderbox/Grok-Bot-Feature-Corpus.tbx",
+    "sha256": "2c6039b014827004c22741a6dc5422a28316fea9140e3c2d36ec631d803bc9f6"
+  },
+  "counts": {
+    "notes_inventoried": 44,
+    "pages_emitted": 37,
+    "skipped": 7
+  },
+  "pages": [
+    {
+      "source_id": "1789651315",
+      "entity_id": "grok-bot/identity/who",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/capabilities", "grok-bot/constraints", "grok-bot/identity/job"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651316",
+      "entity_id": "grok-bot/identity/timothy",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651317",
+      "entity_id": "grok-bot/identity/job",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/workflows"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651314",
+      "entity_id": "grok-bot/identity",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651319",
+      "entity_id": "grok-bot/capabilities/applescript",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "MapsToBoris"],
+      "wiki_targets": ["grok-bot/feature-gym"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651320",
+      "entity_id": "grok-bot/capabilities/read-source",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/workflows/lab-mode"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651321",
+      "entity_id": "grok-bot/capabilities/scope-issues",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651322",
+      "entity_id": "grok-bot/capabilities/shell",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651318",
+      "entity_id": "grok-bot/capabilities",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651324",
+      "entity_id": "grok-bot/constraints/no-merge",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/mapping"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651325",
+      "entity_id": "grok-bot/constraints/closed-fm",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/mapping"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651326",
+      "entity_id": "grok-bot/constraints/lossy",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/feature-gym"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651323",
+      "entity_id": "grok-bot/constraints",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651330",
+      "entity_id": "grok-bot/feature-gym/hierarchy/l3",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651329",
+      "entity_id": "grok-bot/feature-gym/hierarchy/l2",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651328",
+      "entity_id": "grok-bot/feature-gym/hierarchy",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651331",
+      "entity_id": "grok-bot/feature-gym/links",
+      "class": "human_review",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": ["grok-bot/constraints/no-merge", "grok-bot/identity", "grok-bot/mapping"],
+      "relations": [],
+      "review": ["named_link_not_allowlisted"],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651332",
+      "entity_id": "grok-bot/feature-gym/text-links",
+      "class": "human_review",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": ["text_link"],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651333",
+      "entity_id": "grok-bot/feature-gym/alias-target",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651334",
+      "entity_id": "grok-bot/feature-gym/sib-a",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651335",
+      "entity_id": "grok-bot/feature-gym/sib-b",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651336",
+      "entity_id": "grok-bot/feature-gym/empty",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651337",
+      "entity_id": "grok-bot/feature-gym/long-body",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651338",
+      "entity_id": "grok-bot/feature-gym/url",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651327",
+      "entity_id": "grok-bot/feature-gym",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651340",
+      "entity_id": "grok-bot/workflows/understand",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651341",
+      "entity_id": "grok-bot/workflows/fixture",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/feature-gym"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651342",
+      "entity_id": "grok-bot/workflows/lab-mode",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/mapping"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651343",
+      "entity_id": "grok-bot/workflows/issues",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651339",
+      "entity_id": "grok-bot/workflows",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651344",
+      "entity_id": "grok-bot/mapping",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/constraints/closed-fm"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651346",
+      "entity_id": "grok-bot/open-questions/entity-id",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651347",
+      "entity_id": "grok-bot/open-questions/link-policy",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": ["grok-bot/feature-gym/links"],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651348",
+      "entity_id": "grok-bot/open-questions/rich-text",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651345",
+      "entity_id": "grok-bot/open-questions",
+      "class": "transformed",
+      "dropped_user_attrs": ["ExportClass"],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789651313",
+      "entity_id": "grok-bot",
+      "class": "human_review",
+      "dropped_user_attrs": ["ExportClass", "FixtureRole"],
+      "wiki_targets": ["grok-bot/feature-gym", "grok-bot/mapping"],
+      "relations": [],
+      "review": ["unresolved_basic_link"],
+      "gate_ok": true
+    },
+    {
+      "source_id": "1789686192",
+      "entity_id": "Grok-Bot-Feature-Corpus",
+      "class": "exact",
+      "dropped_user_attrs": [],
+      "wiki_targets": [],
+      "relations": [],
+      "review": [],
+      "gate_ok": true
+    }
+  ],
+  "skipped": [
+    "alias: 1789673925 (Alias target)",
+    "prototype: 1789651308 (pConcept)",
+    "prototype: 1789651309 (pCapability)",
+    "prototype: 1789651310 (pConstraint)",
+    "prototype: 1789651311 (pWorkflow)",
+    "prototype: 1789651312 (pFixture)",
+    "prototypes_container: 1789651307 (Prototypes)"
+  ],
+  "links": [
+    {
+      "type": "prototype",
+      "source_id": "1789651309",
+      "dest_id": "1789651322",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651323",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651315",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651309",
+      "dest_id": "1789651320",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651316",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651318",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651309",
+      "dest_id": "1789651319",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651314",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651310",
+      "dest_id": "1789651324",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651309",
+      "dest_id": "1789651321",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651310",
+      "dest_id": "1789651326",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651317",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651327",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651331",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651310",
+      "dest_id": "1789651325",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651333",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651328",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651335",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651338",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651330",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651334",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651332",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651329",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651337",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651339",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651311",
+      "dest_id": "1789651340",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651312",
+      "dest_id": "1789651336",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651311",
+      "dest_id": "1789651341",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651311",
+      "dest_id": "1789651343",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651344",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651345",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651311",
+      "dest_id": "1789651342",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651315",
+      "dest_id": "1789651317",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651346",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651348",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651315",
+      "dest_id": "1789651318",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651315",
+      "dest_id": "1789651323",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651326",
+      "dest_id": "1789651327",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651331",
+      "dest_id": "1789651324",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651320",
+      "dest_id": "1789651342",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651319",
+      "dest_id": "1789651327",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "prototype",
+      "source_id": "1789651308",
+      "dest_id": "1789651347",
+      "is_text_link": false,
+      "landing": "skipped_prototype"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651324",
+      "dest_id": "1789651344",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651341",
+      "dest_id": "1789651327",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651331",
+      "dest_id": "1789651314",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651331",
+      "dest_id": "1789651344",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651342",
+      "dest_id": "1789651344",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651347",
+      "dest_id": "1789651331",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651325",
+      "dest_id": "1789651344",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651344",
+      "dest_id": "1789651325",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651317",
+      "dest_id": "1789651339",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651313",
+      "dest_id": "1789651307",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651313",
+      "dest_id": "1789651327",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "note",
+      "source_id": "1789651331",
+      "dest_id": "1789651344",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "*untitled",
+      "source_id": "1789651313",
+      "dest_id": "1789651344",
+      "is_text_link": false,
+      "landing": "wiki"
+    },
+    {
+      "type": "example",
+      "source_id": "1789651331",
+      "dest_id": "1789651315",
+      "is_text_link": false,
+      "landing": "human_review"
+    },
+    {
+      "type": "disagree",
+      "source_id": "1789651331",
+      "dest_id": "1789651324",
+      "is_text_link": false,
+      "landing": "human_review"
+    },
+    {
+      "type": "agree",
+      "source_id": "1789651331",
+      "dest_id": "1789651344",
+      "is_text_link": false,
+      "landing": "human_review"
+    },
+    {
+      "type": "clarify",
+      "source_id": "1789651331",
+      "dest_id": "1789651325",
+      "is_text_link": false,
+      "landing": "human_review"
+    },
+    {
+      "type": "note",
+      "source_id": "1789651332",
+      "dest_id": "1789651333",
+      "is_text_link": true,
+      "landing": "human_review"
+    }
+  ]
+}

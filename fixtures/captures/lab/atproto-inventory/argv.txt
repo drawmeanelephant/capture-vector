@@ -1,0 +1,3 @@
+--mode=atproto-inventory
+--root=/CAPTURE_ROOT/src/mini-atproto
+--out=/CAPTURE_ROOT/out/atproto-inventory
