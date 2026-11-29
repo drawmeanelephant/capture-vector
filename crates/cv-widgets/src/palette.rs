@@ -138,10 +138,14 @@ fn option(s: &Workbench, i: usize, c: &CommandSpec) -> El {
         .items_center()
         .rounded(t, Size::Sm)
         .on_hover(move |s: &mut Workbench| s.palette.cursor = i)
-        .on_press(move |s: &mut Workbench| {
+        .on_press_tx(move |s: &mut Workbench, tx| {
+            let module_before = s.active;
             let cmd = s.commands().into_iter().find(|c| c.id == id);
             if let Some(cmd) = cmd {
                 activate(s, &cmd);
+            }
+            if s.active != module_before {
+                tx.instant();
             }
         })
         .child(

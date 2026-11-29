@@ -409,9 +409,13 @@ fn rail_item(s: &Workbench, key: &str, title: String, idx: Option<usize>, rest: 
             .single_line(),
     );
     item = match idx {
-        Some(i) => item
-            .states(t)
-            .on_press(move |s: &mut Workbench| s.activate(i)),
+        Some(i) => item.states(t).on_press_tx(move |s: &mut Workbench, tx| {
+            let before = s.active;
+            s.activate(i);
+            if s.active != before {
+                tx.instant();
+            }
+        }),
         None => item
             .label("not registered")
             .help("Not registered in this build")
