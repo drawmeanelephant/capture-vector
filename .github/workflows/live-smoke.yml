@@ -1,8 +1,9 @@
 name: live-smoke
 
-# Opt-in smoke against a REAL pinned boris (#28). Never a required check:
-# it builds boris from an external repo, so it runs weekly, on manual
-# dispatch, and on PRs that edit this workflow — never on ordinary PRs.
+# Opt-in smoke against REAL pinned boris and boris-migration-lab (#28,
+# #288). Never a required check: it builds external pinned tools, so it
+# runs weekly, on manual dispatch, and on PRs that edit this workflow —
+# never on ordinary PRs.
 on:
   schedule:
     - cron: "17 6 * * 1" # Mondays 06:17 UTC
@@ -70,12 +71,31 @@ jobs:
           retention-days: 7
 
   live-smoke:
-    name: cv-engine live_pinned_boris
+    name: cv-engine live pinned tools
     needs: build-boris
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+
+      - name: read migration-lab pin
+        id: migration_lab_pin
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import pathlib
+          import tomllib
+
+          pin = tomllib.loads(pathlib.Path("fixtures/MANIFEST.toml").read_text())["migration_lab"]
+          print(f"commit={pin['commit']}")
+          print(f"zig_version={pin['zig_version']}")
+          PY
+
+      - name: zig (migration-lab pin)
+        uses: drawmeanelephant/zig-zouave@2d8510d62b517fa786279562cf8b1bdcf0c47b9f
+        with:
+          version: ${{ steps.migration_lab_pin.outputs.zig_version }}
+          use-cache: false
 
       - name: fetch rune
         shell: bash
@@ -102,5 +122,38 @@ jobs:
           "$bin" --version
           echo "CV_BORIS_BIN=$bin" >> "$GITHUB_ENV"
 
+      # The lab tests resolve fixtures relative to the lab checkout, so the
+      # binary is built in vendor/boris-migration-lab instead of copied out
+      # as an artifact. The pin itself is read from fixtures/MANIFEST.toml by
+      # scripts/fetch-migration-lab.sh.
+      - name: build pinned migration lab
+        shell: bash
+        env:
+          MIGRATION_LAB_COMMIT: ${{ steps.migration_lab_pin.outputs.commit }}
+        run: |
+          ./scripts/fetch-migration-lab.sh
+          lab_bin="$PWD/vendor/boris-migration-lab/zig-out/bin/boris-migration-lab"
+          test -x "$lab_bin"
+          head="$(git -C vendor/boris-migration-lab rev-parse HEAD)"
+          printf 'migration-lab checkout: %s\n' "$head"
+          test "$head" = "$MIGRATION_LAB_COMMIT"
+          echo "CV_MIGRATION_LAB_BIN=$lab_bin" >> "$GITHUB_ENV"
+
+      # Local reproduction on Linux/macOS, with network and the pinned Zig
+      # series available:
+      #   ./scripts/fetch-rune.sh
+      #   cargo run -p xtask -- fetch-boris
+      #   ./scripts/fetch-migration-lab.sh
+      #   export CV_BORIS_BIN="$PWD/vendor/engines/boris"
+      #   export CV_MIGRATION_LAB_BIN="$PWD/vendor/boris-migration-lab/zig-out/bin/boris-migration-lab"
+      #   cargo test -p cv-engine --locked --test live_smoke -- --ignored --nocapture
+      #   cargo test -p cv-engine --locked --test lab_live -- --ignored --nocapture
+      #   cargo test -p cv-engine --locked --test lab_conformance -- --ignored --nocapture
       - name: cargo test -p cv-engine --test live_smoke -- --ignored
         run: cargo test -p cv-engine --locked --test live_smoke -- --ignored --nocapture
+
+      - name: cargo test -p cv-engine --test lab_live -- --ignored
+        run: cargo test -p cv-engine --locked --test lab_live -- --ignored --nocapture
+
+      - name: cargo test -p cv-engine --test lab_conformance -- --ignored
+        run: cargo test -p cv-engine --locked --test lab_conformance -- --ignored --nocapture
