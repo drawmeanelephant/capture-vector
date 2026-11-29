@@ -54,12 +54,12 @@ a hard disclosure, not a warning to patch around.
 The Migrate module reads import runs from `.cv/imports/` and can start new
 runs when the pinned `boris-migration-lab` is installed. Inventory-only
 runs are evidence, not adoptable content. A successfully finished emit run
-can be adopted when its mode exactly matches one of the six mirrored report
-contracts: `hugo`, `jekyll`, `substack`, `enex`, `obsidian`, or
-`wordpress`; a finished `asset-filename` utility run is also adoptable.
-Other successful emit modes remain evidence but are not adoptable because
-Capture Vector has not mirrored their report contracts. Adoption then has
-two forms:
+can be adopted when its mode exactly matches one of the registered emit
+contracts: `hugo`, `jekyll`, `ghost`, `mkdocs`, `mastodon`, `instagram`,
+`notion`, `substack`, `enex`, `obsidian`, or `wordpress`; a finished
+`asset-filename` utility run is also adoptable. Other successful emit modes
+remain evidence but are not adoptable because Capture Vector has not
+registered their report contracts for adoption. Adoption then has two forms:
 
 - **New workspace** — create a workspace from the candidate tree;
 - **Existing workspace** — for importer modes, copy the candidate tree

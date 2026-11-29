@@ -159,6 +159,8 @@ fn adoptable_report_format(mode: &str) -> Option<&'static str> {
         "ghost" => Some(format::GHOST),
         "mkdocs" => Some(format::MKDOCS),
         "mastodon" => Some(format::MASTODON),
+        "instagram" => Some(format::INSTAGRAM),
+        "notion" => Some(format::NOTION),
         "substack" => Some(format::SUBSTACK),
         "enex" => Some(format::ENEX),
         "obsidian" => Some(format::OBSIDIAN),
