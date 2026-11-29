@@ -1,0 +1,1 @@
+tinderbox: wrote /CAPTURE_ROOT/out/tinderbox/content/, /CAPTURE_ROOT/out/tinderbox/report.json, /CAPTURE_ROOT/out/tinderbox/REPORT.md

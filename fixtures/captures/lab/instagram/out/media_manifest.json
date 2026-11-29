@@ -1,0 +1,21 @@
+{
+  "format": "boris-instagram-media-manifest",
+  "schema_version": 1,
+  "note": "Clean provenance for a later enrichment pass (OCR/image analysis not performed).",
+  "entries": [
+    {"entity_id": "instagram/other/2024/01/2024-01-12-unknown-archive-record", "source_uri": "media/other/not_in_fixture.jpg", "theme_asset": "assets/media/instagram/other/2024/01/2024-01-12-unknown-archive-record-01.jpg", "status": "missing", "kind": "other"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg", "status": "present", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg", "status": "present", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf", "source_uri": "media/posts/202401/carousel_2222222222222222222_a.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-01.jpg", "status": "present", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf", "source_uri": "media/posts/202401/carousel_2222222222222222222_b.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-02.jpg", "status": "present", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-03-video-post-no-ocr", "source_uri": "media/posts/202401/video_7777777777777777777.mp4", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-03-video-post-no-ocr-01.mp4", "status": "video", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-04-missing-media-on-purpose", "source_uri": "media/posts/202401/missing_does_not_exist_9999999999.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-04-missing-media-on-purpose-01.jpg", "status": "missing", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a", "source_uri": "media/posts/202401/dupname_3333333333333333333.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a-01.jpg", "status": "present", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b", "source_uri": "media/posts/202402/dupname_4444444444444444444.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b-01.jpg", "status": "present", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf-01.jpg", "status": "present", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-09-photo-post", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-09-photo-post-01.jpg", "status": "present", "kind": "post"},
+    {"entity_id": "instagram/posts/2024/01/2024-01-10-meta-escaped-caf", "source_uri": "media/posts/202403/meta_8888888888888888888.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-10-meta-escaped-caf-01.jpg", "status": "missing", "kind": "post"},
+    {"entity_id": "instagram/reels/2024/01/2024-01-10-reel-cover-still", "source_uri": "media/reels/202401/cover_6666666666666666666.jpg", "theme_asset": "assets/media/instagram/reels/2024/01/2024-01-10-reel-cover-still-01.jpg", "status": "present", "kind": "reel"},
+    {"entity_id": "instagram/stories/2024/01/2024-01-11-story-frame", "source_uri": "media/stories/202401/story_5555555555555555555.jpg", "theme_asset": "assets/media/instagram/stories/2024/01/2024-01-11-story-frame-01.jpg", "status": "present", "kind": "story"}
+  ]
+}

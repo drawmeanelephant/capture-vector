@@ -1,0 +1,27 @@
+{
+  "tool": "boris-atproto-migration-lab",
+  "mode": "atproto",
+  "input": {
+    "root": "/CAPTURE_ROOT/src/mini-atproto",
+    "repo_car": "/CAPTURE_ROOT/src/mini-atproto/repo.car",
+    "sha256": "f775c58f68bf96442db85581d7d41f9d253772c64cf91016202cb8f03396edbd"
+  },
+  "did": "did:plc:testuser0000000000000",
+  "records": 6,
+  "emitted": 4,
+  "threads": 1,
+  "replies": 1,
+  "blobs_missing": 0,
+  "profile_records": 1,
+  "collections": [
+    {"nsid": "app.bsky.actor.profile", "count": 1, "emitted": false},
+    {"nsid": "app.bsky.feed.like", "count": 1, "emitted": false},
+    {"nsid": "app.bsky.feed.post", "count": 3, "emitted": true},
+    {"nsid": "site.standard.document", "count": 1, "emitted": true}
+  ],
+  "review": [
+  ],
+  "assets": [
+    {"source_path": "3kpost1", "source": "/CAPTURE_ROOT/src/mini-atproto/blobs/bafkreihrkbmxuxok3r5o6kkglaboi6cnadhghziqmvhcvlpsevvpydn2hi", "dest": "bsky-3kpost1.assets/bafkreihrkbmxuxok3r5o6kkglaboi6cnadhghziqmvhcvlpsevvpydn2hi.png", "kind": "copied"}
+  ]
+}

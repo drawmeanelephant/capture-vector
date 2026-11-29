@@ -1,0 +1,1 @@
+instagram-migration-lab: wrote /CAPTURE_ROOT/out/instagram/content/, /CAPTURE_ROOT/out/instagram/theme/, /CAPTURE_ROOT/out/instagram/report.json, /CAPTURE_ROOT/out/instagram/REPORT.md, /CAPTURE_ROOT/out/instagram/media_manifest.json

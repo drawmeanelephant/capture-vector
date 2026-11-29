@@ -1,4 +1,6 @@
-//! `boris-migration-lab` output mirrors, keyed by `(format, schema_version)`.
+//! `boris-migration-lab` output mirrors. Most are keyed by `(format,
+//! schema_version)`; the pinned ATProto report and inventory are keyed by
+//! their `tool` string and carry no schema version.
 //!
 //! Sources: the lab's `docs/contracts/*.md` and README "Schema note" at the
 //! pinned commit (`ce40d78`, `boris-migration-lab/0.8.1`), and the captures
@@ -22,6 +24,7 @@ type Extra = serde_json::Map<String, serde_json::Value>;
 
 mod mirrors;
 pub use mirrors::*;
+mod report_impl;
 
 /// Format ids, spelled as the lab writes them.
 pub mod format {
@@ -30,6 +33,12 @@ pub mod format {
     pub const GHOST: &str = "boris-ghost-migration-lab";
     pub const MKDOCS: &str = "boris-mkdocs-migration-lab";
     pub const MASTODON: &str = "boris-mastodon-migration-lab";
+    pub const ASTRO: &str = "boris-astro-migration-lab";
+    pub const ATPROTO: &str = "boris-atproto-migration-lab";
+    pub const ATPROTO_PROVENANCE: &str = "boris-atproto-migration-lab-provenance";
+    pub const INSTAGRAM: &str = "boris-instagram-migration-lab";
+    pub const NOTION: &str = "boris-notion-migration-lab";
+    pub const TINDERBOX: &str = "boris-tinderbox-migration-lab";
     pub const MKDOCS_PROVENANCE: &str = "boris-mkdocs-provenance";
     pub const SUBSTACK: &str = "boris-substack-migration-lab";
     pub const ENEX: &str = "boris-enex-migration-lab";
@@ -37,6 +46,8 @@ pub mod format {
     pub const WORDPRESS: &str = "boris-wordpress-migration-lab";
     pub const OBSIDIAN_ATTACHMENTS: &str = "boris-obsidian-attachments-manifest";
     pub const WORDPRESS_MEDIA: &str = "boris-wordpress-media-manifest";
+    pub const INSTAGRAM_MEDIA: &str = "boris-instagram-media-manifest";
+    pub const NOTION_MEDIA: &str = "boris-notion-media-manifest";
     pub const LINK_AUDIT: &str = "boris-link-audit-lab";
     pub const FRONTMATTER_REVIEW: &str = "boris-frontmatter-review-lab";
     pub const ASSET_FILENAME: &str = "boris-asset-filename-lab";
@@ -57,6 +68,10 @@ pub const REPORTS: &[FormatKey] = &[
     key(format::GHOST, 1),
     key(format::MKDOCS, 1),
     key(format::MASTODON, 1),
+    key(format::ASTRO, 1),
+    key(format::INSTAGRAM, 2),
+    key(format::NOTION, 1),
+    key(format::TINDERBOX, 1),
     key(format::SUBSTACK, 1),
     key(format::ENEX, 1),
     key(format::OBSIDIAN, 1),
@@ -70,6 +85,7 @@ pub const INVENTORIES: &[FormatKey] = &[
     key(format::GHOST, 1),
     key(format::MKDOCS, 1),
     key(format::MASTODON, 1),
+    key(format::TINDERBOX, 1),
     key(format::SUBSTACK, 1),
     key(format::ENEX, 1),
 ];
@@ -87,13 +103,48 @@ pub const MASTODON_PROVENANCE_MANIFESTS: &[FormatKey] = &[key(format::MASTODON, 
 /// `boris-mkdocs-provenance`).
 pub const MKDOCS_PROVENANCE_MANIFESTS: &[FormatKey] = &[key(format::MKDOCS_PROVENANCE, 1)];
 pub const REDIRECTS: &[FormatKey] = &[key(format::HUGO, 1)];
-pub const MEDIA_MANIFESTS: &[FormatKey] = &[key(format::WORDPRESS_MEDIA, 1)];
+pub const MEDIA_MANIFESTS: &[FormatKey] = &[
+    key(format::WORDPRESS_MEDIA, 1),
+    key(format::INSTAGRAM_MEDIA, 1),
+    key(format::NOTION_MEDIA, 1),
+];
 pub const ATTACHMENTS_MANIFESTS: &[FormatKey] = &[key(format::OBSIDIAN_ATTACHMENTS, 1)];
 pub const LINK_AUDITS: &[FormatKey] = &[key(format::LINK_AUDIT, 1)];
 pub const FRONTMATTER_REVIEWS: &[FormatKey] = &[key(format::FRONTMATTER_REVIEW, 2)];
 pub const ASSET_FILENAME_MANIFESTS: &[FormatKey] = &[key(format::ASSET_FILENAME, 1)];
 pub const ASSET_FILENAME_REWRITE_MANIFESTS: &[FormatKey] =
     &[key(format::ASSET_FILENAME_REWRITES, 1)];
+
+/// A report document key. Most families use `format` + `schema_version`;
+/// ATProto is keyed only by its `tool` string and has no schema version.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReportKey {
+    Versioned(FormatKey),
+    Unversioned { format: &'static str },
+}
+
+impl ReportKey {
+    pub fn format(&self) -> &'static str {
+        match self {
+            Self::Versioned(k) => k.format,
+            Self::Unversioned { format } => format,
+        }
+    }
+
+    pub fn schema_version(&self) -> Option<u32> {
+        match self {
+            Self::Versioned(k) => Some(k.schema_version),
+            Self::Unversioned { .. } => None,
+        }
+    }
+
+    pub fn versioned(&self) -> Option<FormatKey> {
+        match self {
+            Self::Versioned(k) => Some(*k),
+            Self::Unversioned { .. } => None,
+        }
+    }
+}
 
 /// Why a lab document did not decode.
 #[derive(Debug)]
@@ -184,6 +235,38 @@ fn decode_keyed<T: DeserializeOwned>(
         });
     };
     Ok((**k, serde_json::from_slice(bytes)?))
+}
+
+/// Decode one of the pinned ATProto documents, which are keyed by `tool`
+/// and carry no `format`/`schema_version` header. Returns `None` when the
+/// bytes use the ordinary versioned-key pipeline instead.
+fn decode_tool_keyed<T: DeserializeOwned>(
+    document: &'static str,
+    expected_tool: &'static str,
+    bytes: &[u8],
+) -> Result<Option<T>, DecodeError> {
+    let v: serde_json::Value = serde_json::from_slice(bytes)?;
+    if v.get("format").is_some() {
+        return Ok(None);
+    }
+    let Some(tool) = v.get("tool").and_then(serde_json::Value::as_str) else {
+        return Ok(None);
+    };
+    if tool != expected_tool {
+        return Err(DecodeError::UnknownFormat {
+            document,
+            format: tool.to_owned(),
+        });
+    }
+    if let Some(found) = v.get("schema_version").and_then(serde_json::Value::as_u64) {
+        return Err(DecodeError::UnsupportedSchemaVersion {
+            document,
+            format: expected_tool.to_owned(),
+            found,
+            supported: Vec::new(),
+        });
+    }
+    Ok(Some(serde_json::from_slice(bytes)?))
 }
 
 /// The lab's per-construct and per-page conversion class. The lab ranks
@@ -634,161 +717,16 @@ pub enum Report {
     Ghost(GhostReport),
     MkDocs(MkDocsReport),
     Mastodon(MastodonReport),
+    Astro(Box<AstroReport>),
+    Atproto(AtprotoReport),
+    Instagram(InstagramReport),
+    Notion(NotionReport),
+    Tinderbox(TinderboxReport),
     Substack(SubstackReport),
     Enex(EnexReport),
     Obsidian(ObsidianReport),
     WordPress(WordPressReport),
     AssetFilename(AssetFilenameReport),
-}
-
-impl Report {
-    pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
-        let (k, v): (_, serde_json::Value) = decode_keyed("report.json", REPORTS, bytes)?;
-        Ok(match k.format {
-            format::HUGO => Self::Hugo(serde_json::from_value(v)?),
-            format::JEKYLL => Self::Jekyll(serde_json::from_value(v)?),
-            format::GHOST => Self::Ghost(serde_json::from_value(v)?),
-            format::MKDOCS => Self::MkDocs(serde_json::from_value(v)?),
-            format::MASTODON => Self::Mastodon(serde_json::from_value(v)?),
-            format::SUBSTACK => Self::Substack(serde_json::from_value(v)?),
-            format::ENEX => Self::Enex(serde_json::from_value(v)?),
-            format::OBSIDIAN => Self::Obsidian(serde_json::from_value(v)?),
-            format::WORDPRESS => Self::WordPress(serde_json::from_value(v)?),
-            format::ASSET_FILENAME => Self::AssetFilename(serde_json::from_value(v)?),
-            other => unreachable!("REPORTS lists {other} without a mirror"),
-        })
-    }
-
-    pub fn key(&self) -> FormatKey {
-        let (f, v) = match self {
-            Self::Hugo(r) => (&r.format, r.schema_version),
-            Self::Jekyll(r) => (&r.format, r.schema_version),
-            Self::Ghost(r) => (&r.format, r.schema_version),
-            Self::MkDocs(r) => (&r.format, r.schema_version),
-            Self::Mastodon(r) => (&r.format, r.schema_version),
-            Self::Substack(r) => (&r.format, r.schema_version),
-            Self::Enex(r) => (&r.format, r.schema_version),
-            Self::Obsidian(r) => (&r.format, r.schema_version),
-            Self::WordPress(r) => (&r.format, r.schema_version),
-            Self::AssetFilename(r) => (&r.format, r.schema_version),
-        };
-        *REPORTS
-            .iter()
-            .find(|k| k.format == f && k.schema_version == v)
-            .expect("decoded reports carry a mirrored key")
-    }
-
-    pub fn tool_version(&self) -> Option<&str> {
-        match self {
-            Self::Hugo(r) => Some(&r.tool_version),
-            Self::Jekyll(r) => Some(&r.tool_version),
-            Self::Ghost(r) => Some(&r.tool_version),
-            Self::MkDocs(r) => Some(&r.tool_version),
-            Self::Mastodon(_) => None,
-            Self::Substack(r) => Some(&r.tool_version),
-            Self::Enex(r) => Some(&r.tool_version),
-            Self::Obsidian(r) => Some(&r.tool_version),
-            Self::WordPress(r) => Some(&r.tool_version),
-            Self::AssetFilename(r) => Some(&r.tool_version),
-        }
-    }
-
-    /// Every page row in report order.
-    pub fn pages(&self) -> Vec<PageRow<'_>> {
-        match self {
-            Self::Hugo(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.entity_id,
-                    output: Some(&p.output),
-                    source: p.source.as_deref(),
-                    disposition: &p.class,
-                })
-                .collect(),
-            Self::Jekyll(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.entity_id,
-                    output: Some(&p.output),
-                    source: p.source_path.as_deref(),
-                    disposition: &p.class,
-                })
-                .collect(),
-            Self::Ghost(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.entity_id,
-                    output: Some(&p.output),
-                    source: None,
-                    disposition: &p.conversion,
-                })
-                .collect(),
-            Self::MkDocs(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.id,
-                    output: Some(&p.output),
-                    source: p.source.as_deref(),
-                    disposition: &p.class,
-                })
-                .collect(),
-            Self::Mastodon(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.id,
-                    output: Some(&p.path),
-                    source: None,
-                    disposition: &p.class,
-                })
-                .collect(),
-            Self::Substack(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.entity_id,
-                    output: p.output.as_deref(),
-                    source: None,
-                    disposition: &p.conversion,
-                })
-                .collect(),
-            Self::Enex(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.entity_id,
-                    output: Some(&p.output),
-                    source: None,
-                    disposition: &p.conversion,
-                })
-                .collect(),
-            Self::Obsidian(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.entity_id,
-                    output: Some(&p.output_path),
-                    source: Some(&p.source_path),
-                    disposition: &p.conversion,
-                })
-                .collect(),
-            Self::WordPress(r) => r
-                .pages
-                .iter()
-                .map(|p| PageRow {
-                    entity_id: &p.proposed_entity_id,
-                    output: Some(&p.output_path),
-                    source: None,
-                    disposition: &p.conversion,
-                })
-                .collect(),
-            Self::AssetFilename(_) => Vec::new(),
-        }
-    }
 }
 
 // ---- inventory.json ------------------------------------------------------
@@ -865,12 +803,19 @@ pub enum Inventory {
     Ghost(GhostInventory),
     MkDocs(MkDocsInventory),
     Mastodon(MastodonInventory),
+    Atproto(AtprotoInventory),
+    Tinderbox(TinderboxInventory),
     Substack(SubstackInventory),
     Enex(EnexInventory),
 }
 
 impl Inventory {
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError> {
+        if let Some(inventory) =
+            decode_tool_keyed::<AtprotoInventory>("inventory.json", format::ATPROTO, bytes)?
+        {
+            return Ok(Self::Atproto(inventory));
+        }
         let (k, v): (_, serde_json::Value) = decode_keyed("inventory.json", INVENTORIES, bytes)?;
         Ok(match k.format {
             format::HUGO => Self::Hugo(serde_json::from_value(v)?),
@@ -878,6 +823,7 @@ impl Inventory {
             format::GHOST => Self::Ghost(serde_json::from_value(v)?),
             format::MKDOCS => Self::MkDocs(serde_json::from_value(v)?),
             format::MASTODON => Self::Mastodon(serde_json::from_value(v)?),
+            format::TINDERBOX => Self::Tinderbox(serde_json::from_value(v)?),
             format::SUBSTACK => Self::Substack(serde_json::from_value(v)?),
             format::ENEX => Self::Enex(serde_json::from_value(v)?),
             other => unreachable!("INVENTORIES lists {other} without a mirror"),
@@ -888,15 +834,17 @@ impl Inventory {
         self.key_parts().0
     }
 
-    pub fn key_parts(&self) -> (&str, u32, &str) {
+    pub fn key_parts(&self) -> (&str, Option<u32>, Option<&str>) {
         match self {
-            Self::Hugo(x) => (&x.format, x.schema_version, &x.tool_version),
-            Self::Jekyll(x) => (&x.format, x.schema_version, &x.tool_version),
-            Self::Ghost(x) => (&x.format, x.schema_version, &x.tool_version),
-            Self::MkDocs(x) => (&x.format, x.schema_version, &x.tool_version),
-            Self::Mastodon(x) => (&x.format, x.schema_version, &x.tool_version),
-            Self::Substack(x) => (&x.format, x.schema_version, &x.tool_version),
-            Self::Enex(x) => (&x.format, x.schema_version, &x.tool_version),
+            Self::Hugo(x) => (&x.format, Some(x.schema_version), Some(&x.tool_version)),
+            Self::Jekyll(x) => (&x.format, Some(x.schema_version), Some(&x.tool_version)),
+            Self::Ghost(x) => (&x.format, Some(x.schema_version), Some(&x.tool_version)),
+            Self::MkDocs(x) => (&x.format, Some(x.schema_version), Some(&x.tool_version)),
+            Self::Mastodon(x) => (&x.format, Some(x.schema_version), Some(&x.tool_version)),
+            Self::Substack(x) => (&x.format, Some(x.schema_version), Some(&x.tool_version)),
+            Self::Enex(x) => (&x.format, Some(x.schema_version), Some(&x.tool_version)),
+            Self::Atproto(x) => (&x.tool, None, None),
+            Self::Tinderbox(x) => (&x.format, Some(x.schema_version), Some(&x.tool_version)),
         }
     }
 
@@ -916,6 +864,7 @@ impl Inventory {
             Self::Mastodon(i) => i.dispositions.iter().map(|d| (&d.class, d.count)).collect(),
             Self::Substack(i) => i.dispositions.iter().map(|d| (&d.class, d.count)).collect(),
             Self::Enex(i) => i.dispositions.iter().map(|d| (&d.class, d.count)).collect(),
+            Self::Atproto(_) | Self::Tinderbox(_) => Vec::new(),
         }
     }
 
@@ -929,6 +878,7 @@ impl Inventory {
             Self::Mastodon(i) => i.dispositions.iter().map(|d| &d.class).collect(),
             Self::Substack(i) => i.dispositions.iter().map(|d| &d.class).collect(),
             Self::Enex(i) => i.dispositions.iter().map(|d| &d.class).collect(),
+            Self::Atproto(_) | Self::Tinderbox(_) => Vec::new(),
         }
     }
 }
@@ -1004,6 +954,42 @@ fn decode_provenance_manifest(bytes: &[u8]) -> Result<Document, DecodeError> {
     }
 }
 
+fn decode_media_manifest(bytes: &[u8]) -> Result<Document, DecodeError> {
+    let (k, v): (_, serde_json::Value) =
+        decode_keyed("media_manifest.json", MEDIA_MANIFESTS, bytes)?;
+    Ok(match k.format {
+        format::WORDPRESS_MEDIA => Document::MediaManifest(serde_json::from_value(v)?),
+        format::INSTAGRAM_MEDIA => Document::InstagramMediaManifest(serde_json::from_value(v)?),
+        format::NOTION_MEDIA => Document::NotionMediaManifest(serde_json::from_value(v)?),
+        other => unreachable!("MEDIA_MANIFESTS lists {other} without a mirror"),
+    })
+}
+
+#[derive(Deserialize)]
+struct FormatOnlyHeader {
+    format: String,
+    schema_version: Option<u64>,
+}
+
+fn decode_atproto_provenance(bytes: &[u8]) -> Result<Document, DecodeError> {
+    let h: FormatOnlyHeader = serde_json::from_slice(bytes)?;
+    if h.format != format::ATPROTO_PROVENANCE {
+        return Err(DecodeError::UnknownFormat {
+            document: "provenance.json",
+            format: h.format,
+        });
+    }
+    if let Some(found) = h.schema_version {
+        return Err(DecodeError::UnsupportedSchemaVersion {
+            document: "provenance.json",
+            format: h.format,
+            found,
+            supported: Vec::new(),
+        });
+    }
+    Ok(Document::AtprotoProvenance(serde_json::from_slice(bytes)?))
+}
+
 /// Any mirrored JSON document a lab run writes under `--out`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Document {
@@ -1013,8 +999,11 @@ pub enum Document {
     ProvenanceManifest(ProvenanceManifest),
     MastodonProvenanceManifest(MastodonProvenanceManifest),
     MkDocsProvenanceManifest(MkDocsProvenanceManifest),
+    AtprotoProvenance(AtprotoProvenance),
     Redirects(Redirects),
     MediaManifest(MediaManifest),
+    InstagramMediaManifest(InstagramMediaManifest),
+    NotionMediaManifest(NotionMediaManifest),
     AttachmentsManifest(AttachmentsManifest),
     LinkAudit(LinkAudit),
     FrontmatterReview(FrontmatterReview),
@@ -1032,12 +1021,11 @@ impl Document {
             "report.json" => Self::Report(Report::decode(bytes)?),
             "inventory.json" => Self::Inventory(Inventory::decode(bytes)?),
             "provenance_manifest.json" => return decode_provenance_manifest(bytes),
+            "provenance.json" => return decode_atproto_provenance(bytes),
             "redirects.json" => {
                 Self::Redirects(serde_json::from_value(one(REDIRECTS, "redirects.json")?.1)?)
             }
-            "media_manifest.json" => Self::MediaManifest(serde_json::from_value(
-                one(MEDIA_MANIFESTS, "media_manifest.json")?.1,
-            )?),
+            "media_manifest.json" => return decode_media_manifest(bytes),
             "attachments_manifest.json" => Self::AttachmentsManifest(serde_json::from_value(
                 one(ATTACHMENTS_MANIFESTS, "attachments_manifest.json")?.1,
             )?),

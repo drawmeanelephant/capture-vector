@@ -1,0 +1,1 @@
+tinderbox-inventory: wrote /CAPTURE_ROOT/out/tinderbox-inventory/inventory.json, /CAPTURE_ROOT/out/tinderbox-inventory/INVENTORY.md

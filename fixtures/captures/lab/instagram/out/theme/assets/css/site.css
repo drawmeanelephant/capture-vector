@@ -1,0 +1,9 @@
+body{font-family:system-ui,sans-serif;margin:0;padding:1rem;line-height:1.55;color:#1a1528;background:#f6f3fb}
+.shell{display:grid;gap:1rem;max-width:72rem;margin:0 auto}
+@media(min-width:50rem){.shell{grid-template-columns:14rem 1fr}}
+aside{font-size:.9rem}img{max-width:100%;height:auto;border-radius:.5rem}
+.instagram-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem;margin:1rem 0}
+.instagram-gallery__item{margin:0}.instagram-gallery__item img{display:block;width:100%}
+.instagram-video{display:block;width:100%;max-width:56rem;margin:1rem 0;border-radius:.5rem}
+.instagram-feed{display:grid;gap:1rem}.instagram-feed__item{padding:1rem;background:#fff;border-radius:.5rem}.instagram-feed__item h2{margin:.2rem 0}.instagram-feed__meta{margin:0;color:#5c5470;font-size:.9rem}
+header,footer{max-width:72rem;margin:0 auto 1rem;color:#5c5470}

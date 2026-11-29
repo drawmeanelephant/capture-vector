@@ -232,10 +232,10 @@ pub fn source(root: &Path, run_id: &str) -> Result<AdoptionSource, AdoptError> {
     let report_bytes = store::read_out_file(root, run_id, "report.json")
         .map_err(|e| AdoptError::Report(format!("report.json is unreadable: {e}")))?;
     let report = Report::decode(&report_bytes).map_err(|e| AdoptError::Report(e.to_string()))?;
-    if report.key().format != expected_format {
+    if report.key().format() != expected_format {
         return Err(AdoptError::Report(format!(
             "report.json is a {} document but run {run_id} is mode {}",
-            report.key().format,
+            report.key().format(),
             record.mode
         )));
     }

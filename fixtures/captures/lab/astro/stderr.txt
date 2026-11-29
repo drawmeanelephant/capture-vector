@@ -1,0 +1,2 @@
+migration-lab: wrote /CAPTURE_ROOT/out/astro/report.json and /CAPTURE_ROOT/out/astro/REPORT.md
+  inventory=21 stitches=8 hazards=15 human_review=8

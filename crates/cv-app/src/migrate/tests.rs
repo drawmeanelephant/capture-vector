@@ -71,7 +71,11 @@ fn every_captured_mode_projects_a_readable_run() {
     for r in &i.runs {
         assert_eq!(r.problem, None, "{}", r.mode);
         assert_eq!(r.status, RunStatus::Ok, "{}", r.mode);
-        assert!(r.format.is_some(), "{} names its format", r.mode);
+        if r.mode.starts_with("atproto") {
+            assert_eq!(r.format, None, "{} has no schema_version", r.mode);
+        } else {
+            assert!(r.format.is_some(), "{} names its format", r.mode);
+        }
         assert!(r.report.is_some(), "{} has a Markdown report", r.mode);
         assert!(r.family.is_some(), "{} has a family", r.mode);
         assert!(r.out.starts_with(".cv/imports/"), "{}", r.out);
