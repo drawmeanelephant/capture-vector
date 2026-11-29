@@ -394,15 +394,6 @@ fn tally<'a>(classes: impl Iterator<Item = (&'a Disposition, u64)>) -> Vec<(Stri
     out
 }
 
-fn class_counts(c: &cv_contracts::lab::ClassCounts) -> Vec<(String, u64)> {
-    vec![
-        ("exact".into(), c.exact),
-        ("transformed".into(), c.transformed),
-        ("unsupported".into(), c.unsupported),
-        ("human_review".into(), c.human_review),
-    ]
-}
-
 fn needs_review(d: &Disposition) -> bool {
     matches!(d, Disposition::HumanReview | Disposition::Unsupported)
 }
@@ -451,6 +442,29 @@ fn report_entries(r: &Report) -> Vec<Entry<'_>> {
                     source: n.path.clone(),
                     construct: "not emitted".into(),
                     reason: n.reason.clone(),
+                });
+            }
+        }
+        Report::Ghost(g) => v.extend(finding_entries(&g.findings)),
+        Report::MkDocs(m) => {
+            for e in m.events.iter().filter(|e| needs_review(&e.class)) {
+                v.push(Entry {
+                    tag: "event",
+                    class: &e.class,
+                    source: e.page.clone(),
+                    construct: e.construct.clone(),
+                    reason: e.detail.clone(),
+                });
+            }
+        }
+        Report::Mastodon(m) => {
+            for r in m.review.iter().filter(|r| needs_review(&r.class)) {
+                v.push(Entry {
+                    tag: "review",
+                    class: &r.class,
+                    source: r.page.clone(),
+                    construct: "status".into(),
+                    reason: r.reason.clone(),
                 });
             }
         }
@@ -561,7 +575,7 @@ fn expected_lab_format(mode: &str) -> String {
 fn report_facts(r: &Report, run: &mut ImportRun) {
     let k = r.key();
     run.format = Some((k.format.into(), k.schema_version));
-    run.tool_version = Some(r.tool_version().into());
+    run.tool_version = r.tool_version().map(str::to_owned);
     let expected = expected_lab_format(&run.mode);
     if k.format != expected {
         run.problem = Some(format!(
@@ -573,12 +587,12 @@ fn report_facts(r: &Report, run: &mut ImportRun) {
     let pages = r.pages();
     match r {
         Report::Hugo(h) => {
-            run.counts = class_counts(&h.summary.by_class);
+            run.counts = tally(h.summary.by_class.rows().into_iter());
             run.count_evidence = true;
             run.totals = vec![("pages emitted".into(), h.summary.pages_emitted)];
         }
         Report::Jekyll(j) => {
-            run.counts = class_counts(&j.summary.by_class);
+            run.counts = tally(j.summary.by_class.rows().into_iter());
             run.count_evidence = true;
             run.totals = vec![
                 ("pages".into(), j.summary.pages),
@@ -610,14 +624,9 @@ fn known_class(d: &Disposition) -> bool {
 }
 
 fn inventory_facts(i: &Inventory, run: &mut ImportRun) {
-    let (format, version, tool) = match i {
-        Inventory::Hugo(x) => (&x.format, x.schema_version, &x.tool_version),
-        Inventory::Jekyll(x) => (&x.format, x.schema_version, &x.tool_version),
-        Inventory::Substack(x) => (&x.format, x.schema_version, &x.tool_version),
-        Inventory::Enex(x) => (&x.format, x.schema_version, &x.tool_version),
-    };
-    run.format = Some((format.clone(), version));
-    run.tool_version = Some(tool.clone());
+    let (format, version, tool) = i.key_parts();
+    run.format = Some((format.into(), version));
+    run.tool_version = Some(tool.into());
     // Strict family/mode consistency: a decodable wrong-family inventory
     // must never supply count evidence for this run. The mode stem names
     // exactly one lab format family; anything else is a misplaced or
@@ -631,22 +640,13 @@ fn inventory_facts(i: &Inventory, run: &mut ImportRun) {
         ));
         return;
     }
-    run.counts = match i {
-        Inventory::Hugo(h) => class_counts(&h.class_counts),
-        Inventory::Jekyll(j) => tally(j.constructs.iter().map(|d| (&d.class, d.count))),
-        Inventory::Substack(s) => tally(s.dispositions.iter().map(|d| (&d.class, d.count))),
-        Inventory::Enex(e) => tally(e.dispositions.iter().map(|d| (&d.class, d.count))),
-    };
+    run.counts = tally(i.count_rows().into_iter());
     // Count-evidence provenance by family shape: Hugo's class_counts is a
     // structurally required summary object — present even when every count
     // is zero, so valid-zero is evidence. The tabled families only count as
     // evidence when at least one row of a known class exists.
-    run.count_evidence = match i {
-        Inventory::Hugo(_) => true,
-        Inventory::Jekyll(j) => j.constructs.iter().any(|d| known_class(&d.class)),
-        Inventory::Substack(s) => s.dispositions.iter().any(|d| known_class(&d.class)),
-        Inventory::Enex(e) => e.dispositions.iter().any(|d| known_class(&d.class)),
-    };
+    run.count_evidence = matches!(i, Inventory::Hugo(_))
+        || i.count_rows().iter().any(|(class, _)| known_class(class));
     run.review = items(inventory_entries(i));
 }
 
@@ -732,12 +732,7 @@ fn read_documents(out: &Path, run: &mut ImportRun) -> Result<bool, String> {
             r.key().format.to_string()
         } else {
             let i = Inventory::decode(&bytes).map_err(|e| named(wrong_role, e))?;
-            match &i {
-                Inventory::Hugo(x) => x.format.clone(),
-                Inventory::Jekyll(x) => x.format.clone(),
-                Inventory::Substack(x) => x.format.clone(),
-                Inventory::Enex(x) => x.format.clone(),
-            }
+            i.format().to_owned()
         };
         let expected = expected_lab_format(&run.mode);
         wrong_exact_family = decoded_family == expected;

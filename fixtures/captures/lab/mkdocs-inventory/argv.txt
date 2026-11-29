@@ -1,0 +1,3 @@
+--mode=mkdocs-inventory
+--root=/CAPTURE_ROOT/src/mini-mkdocs
+--out=/CAPTURE_ROOT/out/mkdocs-inventory

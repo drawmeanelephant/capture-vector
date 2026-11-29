@@ -1,0 +1,60 @@
+{
+  "format": "boris-ghost-migration-lab",
+  "schema_version": 1,
+  "mode": "emit",
+  "tool_version": "0.1.0",
+  "source": { "path": "/CAPTURE_ROOT/src/mini-ghost/ghost-export.json", "sha256": "05c17d006fd3d53d3ac2417369cb61f3f67b7fb78810bde8a79a1129581a5f7d", "version": "5.105.0" },
+  "dispositions": [
+    { "construct": "post row (type: post)", "class": "transformed", "count": 5 },
+    { "construct": "page row (type: page)", "class": "transformed", "count": 1 },
+    { "construct": "status: published", "class": "exact", "count": 4 },
+    { "construct": "status: draft", "class": "transformed", "count": 1 },
+    { "construct": "status: scheduled", "class": "transformed", "count": 1 },
+    { "construct": "visibility: public", "class": "exact", "count": 4 },
+    { "construct": "visibility: members/paid/tiers", "class": "human_review", "count": 2 },
+    { "construct": "public tag via posts_tags", "class": "transformed", "count": 1 },
+    { "construct": "internal tag (#-prefixed name, visibility: internal)", "class": "human_review", "count": 1 },
+    { "construct": "html body", "class": "transformed", "count": 4 },
+    { "construct": "lexical body (JSON string)", "class": "transformed", "count": 1 },
+    { "construct": "mobiledoc body (JSON string)", "class": "transformed", "count": 1 },
+    { "construct": "lexical link node with __GHOST_URL__", "class": "transformed", "count": 1 },
+    { "construct": "feature_image at __GHOST_URL__/content/images/...", "class": "transformed", "count": 1 },
+    { "construct": "bookmark card", "class": "transformed", "count": 1 },
+    { "construct": "gallery card", "class": "transformed", "count": 1 },
+    { "construct": "html card", "class": "transformed", "count": 1 },
+    { "construct": "callout card", "class": "transformed", "count": 1 },
+    { "construct": "paywall card", "class": "unsupported", "count": 1 },
+    { "construct": "unknown card type", "class": "human_review", "count": 1 },
+    { "construct": "users / posts_authors", "class": "unsupported", "count": 7 },
+    { "construct": "meta block (exported_on, version)", "class": "unsupported", "count": 1 },
+    { "construct": "post id / uuid / slug", "class": "unsupported", "count": 6 }
+  ],
+  "pages": [
+    { "entity_id": "pages/about", "output": "content/pages/about.md", "ghost_status": "published", "boris_status": "published", "visibility": "public", "body_format": "html", "conversion": "transformed" },
+    { "entity_id": "posts/draft-notes", "output": "content/posts/draft-notes.md", "ghost_status": "draft", "boris_status": "draft", "visibility": "public", "body_format": "html", "conversion": "transformed" },
+    { "entity_id": "posts/lexical-dispatch", "output": "content/posts/lexical-dispatch.md", "ghost_status": "published", "boris_status": "draft", "visibility": "members", "body_format": "lexical", "conversion": "human_review" },
+    { "entity_id": "posts/mobiledoc-legacy", "output": "content/posts/mobiledoc-legacy.md", "ghost_status": "published", "boris_status": "draft", "visibility": "paid", "body_format": "mobiledoc", "conversion": "human_review" },
+    { "entity_id": "posts/scheduled-release", "output": "content/posts/scheduled-release.md", "ghost_status": "scheduled", "boris_status": "draft", "visibility": "public", "body_format": "html", "conversion": "transformed" },
+    { "entity_id": "posts/welcome-post", "output": "content/posts/welcome-post.md", "ghost_status": "published", "boris_status": "published", "visibility": "public", "body_format": "html", "conversion": "human_review" }
+  ],
+  "findings": [
+    { "entity_id": "", "code": "authors_provenance_only", "class": "unsupported", "detail": "users / posts_authors kept as slugs in provenance_manifest.json" },
+    { "entity_id": "", "code": "export_meta_provenance_only", "class": "unsupported", "detail": "Ghost 5.105.0" },
+    { "entity_id": "pages/about", "code": "published_at_needs_summary", "class": "transformed", "detail": "no custom_excerpt; Boris requires summary with published_at, date kept in provenance" },
+    { "entity_id": "posts/lexical-dispatch", "code": "callout_kind", "class": "transformed", "detail": "emoji \"💡\" -> kind \"tip\"" },
+    { "entity_id": "posts/lexical-dispatch", "code": "html_card_inline", "class": "transformed", "detail": "raw HTML card embedded inline" },
+    { "entity_id": "posts/lexical-dispatch", "code": "paywall_dropped", "class": "unsupported", "detail": "membership marker dropped from body" },
+    { "entity_id": "posts/lexical-dispatch", "code": "unknown_card", "class": "human_review", "detail": "spectrometer: {\"type\":\"spectrometer\",\"reading\":42}" },
+    { "entity_id": "posts/lexical-dispatch", "code": "visibility_gated", "class": "human_review", "detail": "visibility members: emitted as draft, never published" },
+    { "entity_id": "posts/mobiledoc-legacy", "code": "internal_tag_excluded", "class": "human_review", "detail": "#internal" },
+    { "entity_id": "posts/mobiledoc-legacy", "code": "mobiledoc_body", "class": "transformed", "detail": "legacy mobiledoc sections converted" },
+    { "entity_id": "posts/mobiledoc-legacy", "code": "visibility_gated", "class": "human_review", "detail": "visibility paid: emitted as draft, never published" },
+    { "entity_id": "posts/scheduled-release", "code": "status_scheduled", "class": "transformed", "detail": "scheduled for 2030-01-15T10:00:00.000Z; emitted as draft" },
+    { "entity_id": "posts/welcome-post", "code": "unresolved_ghost_url", "class": "human_review", "detail": "__GHOST_URL__/tag/news/" }
+  ],
+  "assets": [
+    { "entity_id": "posts/lexical-dispatch", "source": "2024/02/gallery-1.png", "output": "content/posts/lexical-dispatch.assets/2024/02/gallery-1.png" },
+    { "entity_id": "posts/lexical-dispatch", "source": "2024/02/gallery-2.png", "output": "content/posts/lexical-dispatch.assets/2024/02/gallery-2.png" },
+    { "entity_id": "posts/welcome-post", "source": "2024/01/hero.png", "output": "content/posts/welcome-post.assets/2024/01/hero.png" }
+  ]
+}

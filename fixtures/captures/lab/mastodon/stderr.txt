@@ -1,0 +1,1 @@
+mastodon: wrote 9 pages to /CAPTURE_ROOT/out/mastodon/content/mastodon/ (+ inventory.json, report.json, REPORT.md, provenance_manifest.json)

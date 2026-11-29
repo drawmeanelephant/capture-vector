@@ -1,0 +1,1 @@
+mastodon-inventory: wrote /CAPTURE_ROOT/out/mastodon-inventory/inventory.json, /CAPTURE_ROOT/out/mastodon-inventory/INVENTORY.md

@@ -328,7 +328,7 @@ fn non_publication_stub_writes_without_deleting_unowned_files() {
 fn stub_lab_refuses_a_mode_it_never_captured() {
     let tmp = std::env::temp_dir();
     assert!(matches!(
-        StubLab::new().run("mkdocs", &tmp),
-        Err(StubLabError::NoCapture(m)) if m == "mkdocs"
+        StubLab::new().run("not-a-lab-mode", &tmp),
+        Err(StubLabError::NoCapture(m)) if m == "not-a-lab-mode"
     ));
 }

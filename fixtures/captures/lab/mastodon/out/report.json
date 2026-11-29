@@ -1,0 +1,24 @@
+{
+  "format": "boris-mastodon-migration-lab",
+  "schema_version": 1,
+  "mode": "emit",
+  "pages_emitted": 9,
+  "not_emitted": { "followers_only": 2, "direct": 1, "announce": 1, "likes": 2, "bookmarks": 1, "unknown": 0 },
+  "pages": [
+    { "id": "mastodon/1001", "path": "content/mastodon/1001.md", "parent": null, "status": "published", "visibility": "public", "class": "transformed" },
+    { "id": "mastodon/1004", "path": "content/mastodon/1004.md", "parent": null, "status": "published", "visibility": "public", "class": "transformed" },
+    { "id": "mastodon/1005", "path": "content/mastodon/1005.md", "parent": null, "status": "draft", "visibility": "public", "class": "human_review" },
+    { "id": "mastodon/1006", "path": "content/mastodon/1006.md", "parent": null, "status": "draft", "visibility": "unlisted", "class": "human_review" },
+    { "id": "mastodon/1007", "path": "content/mastodon/1007.md", "parent": null, "status": "published", "visibility": "public", "class": "transformed" },
+    { "id": "mastodon/1008", "path": "content/mastodon/1008.md", "parent": null, "status": "published", "visibility": "public", "class": "transformed" },
+    { "id": "mastodon/1009", "path": "content/mastodon/1009.md", "parent": "mastodon/1008", "status": "published", "visibility": "public", "class": "transformed" },
+    { "id": "mastodon/1010", "path": "content/mastodon/1010.md", "parent": "mastodon/1008", "status": "draft", "visibility": "unlisted", "class": "human_review" },
+    { "id": "mastodon/1012", "path": "content/mastodon/1012.md", "parent": null, "status": "published", "visibility": "public", "class": "transformed" }
+  ],
+  "review": [
+    { "page": "mastodon/1005", "class": "human_review", "reason": "poll (Question) rendered as a static option list; Boris has no poll widget" },
+    { "page": "mastodon/1006", "class": "human_review", "reason": "unlisted audience; emitted as draft, never published silently" },
+    { "page": "mastodon/1010", "class": "transformed", "reason": "self-reply depth 2 flattened to a Satellite of mastodon/1008 (two-level graph)" },
+    { "page": "mastodon/1010", "class": "human_review", "reason": "unlisted audience; emitted as draft, never published silently" }
+  ]
+}
