@@ -8,7 +8,7 @@ tags: [notes]
   format: boris-obsidian-migration-lab
   source_path: Notes/Alpha.md
   entity_id: Notes/Alpha
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 
 # Alpha

@@ -12,7 +12,7 @@ January 10, 2024 · 12:00 AM UTC
 
 Reel cover still
 
-<img src="../../../../assets/media/instagram/reels/2024/01/2024-01-10-reel-cover-still-01.jpg" alt="Reel cover still">
+![Reel cover still](2024-01-10-reel-cover-still.assets/2024-01-10-reel-cover-still-01.jpg)
 
 <!-- boris-migration-provenance
 source_format: instagram-takeout
@@ -29,6 +29,6 @@ conversion: transformed
 encoding: utf-8
 media:
   - uri: media/reels/202401/cover_6666666666666666666.jpg
-    theme: assets/media/instagram/reels/2024/01/2024-01-10-reel-cover-still-01.jpg
+    asset: 2024-01-10-reel-cover-still.assets/2024-01-10-reel-cover-still-01.jpg
     present: true
 -->

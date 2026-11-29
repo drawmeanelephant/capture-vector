@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::super::{Disposition, Extra};
+use super::PageLocalCopy;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NotionReport {
@@ -66,9 +67,9 @@ pub struct NotionHazard {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NotionMediaEntry {
     pub source_path: String,
-    pub output_path: String,
     pub referenced: bool,
     pub copied: bool,
+    pub copies: Vec<PageLocalCopy>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -96,6 +97,7 @@ pub struct NotionHumanReview {
 pub struct NotionMediaManifest {
     pub format: String,
     pub schema_version: u32,
+    pub policy: String,
     pub entries: Vec<NotionMediaEntry>,
     #[serde(flatten)]
     pub extra: Extra,

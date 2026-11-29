@@ -91,6 +91,7 @@ pub(crate) const OBSIDIAN: ModeCase = ModeCase {
         "Clash/Hello-World-2.md",
         "Clash/Hello-World.md",
         "Dataview-Demo.md",
+        "Embeds.assets/Attachments/diagram.png",
         "Embeds.md",
         "Notes/Alpha.md",
         "Notes/Beta.md",
@@ -104,7 +105,7 @@ pub(crate) const OBSIDIAN: ModeCase = ModeCase {
         "Welcome.md",
     ],
     generated_trunks: &[],
-    media_files: &[],
+    media_files: &["Embeds.assets/Attachments/diagram.png"],
     provenance_files: &["attachments_manifest.json", "report.json"],
     collision_file: "Notes/Beta.md",
     collision_entity: "Notes/Beta",
@@ -509,6 +510,8 @@ fn assert_emit_report_is_family_evidence(ws: &Path, run_id: &str, case: &ModeCas
             );
         }
         ("obsidian", Report::Obsidian(report)) => {
+            assert_eq!(report.schema_version, 2);
+            assert_eq!(report.tool_version, "0.2.0");
             assert_eq!(report.pages.len(), 17);
             assert!(
                 report
@@ -518,17 +521,31 @@ fn assert_emit_report_is_family_evidence(ws: &Path, run_id: &str, case: &ModeCas
                         && page.output_path.starts_with("content/")),
                 "Obsidian rows preserve vault source-path evidence and direct output paths"
             );
-            assert_eq!(report.links.len(), 22);
+            assert_eq!(report.links.len(), 24);
+            assert!(
+                report.links.iter().any(|link| link.is_embed
+                    && link.status == "resolved"
+                    && link.resolved_to.as_deref()
+                        == Some("content/Embeds.assets/Attachments/diagram.png")),
+                "the resolved Obsidian embed names its page-local attachment copy"
+            );
+            let attachment = report
+                .attachments
+                .iter()
+                .find(|attachment| attachment.source_path == "Attachments/diagram.png")
+                .expect("the direct-emit vault capture carries its copied attachment");
+            assert!(attachment.referenced && attachment.copied);
+            assert_eq!(attachment.copies.len(), 1);
+            let copy = &attachment.copies[0];
+            assert_eq!(copy.page_output_path, "content/Embeds.md");
             assert_eq!(
-                report
-                    .extra
-                    .get("attachments")
-                    .and_then(serde_json::Value::as_array)
-                    .and_then(|attachments| attachments.first())
-                    .and_then(|attachment| attachment.get("output_path"))
-                    .and_then(serde_json::Value::as_str),
-                Some("assets/Attachments/diagram.png"),
-                "the direct-emit vault capture places its copied attachment outside content/"
+                copy.output_path,
+                "content/Embeds.assets/Attachments/diagram.png"
+            );
+            assert_eq!(copy.reference, "Embeds.assets/Attachments/diagram.png");
+            assert!(
+                copy.copied,
+                "the direct-emit vault capture places its copied attachment inside content/"
             );
         }
         (mode, report) => panic!("{mode} decoded the wrong report family: {report:?}"),
@@ -658,26 +675,48 @@ pub(crate) fn assert_content_byte_identical(
     }
 }
 
-pub(crate) fn assert_obsidian_attachment_boundary_is_explicit(
+pub(crate) fn assert_obsidian_page_local_attachment_is_adopted(
     root: &Path,
     src: &AdoptionSource,
     case: &ModeCase,
+    input: &str,
+    subfolder: Option<&str>,
 ) {
     if case.mode != "obsidian" {
         return;
     }
-    let attachment = src.out.join("assets/Attachments/diagram.png");
     assert!(
-        attachment.is_file(),
-        "the pinned direct-emit vault capture emits its attachment outside content/"
+        !src.out.join("assets").exists(),
+        "the pinned direct-emit vault capture no longer emits a vault-adjacent assets tree"
+    );
+    let relative = "Embeds.assets/Attachments/diagram.png";
+    let source_file = src
+        .files
+        .iter()
+        .find(|file| file.relative == relative)
+        .expect("the Obsidian attachment is part of the content candidate");
+    let display = match subfolder {
+        Some(subfolder) => format!("{subfolder}/{relative}"),
+        None => relative.to_string(),
+    };
+    let landed = root.join(input).join(display);
+    assert_eq!(
+        std::fs::read(&landed).unwrap(),
+        std::fs::read(&source_file.source).unwrap(),
+        "the adopted Obsidian attachment bytes are identical"
+    );
+    let page_display = match subfolder {
+        Some(subfolder) => format!("{subfolder}/Embeds.md"),
+        None => "Embeds.md".to_string(),
+    };
+    let body = std::fs::read_to_string(root.join(input).join(page_display)).unwrap();
+    assert!(
+        body.contains("![diagram.png](Embeds.assets/Attachments/diagram.png)"),
+        "the adopted Obsidian page keeps its page-local attachment reference"
     );
     assert!(
-        src.files.iter().all(|file| file.relative.ends_with(".md")),
-        "that vault-adjacent attachment is not part of the content candidate scan"
-    );
-    assert!(
-        !root.join("assets/Attachments/diagram.png").exists(),
-        "the current content-confined adoption seam does not copy vault-adjacent assets"
+        !body.contains("../assets/"),
+        "the adopted Obsidian page no longer escapes the content tree"
     );
 }
 

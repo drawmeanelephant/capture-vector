@@ -229,6 +229,37 @@ fn every_report_page_row_points_at_a_captured_output() {
     }
 }
 
+fn scan_and_emit_summary_rows_match() {
+    let Report::Astro(a) = report("astro") else {
+        panic!("astro family")
+    };
+    assert_eq!(a.schema_version, 1);
+    assert_eq!(a.summary.inventory_count, a.inventory.len() as u64);
+    assert!(a.proposed_entity_accounting_valid);
+    assert!(!a.human_review.is_empty());
+    let Report::Atproto(at) = report("atproto") else {
+        panic!("atproto family")
+    };
+    assert_eq!(at.tool, format::ATPROTO);
+    assert_eq!(at.mode, "atproto");
+    assert_eq!(at.emitted, 4);
+    assert!(at.review.is_empty());
+    let Report::Instagram(i) = report("instagram") else {
+        panic!("instagram family")
+    };
+    assert_eq!(i.schema_version, 3);
+    assert_eq!(i.summary.pages, i.pages.len() as u64);
+    let Report::Notion(n) = report("notion") else {
+        panic!("notion family")
+    };
+    assert_eq!(n.schema_version, 2);
+    assert_eq!(n.summary.pages, n.pages.len() as u64);
+    let Report::Tinderbox(t) = report("tinderbox") else {
+        panic!("tinderbox family")
+    };
+    assert_eq!(t.counts.pages_emitted, t.pages.len() as u64);
+}
+
 #[test]
 fn report_families_decode_with_their_own_keys() {
     let Report::WordPress(wp) = report("wordpress") else {
@@ -262,33 +293,117 @@ fn report_families_decode_with_their_own_keys() {
     assert!(matches!(report("ghost"), Report::Ghost(_)));
     assert!(matches!(report("mkdocs"), Report::MkDocs(_)));
     assert!(matches!(report("mastodon"), Report::Mastodon(_)));
-    let Report::Astro(a) = report("astro") else {
-        panic!("astro family")
-    };
-    assert_eq!(a.schema_version, 1);
-    assert_eq!(a.summary.inventory_count, a.inventory.len() as u64);
-    assert!(a.proposed_entity_accounting_valid);
-    assert!(!a.human_review.is_empty());
-    let Report::Atproto(at) = report("atproto") else {
-        panic!("atproto family")
-    };
-    assert_eq!(at.tool, format::ATPROTO);
-    assert_eq!(at.mode, "atproto");
-    assert_eq!(at.emitted, 4);
-    assert!(at.review.is_empty());
-    let Report::Instagram(i) = report("instagram") else {
+    scan_and_emit_summary_rows_match();
+}
+
+fn assert_instagram_page_local_media() {
+    let Report::Instagram(instagram) = report("instagram") else {
         panic!("instagram family")
     };
-    assert_eq!(i.schema_version, 2);
-    assert_eq!(i.summary.pages, i.pages.len() as u64);
-    let Report::Notion(n) = report("notion") else {
+    let copied: Vec<_> = instagram
+        .media_manifest
+        .iter()
+        .filter(|media| media.content_asset.is_some())
+        .collect();
+    assert!(!copied.is_empty());
+    for media in copied {
+        let content_asset = media.content_asset.as_deref().unwrap();
+        let reference = media.reference.as_deref().unwrap();
+        assert!(content_asset.starts_with("content/"), "{content_asset}");
+        assert!(content_asset.contains(".assets/"), "{content_asset}");
+        assert!(!reference.starts_with("../"), "{reference}");
+        assert!(!reference.contains("/../"), "{reference}");
+        assert!(reference.contains(".assets/"), "{reference}");
+        if let Some(trunk_asset) = media.trunk_asset.as_deref() {
+            assert!(
+                trunk_asset.starts_with("content/instagram.assets/"),
+                "{trunk_asset}"
+            );
+        }
+    }
+    let missing = instagram
+        .media_manifest
+        .iter()
+        .find(|media| media.status == "missing")
+        .expect("the pinned capture carries missing media evidence");
+    assert!(missing.content_asset.is_none());
+    assert!(missing.reference.is_none());
+    assert!(missing.trunk_asset.is_none());
+    assert!(missing.trunk_reference.is_none());
+}
+
+#[test]
+fn page_local_media_contract_decodes_as_content_owned_copy_evidence() {
+    assert_instagram_page_local_media();
+
+    let Report::Notion(notion) = report("notion") else {
         panic!("notion family")
     };
-    assert_eq!(n.summary.pages, n.pages.len() as u64);
-    let Report::Tinderbox(t) = report("tinderbox") else {
-        panic!("tinderbox family")
+    let diagram = notion
+        .media
+        .iter()
+        .find(|media| media.source_path.ends_with("diagram.png"))
+        .expect("the pinned capture carries shared diagram evidence");
+    assert!(diagram.referenced);
+    assert!(diagram.copied);
+    assert_eq!(diagram.copies.len(), 2);
+    for copy in &diagram.copies {
+        assert!(copy.copied);
+        assert!(
+            copy.output_path.starts_with("content/"),
+            "{}",
+            copy.output_path
+        );
+        assert!(
+            copy.output_path.contains(".assets/"),
+            "{}",
+            copy.output_path
+        );
+        assert!(!copy.reference.starts_with("../"), "{}", copy.reference);
+        assert!(!copy.reference.contains("/../"), "{}", copy.reference);
+    }
+
+    let Report::Obsidian(obsidian) = report("obsidian") else {
+        panic!("obsidian family")
     };
-    assert_eq!(t.counts.pages_emitted, t.pages.len() as u64);
+    assert_eq!(obsidian.schema_version, 2);
+    let attachment = obsidian
+        .attachments
+        .iter()
+        .find(|attachment| attachment.source_path == "Attachments/diagram.png")
+        .expect("the pinned capture carries the embedded diagram evidence");
+    assert!(attachment.referenced);
+    assert!(attachment.copied);
+    assert_eq!(attachment.copies.len(), 1);
+    let copy = &attachment.copies[0];
+    assert_eq!(copy.page_output_path, "content/Embeds.md");
+    assert_eq!(
+        copy.output_path,
+        "content/Embeds.assets/Attachments/diagram.png"
+    );
+    assert_eq!(copy.reference, "Embeds.assets/Attachments/diagram.png");
+    assert!(copy.copied);
+
+    let Document::InstagramMediaManifest(instagram_manifest) =
+        decode("instagram", "media_manifest.json")
+    else {
+        panic!("instagram media manifest")
+    };
+    assert_eq!(instagram_manifest.schema_version, 2);
+    assert!(instagram_manifest.policy.contains("page-local"));
+    let Document::NotionMediaManifest(notion_manifest) = decode("notion", "media_manifest.json")
+    else {
+        panic!("notion media manifest")
+    };
+    assert_eq!(notion_manifest.schema_version, 2);
+    assert_eq!(notion_manifest.entries[0].copies.len(), 2);
+    let Document::AttachmentsManifest(obsidian_manifest) =
+        decode("obsidian", "attachments_manifest.json")
+    else {
+        panic!("obsidian attachments manifest")
+    };
+    assert_eq!(obsidian_manifest.schema_version, 2);
+    assert_eq!(obsidian_manifest.entries[0].copies.len(), 1);
 }
 
 #[test]

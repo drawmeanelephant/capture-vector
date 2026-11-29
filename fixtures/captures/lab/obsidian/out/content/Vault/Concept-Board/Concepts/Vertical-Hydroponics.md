@@ -5,7 +5,7 @@ title: "Vertical Hydroponics"
   format: boris-obsidian-migration-lab
   source_path: Vault/Concept Board/Concepts/Vertical Hydroponics.md
   entity_id: Vault/Concept-Board/Concepts/Vertical-Hydroponics
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 
 # Vertical Hydroponics

@@ -1,7 +1,7 @@
 {
   "format": "boris-instagram-migration-lab",
-  "schema_version": 2,
-  "tool_version": "0.2.0",
+  "schema_version": 3,
+  "tool_version": "0.3.0",
   "source_dump": "/CAPTURE_ROOT/src/mini-instagram",
   "summary": {
     "pages": 14,
@@ -45,7 +45,7 @@
       "source_json_path": "your_instagram_activity/content/posts_1.json",
       "media_count": 1,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg",
+      "cover_asset": "2024-01-01-simple-photo-post-with-drawmeanelephant-2.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg",
       "hashtags": ["drawmeanelephant"],
       "notes": ["entity id collision; appended counter"]
     },
@@ -62,7 +62,7 @@
       "source_json_path": "your_instagram_activity/content/posts_1.json",
       "media_count": 1,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg",
+      "cover_asset": "2024-01-01-simple-photo-post-with-drawmeanelephant.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg",
       "hashtags": ["drawmeanelephant", "日本語"],
       "notes": []
     },
@@ -79,7 +79,7 @@
       "source_json_path": "your_instagram_activity/content/posts_1.json",
       "media_count": 2,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-01.jpg",
+      "cover_asset": "2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-01.jpg",
       "hashtags": [],
       "notes": ["carousel: multiple media items"]
     },
@@ -130,7 +130,7 @@
       "source_json_path": "your_instagram_activity/content/posts_1.json",
       "media_count": 1,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a-01.jpg",
+      "cover_asset": "2024-01-05-duplicate-basename-path-a.assets/2024-01-05-duplicate-basename-path-a-01.jpg",
       "hashtags": [],
       "notes": []
     },
@@ -147,7 +147,7 @@
       "source_json_path": "your_instagram_activity/content/posts_1.json",
       "media_count": 1,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b-01.jpg",
+      "cover_asset": "2024-01-06-duplicate-basename-path-b.assets/2024-01-06-duplicate-basename-path-b-01.jpg",
       "hashtags": [],
       "notes": []
     },
@@ -164,7 +164,7 @@
       "source_json_path": "your_instagram_activity/content/posts_1.json",
       "media_count": 1,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf-01.jpg",
+      "cover_asset": "2024-01-07-unicode-caption-emoji-and-caf.assets/2024-01-07-unicode-caption-emoji-and-caf-01.jpg",
       "hashtags": [],
       "notes": []
     },
@@ -198,7 +198,7 @@
       "source_json_path": "your_instagram_activity/content/posts_1.json",
       "media_count": 1,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/posts/2024/01/2024-01-09-photo-post-01.jpg",
+      "cover_asset": "2024-01-09-photo-post.assets/2024-01-09-photo-post-01.jpg",
       "hashtags": [],
       "notes": []
     },
@@ -232,7 +232,7 @@
       "source_json_path": "your_instagram_activity/content/reels.json",
       "media_count": 1,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/reels/2024/01/2024-01-10-reel-cover-still-01.jpg",
+      "cover_asset": "2024-01-10-reel-cover-still.assets/2024-01-10-reel-cover-still-01.jpg",
       "hashtags": [],
       "notes": []
     },
@@ -249,26 +249,26 @@
       "source_json_path": "your_instagram_activity/content/stories.json",
       "media_count": 1,
       "id_strategy": "durable_export_id",
-      "cover_asset": "assets/media/instagram/stories/2024/01/2024-01-11-story-frame-01.jpg",
+      "cover_asset": "2024-01-11-story-frame.assets/2024-01-11-story-frame-01.jpg",
       "hashtags": [],
       "notes": []
     }
   ],
   "media_manifest": [
-    {"entity_id": "instagram/other/2024/01/2024-01-12-unknown-archive-record", "source_uri": "media/other/not_in_fixture.jpg", "theme_asset": "assets/media/instagram/other/2024/01/2024-01-12-unknown-archive-record-01.jpg", "status": "missing", "kind": "other", "creation_timestamp": 1705017600},
-    {"entity_id": "instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704067200},
-    {"entity_id": "instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704067200},
-    {"entity_id": "instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf", "source_uri": "media/posts/202401/carousel_2222222222222222222_a.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704153600},
-    {"entity_id": "instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf", "source_uri": "media/posts/202401/carousel_2222222222222222222_b.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-02.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704153610},
-    {"entity_id": "instagram/posts/2024/01/2024-01-03-video-post-no-ocr", "source_uri": "media/posts/202401/video_7777777777777777777.mp4", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-03-video-post-no-ocr-01.mp4", "status": "video", "kind": "post", "creation_timestamp": 1704240000},
-    {"entity_id": "instagram/posts/2024/01/2024-01-04-missing-media-on-purpose", "source_uri": "media/posts/202401/missing_does_not_exist_9999999999.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-04-missing-media-on-purpose-01.jpg", "status": "missing", "kind": "post", "creation_timestamp": 1704326400},
-    {"entity_id": "instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a", "source_uri": "media/posts/202401/dupname_3333333333333333333.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704412800},
-    {"entity_id": "instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b", "source_uri": "media/posts/202402/dupname_4444444444444444444.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704499200},
-    {"entity_id": "instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704585600},
-    {"entity_id": "instagram/posts/2024/01/2024-01-09-photo-post", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-09-photo-post-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704758400},
-    {"entity_id": "instagram/posts/2024/01/2024-01-10-meta-escaped-caf", "source_uri": "media/posts/202403/meta_8888888888888888888.jpg", "theme_asset": "assets/media/instagram/posts/2024/01/2024-01-10-meta-escaped-caf-01.jpg", "status": "missing", "kind": "post", "creation_timestamp": 1704844800},
-    {"entity_id": "instagram/reels/2024/01/2024-01-10-reel-cover-still", "source_uri": "media/reels/202401/cover_6666666666666666666.jpg", "theme_asset": "assets/media/instagram/reels/2024/01/2024-01-10-reel-cover-still-01.jpg", "status": "present", "kind": "reel", "creation_timestamp": 1704844800},
-    {"entity_id": "instagram/stories/2024/01/2024-01-11-story-frame", "source_uri": "media/stories/202401/story_5555555555555555555.jpg", "theme_asset": "assets/media/instagram/stories/2024/01/2024-01-11-story-frame-01.jpg", "status": "present", "kind": "story", "creation_timestamp": 1704931200}
+    {"entity_id": "instagram/other/2024/01/2024-01-12-unknown-archive-record", "source_uri": "media/other/not_in_fixture.jpg", "content_asset": null, "reference": null, "trunk_asset": null, "trunk_reference": null, "status": "missing", "kind": "other", "creation_timestamp": 1705017600},
+    {"entity_id": "instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "content_asset": "content/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg", "reference": "2024-01-01-simple-photo-post-with-drawmeanelephant.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg", "trunk_asset": "content/instagram.assets/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg", "trunk_reference": "instagram.assets/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704067200},
+    {"entity_id": "instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "content_asset": "content/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg", "reference": "2024-01-01-simple-photo-post-with-drawmeanelephant-2.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg", "trunk_asset": "content/instagram.assets/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg", "trunk_reference": "instagram.assets/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704067200},
+    {"entity_id": "instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf", "source_uri": "media/posts/202401/carousel_2222222222222222222_a.jpg", "content_asset": "content/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-01.jpg", "reference": "2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-01.jpg", "trunk_asset": "content/instagram.assets/posts/2024/01/2024-01-02-carousel-two-frames-caf-01.jpg", "trunk_reference": "instagram.assets/posts/2024/01/2024-01-02-carousel-two-frames-caf-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704153600},
+    {"entity_id": "instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf", "source_uri": "media/posts/202401/carousel_2222222222222222222_b.jpg", "content_asset": "content/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-02.jpg", "reference": "2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-02.jpg", "trunk_asset": null, "trunk_reference": null, "status": "present", "kind": "post", "creation_timestamp": 1704153610},
+    {"entity_id": "instagram/posts/2024/01/2024-01-03-video-post-no-ocr", "source_uri": "media/posts/202401/video_7777777777777777777.mp4", "content_asset": "content/instagram/posts/2024/01/2024-01-03-video-post-no-ocr.assets/2024-01-03-video-post-no-ocr-01.mp4", "reference": "2024-01-03-video-post-no-ocr.assets/2024-01-03-video-post-no-ocr-01.mp4", "trunk_asset": null, "trunk_reference": null, "status": "video", "kind": "post", "creation_timestamp": 1704240000},
+    {"entity_id": "instagram/posts/2024/01/2024-01-04-missing-media-on-purpose", "source_uri": "media/posts/202401/missing_does_not_exist_9999999999.jpg", "content_asset": null, "reference": null, "trunk_asset": null, "trunk_reference": null, "status": "missing", "kind": "post", "creation_timestamp": 1704326400},
+    {"entity_id": "instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a", "source_uri": "media/posts/202401/dupname_3333333333333333333.jpg", "content_asset": "content/instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a.assets/2024-01-05-duplicate-basename-path-a-01.jpg", "reference": "2024-01-05-duplicate-basename-path-a.assets/2024-01-05-duplicate-basename-path-a-01.jpg", "trunk_asset": "content/instagram.assets/posts/2024/01/2024-01-05-duplicate-basename-path-a-01.jpg", "trunk_reference": "instagram.assets/posts/2024/01/2024-01-05-duplicate-basename-path-a-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704412800},
+    {"entity_id": "instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b", "source_uri": "media/posts/202402/dupname_4444444444444444444.jpg", "content_asset": "content/instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b.assets/2024-01-06-duplicate-basename-path-b-01.jpg", "reference": "2024-01-06-duplicate-basename-path-b.assets/2024-01-06-duplicate-basename-path-b-01.jpg", "trunk_asset": "content/instagram.assets/posts/2024/01/2024-01-06-duplicate-basename-path-b-01.jpg", "trunk_reference": "instagram.assets/posts/2024/01/2024-01-06-duplicate-basename-path-b-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704499200},
+    {"entity_id": "instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "content_asset": "content/instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf.assets/2024-01-07-unicode-caption-emoji-and-caf-01.jpg", "reference": "2024-01-07-unicode-caption-emoji-and-caf.assets/2024-01-07-unicode-caption-emoji-and-caf-01.jpg", "trunk_asset": "content/instagram.assets/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf-01.jpg", "trunk_reference": "instagram.assets/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704585600},
+    {"entity_id": "instagram/posts/2024/01/2024-01-09-photo-post", "source_uri": "media/posts/202401/photo_1111111111111111111.jpg", "content_asset": "content/instagram/posts/2024/01/2024-01-09-photo-post.assets/2024-01-09-photo-post-01.jpg", "reference": "2024-01-09-photo-post.assets/2024-01-09-photo-post-01.jpg", "trunk_asset": "content/instagram.assets/posts/2024/01/2024-01-09-photo-post-01.jpg", "trunk_reference": "instagram.assets/posts/2024/01/2024-01-09-photo-post-01.jpg", "status": "present", "kind": "post", "creation_timestamp": 1704758400},
+    {"entity_id": "instagram/posts/2024/01/2024-01-10-meta-escaped-caf", "source_uri": "media/posts/202403/meta_8888888888888888888.jpg", "content_asset": null, "reference": null, "trunk_asset": null, "trunk_reference": null, "status": "missing", "kind": "post", "creation_timestamp": 1704844800},
+    {"entity_id": "instagram/reels/2024/01/2024-01-10-reel-cover-still", "source_uri": "media/reels/202401/cover_6666666666666666666.jpg", "content_asset": "content/instagram/reels/2024/01/2024-01-10-reel-cover-still.assets/2024-01-10-reel-cover-still-01.jpg", "reference": "2024-01-10-reel-cover-still.assets/2024-01-10-reel-cover-still-01.jpg", "trunk_asset": "content/instagram.assets/reels/2024/01/2024-01-10-reel-cover-still-01.jpg", "trunk_reference": "instagram.assets/reels/2024/01/2024-01-10-reel-cover-still-01.jpg", "status": "present", "kind": "reel", "creation_timestamp": 1704844800},
+    {"entity_id": "instagram/stories/2024/01/2024-01-11-story-frame", "source_uri": "media/stories/202401/story_5555555555555555555.jpg", "content_asset": "content/instagram/stories/2024/01/2024-01-11-story-frame.assets/2024-01-11-story-frame-01.jpg", "reference": "2024-01-11-story-frame.assets/2024-01-11-story-frame-01.jpg", "trunk_asset": "content/instagram.assets/stories/2024/01/2024-01-11-story-frame-01.jpg", "trunk_reference": "instagram.assets/stories/2024/01/2024-01-11-story-frame-01.jpg", "status": "present", "kind": "story", "creation_timestamp": 1704931200}
   ],
   "missing_media": [
     {"entity_id": "instagram/posts/2024/01/2024-01-04-missing-media-on-purpose", "source_uri": "media/posts/202401/missing_does_not_exist_9999999999.jpg", "status": "missing"},

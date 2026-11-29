@@ -73,7 +73,7 @@ pub(crate) fn prove_new_workspace_end_to_end(case: &ModeCase, run_id: &str) {
     assert_content_byte_identical(&root, &src, case, &input, None);
     assert_adoption_sidecars(&root, &src, case, &input, "new", None);
     assert_frontmatter_has_no_adoption_provenance(&root, &src, case, &input, None);
-    assert_external_asset_boundary_is_explicit(&root, &src, case);
+    assert_page_local_media_is_adopted(&root, &src, case, &input, None);
     assert_validate_strictly_precedes_build(&root, &boris_bin, _boris_dir.path(), &input);
 }
 
@@ -110,7 +110,7 @@ pub(crate) fn prove_existing_workspace_end_to_end(case: &ModeCase, run_id: &str)
     assert_content_byte_identical(&workspace, &src, case, &input, Some("imported"));
     assert_adoption_sidecars(&workspace, &src, case, &input, "existing", Some("imported"));
     assert_frontmatter_has_no_adoption_provenance(&workspace, &src, case, &input, Some("imported"));
-    assert_external_asset_boundary_is_explicit(&workspace, &src, case);
+    assert_page_local_media_is_adopted(&workspace, &src, case, &input, Some("imported"));
     assert!(
         workspace.join("content/index.md").is_file(),
         "the pre-existing workspace page survives outside the merge subfolder"

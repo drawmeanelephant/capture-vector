@@ -1,13 +1,13 @@
 {
   "format": "boris-obsidian-migration-lab",
-  "schema_version": 1,
-  "tool_version": "0.1.1",
+  "schema_version": 2,
+  "tool_version": "0.2.0",
   "source_vault": "/CAPTURE_ROOT/src/mini-obsidian",
   "summary": {
     "pages": 17,
     "attachments": 1,
-    "links_resolved": 11,
-    "links_unresolved": 2,
+    "links_resolved": 10,
+    "links_unresolved": 3,
     "links_ambiguous": 2,
     "heading_or_block_refs": 2
 
@@ -157,8 +157,8 @@
       "target": "Attachments/diagram.png",
       "status": "resolved",
       "is_embed": true,
-      "resolved_to": "assets/Attachments/diagram.png",
-      "note": "embed rewritten to Markdown link/image"
+      "resolved_to": "content/Embeds.assets/Attachments/diagram.png",
+      "note": "embed rewritten to page-local Markdown link/image"
     },
     {
       "source_path": "Embeds.md",
@@ -173,10 +173,10 @@
       "source_path": "Embeds.md",
       "raw": "![[Beta]]",
       "target": "Beta",
-      "status": "resolved",
+      "status": "unresolved",
       "is_embed": true,
-      "resolved_to": "Notes/Beta",
-      "note": "note embed flattened to wiki link (no live embed)"
+      "resolved_to": null,
+      "note": "unresolved attachment target"
     },
     {
       "source_path": "Embeds.md",
@@ -185,7 +185,16 @@
       "status": "unresolved",
       "is_embed": true,
       "resolved_to": null,
-      "note": "unresolved embed target; left raw"
+      "note": "unresolved attachment target"
+    },
+    {
+      "source_path": "Notes/Alpha.md",
+      "raw": "![[Attachments/diagram.png]]",
+      "target": "",
+      "status": "skipped_fence",
+      "is_embed": true,
+      "resolved_to": null,
+      "note": "inside fenced or inline code; left unchanged"
     },
     {
       "source_path": "Notes/Alpha.md",
@@ -194,7 +203,7 @@
       "status": "skipped_fence",
       "is_embed": true,
       "resolved_to": null,
-      "note": "inside fenced code; left unchanged"
+      "note": "inside fenced or inline code; left unchanged"
     },
     {
       "source_path": "Notes/Alpha.md",
@@ -217,6 +226,15 @@
     {
       "source_path": "Notes/Alpha.md",
       "raw": "[[Beta]]",
+      "target": "",
+      "status": "skipped_fence",
+      "is_embed": true,
+      "resolved_to": null,
+      "note": "inside fenced or inline code; left unchanged"
+    },
+    {
+      "source_path": "Notes/Alpha.md",
+      "raw": "[[Beta]]",
       "target": "Beta",
       "status": "resolved",
       "is_embed": false,
@@ -230,7 +248,7 @@
       "status": "skipped_fence",
       "is_embed": false,
       "resolved_to": null,
-      "note": "inside fenced code; left unchanged"
+      "note": "inside fenced or inline code; left unchanged"
     },
     {
       "source_path": "Notes/Alpha.md",
@@ -382,9 +400,9 @@
       "detail": "tasks plugin fenced block (not evaluated)"
     },
     {
-      "kind": "note_embed",
+      "kind": "unresolved_link",
       "source_path": "Embeds.md",
-      "detail": "![[Beta]] → [[Notes/Beta]]"
+      "detail": "![[Beta]]"
     },
     {
       "kind": "unresolved_link",
@@ -440,9 +458,9 @@
   "attachments": [
     {
       "source_path": "Attachments/diagram.png",
-      "output_path": "assets/Attachments/diagram.png",
       "referenced": true,
-      "copied": true
+      "copied": true,
+      "copies": [{"page_output_path": "content/Embeds.md","output_path": "content/Embeds.assets/Attachments/diagram.png","reference": "Embeds.assets/Attachments/diagram.png","copied": true,"status": "copied","reason": ""}]
     }
   ],
   "unsupported_items": [
@@ -487,6 +505,11 @@
       "source_path": "Dataview Demo.md",
       "reason": "tasks_plugin",
       "detail": "tasks plugin fenced block (not evaluated)"
+    },
+    {
+      "source_path": "Embeds.md",
+      "reason": "unresolved",
+      "detail": "![[Beta]]"
     },
     {
       "source_path": "Embeds.md",

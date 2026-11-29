@@ -5,7 +5,7 @@ title: "Dataview Demo"
   format: boris-obsidian-migration-lab
   source_path: Dataview Demo.md
   entity_id: Dataview-Demo
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 # Dataview Demo
 

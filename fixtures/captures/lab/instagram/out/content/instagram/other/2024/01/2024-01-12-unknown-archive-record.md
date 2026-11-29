@@ -29,7 +29,7 @@ conversion: human_review
 encoding: utf-8
 media:
   - uri: media/other/not_in_fixture.jpg
-    theme: assets/media/instagram/other/2024/01/2024-01-12-unknown-archive-record-01.jpg
+    asset: 
     present: false
 notes:
   - no durable media id; used fallback_hash

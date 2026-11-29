@@ -62,7 +62,7 @@ fn live_pinned_lab_converts_one_fixture_into_a_temp_dir() {
 }
 
 /// Probes recorded against the real pinned lab at
-/// ce40d78a0cd20f3e36550c7a85391903672bcb5a: symlinked spellings are refused
+/// 9b2c41617929a97f47b9d2a21eb9deb359ff5eee: symlinked spellings are refused
 /// with a stable error name on stderr, and nothing is written. The exit
 /// code varies by mode (2 for mode-specific input validation, 3 once
 /// validateRoots runs) — the error NAME is the stable refusal signal,
@@ -159,6 +159,7 @@ const CLEAN: &[(&str, &str, &str)] = &[
     ("atproto", "--root", "mini-atproto"),
     ("wordpress", "--wxr", "mini-wxr/export.xml"),
     ("filed", "--filed-root", "mini-filed"),
+    ("instagram", "--dump", "mini-instagram"),
 ];
 
 /// Emit modes whose fixture output fails Boris on graph or route checks
@@ -167,7 +168,6 @@ const CLEAN: &[(&str, &str, &str)] = &[
 const GRAPH_FAILURES: &[(&str, &str, &str)] = &[
     ("obsidian", "--vault", "mini-obsidian"),
     ("notion", "--export", "mini-notion"),
-    ("instagram", "--dump", "mini-instagram"),
     ("starlight", "--root", "mini-starlight"),
 ];
 

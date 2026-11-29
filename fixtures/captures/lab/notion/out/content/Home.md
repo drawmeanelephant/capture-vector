@@ -6,7 +6,7 @@ title: Home
   source_path: Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md
   entity_id: Home
   notion_page_id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-  tool_version: 0.1.0
+  tool_version: 0.2.0
 -->
 # Home
 
@@ -14,7 +14,7 @@ Welcome to the synthetic Notion Markdown & CSV export.
 
 Nested guide: [[Home/Nested-Guide]]
 
-Attachment: ![diagram](../media/Home/Nested-Guide/diagram.png)
+Attachment: ![diagram](Home.assets/Home/Nested-Guide/diagram.png)
 
 Missing page: [Missing](Missing%20Page%20zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.md)
 

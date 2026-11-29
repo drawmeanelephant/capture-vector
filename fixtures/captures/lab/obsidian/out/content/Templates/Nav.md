@@ -5,7 +5,7 @@ title: "Nav Template"
   format: boris-obsidian-migration-lab
   source_path: Templates/Nav.md
   entity_id: Templates/Nav
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 
 [[${navLink}|${navName}]]

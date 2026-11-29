@@ -7,7 +7,7 @@ parent: Home
   source_path: Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md
   entity_id: Home/Nested-Guide
   notion_page_id: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-  tool_version: 0.1.0
+  tool_version: 0.2.0
 -->
 # Nested Guide
 
@@ -15,4 +15,4 @@ Child of Home.
 
 Deep page: [[Home/Nested-Guide/Deep-Page]]
 
-Local image: ![diagram](../../media/Home/Nested-Guide/diagram.png)
+Local image: ![diagram](Nested-Guide.assets/Home/Nested-Guide/diagram.png)

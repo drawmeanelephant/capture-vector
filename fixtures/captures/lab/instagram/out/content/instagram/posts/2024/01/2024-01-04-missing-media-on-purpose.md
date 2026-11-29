@@ -29,7 +29,7 @@ conversion: human_review
 encoding: utf-8
 media:
   - uri: media/posts/202401/missing_does_not_exist_9999999999.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-04-missing-media-on-purpose-01.jpg
+    asset: 
     present: false
 notes:
   - missing media: media/posts/202401/missing_does_not_exist_9999999999.jpg

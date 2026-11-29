@@ -5,7 +5,7 @@ title: "Hello World spaced"
   format: boris-obsidian-migration-lab
   source_path: Clash/Hello World.md
   entity_id: Clash/Hello-World
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 
 Spaced name

@@ -13,8 +13,8 @@ January 2, 2024 · 12:00 AM UTC
 Carousel: two frames 🎨 café
 
 <div class="instagram-gallery">
-  <figure class="instagram-gallery__item"><img src="../../../../assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-01.jpg" alt="Carousel: two frames 🎨 café"></figure>
-  <figure class="instagram-gallery__item"><img src="../../../../assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-02.jpg" alt="Carousel: two frames 🎨 café"></figure>
+  <figure class="instagram-gallery__item"><img src="2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-01.jpg" alt="Carousel: two frames 🎨 café"></figure>
+  <figure class="instagram-gallery__item"><img src="2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-02.jpg" alt="Carousel: two frames 🎨 café"></figure>
 </div>
 
 <!-- boris-migration-provenance
@@ -32,10 +32,10 @@ conversion: transformed
 encoding: utf-8
 media:
   - uri: media/posts/202401/carousel_2222222222222222222_a.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-01.jpg
+    asset: 2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-01.jpg
     present: true
   - uri: media/posts/202401/carousel_2222222222222222222_b.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-02.jpg
+    asset: 2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-02.jpg
     present: true
 notes:
   - carousel: multiple media items

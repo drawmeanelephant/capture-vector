@@ -29,7 +29,7 @@ conversion: human_review
 encoding: meta-latin1-repaired
 media:
   - uri: media/posts/202403/meta_8888888888888888888.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-10-meta-escaped-caf-01.jpg
+    asset: 
     present: false
 notes:
   - repaired Meta Latin-1 escaped UTF-8 text

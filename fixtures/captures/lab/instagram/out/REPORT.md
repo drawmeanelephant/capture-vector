@@ -1,7 +1,7 @@
 # Instagram Takeout → Boris migration report
 
 - **format:** `boris-instagram-migration-lab`
-- **schema_version:** 2
+- **schema_version:** 3
 - **source_dump:** `/CAPTURE_ROOT/src/mini-instagram`
 
 ## Summary
@@ -41,7 +41,7 @@
 - output: `content/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2.md`
 - human_slug: `simple-photo-post-with-drawmeanelephant`
 - iso_timestamp: `2024-01-01T00:00:00Z`
-- cover_asset: `assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg`
+- cover_asset: `2024-01-01-simple-photo-post-with-drawmeanelephant-2.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg`
 - kind: `post`
 - conversion: `exact`
 - source: `your_instagram_activity/content/posts_1.json`
@@ -56,7 +56,7 @@
 - output: `content/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant.md`
 - human_slug: `simple-photo-post-with-drawmeanelephant`
 - iso_timestamp: `2024-01-01T00:00:00Z`
-- cover_asset: `assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg`
+- cover_asset: `2024-01-01-simple-photo-post-with-drawmeanelephant.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg`
 - kind: `post`
 - conversion: `exact`
 - source: `your_instagram_activity/content/posts_1.json`
@@ -69,7 +69,7 @@
 - output: `content/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf.md`
 - human_slug: `carousel-two-frames-caf`
 - iso_timestamp: `2024-01-02T00:00:00Z`
-- cover_asset: `assets/media/instagram/posts/2024/01/2024-01-02-carousel-two-frames-caf-01.jpg`
+- cover_asset: `2024-01-02-carousel-two-frames-caf.assets/2024-01-02-carousel-two-frames-caf-01.jpg`
 - kind: `post`
 - conversion: `transformed`
 - source: `your_instagram_activity/content/posts_1.json`
@@ -111,7 +111,7 @@
 - output: `content/instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a.md`
 - human_slug: `duplicate-basename-path-a`
 - iso_timestamp: `2024-01-05T00:00:00Z`
-- cover_asset: `assets/media/instagram/posts/2024/01/2024-01-05-duplicate-basename-path-a-01.jpg`
+- cover_asset: `2024-01-05-duplicate-basename-path-a.assets/2024-01-05-duplicate-basename-path-a-01.jpg`
 - kind: `post`
 - conversion: `exact`
 - source: `your_instagram_activity/content/posts_1.json`
@@ -123,7 +123,7 @@
 - output: `content/instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b.md`
 - human_slug: `duplicate-basename-path-b`
 - iso_timestamp: `2024-01-06T00:00:00Z`
-- cover_asset: `assets/media/instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b-01.jpg`
+- cover_asset: `2024-01-06-duplicate-basename-path-b.assets/2024-01-06-duplicate-basename-path-b-01.jpg`
 - kind: `post`
 - conversion: `exact`
 - source: `your_instagram_activity/content/posts_1.json`
@@ -135,7 +135,7 @@
 - output: `content/instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf.md`
 - human_slug: `unicode-caption-emoji-and-caf`
 - iso_timestamp: `2024-01-07T00:00:00Z`
-- cover_asset: `assets/media/instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf-01.jpg`
+- cover_asset: `2024-01-07-unicode-caption-emoji-and-caf.assets/2024-01-07-unicode-caption-emoji-and-caf-01.jpg`
 - kind: `post`
 - conversion: `exact`
 - source: `your_instagram_activity/content/posts_1.json`
@@ -161,7 +161,7 @@
 - output: `content/instagram/posts/2024/01/2024-01-09-photo-post.md`
 - human_slug: `photo-post`
 - iso_timestamp: `2024-01-09T00:00:00Z`
-- cover_asset: `assets/media/instagram/posts/2024/01/2024-01-09-photo-post-01.jpg`
+- cover_asset: `2024-01-09-photo-post.assets/2024-01-09-photo-post-01.jpg`
 - kind: `post`
 - conversion: `exact`
 - source: `your_instagram_activity/content/posts_1.json`
@@ -188,7 +188,7 @@
 - output: `content/instagram/reels/2024/01/2024-01-10-reel-cover-still.md`
 - human_slug: `reel-cover-still`
 - iso_timestamp: `2024-01-10T00:00:00Z`
-- cover_asset: `assets/media/instagram/reels/2024/01/2024-01-10-reel-cover-still-01.jpg`
+- cover_asset: `2024-01-10-reel-cover-still.assets/2024-01-10-reel-cover-still-01.jpg`
 - kind: `reel`
 - conversion: `transformed`
 - source: `your_instagram_activity/content/reels.json`
@@ -200,7 +200,7 @@
 - output: `content/instagram/stories/2024/01/2024-01-11-story-frame.md`
 - human_slug: `story-frame`
 - iso_timestamp: `2024-01-11T00:00:00Z`
-- cover_asset: `assets/media/instagram/stories/2024/01/2024-01-11-story-frame-01.jpg`
+- cover_asset: `2024-01-11-story-frame.assets/2024-01-11-story-frame-01.jpg`
 - kind: `story`
 - conversion: `transformed`
 - source: `your_instagram_activity/content/stories.json`
@@ -217,4 +217,4 @@
 
 Machine-readable twin: `report.json`.
 Media enrichment manifest: `media_manifest.json`.
-Generated Markdown under `content/`; assets under `theme/assets/`.
+Generated Markdown and page-owned media under `content/`; the theme owns only layout/CSS assets.

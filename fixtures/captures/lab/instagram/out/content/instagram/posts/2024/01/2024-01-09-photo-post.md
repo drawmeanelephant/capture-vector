@@ -10,7 +10,7 @@ tags: [instagram, post]
 
 January 9, 2024 · 12:00 AM UTC
 
-<img src="../../../../assets/media/instagram/posts/2024/01/2024-01-09-photo-post-01.jpg" alt="Untitled Instagram post">
+![Untitled Instagram post](2024-01-09-photo-post.assets/2024-01-09-photo-post-01.jpg)
 
 <!-- boris-migration-provenance
 source_format: instagram-takeout
@@ -27,6 +27,6 @@ conversion: exact
 encoding: utf-8
 media:
   - uri: media/posts/202401/photo_1111111111111111111.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-09-photo-post-01.jpg
+    asset: 2024-01-09-photo-post.assets/2024-01-09-photo-post-01.jpg
     present: true
 -->

@@ -1,18 +1,19 @@
 {
   "format": "boris-notion-media-manifest",
-  "schema_version": 1,
+  "schema_version": 2,
+  "policy": "Referenced local media is copied byte-for-byte into each referencing page sibling <stem>.assets tree; shared sources are duplicated per page. Unreferenced inventoried media is evidence-only and is not copied. No network fetch; inputs never modified.",
   "entries": [
     {
       "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png",
-      "output_path": "media/Home/Nested-Guide/diagram.png",
       "referenced": true,
-      "copied": true
+      "copied": true,
+      "copies": [{"page_output_path": "content/Home.md","output_path": "content/Home.assets/Home/Nested-Guide/diagram.png","reference": "Home.assets/Home/Nested-Guide/diagram.png","copied": true,"status": "copied","reason": ""},{"page_output_path": "content/Home/Nested-Guide.md","output_path": "content/Home/Nested-Guide.assets/Home/Nested-Guide/diagram.png","reference": "Nested-Guide.assets/Home/Nested-Guide/diagram.png","copied": true,"status": "copied","reason": ""}]
     },
     {
       "source_path": "README.md",
-      "output_path": "media/README.md",
       "referenced": false,
-      "copied": true
+      "copied": false,
+      "copies": []
     }
   ]
 }

@@ -356,7 +356,7 @@ fn a_version_mismatch_names_what_was_found_and_the_pin() {
 fn lab_pin() -> Pin {
     Pin {
         version: "boris-migration-lab/0.8.1".into(),
-        vcs_revision: "ce40d78a0cd20f3e36550c7a85391903672bcb5a".into(),
+        vcs_revision: "9b2c41617929a97f47b9d2a21eb9deb359ff5eee".into(),
     }
 }
 

@@ -12,8 +12,8 @@ January 3, 2024 · 12:00 AM UTC
 
 Video post \(no OCR\)
 
-<video class="instagram-video" controls preload="metadata" src="../../../../assets/media/instagram/posts/2024/01/2024-01-03-video-post-no-ocr-01.mp4">
-  <a href="../../../../assets/media/instagram/posts/2024/01/2024-01-03-video-post-no-ocr-01.mp4">Download the video</a>
+<video class="instagram-video" controls preload="metadata" src="2024-01-03-video-post-no-ocr.assets/2024-01-03-video-post-no-ocr-01.mp4">
+  <a href="2024-01-03-video-post-no-ocr.assets/2024-01-03-video-post-no-ocr-01.mp4">Download the video</a>
 </video>
 
 <!-- boris-migration-provenance
@@ -31,7 +31,7 @@ conversion: transformed
 encoding: utf-8
 media:
   - uri: media/posts/202401/video_7777777777777777777.mp4
-    theme: assets/media/instagram/posts/2024/01/2024-01-03-video-post-no-ocr-01.mp4
+    asset: 2024-01-03-video-post-no-ocr.assets/2024-01-03-video-post-no-ocr-01.mp4
     present: true
 notes:
   - video media present (no embed; path preserved)

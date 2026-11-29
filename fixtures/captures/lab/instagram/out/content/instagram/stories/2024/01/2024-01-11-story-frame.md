@@ -12,7 +12,7 @@ January 11, 2024 · 12:00 AM UTC
 
 Story frame
 
-<img src="../../../../assets/media/instagram/stories/2024/01/2024-01-11-story-frame-01.jpg" alt="Story frame">
+![Story frame](2024-01-11-story-frame.assets/2024-01-11-story-frame-01.jpg)
 
 <!-- boris-migration-provenance
 source_format: instagram-takeout
@@ -29,6 +29,6 @@ conversion: transformed
 encoding: utf-8
 media:
   - uri: media/stories/202401/story_5555555555555555555.jpg
-    theme: assets/media/instagram/stories/2024/01/2024-01-11-story-frame-01.jpg
+    asset: 2024-01-11-story-frame.assets/2024-01-11-story-frame-01.jpg
     present: true
 -->

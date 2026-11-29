@@ -7,7 +7,7 @@ tags: [home, vault]
   format: boris-obsidian-migration-lab
   source_path: Welcome.md
   entity_id: Welcome
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 
 # Welcome

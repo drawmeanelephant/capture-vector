@@ -12,7 +12,7 @@ January 7, 2024 · 12:00 AM UTC
 
 Unicode caption: 日本語 emoji 🐘 and café
 
-<img src="../../../../assets/media/instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf-01.jpg" alt="Unicode caption: 日本語 emoji 🐘 and café">
+![Unicode caption: 日本語 emoji 🐘 and café](2024-01-07-unicode-caption-emoji-and-caf.assets/2024-01-07-unicode-caption-emoji-and-caf-01.jpg)
 
 <!-- boris-migration-provenance
 source_format: instagram-takeout
@@ -29,6 +29,6 @@ conversion: exact
 encoding: utf-8
 media:
   - uri: media/posts/202401/photo_1111111111111111111.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-07-unicode-caption-emoji-and-caf-01.jpg
+    asset: 2024-01-07-unicode-caption-emoji-and-caf.assets/2024-01-07-unicode-caption-emoji-and-caf-01.jpg
     present: true
 -->

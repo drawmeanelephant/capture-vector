@@ -297,7 +297,7 @@ fn assert_emit_report_is_family_evidence(ws: &Path, run_id: &str, case: &ModeCas
     let report = Report::decode(&report_bytes).expect("pinned report decodes");
     match (case.mode, &report) {
         ("instagram", Report::Instagram(report)) => {
-            assert_eq!(report.schema_version, 2);
+            assert_eq!(report.schema_version, 3);
             assert_eq!(report.summary.pages, 14);
             assert_eq!(report.pages.len(), 14);
             assert_eq!(report.summary.media_manifest, 14);
@@ -311,16 +311,37 @@ fn assert_emit_report_is_family_evidence(ws: &Path, run_id: &str, case: &ModeCas
                     .all(|page| page.output_path.starts_with("content/")),
                 "every pinned Instagram page row carries explicit content output authority"
             );
+            assert_eq!(
+                report
+                    .media_manifest
+                    .iter()
+                    .filter(|media| media.content_asset.is_some())
+                    .count(),
+                11,
+                "the pinned Instagram capture copies every present record media file"
+            );
             assert!(
                 report
                     .media_manifest
                     .iter()
-                    .all(|media| media.theme_asset.starts_with("assets/media/")),
-                "Instagram media authority names theme assets outside the content candidate"
+                    .filter_map(|media| media.content_asset.as_deref())
+                    .all(|output| output.starts_with("content/") && output.contains(".assets/")),
+                "Instagram media authority names page-local assets inside the content candidate"
+            );
+            assert!(
+                report
+                    .media_manifest
+                    .iter()
+                    .filter(|media| media.status == "missing")
+                    .all(|media| media.content_asset.is_none()
+                        && media.reference.is_none()
+                        && media.trunk_asset.is_none()
+                        && media.trunk_reference.is_none()),
+                "missing Instagram media carries truthful null destination fields"
             );
         }
         ("notion", Report::Notion(report)) => {
-            assert_eq!(report.schema_version, 1);
+            assert_eq!(report.schema_version, 2);
             assert_eq!(report.summary.pages, 9);
             assert_eq!(report.pages.len(), 9);
             assert_eq!(report.summary.media, 2);
@@ -335,12 +356,29 @@ fn assert_emit_report_is_family_evidence(ws: &Path, run_id: &str, case: &ModeCas
                     .all(|page| page.output_path.starts_with("content/")),
                 "every pinned Notion page row carries explicit content output authority"
             );
+            let diagram = report
+                .media
+                .iter()
+                .find(|media| media.source_path.ends_with("diagram.png"))
+                .expect("the pinned Notion report carries its shared diagram");
+            assert_eq!(
+                diagram.copies.len(),
+                2,
+                "the shared Notion diagram is duplicated once per referencing page"
+            );
+            assert!(
+                diagram.copies.iter().all(|copy| copy.copied
+                    && copy.output_path.starts_with("content/")
+                    && copy.output_path.contains(".assets/")
+                    && !copy.reference.starts_with("../")),
+                "Notion media authority names page-local copies inside the content candidate"
+            );
             assert!(
                 report
                     .media
                     .iter()
-                    .all(|media| media.output_path.starts_with("media/")),
-                "Notion media authority names a sibling tree outside the content candidate"
+                    .any(|media| !media.referenced && !media.copied && media.copies.is_empty()),
+                "unreferenced Notion media remains evidence-only"
             );
         }
         (mode, report) => panic!("{mode} decoded the wrong report family: {report:?}"),
