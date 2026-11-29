@@ -206,16 +206,140 @@ fn hugo_folder_picker_inventories_first_then_emits_into_runs() {
     );
 }
 
-#[cfg(unix)]
+fn drive_jekyll_to_inventory(h: &mut Harness, jekyll: PathBuf) -> ImportJob {
+    h.script(&["cmd:migrate.new"]);
+    choose(h, "static");
+    choose(h, "jekyll");
+
+    let request = answer_picker(h, "dialog-field-root-browse", jekyll.clone());
+    assert!(
+        matches!(request, ShellRequest::PickFolder { .. }),
+        "jekyll --root must pick a folder"
+    );
+    h.script(&["key:enter"]);
+
+    assert!(h.has("dialog-progress"));
+    let inventory = take_import(h);
+    assert_eq!(inventory.mode, "jekyll-inventory");
+    assert_eq!(inventory.inputs, vec![("--root".into(), jekyll)]);
+    inventory
+}
+
+fn complete_inventory_and_start_jekyll_emit(h: &mut Harness, inventory: &ImportJob) -> ImportJob {
+    finish_stub(h, inventory);
+    assert!(h.has("dialog-dialog"), "inventory review gate opens");
+    h.script(&["key:enter"]);
+
+    assert!(h.has("dialog-progress"));
+    let emit = take_import(h);
+    assert_eq!(emit.mode, "jekyll");
+    assert_eq!(emit.inputs, inventory.inputs);
+    assert_ne!(emit.run_id, inventory.run_id);
+    emit
+}
+
 #[test]
-fn cancelling_progress_kills_the_lab_and_records_a_cancelled_run() {
+fn jekyll_folder_picker_inventories_first_then_emits_into_runs() {
+    let (_t, root) = workspace();
+    let jekyll = root.join("mini-jekyll-source");
+    std::fs::create_dir_all(jekyll.join("_posts")).unwrap();
+    std::fs::write(jekyll.join("_config.yml"), "title: Source\n").unwrap();
+    let mut h = harness(&root);
+
+    let inventory = drive_jekyll_to_inventory(&mut h, jekyll.clone());
+    let emit = complete_inventory_and_start_jekyll_emit(&mut h, &inventory);
+    finish_stub(&mut h, &emit);
+
+    assert!(!h.has("dialog-dialog"), "completion closes progress");
+    assert_eq!(
+        h.state().selected_key(),
+        Some(format!("run:{}", emit.run_id).as_str())
+    );
+    for (id, mode) in [
+        (&inventory.run_id, "jekyll-inventory"),
+        (&emit.run_id, "jekyll"),
+    ] {
+        let rec = run_record(&root, id);
+        assert_eq!(rec.mode, mode);
+        assert_eq!(rec.finished.unwrap().exit, store::FinishedExit::Ok);
+        assert_eq!(rec.inputs[0].path, jekyll.display().to_string());
+    }
+    assert!(
+        root.join(".cv/imports")
+            .join(&emit.run_id)
+            .join("out")
+            .join("provenance")
+            .is_dir(),
+        "the captured Jekyll emit carries provenance evidence"
+    );
+    assert!(
+        !root
+            .join(".cv/imports")
+            .join(&emit.run_id)
+            .join("out")
+            .join("_config.yml")
+            .exists(),
+        "the source tree is not copied wholesale into the run"
+    );
+    assert!(h.state().status.contains("Import finished"));
+}
+
+#[test]
+fn jekyll_zero_exit_without_authoritative_report_is_not_called_finished() {
+    let (_t, root) = workspace();
+    let jekyll = root.join("mini-jekyll-source");
+    std::fs::create_dir_all(jekyll.join("_posts")).unwrap();
+    let mut h = harness(&root);
+
+    let inventory = drive_jekyll_to_inventory(&mut h, jekyll);
+    let emit = complete_inventory_and_start_jekyll_emit(&mut h, &inventory);
+    run_stub_lab(
+        &emit.workspace,
+        &emit.run_id,
+        &emit.mode,
+        emit.inputs.clone(),
+        emit.extras.clone(),
+    )
+    .unwrap();
+    std::fs::remove_file(
+        root.join(".cv/imports")
+            .join(&emit.run_id)
+            .join("out")
+            .join("report.json"),
+    )
+    .unwrap();
+    h.state().notices().send(ShellNotice::ImportFinished {
+        job: emit.clone(),
+        actual_run_id: Some(emit.run_id.clone()),
+        result: Ok(()),
+    });
+    h.settle();
+
+    assert!(
+        h.state().status.contains("could not be verified"),
+        "zero exit without report.json is disclosed as unverified: {}",
+        h.state().status
+    );
+    assert!(
+        !h.state().status.contains("Import finished"),
+        "strict completion evidence never becomes a finish: {}",
+        h.state().status
+    );
+    assert_eq!(
+        h.state().selected_key(),
+        Some(format!("run:{}", emit.run_id).as_str())
+    );
+}
+
+#[cfg(unix)]
+fn cancelling_inventory_first_import_records_cancelled(mode: &str) {
     use cv_core::engine::EngineSource;
     use cv_engine::lab::{self as engine_lab, PINNED};
     const FAKE: &str = include_str!("../../cv-engine/tests/fake-lab/boris-migration-lab");
 
     let (_t, root) = workspace();
-    let hugo = root.join("hugo-source");
-    std::fs::create_dir_all(hugo.join("content")).unwrap();
+    let source = root.join(format!("{mode}-source"));
+    std::fs::create_dir_all(source.join("content")).unwrap();
     let lab_dir = tempfile::tempdir().unwrap();
     let bin = lab_dir.path().join(engine_lab::exe_name());
     common::install_executable(&bin, FAKE);
@@ -232,17 +356,18 @@ fn cancelling_progress_kills_the_lab_and_records_a_cancelled_run() {
     let mut h = harness(&root);
     h.script(&["cmd:migrate.new"]);
     choose(&mut h, "static");
-    choose(&mut h, "hugo");
+    choose(&mut h, mode);
     h.state_mut().dialog_browse(0);
     let request = take_request(&mut h);
     let ShellRequest::PickFolder { purpose } = request else {
-        panic!("hugo --root must pick a folder");
+        panic!("{mode} --root must pick a folder");
     };
-    h.state_mut().picked(purpose, Some(hugo));
+    h.state_mut().picked(purpose, Some(source));
     h.settle();
     h.script(&["key:enter"]);
 
     let inventory = take_import(&mut h);
+    assert_eq!(inventory.mode, format!("{mode}-inventory"));
     assert!(h.has("dialog-progress"));
     let worker =
         cv_app::migrate::spawn_import_with(h.state_mut(), inventory.clone(), Some(identity))
@@ -269,6 +394,18 @@ fn cancelling_progress_kills_the_lab_and_records_a_cancelled_run() {
         Some(format!("run:{}", inventory.run_id).as_str())
     );
     assert!(h.state().status.contains("cancelled"));
+}
+
+#[cfg(unix)]
+#[test]
+fn cancelling_hugo_progress_kills_the_lab_and_records_a_cancelled_run() {
+    cancelling_inventory_first_import_records_cancelled("hugo");
+}
+
+#[cfg(unix)]
+#[test]
+fn cancelling_jekyll_progress_kills_the_lab_and_records_a_cancelled_run() {
+    cancelling_inventory_first_import_records_cancelled("jekyll");
 }
 
 #[cfg(unix)]

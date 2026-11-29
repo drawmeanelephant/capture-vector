@@ -65,9 +65,9 @@ fn real_lab_runs_project_like_the_captures() {
     }
 }
 
-/// The only inventory-first mode the narrowed #172 wizard exposes must
-/// really decode. Other families remain intentionally out of scope until
-/// their own issues widen the wizard.
+/// The inventory-first modes the wizard exposes must really decode. Other
+/// families remain intentionally out of scope until their own evidence widens
+/// the wizard.
 #[test]
 #[ignore = "needs a real boris-migration-lab"]
 fn real_inventory_modes_decode_with_count_evidence() {
@@ -81,8 +81,11 @@ fn real_inventory_modes_decode_with_count_evidence() {
     )
     .expect("pinned lab");
 
-    // The exposed inventory-first family and its fixture input.
-    let cases: &[(&str, &str, &str)] = &[("hugo-inventory", "--root", "mini-hugo")];
+    // The exposed inventory-first families and their fixture inputs.
+    let cases: &[(&str, &str, &str)] = &[
+        ("hugo-inventory", "--root", "mini-hugo"),
+        ("jekyll-inventory", "--root", "mini-jekyll"),
+    ];
     for (i, (mode, flag, input)) in cases.iter().enumerate() {
         let spec = engine_lab::mode(mode).unwrap();
         // Sanity: this mode is actually exposed through the wizard projection.
@@ -121,14 +124,14 @@ fn real_inventory_modes_decode_with_count_evidence() {
     }
 }
 
-/// Issue #172 scope is an explicit allowlist: exactly `wordpress` (file
-/// input) and `hugo` (folder input, inventory first). Every other emitting
-/// mode — even ones whose inventory contracts exist — stays unprojected
-/// until its own issue widens the wizard. `hugo-inventory` remains
-/// projected internally as Hugo's companion but is never a standalone
-/// emitting choice.
+/// The wizard projection is an explicit evidence-backed allowlist:
+/// `wordpress` (file input), `hugo`, and `jekyll` (folder inputs, inventory
+/// first). Every other emitting mode — even ones whose inventory contracts
+/// exist — stays unprojected until its own evidence widens the wizard. The
+/// Hugo/Jekyll inventory companions remain projected internally but are never
+/// standalone emitting choices.
 #[test]
-fn the_projection_is_exactly_the_issue_172_allowlist() {
+fn the_projection_is_the_evidence_backed_emitter_allowlist() {
     let projected: Vec<_> = cv_app::migrate::modes()
         .into_iter()
         .map(|m| m.name)
@@ -141,15 +144,16 @@ fn the_projection_is_exactly_the_issue_172_allowlist() {
     emitters.sort();
     assert_eq!(
         emitters,
-        ["hugo", "wordpress"],
-        "exactly the #172 emitters are projected"
+        ["hugo", "jekyll", "wordpress"],
+        "exactly the evidence-backed emitters are projected"
     );
-    assert!(
-        projected.iter().any(|m| m == "hugo-inventory"),
-        "hugo-inventory stays projected internally as Hugo's companion"
-    );
+    for companion in ["hugo-inventory", "jekyll-inventory"] {
+        assert!(
+            projected.iter().any(|m| m == companion),
+            "{companion} stays projected internally as its emitter's companion"
+        );
+    }
     for hidden in [
-        "jekyll",
         "substack",
         "enex",
         "ghost",
@@ -157,7 +161,6 @@ fn the_projection_is_exactly_the_issue_172_allowlist() {
         "mastodon",
         "atproto",
         "tinderbox",
-        "jekyll-inventory",
         "substack-inventory",
         "enex-inventory",
         "ghost-inventory",
@@ -168,7 +171,7 @@ fn the_projection_is_exactly_the_issue_172_allowlist() {
     ] {
         assert!(
             !projected.iter().any(|m| m == hidden),
-            "{hidden} must not be projected for #172"
+            "{hidden} must not be projected without wizard evidence"
         );
     }
 }
