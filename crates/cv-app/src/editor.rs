@@ -61,7 +61,7 @@ pub fn edit_page(wb: &mut Workbench, page: &str) {
         return;
     };
     let input = crate::snapshot::content_input(&root);
-    open_for_editing(wb, &under_input(&input, page));
+    open_for_editing(wb, &root, &under_input(&input, page));
 }
 
 /// `input/page` without `.` segments, so a page opened from Pages and
@@ -77,22 +77,22 @@ fn under_input(input: &str, page: &str) -> String {
 }
 
 /// `CV_EDIT=<page>` opens that page for editing at launch, relative to
-/// the open workspace (else `CV_PROJECT`, else the working directory). A
-/// failure is shown in the status line.
-pub fn open_from_env(wb: &mut Workbench) {
+/// the root boot resolved (else the open workspace, `CV_PROJECT`, or the
+/// working directory). A failure is shown in the status line.
+pub(crate) fn open_from_env(wb: &mut Workbench, boot_root: Option<&Path>) {
     let Ok(rel) = std::env::var("CV_EDIT") else {
         return;
     };
-    open_for_editing(wb, &rel);
-}
-
-fn open_for_editing(wb: &mut Workbench, rel: &str) {
-    let root = wb
-        .workspace
-        .clone()
+    let root = boot_root
+        .map(Path::to_path_buf)
+        .or_else(|| wb.workspace.clone())
         .or_else(crate::workspace::project_env)
         .unwrap_or_else(|| ".".into());
-    match open_page(wb, &root, rel) {
+    open_for_editing(wb, &root, &rel);
+}
+
+fn open_for_editing(wb: &mut Workbench, root: &Path, rel: &str) {
+    match open_page(wb, root, rel) {
         Ok(_) => crate::logging::info("editor_open", &[("page", serde_json::json!(rel))]),
         Err(e) => {
             crate::logging::warn(
@@ -315,8 +315,8 @@ mod tests {
     fn a_refused_page_is_reported_in_the_status_line() {
         let (_dir, root) = root_beside_a_secret();
         let mut wb = crate::init();
-        wb.workspace = Some(root);
-        open_for_editing(&mut wb, "../secret.md");
+        wb.workspace = Some(root.clone());
+        open_for_editing(&mut wb, &root, "../secret.md");
         assert_eq!(
             wb.status,
             "cannot open ../secret.md for editing: not a confined project-relative path"

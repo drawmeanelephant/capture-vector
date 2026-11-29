@@ -127,7 +127,7 @@ pub fn boot(wb: &mut Workbench) {
     if wb.app.snapshot_epoch == 0 {
         let _ = open_corpus(wb, CANARY_CORPUS);
     }
-    editor::open_from_env(wb);
+    editor::open_from_env(wb, None);
 }
 
 /// Where an opened workspace finds its engine and keeps its recent list.
@@ -496,6 +496,7 @@ pub fn open_workspace(
 /// Native boot: `--project` → `CV_PROJECT` → most recent workspace. With
 /// none, see [`boot_without_workspace`]. A `--scene` that loaded its own project is left alone.
 pub fn native_boot(wb: &mut Workbench) {
+    let mut boot_root = None;
     if wb.app.snapshot_epoch == 0 {
         let env = WorkspaceEnv::native();
         let _inventory = new_workspace::probe_archetypes(wb, &env);
@@ -513,7 +514,8 @@ pub fn native_boot(wb: &mut Workbench) {
         );
         match pick {
             Some(root) => {
-                open_workspace(wb, root, &env);
+                open_workspace(wb, root.clone(), &env);
+                boot_root = Some(root);
             }
             None => {
                 logging::info("workspace_none", &[]);
@@ -521,7 +523,7 @@ pub fn native_boot(wb: &mut Workbench) {
             }
         }
     }
-    editor::open_from_env(wb);
+    editor::open_from_env(wb, boot_root.as_deref());
 }
 
 /// The fixture demo reads the build checkout's `fixtures/`; an installed
