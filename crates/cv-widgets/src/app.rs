@@ -353,7 +353,11 @@ pub(crate) fn input_on_key(s: &mut Workbench, ev: &rune::KeyEvent, tx: &mut Tx) 
         return false;
     };
     let before = s.selected_key().map(str::to_string);
+    let module_before = s.active;
     let used = s.key(&k);
+    if s.active != module_before {
+        tx.instant();
+    }
     if let Some(key) = s.selected_key()
         && before.as_deref() != Some(key)
     {
