@@ -156,6 +156,9 @@ fn adoptable_report_format(mode: &str) -> Option<&'static str> {
     match mode {
         "hugo" => Some(format::HUGO),
         "jekyll" => Some(format::JEKYLL),
+        "ghost" => Some(format::GHOST),
+        "mkdocs" => Some(format::MKDOCS),
+        "mastodon" => Some(format::MASTODON),
         "substack" => Some(format::SUBSTACK),
         "enex" => Some(format::ENEX),
         "obsidian" => Some(format::OBSIDIAN),
