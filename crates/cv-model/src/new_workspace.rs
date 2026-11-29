@@ -14,7 +14,12 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
+mod recovery;
+
 pub const NEW: &str = "shell.workspace.new";
+/// Deep link into New workspace for an opened empty folder: same form,
+/// with that folder prefilled as the location for a child workspace.
+pub const NEW_HERE: &str = "shell.workspace.new-here";
 pub const CREATING: &str = "shell.workspace.creating";
 /// Why New workspace waits before the engine has been asked.
 pub const LOCATING: &str = "Boris has not been located yet";
@@ -210,21 +215,25 @@ fn adoption_status(run_id: &str, report: &crate::adoption::AdoptionReport) -> St
 }
 
 impl Workbench {
-    /// `shell.workspace.new`: ask with the form, or say why it can't.
-    pub(crate) fn new_workspace(&mut self) {
+    fn open_new_workspace(&mut self, draft: Option<NewWorkspace>) {
         if self.create_cancel.is_some() {
             self.outcome_status("A workspace is already being created.");
             return;
         }
         match self.archetypes.clone() {
             Ok(a) => {
-                let spec = self.new_workspace_form(&a, None, None);
+                let spec = self.new_workspace_form(&a, draft.as_ref(), None);
                 self.apply(Intent::dialog(spec));
             }
             Err(why) => {
                 self.outcome_status(format!("New workspace is unavailable: {why}"));
             }
         }
+    }
+
+    /// `shell.workspace.new`: ask with the form, or say why it can't.
+    pub(crate) fn new_workspace(&mut self) {
+        self.open_new_workspace(None);
     }
 
     fn new_workspace_form(

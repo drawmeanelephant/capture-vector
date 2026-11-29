@@ -265,6 +265,7 @@ pub fn open_workspace(
             let lane = open_lane::for_root(&root);
             let _hold = lane.hold();
             lane.drop_stale();
+            let opened_empty = workspace::no_user_entries(&root);
             if latest.load(std::sync::atomic::Ordering::SeqCst) != generation {
                 return;
             }
@@ -456,6 +457,7 @@ pub fn open_workspace(
                 }
                 cv_model::modules::migrate::install(Box::new(prepared.migrate));
                 wb.reset_project(workspace_registry());
+                wb.workspace_opened_empty = opened_empty;
                 let status_operation = wb.begin_status_operation();
                 wb.workspace_key = Some(slots::workspace_key(&effect_root));
                 wb.workspace = Some(effect_root.clone());

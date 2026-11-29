@@ -49,6 +49,12 @@ impl Workbench {
                 "Show the failed build's diagnostic",
             ));
         }
+        if self.empty_workspace_recovery_available() {
+            out.push(
+                CommandSpec::new(new_workspace::NEW_HERE, "New workspace in this folder…")
+                    .disabled(self.archetypes.as_ref().err().cloned()),
+            );
+        }
         for (i, p) in self.recent.iter().enumerate() {
             out.push(CommandSpec::new(
                 format!("shell.workspace.recent.{i}"),
@@ -110,6 +116,7 @@ impl Workbench {
             },
             "shell.workspace.open" => self.requests.push(ShellRequest::PickWorkspace),
             new_workspace::NEW => self.new_workspace(),
+            new_workspace::NEW_HERE => self.new_workspace_here(),
             crate::dialog::RECENT => self.choose_recent(),
             // Reopening the open workspace starts a new watch and rearms recovery.
             "shell.watch.restart" => match self.workspace.clone() {
