@@ -1,6 +1,6 @@
 # Notion → Boris migration laboratory
 
-Format: `boris-notion-migration-lab` · schema 1 · tool 0.1.0
+Format: `boris-notion-migration-lab` · schema 2 · tool 0.2.0
 
 Source export: `/CAPTURE_ROOT/src/mini-notion`
 
@@ -29,11 +29,11 @@ Source export: `/CAPTURE_ROOT/src/mini-notion`
 
 ## Links
 
-- [resolved] `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md`: `![diagram](Home%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png)` → `media/Home/Nested-Guide/diagram.png`
+- [resolved] `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md`: `![diagram](Home%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png)` → `content/Home.assets/Home/Nested-Guide/diagram.png`
 - [unresolved] `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md`: `[Missing](Missing%20Page%20zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.md)`
 - [resolved] `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md`: `[Nested Guide](Home%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md)` → `Home/Nested-Guide`
 - [ambiguous] `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md`: `[Shared Name](Shared%20Name.md)`
-- [resolved] `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md`: `![diagram](Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png)` → `media/Home/Nested-Guide/diagram.png`
+- [resolved] `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md`: `![diagram](Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png)` → `content/Home/Nested-Guide.assets/Home/Nested-Guide/diagram.png`
 - [resolved] `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md`: `[Deep Page](Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/Deep%20Page%20cccccccccccccccccccccccccccccccc.md)` → `Home/Nested-Guide/Deep-Page`
 
 ## Hazards
@@ -67,8 +67,8 @@ Source export: `/CAPTURE_ROOT/src/mini-notion`
 
 ## Media
 
-- `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png` → `media/Home/Nested-Guide/diagram.png` (copied) (referenced)
-- `README.md` → `media/README.md` (copied)
+- `Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png` → `content/Home.assets/Home/Nested-Guide/diagram.png` (copied) (referenced)
+- `README.md` (unreferenced; inventory only)
 
 ---
 

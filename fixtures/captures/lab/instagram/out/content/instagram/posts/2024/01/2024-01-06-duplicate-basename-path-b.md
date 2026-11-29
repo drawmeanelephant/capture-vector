@@ -12,7 +12,7 @@ January 6, 2024 · 12:00 AM UTC
 
 Duplicate basename path B
 
-<img src="../../../../assets/media/instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b-01.jpg" alt="Duplicate basename path B">
+![Duplicate basename path B](2024-01-06-duplicate-basename-path-b.assets/2024-01-06-duplicate-basename-path-b-01.jpg)
 
 <!-- boris-migration-provenance
 source_format: instagram-takeout
@@ -29,6 +29,6 @@ conversion: exact
 encoding: utf-8
 media:
   - uri: media/posts/202402/dupname_4444444444444444444.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-06-duplicate-basename-path-b-01.jpg
+    asset: 2024-01-06-duplicate-basename-path-b.assets/2024-01-06-duplicate-basename-path-b-01.jpg
     present: true
 -->

@@ -46,85 +46,122 @@ pub(crate) fn assert_content_byte_identical(
     );
 }
 
-pub(crate) fn assert_external_asset_boundary_is_explicit(
+fn adopted_path(root: &Path, input: &str, relative: &str, subfolder: Option<&str>) -> PathBuf {
+    let display = match subfolder {
+        Some(subfolder) => format!("{subfolder}/{relative}"),
+        None => relative.to_string(),
+    };
+    root.join(input).join(display)
+}
+
+pub(crate) fn assert_page_local_media_is_adopted(
     root: &Path,
     src: &AdoptionSource,
     case: &ModeCase,
+    input: &str,
+    subfolder: Option<&str>,
 ) {
+    let media: Vec<_> = src
+        .files
+        .iter()
+        .filter(|file| !file.relative.ends_with(".md"))
+        .collect();
     assert!(
-        src.files.iter().all(|file| file.relative.ends_with(".md")),
-        "the pinned {} content candidate itself contains only Markdown; its media bytes are sibling outputs",
+        !media.is_empty(),
+        "the pinned {} content candidate carries page-local media bytes",
         case.mode
     );
+    for file in &media {
+        assert!(
+            file.relative.contains(".assets/"),
+            "{} media is page-local: {}",
+            case.mode,
+            file.relative
+        );
+        let landed = adopted_path(root, input, &file.relative, subfolder);
+        assert_eq!(
+            std::fs::read(&landed).unwrap(),
+            std::fs::read(&file.source).unwrap(),
+            "{} media bytes landed byte-identically at {}",
+            case.mode,
+            landed.display()
+        );
+    }
+
+    let adopted_text = |relative: &str| {
+        std::fs::read_to_string(adopted_path(root, input, relative, subfolder)).unwrap()
+    };
     match case.mode {
         "instagram" => {
-            let media_root = src.out.join("theme/assets/media");
             assert_eq!(
-                walk_files(&media_root).len(),
-                11,
-                "the pinned Instagram capture carries eleven theme-media files outside content/"
+                media.len(),
+                20,
+                "the pinned Instagram capture carries page and archive-trunk media inside content/"
             );
             assert!(
-                media_root
-                    .join("instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg")
-                    .is_file(),
-                "the pinned Instagram capture places post media below theme/assets/media"
+                !src.out.join("theme/assets/media").exists()
+                    && !src.out.join("assets/media").exists(),
+                "the pinned Instagram capture no longer emits sibling media roots"
             );
             assert!(
                 !root.join("theme/assets/media").exists() && !root.join("assets/media").exists(),
-                "the content-confined adoption seam does not copy Instagram theme media"
+                "Instagram adoption leaves no sibling media roots outside the content input"
             );
-            let post = src
-                .files
-                .iter()
-                .find(|file| {
-                    file.relative
-                        == "instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant.md"
-                })
-                .expect("the pinned simple photo post is part of the candidate");
-            let body = std::fs::read_to_string(&post.source).unwrap();
+            let post = adopted_text(
+                "instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant.md",
+            );
             assert!(
-                body.contains("../../../../assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg"),
-                "the pinned Instagram Markdown uses a parent-relative theme-asset reference"
+                post.contains("![Simple photo post with #drawmeanelephant](2024-01-01-simple-photo-post-with-drawmeanelephant.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg)"),
+                "the adopted Instagram post keeps its page-local media reference"
+            );
+            assert!(
+                !post.contains("../../../../assets/media/"),
+                "the adopted Instagram post no longer escapes the content tree"
+            );
+            let trunk = adopted_text("instagram.md");
+            assert!(
+                trunk.contains("img src=\"instagram.assets/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg\""),
+                "the adopted Instagram archive trunk keeps its own deterministic media copy"
+            );
+            assert!(
+                !trunk.contains("../assets/media/"),
+                "the adopted Instagram archive trunk no longer escapes the content tree"
             );
         }
         "notion" => {
-            let media_root = src.out.join("media");
             assert_eq!(
-                walk_files(&media_root).len(),
+                media.len(),
                 2,
-                "the pinned Notion capture carries two media-manifest files outside content/"
+                "the pinned Notion capture duplicates shared media once per referencing page"
             );
             assert!(
-                media_root.join("Home/Nested-Guide/diagram.png").is_file(),
-                "the pinned Notion capture places the referenced diagram below media/"
+                !src.out.join("media").exists(),
+                "the pinned Notion capture no longer emits a sibling media tree"
             );
             assert!(
                 !root.join("media").exists(),
-                "the content-confined adoption seam does not copy the Notion sibling media tree"
+                "Notion adoption leaves no sibling media tree outside the content input"
             );
-            let home = src
-                .files
-                .iter()
-                .find(|file| file.relative == "Home.md")
-                .expect("the pinned Notion home page is part of the candidate");
-            let home_body = std::fs::read_to_string(&home.source).unwrap();
+            let home = adopted_text("Home.md");
             assert!(
-                home_body.contains("![diagram](../media/Home/Nested-Guide/diagram.png)"),
-                "the pinned Notion Markdown uses a parent-relative sibling-media reference"
+                home.contains("![diagram](Home.assets/Home/Nested-Guide/diagram.png)"),
+                "the adopted Notion home page keeps its page-local diagram reference"
             );
-            let nested = src
-                .files
-                .iter()
-                .find(|file| file.relative == "Home/Nested-Guide.md")
-                .expect("the pinned nested Notion page is part of the candidate");
-            let nested_body = std::fs::read_to_string(&nested.source).unwrap();
             assert!(
-                nested_body.contains("![diagram](../../media/Home/Nested-Guide/diagram.png)"),
-                "the pinned nested Notion Markdown keeps its deeper parent-relative media reference"
+                !home.contains("../media/"),
+                "the adopted Notion home page no longer escapes the content tree"
+            );
+            let nested = adopted_text("Home/Nested-Guide.md");
+            assert!(
+                nested.contains("![diagram](Nested-Guide.assets/Home/Nested-Guide/diagram.png)"),
+                "the adopted nested Notion page keeps its own page-local diagram copy"
+            );
+            assert!(
+                !nested.contains("../../media/"),
+                "the adopted nested Notion page no longer escapes the content tree"
             );
         }
-        mode => panic!("no external-asset boundary expectation for {mode}"),
+        mode => panic!("no page-local media expectation for {mode}"),
     }
 }
 

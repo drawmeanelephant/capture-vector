@@ -6,7 +6,7 @@ title: "Properties Demo"
   source_path: Properties Demo 33333333333333333333333333333333.md
   entity_id: Properties-Demo
   notion_page_id: 33333333333333333333333333333333
-  tool_version: 0.1.0
+  tool_version: 0.2.0
 -->
 # Properties Demo
 

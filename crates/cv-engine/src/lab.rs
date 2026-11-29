@@ -36,7 +36,7 @@ pub struct LabPin {
 
 pub const PINNED: LabPin = LabPin {
     tool_id: "boris-migration-lab/0.8.1",
-    commit: "ce40d78a0cd20f3e36550c7a85391903672bcb5a",
+    commit: "9b2c41617929a97f47b9d2a21eb9deb359ff5eee",
 };
 
 pub fn exe_name() -> String {

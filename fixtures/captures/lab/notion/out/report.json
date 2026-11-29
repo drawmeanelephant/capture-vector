@@ -1,7 +1,7 @@
 {
   "format": "boris-notion-migration-lab",
-  "schema_version": 1,
-  "tool_version": "0.1.0",
+  "schema_version": 2,
+  "tool_version": "0.2.0",
   "source_export": "/CAPTURE_ROOT/src/mini-notion",
   "summary": {
     "pages": 9,
@@ -90,8 +90,8 @@
       "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
       "raw": "![diagram](Home%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png)",
       "status": "resolved",
-      "resolved_to": "media/Home/Nested-Guide/diagram.png",
-      "note": "attachment path rewritten"
+      "resolved_to": "content/Home.assets/Home/Nested-Guide/diagram.png",
+      "note": "attachment path rewritten to page-local asset"
     },
     {
       "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
@@ -112,7 +112,7 @@
       "raw": "[Nested Guide](Home%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md)",
       "status": "skipped_fence",
       "resolved_to": null,
-      "note": "inside fenced code; left unchanged"
+      "note": "inside fenced or inline code; left unchanged"
     },
     {
       "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md",
@@ -132,8 +132,8 @@
       "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md",
       "raw": "![diagram](Nested%20Guide%20bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png)",
       "status": "resolved",
-      "resolved_to": "media/Home/Nested-Guide/diagram.png",
-      "note": "attachment path rewritten"
+      "resolved_to": "content/Home/Nested-Guide.assets/Home/Nested-Guide/diagram.png",
+      "note": "attachment path rewritten to page-local asset"
     },
     {
       "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md",
@@ -188,15 +188,15 @@
   "media": [
     {
       "source_path": "Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/diagram.png",
-      "output_path": "media/Home/Nested-Guide/diagram.png",
       "referenced": true,
-      "copied": true
+      "copied": true,
+      "copies": [{"page_output_path": "content/Home.md","output_path": "content/Home.assets/Home/Nested-Guide/diagram.png","reference": "Home.assets/Home/Nested-Guide/diagram.png","copied": true,"status": "copied","reason": ""},{"page_output_path": "content/Home/Nested-Guide.md","output_path": "content/Home/Nested-Guide.assets/Home/Nested-Guide/diagram.png","reference": "Nested-Guide.assets/Home/Nested-Guide/diagram.png","copied": true,"status": "copied","reason": ""}]
     },
     {
       "source_path": "README.md",
-      "output_path": "media/README.md",
       "referenced": false,
-      "copied": true
+      "copied": false,
+      "copies": []
     }
   ],
   "unsupported_items": [

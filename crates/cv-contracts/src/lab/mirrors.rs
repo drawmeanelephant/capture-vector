@@ -420,11 +420,27 @@ pub struct MediaEntry {
     pub extra: Extra,
 }
 
+/// One page-local copy of a referenced media source. `output_path` is the
+/// out-relative content path; `reference` is the page-sibling spelling emitted
+/// in Markdown or HTML.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PageLocalCopy {
+    pub page_output_path: String,
+    pub output_path: String,
+    pub reference: String,
+    pub copied: bool,
+    pub status: String,
+    pub reason: String,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
 /// Obsidian `attachments_manifest.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AttachmentsManifest {
     pub format: String,
     pub schema_version: u32,
+    pub policy: String,
     pub entries: Vec<Attachment>,
     #[serde(flatten)]
     pub extra: Extra,
@@ -433,9 +449,9 @@ pub struct AttachmentsManifest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Attachment {
     pub source_path: String,
-    pub output_path: String,
     pub referenced: bool,
     pub copied: bool,
+    pub copies: Vec<PageLocalCopy>,
     #[serde(flatten)]
     pub extra: Extra,
 }

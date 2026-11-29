@@ -6,7 +6,7 @@ status: draft
   format: boris-obsidian-migration-lab
   source_path: Projects/Q1 Plan.md
   entity_id: Projects/Q1-Plan
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 
 # Q1 Plan

@@ -5,7 +5,7 @@ title: Shared
   format: boris-obsidian-migration-lab
   source_path: Other/Shared.md
   entity_id: Other/Shared
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 # Shared (Other)
 

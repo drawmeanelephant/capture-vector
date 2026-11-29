@@ -5,13 +5,13 @@ title: Embeds
   format: boris-obsidian-migration-lab
   source_path: Embeds.md
   entity_id: Embeds
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 # Embeds
 
-Image embed: ![diagram.png](../assets/Attachments/diagram.png)
+Image embed: ![diagram.png](Embeds.assets/Attachments/diagram.png)
 
-Note embed: [[Notes/Beta]]
+Note embed: ![[Beta]]
 
 Unsupported size embed: ![[Attachments/diagram.png|400]]
 

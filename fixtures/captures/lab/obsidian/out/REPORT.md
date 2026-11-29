@@ -1,6 +1,6 @@
 # Obsidian → Boris migration laboratory
 
-Format: `boris-obsidian-migration-lab` · schema 1 · tool 0.1.1
+Format: `boris-obsidian-migration-lab` · schema 2 · tool 0.2.0
 
 Source vault: `/CAPTURE_ROOT/src/mini-obsidian`
 
@@ -10,8 +10,8 @@ Source vault: `/CAPTURE_ROOT/src/mini-obsidian`
 |---|---:|
 | Pages | 17 |
 | Attachments inventoried | 1 |
-| Links resolved | 11 |
-| Links unresolved | 2 |
+| Links resolved | 10 |
+| Links unresolved | 3 |
 | Links ambiguous | 2 |
 | Heading/block refs | 2 |
 
@@ -37,9 +37,9 @@ Source vault: `/CAPTURE_ROOT/src/mini-obsidian`
 
 ## Links
 
-- [resolved] `Embeds.md`: `![[Attachments/diagram.png]]` → `assets/Attachments/diagram.png`
+- [resolved] `Embeds.md`: `![[Attachments/diagram.png]]` → `content/Embeds.assets/Attachments/diagram.png`
 - [unsupported_embed] `Embeds.md`: `![[Attachments/diagram.png|400]]`
-- [resolved] `Embeds.md`: `![[Beta]]` → `Notes/Beta`
+- [unresolved] `Embeds.md`: `![[Beta]]`
 - [unresolved] `Embeds.md`: `![[no-such.png]]`
 - [heading_or_block] `Notes/Alpha.md`: `[[Beta#Details]]`
 - [heading_or_block] `Notes/Alpha.md`: `[[Beta#^block1]]`
@@ -66,7 +66,7 @@ Source vault: `/CAPTURE_ROOT/src/mini-obsidian`
 - **plugin_syntax** in `Dataview Demo.md`: inline $= query syntax retained raw
 - **plugin_syntax** in `Dataview Demo.md`: possible inline field (key:: value) retained raw
 - **tasks_plugin** in `Dataview Demo.md`: tasks plugin fenced block (not evaluated)
-- **note_embed** in `Embeds.md`: ![[Beta]] → [[Notes/Beta]]
+- **unresolved_link** in `Embeds.md`: ![[Beta]]
 - **unresolved_link** in `Embeds.md`: ![[no-such.png]]
 - **unsupported_embed** in `Embeds.md`: ![[Attachments/diagram.png|400]]
 - **ambiguous_link** in `Notes/Alpha.md`: [[Shared]]
@@ -91,6 +91,7 @@ Source vault: `/CAPTURE_ROOT/src/mini-obsidian`
 - `Dataview Demo.md` — plugin_syntax: inline $= query syntax retained raw
 - `Dataview Demo.md` — plugin_syntax: possible inline field (key:: value) retained raw
 - `Dataview Demo.md` — tasks_plugin: tasks plugin fenced block (not evaluated)
+- `Embeds.md` — unresolved: ![[Beta]]
 - `Embeds.md` — unresolved: ![[no-such.png]]
 - `Embeds.md` — unsupported_embed: ![[Attachments/diagram.png|400]]
 - `Notes/Alpha.md` — ambiguous: [[Shared]]
@@ -104,7 +105,10 @@ Source vault: `/CAPTURE_ROOT/src/mini-obsidian`
 
 ## Attachments
 
-- `Attachments/diagram.png` → `assets/Attachments/diagram.png` (copied) (referenced)
+Referenced media is duplicated into each referencing page's `<stem>.assets/` tree; unreferenced inventory is listed here but not copied.
+
+- `Attachments/diagram.png` (referenced)
+  - `content/Embeds.assets/Attachments/diagram.png` — copied
 
 ---
 

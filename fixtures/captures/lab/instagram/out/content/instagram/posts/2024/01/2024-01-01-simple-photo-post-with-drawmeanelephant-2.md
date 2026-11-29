@@ -12,7 +12,7 @@ January 1, 2024 · 12:00 AM UTC
 
 Simple photo post with <a href="../../../tags/drawmeanelephant.html">#drawmeanelephant</a>
 
-<img src="../../../../assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg" alt="Collision copy">
+![Collision copy](2024-01-01-simple-photo-post-with-drawmeanelephant-2.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg)
 
 <!-- boris-migration-provenance
 source_format: instagram-takeout
@@ -29,7 +29,7 @@ conversion: exact
 encoding: utf-8
 media:
   - uri: media/posts/202401/photo_1111111111111111111.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg
+    asset: 2024-01-01-simple-photo-post-with-drawmeanelephant-2.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-2-01.jpg
     present: true
 notes:
   - entity id collision; appended counter

@@ -6,7 +6,7 @@ title: "Other Root"
   source_path: Other Root 11111111111111111111111111111111.md
   entity_id: Other-Root
   notion_page_id: 11111111111111111111111111111111
-  tool_version: 0.1.0
+  tool_version: 0.2.0
 -->
 # Other Root
 

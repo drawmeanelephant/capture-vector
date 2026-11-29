@@ -3,7 +3,7 @@
 //! their `tool` string and carry no schema version.
 //!
 //! Sources: the lab's `docs/contracts/*.md` and README "Schema note" at the
-//! pinned commit (`ce40d78`, `boris-migration-lab/0.8.1`), and the captures
+//! pinned commit (`9b2c416`, `boris-migration-lab/0.8.1`), and the captures
 //! under `fixtures/captures/lab/`. Only fields present in those captures
 //! are typed; the rest of each object stays in `extra`.
 //!
@@ -61,7 +61,7 @@ const fn key(format: &'static str, schema_version: u32) -> FormatKey {
     }
 }
 
-/// `report.json`. WordPress is at schema 3; the others at 1.
+/// `report.json` at each family's pinned schema version.
 pub const REPORTS: &[FormatKey] = &[
     key(format::HUGO, 1),
     key(format::JEKYLL, 1),
@@ -69,12 +69,12 @@ pub const REPORTS: &[FormatKey] = &[
     key(format::MKDOCS, 1),
     key(format::MASTODON, 1),
     key(format::ASTRO, 1),
-    key(format::INSTAGRAM, 2),
-    key(format::NOTION, 1),
+    key(format::INSTAGRAM, 3),
+    key(format::NOTION, 2),
     key(format::TINDERBOX, 1),
     key(format::SUBSTACK, 1),
     key(format::ENEX, 1),
-    key(format::OBSIDIAN, 1),
+    key(format::OBSIDIAN, 2),
     key(format::WORDPRESS, 3),
     key(format::ASSET_FILENAME, 1),
 ];
@@ -105,10 +105,10 @@ pub const MKDOCS_PROVENANCE_MANIFESTS: &[FormatKey] = &[key(format::MKDOCS_PROVE
 pub const REDIRECTS: &[FormatKey] = &[key(format::HUGO, 1)];
 pub const MEDIA_MANIFESTS: &[FormatKey] = &[
     key(format::WORDPRESS_MEDIA, 1),
-    key(format::INSTAGRAM_MEDIA, 1),
-    key(format::NOTION_MEDIA, 1),
+    key(format::INSTAGRAM_MEDIA, 2),
+    key(format::NOTION_MEDIA, 2),
 ];
-pub const ATTACHMENTS_MANIFESTS: &[FormatKey] = &[key(format::OBSIDIAN_ATTACHMENTS, 1)];
+pub const ATTACHMENTS_MANIFESTS: &[FormatKey] = &[key(format::OBSIDIAN_ATTACHMENTS, 2)];
 pub const LINK_AUDITS: &[FormatKey] = &[key(format::LINK_AUDIT, 1)];
 pub const FRONTMATTER_REVIEWS: &[FormatKey] = &[key(format::FRONTMATTER_REVIEW, 2)];
 pub const ASSET_FILENAME_MANIFESTS: &[FormatKey] = &[key(format::ASSET_FILENAME, 1)];
@@ -612,6 +612,7 @@ pub struct ObsidianReport {
     pub source_vault: String,
     pub pages: Vec<ObsidianPage>,
     pub links: Vec<ObsidianLink>,
+    pub attachments: Vec<Attachment>,
     #[serde(flatten)]
     pub extra: Extra,
 }

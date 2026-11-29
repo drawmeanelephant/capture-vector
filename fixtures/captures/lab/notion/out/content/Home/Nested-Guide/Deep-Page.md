@@ -7,7 +7,7 @@ parent: Home/Nested-Guide
   source_path: Home aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/Nested Guide bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/Deep Page cccccccccccccccccccccccccccccccc.md
   entity_id: Home/Nested-Guide/Deep-Page
   notion_page_id: cccccccccccccccccccccccccccccccc
-  tool_version: 0.1.0
+  tool_version: 0.2.0
 -->
 # Deep Page
 

@@ -5,7 +5,7 @@ title: "Concept Board"
   format: boris-obsidian-migration-lab
   source_path: Vault/Concept Board/Concept Board.md
   entity_id: Vault/Concept-Board/Concept-Board
-  tool_version: 0.1.1
+  tool_version: 0.2.0
 -->
 
 # Concept Board

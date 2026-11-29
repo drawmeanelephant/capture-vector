@@ -1,12 +1,13 @@
 {
   "format": "boris-obsidian-attachments-manifest",
-  "schema_version": 1,
+  "schema_version": 2,
+  "policy": "Referenced local media is copied byte-for-byte into each referencing page sibling <stem>.assets tree; shared sources are duplicated per page. Unreferenced inventoried attachments are evidence-only and are not copied. No network fetch; inputs never modified.",
   "entries": [
     {
       "source_path": "Attachments/diagram.png",
-      "output_path": "assets/Attachments/diagram.png",
       "referenced": true,
-      "copied": true
+      "copied": true,
+      "copies": [{"page_output_path": "content/Embeds.md","output_path": "content/Embeds.assets/Attachments/diagram.png","reference": "Embeds.assets/Attachments/diagram.png","copied": true,"status": "copied","reason": ""}]
     }
   ]
 }

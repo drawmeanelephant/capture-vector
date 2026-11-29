@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::super::{Disposition, Extra};
 
-/// Instagram `report.json` is schema 2 at the pinned lab.
+/// Instagram `report.json` is schema 3 at the pinned lab.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InstagramReport {
     pub format: String,
@@ -57,7 +57,10 @@ pub struct InstagramPage {
 pub struct InstagramReportMedia {
     pub entity_id: String,
     pub source_uri: String,
-    pub theme_asset: String,
+    pub content_asset: Option<String>,
+    pub reference: Option<String>,
+    pub trunk_asset: Option<String>,
+    pub trunk_reference: Option<String>,
     pub status: String,
     pub kind: String,
     pub creation_timestamp: u64,
@@ -79,6 +82,7 @@ pub struct InstagramMissingMedia {
 pub struct InstagramMediaManifest {
     pub format: String,
     pub schema_version: u32,
+    pub policy: String,
     pub note: String,
     pub entries: Vec<InstagramMediaEntry>,
     #[serde(flatten)]
@@ -89,7 +93,10 @@ pub struct InstagramMediaManifest {
 pub struct InstagramMediaEntry {
     pub entity_id: String,
     pub source_uri: String,
-    pub theme_asset: String,
+    pub content_asset: Option<String>,
+    pub reference: Option<String>,
+    pub trunk_asset: Option<String>,
+    pub trunk_reference: Option<String>,
     pub status: String,
     pub kind: String,
     #[serde(flatten)]

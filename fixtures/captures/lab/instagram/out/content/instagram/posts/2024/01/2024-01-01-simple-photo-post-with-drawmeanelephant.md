@@ -15,7 +15,7 @@ Simple photo post with <a href="../../../tags/drawmeanelephant.html">#drawmeanel
 Quoted "hello" for [@artist](https://www.instagram.com/artist/) and [@second_artist](https://www.instagram.com/second_artist/). <a href="../../../tags/drawmeanelephant.html">#DrawMeAnElephant</a> <a href="../../../tags/tag.html">#日本語</a>
 Markdown \[brackets\]\(https://example.invalid\), \`ticks\`, and &lt;script&gt;alert\(1\)&lt;/script&gt; stay text.
 
-<img src="../../../../assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg" alt="Simple photo post with #drawmeanelephant">
+![Simple photo post with #drawmeanelephant](2024-01-01-simple-photo-post-with-drawmeanelephant.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg)
 
 <!-- boris-migration-provenance
 source_format: instagram-takeout
@@ -32,6 +32,6 @@ conversion: exact
 encoding: utf-8
 media:
   - uri: media/posts/202401/photo_1111111111111111111.jpg
-    theme: assets/media/instagram/posts/2024/01/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg
+    asset: 2024-01-01-simple-photo-post-with-drawmeanelephant.assets/2024-01-01-simple-photo-post-with-drawmeanelephant-01.jpg
     present: true
 -->
