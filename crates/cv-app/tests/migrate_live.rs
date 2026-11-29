@@ -20,6 +20,9 @@ const MODES: &[(&str, &str, &str)] = &[
     ("substack", "--root", "mini-substack"),
     ("enex", "--root", "mini-enex"),
     ("obsidian", "--vault", "mini-obsidian"),
+    ("ghost", "--root", "mini-ghost"),
+    ("mkdocs", "--root", "mini-mkdocs"),
+    ("mastodon", "--root", "mini-mastodon"),
 ];
 
 #[test]
@@ -89,6 +92,9 @@ fn real_inventory_modes_decode_with_count_evidence() {
         ("jekyll-inventory", "--root", "mini-jekyll"),
         ("substack-inventory", "--root", "mini-substack"),
         ("enex-inventory", "--root", "mini-enex"),
+        ("ghost-inventory", "--root", "mini-ghost"),
+        ("mkdocs-inventory", "--root", "mini-mkdocs"),
+        ("mastodon-inventory", "--root", "mini-mastodon"),
     ];
     for (i, (mode, flag, input)) in cases.iter().enumerate() {
         let spec = engine_lab::mode(mode).unwrap();
@@ -130,7 +136,8 @@ fn real_inventory_modes_decode_with_count_evidence() {
 
 /// The wizard projection is an explicit evidence-backed allowlist:
 /// `wordpress` (file input), `obsidian` (vault input, direct emit), and
-/// `hugo`, `jekyll`, `substack`, and `enex` (folder inputs, inventory first).
+/// `hugo`, `jekyll`, `substack`, `enex`, `ghost`, `mkdocs`, and `mastodon`
+/// (folder inputs, inventory first).
 /// Every other emitting mode — even ones whose inventory contracts exist —
 /// stays unprojected until its own evidence widens the wizard. The paired
 /// inventory companions remain projected internally but are never standalone
@@ -151,8 +158,11 @@ fn the_projection_is_the_evidence_backed_emitter_allowlist() {
         emitters,
         [
             "enex",
+            "ghost",
             "hugo",
             "jekyll",
+            "mastodon",
+            "mkdocs",
             "obsidian",
             "substack",
             "wordpress"
@@ -164,6 +174,9 @@ fn the_projection_is_the_evidence_backed_emitter_allowlist() {
         "jekyll-inventory",
         "substack-inventory",
         "enex-inventory",
+        "ghost-inventory",
+        "mkdocs-inventory",
+        "mastodon-inventory",
     ] {
         assert!(
             projected.iter().any(|m| m == companion),
@@ -171,14 +184,8 @@ fn the_projection_is_the_evidence_backed_emitter_allowlist() {
         );
     }
     for hidden in [
-        "ghost",
-        "mkdocs",
-        "mastodon",
         "atproto",
         "tinderbox",
-        "ghost-inventory",
-        "mkdocs-inventory",
-        "mastodon-inventory",
         "atproto-inventory",
         "tinderbox-inventory",
     ] {

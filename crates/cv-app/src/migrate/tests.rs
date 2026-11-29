@@ -623,11 +623,11 @@ fn the_wizard_offers_only_evidence_backed_emitting_modes() {
     let mut family_ids: Vec<_> = families_offered.iter().map(|c| c.id.as_str()).collect();
     family_ids.sort();
     // Dead-end families are hidden: only families with an evidence-backed
-    // emitting mode survive. Social/cross-cutting modes stay invisible
-    // rather than failing late.
+    // emitting mode survive. Cross-cutting modes stay invisible rather than
+    // failing late; social appears because mastodon is evidence-backed.
     assert_eq!(
         family_ids,
-        ["blog-cms", "notes", "static-site"],
+        ["blog-cms", "notes", "social", "static-site"],
         "family choices must hide every family without an offered emitting mode"
     );
 
@@ -666,8 +666,8 @@ fn the_wizard_offers_only_evidence_backed_emitting_modes() {
 
     assert_eq!(
         mode_choices(&mut m, "blog-cms"),
-        ["wordpress", "substack"],
-        "blog-cms offers exactly the captured WordPress/Substack emitters; substack-inventory and uncaptured modes such as ghost stay hidden"
+        ["wordpress", "ghost", "substack"],
+        "blog-cms offers exactly the captured WordPress/Ghost/Substack emitters; inventory companions stay hidden"
     );
     assert_eq!(
         mode_choices(&mut m, "notes"),
@@ -676,8 +676,13 @@ fn the_wizard_offers_only_evidence_backed_emitting_modes() {
     );
     assert_eq!(
         mode_choices(&mut m, "static-site"),
-        ["hugo", "jekyll"],
-        "static-site offers exactly the captured Hugo/Jekyll emitters; inventory companions and uncaptured modes such as mkdocs stay hidden"
+        ["hugo", "jekyll", "mkdocs"],
+        "static-site offers exactly the captured Hugo/Jekyll/MkDocs emitters; inventory companions and uncaptured modes such as astro stay hidden"
+    );
+    assert_eq!(
+        mode_choices(&mut m, "social"),
+        ["mastodon"],
+        "social offers exactly the captured Mastodon emitter; mastodon-inventory and uncaptured modes such as atproto stay hidden"
     );
 }
 
