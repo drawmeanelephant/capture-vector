@@ -521,3 +521,29 @@ The #90 keyboard trees contain no positive focus-ring/`focusVisible` evidence;
 that gap is tracked by #322. Cross-OS scripted hover/press evidence remains
 incomplete only because the macOS/Windows archives are lost, not because the
 Linux `--at mark` export is empty.
+
+## 2026-11-30 — issue #325 platform keycaps and the headless boundary
+
+Issue #325 uses its documented-boundary acceptance option. Headless exports
+pin macOS keycaps so shared goldens stay identical across OSes. The `⌘`
+labels in Linux's #90 headless palette captures are expected and do not
+describe a native Linux window. The
+[golden keycap contract](../fixtures/ui/golden/README.md#platform-keycaps)
+records the pinning entry points.
+
+`cv-widgets` now checks actual shell and editor element trees in three
+isolated integration-test processes. `keycaps` pins Linux,
+`keycaps_windows` pins Windows, and `keycaps_native` leaves the pin unset
+to check the build target's fallback. Each checks simple and shifted
+palette chords, visible command-button keycaps and their tooltips, and
+editor command tooltips. The unpinned suite bypasses golden helpers so
+their macOS pin cannot mask native platform selection.
+
+Local verification on macOS arm64 with Rust 1.99.1 passed all nine
+keycap checks as part of `cargo test --workspace --locked`. Targeted
+clippy, formatting, and repository hygiene checks also passed.
+
+This establishes the rendering contract without a live Linux or Windows
+capture. Native window painting and OS keyboard-event delivery remain
+outside this evidence. The existing three-OS workspace CI job runs all
+three suites; a local pin of Windows formatting is not a Windows run.
