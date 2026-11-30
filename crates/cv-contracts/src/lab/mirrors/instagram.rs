@@ -40,8 +40,8 @@ pub struct InstagramPage {
     pub human_slug: String,
     pub kind: String,
     pub title: String,
-    pub timestamp: u64,
-    pub iso_timestamp: String,
+    pub timestamp: Option<i64>,
+    pub iso_timestamp: Option<String>,
     pub conversion: Disposition,
     pub source_json_path: String,
     pub media_count: u64,
@@ -63,7 +63,7 @@ pub struct InstagramReportMedia {
     pub trunk_reference: Option<String>,
     pub status: String,
     pub kind: String,
-    pub creation_timestamp: u64,
+    pub creation_timestamp: Option<i64>,
     #[serde(flatten)]
     pub extra: Extra,
 }

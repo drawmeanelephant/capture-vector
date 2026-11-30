@@ -694,6 +694,20 @@ fn nullable_upstream_fields_decode_instead_of_failing() {
     };
     assert!(h.pages[0].source.is_none());
 
+    let bytes = edited("instagram", "report.json", |v| {
+        v["pages"][0]["timestamp"] = serde_json::Value::Null;
+        v["pages"][0]["iso_timestamp"] = serde_json::Value::Null;
+        v["media_manifest"][0]["creation_timestamp"] = serde_json::Value::Null;
+    });
+    let Report::Instagram(i) = Report::decode(&bytes)
+        .unwrap_or_else(|e| panic!("undated Instagram rows did not decode: {e}"))
+    else {
+        panic!("instagram family")
+    };
+    assert!(i.pages[0].timestamp.is_none());
+    assert!(i.pages[0].iso_timestamp.is_none());
+    assert!(i.media_manifest[0].creation_timestamp.is_none());
+
     let bytes = edited("wordpress", "report.json", |v| {
         v["media_dir"] = serde_json::Value::Null
     });

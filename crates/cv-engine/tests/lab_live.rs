@@ -147,28 +147,79 @@ fn live_help_documents_every_allowlisted_mode_and_flag() {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+enum BorisExpectation {
+    Clean,
+    GraphFailure(&'static [&'static str]),
+}
+
+struct EmitCase {
+    mode: &'static str,
+    flag: &'static str,
+    fixture: &'static str,
+    expectation: BorisExpectation,
+}
+
+const fn clean(mode: &'static str, flag: &'static str, fixture: &'static str) -> EmitCase {
+    EmitCase {
+        mode,
+        flag,
+        fixture,
+        expectation: BorisExpectation::Clean,
+    }
+}
+
 /// Emit modes whose fixture output the pinned Boris compiles clean.
-const CLEAN: &[(&str, &str, &str)] = &[
-    ("jekyll", "--root", "mini-jekyll"),
-    ("hugo", "--root", "mini-hugo"),
-    ("substack", "--root", "mini-substack"),
-    ("mkdocs", "--root", "mini-mkdocs"),
-    ("enex", "--root", "mini-enex"),
-    ("ghost", "--root", "mini-ghost"),
-    ("mastodon", "--root", "mini-mastodon"),
-    ("atproto", "--root", "mini-atproto"),
-    ("wordpress", "--wxr", "mini-wxr/export.xml"),
-    ("filed", "--filed-root", "mini-filed"),
-    ("instagram", "--dump", "mini-instagram"),
+const CLEAN: &[EmitCase] = &[
+    clean("jekyll", "--root", "mini-jekyll"),
+    clean("hugo", "--root", "mini-hugo"),
+    clean("substack", "--root", "mini-substack"),
+    clean("mkdocs", "--root", "mini-mkdocs"),
+    clean("enex", "--root", "mini-enex"),
+    clean("ghost", "--root", "mini-ghost"),
+    clean("mastodon", "--root", "mini-mastodon"),
+    clean("atproto", "--root", "mini-atproto"),
+    clean("wordpress", "--wxr", "mini-wxr/export.xml"),
+    clean("filed", "--filed-root", "mini-filed"),
+    clean("instagram", "--dump", "mini-instagram"),
 ];
 
-/// Emit modes whose fixture output fails Boris on graph or route checks
-/// (`EREFERENCE*`, `EPARENTMISSING`, `EROUTEMISSING`), never on
-/// frontmatter. Recorded at the pins in `fixtures/MANIFEST.toml`.
-const GRAPH_FAILURES: &[(&str, &str, &str)] = &[
-    ("obsidian", "--vault", "mini-obsidian"),
-    ("notion", "--export", "mini-notion"),
-    ("starlight", "--root", "mini-starlight"),
+/// Emit modes whose fixture output fails Boris on graph or route checks,
+/// never on frontmatter. The complete `error: E…` lines are recorded at
+/// the pins in `fixtures/MANIFEST.toml` because reference and route targets
+/// live in Boris's free-form diagnostic text.
+const GRAPH_FAILURES: &[EmitCase] = &[
+    EmitCase {
+        mode: "obsidian",
+        flag: "--vault",
+        fixture: "mini-obsidian",
+        expectation: BorisExpectation::GraphFailure(&[
+            r#"error: EREFERENCEMISSING: Embeds.md:14:14: wiki-link target "Beta" not found in the page graph [Point the wiki-link at an existing page entity id, and if using #heading-id match a rendered heading id on that page]"#,
+            r#"error: EREFERENCEMISSING: Embeds.md:16:26: wiki-link target "Attachments/diagram.png" not found in the page graph [Point the wiki-link at an existing page entity id, and if using #heading-id match a rendered heading id on that page]"#,
+            r#"error: EREFERENCEMISSING: Embeds.md:18:17: wiki-link target "no-such.png" not found in the page graph [Point the wiki-link at an existing page entity id, and if using #heading-id match a rendered heading id on that page]"#,
+            r#"error: EREFERENCESYNTAX: Notes/Alpha.md:24:10: malformed wiki-link near "Missing" [Use [[entity-id]], [[entity-id|label]], [[entity-id#heading-id]], or [[entity-id#heading-id|label]]; heading-id must be non-empty]"#,
+            r#"error: EREFERENCESYNTAX: Notes/Suffix-Probe.md:11:19: malformed wiki-link near "Shared" [Use [[entity-id]], [[entity-id|label]], [[entity-id#heading-id]], or [[entity-id#heading-id|label]]; heading-id must be non-empty]"#,
+            r#"error: EREFERENCESYNTAX: Templates/Nav.md:11:1: malformed [[…]] wiki-link [Use [[entity-id]], [[entity-id|label]], [[entity-id#heading-id]], or [[entity-id#heading-id|label]]; heading-id must be non-empty]"#,
+        ]),
+    },
+    EmitCase {
+        mode: "notion",
+        flag: "--export",
+        fixture: "mini-notion",
+        expectation: BorisExpectation::GraphFailure(&[
+            r#"error: EPARENTMISSING: Home/Tasks-Database/Row-Alpha.md:3:1: parent "Home/Tasks-Database" does not exist [Create the parent document or fix the parent id]"#,
+        ]),
+    },
+    EmitCase {
+        mode: "starlight",
+        flag: "--root",
+        fixture: "mini-starlight",
+        expectation: BorisExpectation::GraphFailure(&[
+            r#"error: EROUTEMISSING: features/alpha.html:90: href="./ghost" does not resolve to a published output [fix the path, or publish the file it names]"#,
+            r#"error: EROUTEMISSING: features/beta.html:88: href="/en/tariffs" does not resolve to a published output [fix the path, or publish the file it names]"#,
+            r#"error: EROUTEMISSING: installation.html:86: href="./linux" does not resolve to a published output [fix the path, or publish the file it names]"#,
+        ]),
+    },
 ];
 
 /// Pin skew: the lab's parser gate pins Boris main `2eb2c915`, Capture
@@ -184,11 +235,17 @@ fn live_emit_output_is_accepted_by_the_pinned_boris() {
         .expect("pinned boris");
     let never = CancelToken::new();
     let mut failures = Vec::new();
-    for (set, clean) in [(CLEAN, true), (GRAPH_FAILURES, false)] {
-        for &(mode, flag, fixture) in set {
-            let done = run(&lab, mode, flag, fixture, tmp.path().join(mode));
-            assert_eq!(done.exit, LabExit::Ok, "{mode}: {}", done.stderr);
-            let site = tmp.path().join(format!("site-{mode}"));
+    for set in [CLEAN, GRAPH_FAILURES] {
+        for case in set {
+            let done = run(
+                &lab,
+                case.mode,
+                case.flag,
+                case.fixture,
+                tmp.path().join(case.mode),
+            );
+            assert_eq!(done.exit, LabExit::Ok, "{}: {}", case.mode, done.stderr);
+            let site = tmp.path().join(format!("site-{}", case.mode));
             let init = run_argv(
                 &boris.path,
                 tmp.path(),
@@ -202,18 +259,20 @@ fn live_emit_output_is_accepted_by_the_pinned_boris() {
             for verb in [&["validate"][..], &["build", "--profile", "boris.json"][..]] {
                 let args: Vec<String> = verb.iter().map(|s| s.to_string()).collect();
                 let v = run_argv(&boris.path, &site, &args, &never).unwrap();
-                let codes = diagnostic_codes(&v.stderr);
-                eprintln!("{mode} {verb:?}: {:?} {codes:?}", v.outcome);
+                let errors = boris_error_lines(&v.stderr);
+                eprintln!("{} {verb:?}: {:?} {errors:?}", case.mode, v.outcome);
                 let class = v.outcome.class();
-                let ok = if clean {
-                    class == Some(ExitClass::Ok)
-                } else {
-                    class == Some(ExitClass::ContentFailure)
-                        && !codes.is_empty()
-                        && !codes.contains(&"EFRONTMATTER")
+                let ok = match case.expectation {
+                    BorisExpectation::Clean => class == Some(ExitClass::Ok) && errors.is_empty(),
+                    BorisExpectation::GraphFailure(expected) => {
+                        class == Some(ExitClass::ContentFailure) && errors.as_slice() == expected
+                    }
                 };
                 if !ok {
-                    failures.push(format!("{mode} {verb:?}: {:?}\n{}", v.outcome, v.stderr));
+                    failures.push(format!(
+                        "{} {verb:?}: {:?}\nexpectation: {:?}\n{}",
+                        case.mode, v.outcome, case.expectation, v.stderr
+                    ));
                 }
             }
         }
@@ -221,14 +280,13 @@ fn live_emit_output_is_accepted_by_the_pinned_boris() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// `E*` codes from `error: ECODE: …` lines. Route errors carry no column,
-/// so `StderrDiagnostic` does not parse them; only the code matters here.
-fn diagnostic_codes(stderr: &str) -> Vec<&str> {
+/// Boris `error: E…` lines in emission order. Route errors carry no
+/// column, so `StderrDiagnostic` does not parse them; the complete line is
+/// the pinned evidence because it carries the reference or route target.
+fn boris_error_lines(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
-        .filter_map(|l| l.strip_prefix("error: ")?.split_once(':'))
-        .map(|(code, _)| code)
-        .filter(|c| c.len() > 1 && c.starts_with('E') && c.bytes().all(|b| b.is_ascii_uppercase()))
+        .filter(|line| line.starts_with("error: E"))
         .collect()
 }
 
