@@ -14,6 +14,13 @@
 #                                         opt-in signature-effects captures (slow feature build)
 #
 # Output: target/ui-explore/<os>/ and target/ui-explore-<os>-*.tgz
+#         plus byte-identical upload-ready target/ui-explore-<os>-*.tar.gz copies
+#
+# UPLOAD REQUIRED: `.tgz` is not uploadable to a GitHub issue. `pack` writes
+# `.tar.gz` copies next to it; attach the `.tar.gz` files, then verify every
+# uploaded URL returns HTTP 200 before reporting the evidence run complete
+# (the exact commands print again at the end of `pack`). Windows evidence was
+# once lost by stopping at local archives; do not treat local archives as done.
 #
 # Audit row-key derivation (issue #320): the audit interaction targets one
 # SEO-META-DESCRIPTION finding row whose element key ends in a content
@@ -440,6 +447,23 @@ phase_rune() {
   )
 }
 
+print_upload_reminder() {
+  echo ""
+  echo "UPLOAD REQUIRED — local archives are not evidence until they are attached."
+  echo "Attach these .tar.gz files to the issue (GitHub rejects .tgz):"
+  ls -l "$ROOT/target/ui-explore-$OS-"*.tar.gz
+  echo "If a .tar.gz copy is ever missing, recreate it byte-identically with:"
+  printf '%s\n' '  for f in target/ui-explore-'"$OS"'-*.tgz; do cp -p "$f" "${f%.tgz}.tar.gz"; done'
+  echo "After attaching, verify every user-attachments URL returns HTTP 200:"
+  printf '%s\n' '  code=$(curl -L -sS -o /dev/null -w "%{http_code}" "PASTE_USER_ATTACHMENTS_URL"); [ "$code" = 200 ] || echo "BAD upload HTTP $code"'
+  echo "Record these sha256 values beside the links, and compare them after download:"
+  if command -v sha256sum >/dev/null 2>&1; then
+    (cd "$ROOT/target" && sha256sum ui-explore-"$OS"-*.tar.gz)
+  else
+    (cd "$ROOT/target" && shasum -a 256 ui-explore-"$OS"-*.tar.gz)
+  fi
+}
+
 phase_pack() {
   echo "pack"
   # The issue is public: replace home-directory paths in every text output.
@@ -468,8 +492,14 @@ phase_pack() {
     if [ -s extra.list ]; then tar -czf "../ui-explore-$OS-extra.tgz" -T extra.list; fi
     rm -f data.list media.list extra.list
   )
-  ls -l "$ROOT/target/ui-explore-$OS-"*.tgz
-  echo "Attach these to the issue. GitHub takes files up to 25 MB each."
+  local f
+  for f in "$ROOT/target/ui-explore-$OS-"*.tgz; do
+    [ -e "$f" ] || continue
+    cp -p "$f" "${f%.tgz}.tar.gz"
+  done
+  ls -l "$ROOT/target/ui-explore-$OS-"*.tgz "$ROOT/target/ui-explore-$OS-"*.tar.gz
+  echo "GitHub takes files up to 25 MB each; split media as the Linux run did when needed."
+  print_upload_reminder
 }
 
 write_scripts
