@@ -62,7 +62,7 @@ fn live_pinned_lab_converts_one_fixture_into_a_temp_dir() {
 }
 
 /// Probes recorded against the real pinned lab at
-/// 9b2c41617929a97f47b9d2a21eb9deb359ff5eee: symlinked spellings are refused
+/// ab941b61e77fcf68ea53bd938e7de1a48bef2f28: symlinked spellings are refused
 /// with a stable error name on stderr, and nothing is written. The exit
 /// code varies by mode (2 for mode-specific input validation, 3 once
 /// validateRoots runs) — the error NAME is the stable refusal signal,

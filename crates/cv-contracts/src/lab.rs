@@ -3,7 +3,7 @@
 //! their `tool` string and carry no schema version.
 //!
 //! Sources: the lab's `docs/contracts/*.md` and README "Schema note" at the
-//! pinned commit (`9b2c416`, `boris-migration-lab/0.8.1`), and the captures
+//! pinned commit (`ab941b6`, `boris-migration-lab/0.8.1`), and the captures
 //! under `fixtures/captures/lab/`. Only fields present in those captures
 //! are typed; the rest of each object stays in `extra`.
 //!
