@@ -1,8 +1,10 @@
 //! xtask — repo automation. Subcommands:
 //! - `codegen [--check]` — regenerate the module registry
 //!   (`crates/cv-model/src/modules/mod.rs`) from `modules/<lane>/` dirs.
-//! - `png-diff <a.png> <b.png> [--tolerance N] [--max-ratio R]` — the
-//!   canonical-rasterizer PNG golden comparison.
+//! - `png-diff <a.png> <b.png> [--tolerance N] [--max-ratio R] [--crop x,y,w,h]`
+//!   — the canonical-rasterizer PNG golden comparison; `--crop` (device
+//!   pixels) limits the diff to a region, for input-state goldens whose
+//!   signal is small against the full frame.
 //! - `parity` — draft-sketch ↔ Boris parity report.
 //! - `fetch-boris [--src <checkout>]` — build the pinned boris (zig
 //!   0.17.x, network) and stage it at `vendor/engines/boris`.
@@ -148,9 +150,45 @@ fn diff_ratio(a: &[u8], b: &[u8], tolerance: u8) -> f64 {
     bad as f64 / px.max(1) as f64
 }
 
+/// Parse "x,y,w,h" in device pixels.
+fn parse_crop(v: &str) -> Option<(u32, u32, u32, u32)> {
+    let parts: Option<Vec<u32>> = v.split(',').map(|s| s.trim().parse::<u32>().ok()).collect();
+    match parts.as_deref() {
+        Some([x, y, w, h]) => Some((*x, *y, *w, *h)),
+        _ => None,
+    }
+}
+
+/// Extract the rect in device pixels, clamped to image bounds.
+/// None when the rect is empty or lies entirely outside.
+fn crop_rgba(
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    x: u32,
+    y: u32,
+    cw: u32,
+    ch: u32,
+) -> Option<(u32, u32, Vec<u8>)> {
+    if x >= width || y >= height || cw == 0 || ch == 0 {
+        return None;
+    }
+    let cw = cw.min(width - x);
+    let ch = ch.min(height - y);
+    let stride = width as usize * 4;
+    let mut out = Vec::with_capacity((cw * ch * 4) as usize);
+    for row in y..y + ch {
+        let start = row as usize * stride + x as usize * 4;
+        out.extend_from_slice(&rgba[start..start + cw as usize * 4]);
+    }
+    Some((cw, ch, out))
+}
+
 fn png_diff(args: &[String]) -> ExitCode {
     let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
-        eprintln!("usage: xtask png-diff <a.png> <b.png> [--tolerance N] [--max-ratio R]");
+        eprintln!(
+            "usage: xtask png-diff <a.png> <b.png> [--tolerance N] [--max-ratio R] [--crop x,y,w,h]"
+        );
         return ExitCode::FAILURE;
     };
     let opt = |name: &str, d: f64| {
@@ -162,6 +200,16 @@ fn png_diff(args: &[String]) -> ExitCode {
     };
     let tol = opt("--tolerance", 2.0) as u8;
     let max = opt("--max-ratio", 0.0);
+    let crop = match args.iter().position(|x| x == "--crop") {
+        Some(i) => match args.get(i + 1).and_then(|v| parse_crop(v)) {
+            Some(c) => Some(c),
+            None => {
+                eprintln!("--crop expects x,y,w,h in device pixels");
+                return ExitCode::FAILURE;
+            }
+        },
+        None => None,
+    };
     let (ia, ib) = match (read_rgba(a), read_rgba(b)) {
         (Ok(x), Ok(y)) => (x, y),
         (Err(e), _) | (_, Err(e)) => {
@@ -173,9 +221,26 @@ fn png_diff(args: &[String]) -> ExitCode {
         eprintln!("size mismatch: {}x{} vs {}x{}", ia.0, ia.1, ib.0, ib.1);
         return ExitCode::FAILURE;
     }
-    let r = diff_ratio(&ia.2, &ib.2, tol);
+    let (mut da, mut db) = (ia.2, ib.2);
+    let mut region = String::new();
+    if let Some((cx, cy, cw, ch)) = crop {
+        let ca = crop_rgba(ia.0, ia.1, &da, cx, cy, cw, ch);
+        let cb = crop_rgba(ib.0, ib.1, &db, cx, cy, cw, ch);
+        match (ca, cb) {
+            (Some((_, _, ca)), Some((_, _, cb))) => {
+                region = format!(" crop {cx},{cy} {cw}x{ch}");
+                da = ca;
+                db = cb;
+            }
+            _ => {
+                eprintln!("crop {cx},{cy} {cw}x{ch} falls outside the image");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+    let r = diff_ratio(&da, &db, tol);
     println!(
-        "{a} vs {b}: {:.4}% pixels differ (tolerance {tol})",
+        "{a} vs {b}{region}: {:.4}% pixels differ (tolerance {tol})",
         r * 100.0
     );
     if r > max {
@@ -256,6 +321,33 @@ mod tests {
         let s = render_registry(&["audit".into(), "demo".into()]);
         assert!(s.contains("pub mod audit;\npub mod demo;"));
         assert!(s.contains("    audit::register(r);\n    demo::register(r);"));
+    }
+
+    #[test]
+    fn parse_crop_reads_four_device_pixel_parts() {
+        assert_eq!(parse_crop("10,20,30,40"), Some((10, 20, 30, 40)));
+        assert_eq!(parse_crop("10,20,30"), None);
+        assert_eq!(parse_crop("10,20,30,zz"), None);
+    }
+
+    #[test]
+    fn crop_rgba_extracts_and_clamps() {
+        // 4x2 image, rows of increasing values.
+        let mut rgba = vec![0u8; 4 * 2 * 4];
+        for row in 0..2u8 {
+            for col in 0..4u8 {
+                let i = (row as usize * 4 + col as usize) * 4;
+                rgba[i] = row * 10 + col;
+            }
+        }
+        let (w, h, out) = crop_rgba(4, 2, &rgba, 1, 0, 2, 1).unwrap();
+        assert_eq!((w, h), (2, 1));
+        assert_eq!(out, vec![1, 0, 0, 0, 2, 0, 0, 0]);
+        // Width/height clamp to bounds; fully outside is rejected.
+        let (w, h, _) = crop_rgba(4, 2, &rgba, 2, 1, 99, 99).unwrap();
+        assert_eq!((w, h), (2, 1));
+        assert!(crop_rgba(4, 2, &rgba, 9, 0, 1, 1).is_none());
+        assert!(crop_rgba(4, 2, &rgba, 0, 0, 0, 1).is_none());
     }
 
     #[test]

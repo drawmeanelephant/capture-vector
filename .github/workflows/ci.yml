@@ -68,7 +68,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ui-png-lavapipe
-          path: target/ui/*.png
+          path: |
+            target/ui/*.png
+            target/ui/*.tree.json
+            target/ui/*.log
           if-no-files-found: ignore
           retention-days: 7
 
