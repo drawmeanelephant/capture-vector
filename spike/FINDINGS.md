@@ -396,3 +396,78 @@ Harness evidence only: `CV_EDIT` plus `--project` did not open the editor
 unless `CV_PROJECT` also named the same corpus. In this checkout the editor
 open raced the asynchronous workspace open and fell back to the repository
 working directory. The probe sets both variables and changes no product code.
+
+## 2026-11-30 — issue #26 macOS Japanese input: event injection is permission-blocked; placement plumbing gated headlessly
+
+Run on macOS 27.3 arm64, rustc 1.99.1 (pinned toolchain), rune `2a59b0f`,
+screen unlocked with an active user session (T3 Code/Firefox/ChatGPT
+frontmost at various times). Probe: `python3 spike/macos-probe/japanese_replay.py
+--iterations 2 --native-iterations 1`. Artifacts:
+`target/macos-probe/japanese-replay-8klbte4i` (local evidence, not goldens).
+
+### Synthetic lane reconfirmed on this checkout
+
+2/2 runs passed all byte and replay checks (exactly one terminal 今日, no
+unconverted きょう, `rune-script-done`, no errors, mark drift ≤ 0.001 s).
+This is a regression smoke of the PR #296 result, not new evidence; the lane
+was run at reduced iterations because each launch takes the foreground on a
+machine in active use.
+
+### Synthetic key injection is permission-blocked even when unlocked
+
+The 2026-11-29 blocker was the lock screen. With the screen unlocked the
+native lane still cannot run, for a different reason:
+
+- `AXIsProcessTrusted` is false for the probe process chain, and generated
+  keyboard events never arrive. Manual matrix against a frontmost Cocoa
+  `NSTextView` control whose caret never moved: six CGEvent source/tap
+  combinations (`privateState`/`hidSystemState`/`combinedSessionState` at
+  `cghidEventTap`/`cgSessionEventTap`/`cgAnnotatedSessionEventTap`),
+  `CGEventPostToPid`, and nil-source posting. Real user keystrokes reached
+  the same control within the same minutes, so the failure is specific to
+  synthetic injection. osascript keystrokes were already documented failing
+  with error 1002 in the 2026-11-29 transcript.
+- The probe's native lane now runs a delivery preflight before touching any
+  input source: it posts harmless arrow keys to the Cocoa control and reads
+  the caret back. In this run the control did become frontmost, both arrows
+  were posted while it was frontmost, and the caret never moved
+  (`caret_delta=0`), so the lane stopped with the precise verdict instead of
+  switching input sources. The input source was never changed.
+- Activation is also unreliable in this environment: the control
+  self-activated in only 2 of 3 bare launches, and
+  `NSRunningApplication.activate` from the probe did not foreground it.
+  This is macOS focus-stealing prevention — the same failure shape as the
+  focus loss the 2026-11-23 probe saw. Key posting now stops mid-sequence if
+  the target leaves the foreground, so a lost-focus run cannot type into an
+  unrelated window.
+
+Kotoeri-produced preedit, conversion selection, commit, and cancellation
+therefore remain unproven on macOS. Reproducing them needs the probe run
+from a process with accessibility access (System Settings → Privacy &
+Security → Accessibility) on an idle desktop.
+
+### Candidate-window placement: app-side plumbing now gated; OS half unproven
+
+The element-tree JSON already exposes `imeArea` — "where the input method's
+candidate window opens" — and winit's `firstRectForCharacterRange:` serves
+that rect to the OS. The app-side half of placement is now gated headlessly
+and cross-OS by `crates/cv-widgets/tests/editor.rs`
+`ime_area_follows_the_caret_and_spans_the_conversion_clause`:
+
+- a focused input publishes the area; an unfocused one does not;
+- the area tracks the caret across real key input (caret moves must go
+  through key events: direct `TextEdit::set_caret` state mutation does not
+  invalidate the paint walk that publishes the area);
+- during conversion (a non-collapsed preedit cursor, the shape of a target
+  clause) the area spans the clause — measured 33 pt wide for a 3-character
+  CJK clause vs the 2 pt caret stub — and opens at the composition caret;
+- with a collapsed preedit cursor the area follows the caret to the end of
+  the preedit; after commit it is a caret stub again.
+
+What remains unproven is only the OS half: that Kotoeri's candidate window
+actually appears at that rect in a cv-app window. That needs the native lane
+above. The probe now also drives a candidate-window sequence (Space then
+Down, which reliably opens the list) with window snapshots bracketing each
+step, and records placement verdicts comparing any input-method window's
+position to the target window, so an unblocked run produces a machine-readable
+placement verdict instead of raw positions alone.

@@ -55,11 +55,20 @@ deliver those events through the macOS text-input path, and its saved-byte
 oracle cannot see painted marked text.
 
 When the login session permits native keys, the probe also enables Kotoeri
-Romaji typing, drives `kyou`, Space, and Enter through generated macOS key
-events, records candidate-window positions, and restores the previous input
-source. It skips the native lane rather than posting keys when `loginwindow`
-holds secure input. Accessibility and Screen Recording access are still needed
-for visual preedit evidence on the target window.
+Romaji typing, drives `kyou`, Space, Down, and Enter through generated macOS
+key events, records candidate-window positions, and restores the previous
+input source. Down is part of the sequence because the first Space converts
+the preedit inline while the candidate window opens on the following key.
+Before touching any input source, a preflight posts harmless arrow keys to a
+Cocoa control: macOS drops synthetic keyboard input from processes without
+accessibility access, and the preflight is what tells that permission failure
+apart from a focus failure. The lane skips rather than posting keys when
+`loginwindow` holds secure input, when the control cannot stay in the
+foreground, or when the preflight shows that generated keys never arrive.
+Key posting also stops mid-sequence if the target window loses the
+foreground, so keys cannot leak into an unrelated window. Accessibility and
+Screen Recording access are still needed for visual preedit evidence on the
+target window.
 
 Artifacts stay in a new `target/macos-probe/japanese-replay-*` directory.
 `report.json` contains the machine-readable evidence; `transcript.md` contains
