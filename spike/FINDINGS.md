@@ -540,8 +540,14 @@ editor command tooltips. The unpinned suite bypasses golden helpers so
 their macOS pin cannot mask native platform selection.
 
 Local verification on macOS arm64 with Rust 1.99.1 passed all nine
-keycap checks as part of `cargo test --workspace --locked`. Targeted
-clippy, formatting, and repository hygiene checks also passed.
+keycap checks with
+`cargo test -p cv-widgets --test keycaps --test keycaps_windows --test keycaps_native --locked`.
+Targeted clippy, formatting, and repository hygiene checks also passed.
+The pinned workspace run was not green: an existing graph-scale timing
+assertion failed once and passed on rerun, then the rerun stalled in
+`stub_equals_process_on_every_corpus` with an orphaned fake-engine
+`sleep 300`. That stalled test was stopped. These checks do not establish
+a full pinned-toolchain workspace pass.
 
 This establishes the rendering contract without a live Linux or Windows
 capture. Native window painting and OS keyboard-event delivery remain
