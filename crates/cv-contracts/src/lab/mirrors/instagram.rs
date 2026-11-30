@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use super::super::{Disposition, Extra};
 
@@ -32,6 +32,14 @@ pub struct InstagramSummary {
     pub extra: Extra,
 }
 
+fn required_nullable<'de, D, T>(d: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<T>::deserialize(d)
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InstagramPage {
     pub output_path: String,
@@ -40,8 +48,10 @@ pub struct InstagramPage {
     pub human_slug: String,
     pub kind: String,
     pub title: String,
-    pub timestamp: u64,
-    pub iso_timestamp: String,
+    #[serde(deserialize_with = "required_nullable")]
+    pub timestamp: Option<i64>,
+    #[serde(deserialize_with = "required_nullable")]
+    pub iso_timestamp: Option<String>,
     pub conversion: Disposition,
     pub source_json_path: String,
     pub media_count: u64,
@@ -63,7 +73,8 @@ pub struct InstagramReportMedia {
     pub trunk_reference: Option<String>,
     pub status: String,
     pub kind: String,
-    pub creation_timestamp: u64,
+    #[serde(deserialize_with = "required_nullable")]
+    pub creation_timestamp: Option<i64>,
     #[serde(flatten)]
     pub extra: Extra,
 }
