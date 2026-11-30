@@ -51,16 +51,16 @@ if ! ./target/debug/cv-app --scene pages --script "$FOCUS_SCRIPT" --at mark:f6-f
   cat "$OUT/pages-f6-focus.log"
   exit 2
 fi
-python3 - "$OUT/pages-f6-focus.tree.json" <<'PY'
+if python3 - "$OUT/pages-f6-focus.tree.json" "$OUT/pages-f6-focus.crop" <<'PY'
 import json
 import sys
 
-path = sys.argv[1]
-with open(path, encoding="utf-8") as handle:
+tree_path, crop_path = sys.argv[1], sys.argv[2]
+with open(tree_path, encoding="utf-8") as handle:
     tree = json.load(handle)
 focused = [e for e in tree.get("elements", []) if e.get("focused") is True]
 if len(focused) != 1:
-    print(f"check-ui-png: expected one focused element in {path}, found {len(focused)}")
+    print(f"check-ui-png: expected one focused element in {tree_path}, found {len(focused)}")
     sys.exit(2)
 if focused[0].get("key") != "field-relations-expand":
     print(f"check-ui-png: F6 focused {focused[0].get('key')!r}, not the relations disclosure")
@@ -68,12 +68,32 @@ if focused[0].get("key") != "field-relations-expand":
 if focused[0].get("focusVisible") is not True:
     print("check-ui-png: focused relations disclosure does not report focusVisible")
     sys.exit(2)
+# The ring is ~1% of the full frame, far below any sane whole-image budget,
+# so the pixel diff runs on a padded crop around the focused control. Points
+# convert to device pixels by the capture scale; padding keeps the ring,
+# which paints outside the control's own rect, inside the crop.
+rect = focused[0]["rect"]
+scale = float(tree.get("scale") or 2.0)
+pad = 14
+x = max(0, round((rect[0] - pad) * scale))
+y = max(0, round((rect[1] - pad) * scale))
+w = round((rect[2] + 2 * pad) * scale)
+h = round((rect[3] + 2 * pad) * scale)
+with open(crop_path, "w", encoding="utf-8") as handle:
+    handle.write(f"{x},{y},{w},{h}")
 PY
-if [ "${CV_BLESS:-}" = "1" ]; then
-  cp "$OUT/pages-f6-focus.png" "$GOLD/pages-f6-focus.png"
-  echo "blessed $GOLD/pages-f6-focus.png"
-elif ! ./target/debug/xtask png-diff "$GOLD/pages-f6-focus.png" "$OUT/pages-f6-focus.png" --tolerance 8 --max-ratio 0.002; then
-  echo "  actual: $OUT/pages-f6-focus.png"
+then
+  CROP=$(cat "$OUT/pages-f6-focus.crop")
+  if [ "${CV_BLESS:-}" = "1" ]; then
+    cp "$OUT/pages-f6-focus.png" "$GOLD/pages-f6-focus.png"
+    echo "blessed $GOLD/pages-f6-focus.png"
+  elif ! ./target/debug/xtask png-diff "$GOLD/pages-f6-focus.png" "$OUT/pages-f6-focus.png"     --tolerance 8 --max-ratio 0.05 --crop "$CROP"; then
+    echo "  actual: $OUT/pages-f6-focus.png"
+    fail=1
+  fi
+else
+  echo "  focus validation failed; skipping the pixel diff (tree: $OUT/pages-f6-focus.tree.json)"
+  rm -f "$OUT/pages-f6-focus.crop"
   fail=1
 fi
 
