@@ -10,8 +10,17 @@
 #   bash scripts/ui-explore.sh native     real-window replay (needs a desktop session)
 #   bash scripts/ui-explore.sh rune       Rune's own effect demos (slow first build)
 #   bash scripts/ui-explore.sh pack       scrub home paths and write the upload archives
+#   CV_EXPLORE_EFFECTS=1 bash scripts/ui-explore.sh effects
+#                                         opt-in signature-effects captures (slow feature build)
 #
 # Output: target/ui-explore/<os>/ and target/ui-explore-<os>-*.tgz
+#         plus byte-identical upload-ready target/ui-explore-<os>-*.tar.gz copies
+#
+# UPLOAD REQUIRED: `.tgz` is not uploadable to a GitHub issue. `pack` writes
+# `.tar.gz` copies next to it; attach the `.tar.gz` files, then verify every
+# uploaded URL returns HTTP 200 before reporting the evidence run complete
+# (the exact commands print again at the end of `pack`). Windows evidence was
+# once lost by stopping at local archives; do not treat local archives as done.
 #
 # Audit row-key derivation (issue #320): the audit interaction targets one
 # SEO-META-DESCRIPTION finding row whose element key ends in a content
@@ -24,6 +33,19 @@
 # in runs.tsv and logs/interact.log like every other failure, and the audit
 # marks are skipped. Set CV_AUDIT_ROW_KEY to a full row key to skip
 # derivation when debugging. CV_EXPLORE_VIDEO=0 skips the video captures.
+# CV_EXPLORE_EFFECTS=1 makes the `effects` phase build cv-app again with
+# `--features effects` under target/ui-explore-effects (a significant one-time
+# build cost) and capture the `effects` scene plus the normal canary with
+# CV_EFFECTS=1. The canary capture scripts a fresh palette-driven `Boris:
+# Build site`; the fixture engine finishes it immediately, and the compositor
+# starts the build glow's one-shot clock when the new slot first paints. No
+# scripted fixture currently triggers a fresh publish result, so publish
+# sparkles remain outside this pass.
+#
+# Interact tree evidence: transient input tracks live on the exported
+# top-level `elements` entries as numeric `hover`/`press` fields (and keyboard
+# focus as `focused`/`focusVisible`). The accessibility dump does not carry
+# those transient tracks, so check `elements` before calling a capture empty.
 set -u
 
 case "$(uname -s)" in
@@ -93,6 +115,9 @@ write_scripts() {
 ]
 JSON
   # Keyboard pass: focus rings, list navigation, mailbox switching.
+  # After the mailbox round-trip the selection is outside the visible Pages
+  # rows. The two final ArrowDowns walk back onto guides/publishing.md, whose
+  # long relations field has the cheapest disclosure chevron for F6 to focus.
   cat >"$OUT/scripts/keyboard.json" <<'JSON'
 [
   {"t": 0.3, "type": "key", "name": "Tab"},
@@ -109,7 +134,11 @@ JSON
   {"t": 3.3, "type": "mark", "name": "mailbox-2"},
   {"t": 3.5, "type": "key", "name": "1", "cmd": true},
   {"t": 4.0, "type": "mark", "name": "mailbox-1"},
-  {"t": 4.2, "type": "mark", "name": "end"}
+  {"t": 4.2, "type": "key", "name": "ArrowDown"},
+  {"t": 4.4, "type": "key", "name": "ArrowDown"},
+  {"t": 4.6, "type": "key", "name": "F6"},
+  {"t": 5.1, "type": "mark", "name": "f6-focus"},
+  {"t": 5.3, "type": "mark", "name": "end"}
 ]
 JSON
   # Command palette: open (mid-animation and settled), filter, arrow, close.
@@ -125,6 +154,17 @@ JSON
   {"t": 2.2, "type": "key", "name": "Escape"},
   {"t": 2.26, "type": "mark", "name": "closing"},
   {"t": 2.8, "type": "mark", "name": "closed"},
+  {"t": 3.0, "type": "mark", "name": "end"}
+]
+JSON
+  # Effects pass: run one fresh build through the palette, then capture the
+  # new build glow while its one-shot is alive.
+  cat >"$OUT/scripts/effects.json" <<'JSON'
+[
+  {"t": 0.3, "type": "key", "name": "k", "cmd": true},
+  {"t": 0.6, "type": "type", "text": "build site"},
+  {"t": 1.0, "type": "key", "name": "Enter"},
+  {"t": 1.4, "type": "mark", "name": "build-glow"},
   {"t": 3.0, "type": "mark", "name": "end"}
 ]
 JSON
@@ -308,7 +348,7 @@ resolve_audit_row_key() {
 phase_interact() {
   echo "interact (hover, press, focus, palette)"
   marks pages pointer hover-rail hover-rail-long press-rail hover-nav hover-row press-row selected-row hover-status hover-button press-button after-follow
-  marks pages keyboard tab-1 tab-2 tab-3 tab-4 arrow-down mailbox-2 mailbox-1
+  marks pages keyboard tab-1 tab-2 tab-3 tab-4 arrow-down mailbox-2 mailbox-1 f6-focus
   marks pages palette opening open typed arrow closing closed
   local row_key
   row_key=$(resolve_audit_row_key)
@@ -334,6 +374,33 @@ phase_sizes() {
     run sizes "pages scale $scale" "$BIN" --scene pages --scale "$scale" --snap "$OUT/sizes/pages.scale$scale.png"
   done
   run sizes "pages chrome" "$BIN" --scene pages --chrome --snap "$OUT/sizes/pages.chrome.png"
+}
+
+phase_effects() {
+  if [ "${CV_EXPLORE_EFFECTS:-0}" != 1 ]; then
+    echo "effects captures are opt-in: rerun as CV_EXPLORE_EFFECTS=1 bash scripts/ui-explore.sh effects" >&2
+    exit 2
+  fi
+  echo "effects (opt-in signature moments; the first feature build is slow)"
+  local fxroot="$ROOT/target/ui-explore-effects"
+  local fxbin="$fxroot/debug/cv-app"
+  if [ -f "$fxbin.exe" ]; then fxbin="$fxbin.exe"; fi
+  mkdir -p "$OUT/effects"
+  # The stamp proves this run's feature build succeeded; never capture with a
+  # stale binary after a failed rebuild.
+  rm -f "$OUT/effects/build-ok.stamp"
+  run effects "build cv-app --features effects" sh -c \
+    'CARGO_TARGET_DIR="$1" cargo build -p cv-app --locked --features effects && touch "$2"' \
+    sh "$fxroot" "$OUT/effects/build-ok.stamp"
+  if [ ! -f "$OUT/effects/build-ok.stamp" ]; then
+    echo "  effects feature build failed; captures skipped (see logs/effects.log and runs.tsv)" >&2
+    return 0
+  fi
+  run effects "scene aurora build-glow" env CV_EFFECTS=1 "$fxbin" --scene effects --at 0.3 \
+    --snap "$OUT/effects/scene.png" --tree "$OUT/effects/scene.tree.json"
+  run effects "canary live build-glow" env CV_EFFECTS=1 "$fxbin" --scene canary \
+    --script "$OUT/scripts/effects.json" --at mark:build-glow \
+    --snap "$OUT/effects/canary-live-build-glow.png" --tree "$OUT/effects/canary-live-build-glow.tree.json"
 }
 
 phase_native() {
@@ -380,6 +447,23 @@ phase_rune() {
   )
 }
 
+print_upload_reminder() {
+  echo ""
+  echo "UPLOAD REQUIRED — local archives are not evidence until they are attached."
+  echo "Attach these .tar.gz files to the issue (GitHub rejects .tgz):"
+  ls -l "$ROOT/target/ui-explore-$OS-"*.tar.gz
+  echo "If a .tar.gz copy is ever missing, recreate it byte-identically with:"
+  printf '%s\n' '  for f in target/ui-explore-'"$OS"'-*.tgz; do cp -p "$f" "${f%.tgz}.tar.gz"; done'
+  echo "After attaching, verify every user-attachments URL returns HTTP 200:"
+  printf '%s\n' '  code=$(curl -L -sS -o /dev/null -w "%{http_code}" "PASTE_USER_ATTACHMENTS_URL"); [ "$code" = 200 ] || echo "BAD upload HTTP $code"'
+  echo "Record these sha256 values beside the links, and compare them after download:"
+  if command -v sha256sum >/dev/null 2>&1; then
+    (cd "$ROOT/target" && sha256sum ui-explore-"$OS"-*.tar.gz)
+  else
+    (cd "$ROOT/target" && shasum -a 256 ui-explore-"$OS"-*.tar.gz)
+  fi
+}
+
 phase_pack() {
   echo "pack"
   # The issue is public: replace home-directory paths in every text output.
@@ -408,14 +492,26 @@ phase_pack() {
     if [ -s extra.list ]; then tar -czf "../ui-explore-$OS-extra.tgz" -T extra.list; fi
     rm -f data.list media.list extra.list
   )
-  ls -l "$ROOT/target/ui-explore-$OS-"*.tgz
-  echo "Attach these to the issue. GitHub takes files up to 25 MB each."
+  local f
+  for f in "$ROOT/target/ui-explore-$OS-"*.tgz; do
+    [ -e "$f" ] || continue
+    cp -p "$f" "${f%.tgz}.tar.gz"
+  done
+  ls -l "$ROOT/target/ui-explore-$OS-"*.tgz "$ROOT/target/ui-explore-$OS-"*.tar.gz
+  echo "GitHub takes files up to 25 MB each; split media as the Linux run did when needed."
+  print_upload_reminder
 }
 
 write_scripts
 case "${1:-headless}" in
-  headless) phase_env; phase_scenes; phase_interact; phase_sizes ;;
-  env|scenes|interact|sizes|native|rune|pack) "phase_$1" ;;
-  *) echo "usage: bash scripts/ui-explore.sh [headless|native|rune|pack|env|scenes|interact|sizes]" >&2; exit 2 ;;
+  headless)
+    phase_env
+    phase_scenes
+    phase_interact
+    phase_sizes
+    if [ "${CV_EXPLORE_EFFECTS:-0}" = 1 ]; then phase_effects; fi
+    ;;
+  env|scenes|interact|sizes|effects|native|rune|pack) "phase_$1" ;;
+  *) echo "usage: bash scripts/ui-explore.sh [headless|native|rune|pack|env|scenes|interact|sizes|effects]" >&2; exit 2 ;;
 esac
 echo "done: $OUT"
