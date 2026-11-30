@@ -518,7 +518,10 @@ unpublished). llvmpipe is not hardware: every sampled Linux trace frame missed
 16.7 ms, with median CPU frame times around 230–390 ms, so those traces are a
 smoke-benchmark fact about that software rasterizer, not a performance verdict.
 The #90 keyboard trees contain no positive focus-ring/`focusVisible` evidence;
-that gap is tracked by #322. Cross-OS scripted hover/press evidence remains
+that gap is closed since 2026-11-30 outside the #90 archives: the
+`pages-f6-focus` golden (tree + canonical Lavapipe PNG) proves the painted
+ring on the inspector relations disclosure, and the ui-explore keyboard pass
+captures the same `f6-focus` mark on every platform run (#322). Cross-OS scripted hover/press evidence remains
 incomplete only because the macOS/Windows archives are lost, not because the
 Linux `--at mark` export is empty.
 
