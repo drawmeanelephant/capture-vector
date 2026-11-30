@@ -242,6 +242,14 @@ cargo run -p cv-app -- --scene canary --tree target/qa.tree.json
 Element-tree JSON is the cross-platform evidence format. PNG goldens are
 only canonical on the Linux Lavapipe configuration.
 
+For a full per-platform UI evidence bundle — every scene capture, scripted
+hover/press/focus interactions, motion traces, and window-size passes —
+the canonical runbook is `scripts/ui-explore.sh`: run
+`bash scripts/ui-explore.sh` from the repo root, then
+`bash scripts/ui-explore.sh pack`, and attach the archives it prints to
+the platform-evidence issue. Its header comment documents the phases, the
+audit row-key derivation, and the `CV_AUDIT_ROW_KEY` debugging override.
+
 ## Platform status
 
 - macOS is the primary development platform.
