@@ -98,6 +98,9 @@ write_scripts() {
 ]
 JSON
   # Keyboard pass: focus rings, list navigation, mailbox switching.
+  # After the mailbox round-trip the selection is outside the visible Pages
+  # rows. The two final ArrowDowns walk back onto guides/publishing.md, whose
+  # long relations field has the cheapest disclosure chevron for F6 to focus.
   cat >"$OUT/scripts/keyboard.json" <<'JSON'
 [
   {"t": 0.3, "type": "key", "name": "Tab"},
@@ -114,7 +117,11 @@ JSON
   {"t": 3.3, "type": "mark", "name": "mailbox-2"},
   {"t": 3.5, "type": "key", "name": "1", "cmd": true},
   {"t": 4.0, "type": "mark", "name": "mailbox-1"},
-  {"t": 4.2, "type": "mark", "name": "end"}
+  {"t": 4.2, "type": "key", "name": "ArrowDown"},
+  {"t": 4.4, "type": "key", "name": "ArrowDown"},
+  {"t": 4.6, "type": "key", "name": "F6"},
+  {"t": 5.1, "type": "mark", "name": "f6-focus"},
+  {"t": 5.3, "type": "mark", "name": "end"}
 ]
 JSON
   # Command palette: open (mid-animation and settled), filter, arrow, close.
@@ -313,7 +320,7 @@ resolve_audit_row_key() {
 phase_interact() {
   echo "interact (hover, press, focus, palette)"
   marks pages pointer hover-rail hover-rail-long press-rail hover-nav hover-row press-row selected-row hover-status hover-button press-button after-follow
-  marks pages keyboard tab-1 tab-2 tab-3 tab-4 arrow-down mailbox-2 mailbox-1
+  marks pages keyboard tab-1 tab-2 tab-3 tab-4 arrow-down mailbox-2 mailbox-1 f6-focus
   marks pages palette opening open typed arrow closing closed
   local row_key
   row_key=$(resolve_audit_row_key)

@@ -453,6 +453,28 @@ fn node(h: &Harness, key: &str) -> serde_json::Value {
 }
 
 #[test]
+fn f6_focused_disclosure_golden() {
+    let mut h = scene("pages");
+    h.key("f6");
+    let tree = h.tree();
+    let focused: Vec<_> = tree["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|n| n["focused"] == true)
+        .collect();
+    assert_eq!(focused.len(), 1, "F6 focuses exactly one control");
+    assert_eq!(focused[0]["key"], "field-relations-expand");
+    assert_eq!(
+        focused[0]["focus_visible"], true,
+        "keyboard focus paints its ring"
+    );
+    if let Err(e) = check_golden(&dir(), "pages-f6-focus.tree", &tree) {
+        panic!("{e}");
+    }
+}
+
+#[test]
 fn hovered_list_row_shows_hover_in_the_tree() {
     let mut h = scene("pages");
     let row = "row-index.md";
