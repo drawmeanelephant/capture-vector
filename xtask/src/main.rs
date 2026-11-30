@@ -152,10 +152,7 @@ fn diff_ratio(a: &[u8], b: &[u8], tolerance: u8) -> f64 {
 
 /// Parse "x,y,w,h" in device pixels.
 fn parse_crop(v: &str) -> Option<(u32, u32, u32, u32)> {
-    let parts: Option<Vec<u32>> = v
-        .split(',')
-        .map(|s| s.trim().parse::<u32>().ok())
-        .collect();
+    let parts: Option<Vec<u32>> = v.split(',').map(|s| s.trim().parse::<u32>().ok()).collect();
     match parts.as_deref() {
         Some([x, y, w, h]) => Some((*x, *y, *w, *h)),
         _ => None,
@@ -189,7 +186,9 @@ fn crop_rgba(
 
 fn png_diff(args: &[String]) -> ExitCode {
     let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
-        eprintln!("usage: xtask png-diff <a.png> <b.png> [--tolerance N] [--max-ratio R] [--crop x,y,w,h]");
+        eprintln!(
+            "usage: xtask png-diff <a.png> <b.png> [--tolerance N] [--max-ratio R] [--crop x,y,w,h]"
+        );
         return ExitCode::FAILURE;
     };
     let opt = |name: &str, d: f64| {
