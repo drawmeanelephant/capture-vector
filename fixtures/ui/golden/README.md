@@ -23,6 +23,31 @@ Tree JSON is built from `Runtime::elements()` (layout + retained tree)
 and `Runtime::presented_pose`. It never reads GPU output, so it must be
 byte-identical on every OS. Floats are rounded to 0.1pt.
 
+### Platform keycaps
+
+Shared captures deliberately use macOS keycaps. `cv_widgets::app::setup`
+pins `KeyPlatform::Mac` only when `rune::is_headless()` is true. The
+in-process `Harness`, `editor::runtime`, and editor scene runner also pin
+macOS. A Linux headless palette showing `⌘` is therefore expected.
+
+Ordinary native app and editor windows leave the pin unset.
+`cv_widgets::keys` then uses `KeyPlatform::current()`: macOS uses `⌘`,
+while Linux and Windows use `Ctrl`. Palette rows, command buttons, and
+editor command tooltips share this selection.
+
+The `cv-widgets` integration tests `keycaps`, `keycaps_windows`, and
+`keycaps_native` check those real views in separate processes. The first
+two pin Linux and Windows. The native suite leaves the pin unset and
+expects the build target's labels. Separate processes prevent the
+first-wins `OnceLock` from mixing platforms or inheriting a golden pin.
+All three suites run in the existing three-OS workspace CI job.
+
+Run them with
+`cargo test -p cv-widgets --test keycaps --test keycaps_windows --test keycaps_native --locked`.
+These tests verify rendered text and tooltips without a display. They do
+not verify native window painting or OS keyboard-event delivery. See
+[`spike/FINDINGS.md`](../../../spike/FINDINGS.md) for recorded platform runs.
+
 ### Tree schema 2
 
 Every node has `path`, `rect` and `opacity`. The other fields appear only
