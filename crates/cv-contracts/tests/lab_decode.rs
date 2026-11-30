@@ -707,7 +707,34 @@ fn nullable_upstream_fields_decode_instead_of_failing() {
     assert!(i.pages[0].timestamp.is_none());
     assert!(i.pages[0].iso_timestamp.is_none());
     assert!(i.media_manifest[0].creation_timestamp.is_none());
+}
 
+#[test]
+fn required_nullable_instagram_timestamp_keys_reject_missing() {
+    for key in ["timestamp", "iso_timestamp"] {
+        let bytes = edited("instagram", "report.json", |v| {
+            v["pages"][0].as_object_mut().unwrap().remove(key);
+        });
+        assert!(
+            Report::decode(&bytes).is_err(),
+            "missing Instagram page key {key} decoded"
+        );
+    }
+
+    let bytes = edited("instagram", "report.json", |v| {
+        v["media_manifest"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("creation_timestamp");
+    });
+    assert!(
+        Report::decode(&bytes).is_err(),
+        "missing Instagram media creation_timestamp decoded"
+    );
+}
+
+#[test]
+fn nullable_upstream_fields_continue_into_wordpress() {
     let bytes = edited("wordpress", "report.json", |v| {
         v["media_dir"] = serde_json::Value::Null
     });
