@@ -28,10 +28,12 @@ cv-core       domain types + SYNC ports + event/state vocab. NO IO, NO async, NO
 cv-contracts  serde mirrors of Boris + migration-lab JSON, version-keyed. Fixture-decode tests only.
 cv-fixtures   captured corpora + lab runs, StubEngine + StubStore + StubLab.
               Test fixtures for lanes. cv-app is the production exception for
-              fixture-backed scenes; the Store port is cv_store::docs.
+              fixture-backed scenes; the Store implementation is cv_store::docs.
 cv-engine     the ONLY Command owner: RawSubprocess + EngineScheduler.
 cv-store      JSONL evidence trail + per-namespace migration tracks + app-data
-              index paths. rusqlite indexes live in cv-ledger and cv-notes.
+              index paths. Owns the production Store implementation
+              (`docs::DiskStore`) and its rebuildable rusqlite index.
+              cv-ledger and cv-notes own their lane indexes.
 cv-rules      SEO/AEO: pure fn(ArtifactSet, Ruleset) -> Report.
 cv-ledger     evidence: artifacts→checks→claims→deliveries.
 cv-publish    target registry + PreflightGrant + delivery adapters.
@@ -111,6 +113,11 @@ snapshot recovery). Re-evaluate if upstream gains Windows watch.
 
 - `<project>/.cv/` — schema_version, single-instance lock, JSONL
   evidence trail (**source of truth**), notes silo pointer, prefs.
+- `cv_store::docs::DiskStore` is the production `Store` implementation.
+  `.cv/store/docs.jsonl` is the source of truth, and `index.sqlite` in the
+  OS app-data directory is a rebuildable projection.
+  `cv_fixtures::stub_store::StubStore` is the in-memory test oracle.
+  Sessions that must not write a workspace journal use `EphemeralStore`.
 - SQLite lives in **OS app-data keyed by project id** — a rebuildable
   index (`.cv` WAL files under iCloud/Dropbox sync corrupt; this removes
   the hazard and makes `store-corrupt` recovery = delete + rebuild).

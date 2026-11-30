@@ -59,7 +59,9 @@ inheriting UI, storage, or process machinery.
    provenance live in the sidecar. Boris frontmatter remains closed; adding
    app-owned keys there produces real engine failures.
 6. **SQLite is a rebuildable index.** JSONL evidence is the source of
-   truth. Do not persist Boris IR into SQLite.
+   truth. `cv_store::docs::DiskStore` is the production `Store`
+   implementation. `cv_fixtures::stub_store::StubStore` is the in-memory
+   test oracle. Do not persist Boris IR into SQLite.
 7. **Degraded states are product states.** Engine absent, version mismatch,
    watch dead, and corrupt store must render honestly and appear in tests.
 8. **Fixtures are captured, not imagined.** Hand-authored Boris JSON is
@@ -71,9 +73,9 @@ inheriting UI, storage, or process machinery.
 |---|---|
 | `cv-core` | Domain types, identifiers, sync ports, event vocabulary |
 | `cv-contracts` | Serde mirrors of pinned Boris JSON contracts |
-| `cv-fixtures` | Captured corpora plus stub implementations for tests, fixture-backed scenes, and the in-memory Store |
+| `cv-fixtures` | Captured corpora plus stub implementations for tests and fixture-backed scenes. `StubStore` is the in-memory Store test oracle |
 | `cv-engine` | Boris discovery, subprocess execution, watch sessions |
-| `cv-store` | Sidecar schema/migrations, `.cv/` JSONL helpers, confined paths, app-data index location (the SQLite indexes themselves live in `cv-ledger` and `cv-notes`) |
+| `cv-store` | Production `Store` implementation (`docs::DiskStore`), sidecar schema and migrations, `.cv/` JSONL helpers, confined paths, and rebuildable app-data indexes. `cv-ledger` and `cv-notes` own their lane indexes |
 | `cv-rules` | Deterministic audit rule evaluation |
 | `cv-ledger` | Artifact/check/claim/delivery evidence model |
 | `cv-publish` | Publish planning, preflight, target adapters |
