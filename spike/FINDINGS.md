@@ -50,11 +50,15 @@ Evidence recorded below:
   reproduction is still required before the detailed GUI/copy claims are
   independent repository evidence; see the dated entry at the end of this
   file.
+- Issue #90 cross-OS `ui-explore` matrix — **CLOSED with caveats
+  (2026-11-30)**. Linux has public artifact-backed interact trees; macOS and
+  Windows are text-only because their archives were never uploaded. See the
+  dated entry at the end of this file before citing platform evidence.
 
 Still unproven or narrow:
 
-- Windows native multi-window behavior, IME composition, and dirty-close
-  behavior.
+- Windows native multi-window behavior beyond the one WARP VM pass recorded
+  for #90, plus IME composition and dirty-close behavior.
 - macOS broader Japanese input replay and candidate-window placement.
 - `TextEdit::rich` decorations — rune-edit compiles with `typing_tests`;
   no typed probe has been written.
@@ -339,11 +343,12 @@ Passed locally:
 
 Limits of this evidence: no Wayland session, hardware GPU, distribution
 matrix, native portal chooser, physical machine, screen reader, or full
-Linux desktop CI runner was exercised. The complete issue #90 interaction
-capture matrix was not finished, so it is not claimed here. The terminal
-commands above are reproducible, but the native GUI adoption pass is only
-operator-reported: PR #223 preserves a final-state screenshot, not the
-drive script, transcript, hash list, or artifact bundle. Treat the GUI
+Linux desktop CI runner was exercised. At the time of that migration pass
+the complete issue #90 interaction capture matrix was not finished, so it
+was not claimed there; #90 has since closed and is summarized in the
+2026-11-30 entry below. The terminal commands above are reproducible, but
+the native GUI adoption pass is only operator-reported: PR #223 preserves a
+final-state screenshot, not the drive script, transcript, hash list, or artifact bundle. Treat the GUI
 pass's byte-identity, frontmatter-cleanliness, exact-drive-path, and
 #216/#217 details as requiring artifact-backed reproduction before they
 are independent repository evidence.
@@ -471,3 +476,48 @@ Down, which reliably opens the list) with window snapshots bracketing each
 step, and records placement verdicts comparing any input-method window's
 position to the target window, so an unblocked run produces a machine-readable
 placement verdict instead of raw positions alone.
+
+## 2026-11-30 — issue #90 cross-OS UI evidence matrix closed
+
+Issue #90 is closed with macOS, Windows and Linux runs, but the durability of
+the evidence differs sharply by platform. Treat the Linux archives as the only
+public interact-tree artifact set; the macOS and Windows interact-tree archives
+were never uploaded and are considered lost.
+
+- macOS (Apple M4, dry run in the #90 body, `main` @ `6154d18`): 76 headless
+  captures completed without failures in about 1 min 40 s, and real-window
+  `--window-script` replay worked. The archives and interact trees were not
+  attached, so the public evidence is the issue-body report rather than a
+  reproducible artifact bundle.
+- Windows (Windows Server 2022 in a cloud VM, Microsoft Basic Render
+  Driver/WARP): 77/77 headless captures exited 0, all four interact scripts
+  produced videos, native pointer replay was smooth, palette replay stuttered
+  on WARP without blank frames, and a hands-on main-window/editor session
+  completed. The Windows build was `1146170`, one commit over then-`main`
+  `7c4ba8e`, carrying the #31 editor-crash workaround; headless evidence was
+  unaffected by that diff. The archives were never attached and are lost, so
+  no public Windows interact trees exist.
+- Linux (Ubuntu 22.04, KDE/KWin X11 over VNC, llvmpipe CPU Vulkan): the public
+  archives preserve 75/75 scene captures, 9/9 size captures, 28/28 interaction
+  mark PNGs and tree JSONs (11 pointer, 7 keyboard, 6 palette, 4 audit), 4/4
+  motion traces, and 4/4 interaction videos, plus the native/Rune-demo evidence
+  from the earlier partial run. The final interaction evidence is at
+  `d4c0ef8f5e856110ff1c561fc2892aefeeb6be5d`; restored scene/size/native/Rune
+  evidence is from `74284113ea1993731d726d3e92441421f736b86b`. That mixed
+  provenance is deliberate evidence reuse: the range contains no production
+  `crates/*/src` or vendored-Rune changes, only migration-lab fixture/test/pin
+  churn. It is not a clean single-commit full rerun.
+
+What this proves: the headless scene/tree/interact runbook can complete on all
+three desktop OS families, including software rasterizers; scripted input
+reaches the shell; and Linux's public interact trees do carry numeric
+`hover`/`press` fields on top-level `elements` at the hover/press marks. What
+it does not prove: hardware-GPU behavior, Wayland, other distributions or
+physical machines, and Windows/macOS interact-tree parity (their archives are
+unpublished). llvmpipe is not hardware: every sampled Linux trace frame missed
+16.7 ms, with median CPU frame times around 230–390 ms, so those traces are a
+smoke-benchmark fact about that software rasterizer, not a performance verdict.
+The #90 keyboard trees contain no positive focus-ring/`focusVisible` evidence;
+that gap is tracked by #322. Cross-OS scripted hover/press evidence remains
+incomplete only because the macOS/Windows archives are lost, not because the
+Linux `--at mark` export is empty.
