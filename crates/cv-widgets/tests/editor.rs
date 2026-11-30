@@ -390,6 +390,88 @@ fn ime_composition_commits_into_the_buffer() {
 }
 
 #[test]
+fn ime_area_follows_the_caret_and_spans_the_conversion_clause() {
+    // The candidate window opens where `rt.ime_area` points (winit's
+    // `firstRectForCharacterRange` serves it to the OS input method), so the
+    // area is the app-side half of candidate-window placement: it must track
+    // the caret, and during conversion it must span the converted clause as
+    // it does in a native field. Caret moves go through real key input: direct
+    // state mutation does not invalidate the paint walk that publishes the area.
+    let ses = session();
+    let buf = ses.borrow_mut().open("p.md", "caf\n", None);
+    let mut rt = window(&ses, 1, buf);
+    settle(&mut rt);
+    assert!(
+        rt.ime_area.is_none(),
+        "no focused input publishes no IME area"
+    );
+    click(&mut rt, "editor-body");
+    for _ in 0..5 {
+        key(&mut rt, "left");
+    }
+    let line_start = rt.ime_area.expect("a focused input publishes an IME area");
+    assert_eq!(
+        rt.state.body.range(),
+        (0, 0),
+        "five lefts reach the document start"
+    );
+    for _ in 0..2 {
+        key(&mut rt, "right");
+    }
+    let byte_two = rt.ime_area.expect("the IME area keeps tracking the caret");
+    assert!(
+        byte_two[0] > line_start[0],
+        "the caret area moves right with the caret: {byte_two:?} vs {line_start:?}"
+    );
+    assert_eq!(
+        byte_two[1], line_start[1],
+        "both carets are on the same line, so the vertical band matches"
+    );
+
+    // A non-collapsed preedit cursor is what a conversion target clause looks
+    // like: 今日は is 9 bytes, fully selected as the conversion target.
+    rt.ime(Ime::Preedit(
+        "\u{4eca}\u{65e5}\u{306f}".into(),
+        Some((0, 9)),
+        vec![],
+    ));
+    settle(&mut rt);
+    let clause = rt.ime_area.expect("IME area during conversion");
+    assert!(
+        clause[2] > byte_two[2] + 10.0,
+        "the conversion clause spans much wider than the caret stub: {clause:?} vs {byte_two:?}"
+    );
+    assert!(
+        (clause[0] - byte_two[0]).abs() < 2.0,
+        "the clause opens at the composition caret, not elsewhere: {clause:?} vs {byte_two:?}"
+    );
+
+    // A collapsed preedit cursor puts the area at the caret inside the
+    // composition, right of the composed text.
+    rt.ime(Ime::Preedit(
+        "\u{304d}\u{3087}\u{3046}".into(),
+        Some((9, 9)),
+        vec![],
+    ));
+    settle(&mut rt);
+    let collapsed = rt
+        .ime_area
+        .expect("IME area with a collapsed preedit cursor");
+    assert!(
+        collapsed[0] > byte_two[0] + 10.0,
+        "the area follows the caret to the end of the preedit: {collapsed:?} vs {byte_two:?}"
+    );
+
+    rt.ime(Ime::Commit("\u{4eca}\u{65e5}".into()));
+    settle(&mut rt);
+    let after = rt.ime_area.expect("IME area after the commit");
+    assert!(
+        after[2] <= byte_two[2] + 2.0,
+        "after the commit the area is a caret stub again: {after:?} vs {byte_two:?}"
+    );
+}
+
+#[test]
 fn degraded_inputs_are_disclosed_not_fatal() {
     let ses = session();
     // Unknown key + unparsed line + no completion index.

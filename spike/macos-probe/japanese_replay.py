@@ -28,7 +28,7 @@ KOTOERI_HIRAGANA = "com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese"
 US_SOURCE = "com.apple.keylayout.US"
 KANA = "きょう"
 KANJI = "今日"
-KEYCODES = {"k": 40, "y": 16, "o": 31, "u": 32, "space": 49, "enter": 36}
+KEYCODES = {"k": 40, "y": 16, "o": 31, "u": 32, "space": 49, "enter": 36, "left": 123, "right": 124, "down": 125}
 MARK = re.compile(r"rune-mark (\S+) ([0-9.]+) ([0-9.]+)")
 
 
@@ -255,6 +255,88 @@ def send_key(helper, name):
         raise RuntimeError(f"posting {name} failed: {result.stderr.strip()}")
 
 
+def frontmost_pid(helper):
+    result = run_cmd([helper, "frontmost"])
+    if result.returncode != 0:
+        return None
+    try:
+        return json.loads(result.stdout).get("pid")
+    except json.JSONDecodeError:
+        return None
+
+
+def send_keys_guarded(helper, target_pid, names, settle=0.13):
+    """Post keys only while the target process is frontmost.
+
+    A generated key goes to whatever window is key at the moment it lands,
+    so a target that loses focus mid-sequence must stop the sequence instead
+    of typing into someone else's window. Returns the step the sequence
+    stopped at, or None when every key was posted while frontmost.
+    """
+    for index, name in enumerate(names):
+        if frontmost_pid(helper) != target_pid:
+            return {"stopped_before": name, "posted": names[:index]}
+        send_key(helper, name)
+        time.sleep(settle)
+    return None
+
+
+def caret_positions(state_path):
+    positions = []
+    for row in read_jsonl(state_path):
+        location = row.get("selected", {}).get("location")
+        if location is not None and (not positions or positions[-1] != location):
+            positions.append(location)
+    return positions
+
+
+def delivery_preflight(helper, control, output):
+    """Decide whether generated keys can reach a frontmost Cocoa control at all.
+
+    macOS drops synthetic keyboard events from processes without accessibility
+    trust, and focus-stealing prevention can keep the control from becoming
+    frontmost. Either failure blocks the native lane before any input source
+    is touched; this preflight is what tells the two apart. Arrow keys are
+    used so a leak can never type text into anyone's window.
+    """
+    run_dir = output / "native-preflight"
+    run_dir.mkdir(exist_ok=True)
+    state_path = run_dir / "control-state.jsonl"
+    log_path = run_dir / "control.log"
+    initial = "cafehouselight"
+    log = log_path.open("w")
+    process = subprocess.Popen([control, state_path, initial], stdout=log, stderr=subprocess.STDOUT)
+    time.sleep(1.2)
+    result = {"pid": process.pid, "initial": initial}
+    try:
+        activation = helper_json(helper, "activate", str(process.pid)) if process.poll() is None else {}
+        result["activation"] = activation
+        result["frontmost_after_activate"] = activation.get("pid") == process.pid
+        if result["frontmost_after_activate"]:
+            baseline = caret_positions(state_path)
+            result["baseline_carets"] = baseline
+            stopped = send_keys_guarded(helper, process.pid, ["left", "left"])
+            result["focus_stop"] = stopped
+            time.sleep(0.4)
+            after = caret_positions(state_path)
+            result["after_carets"] = after
+            start = baseline[-1] if baseline else len(initial)
+            end = after[-1] if after else start
+            result["caret_delta"] = end - start
+            # The caret moving is direct physical evidence of delivery. The
+            # caller combines this with focus_stop to tell "events dropped by
+            # the system" apart from "the probe could not hold focus".
+            result["delivered"] = end - start <= -1
+        else:
+            result["delivered"] = False
+            result["blocked"] = "control did not become frontmost after activate"
+    finally:
+        stop(process)
+        log.close()
+    write_json(run_dir / "result.json", result)
+    return result
+
+
 def window_diff(before, after):
     old = {row.get("number"): row for row in before}
     new = {row.get("number"): row for row in after}
@@ -265,6 +347,114 @@ def window_diff(before, after):
         if number in old and row != old[number]:
             changed.append({"before": old[number], "after": row})
     return {"added": added, "removed": removed, "changed": changed}
+
+
+def bounds_of(row):
+    bounds = row.get("bounds") or {}
+    return (
+        float(bounds.get("X", 0.0)),
+        float(bounds.get("Y", 0.0)),
+        float(bounds.get("Width", 0.0)),
+        float(bounds.get("Height", 0.0)),
+    )
+
+
+def relate(candidate, target):
+    """Position of one added window relative to one target window, in screen points."""
+    cx, cy, cw, ch = bounds_of(candidate)
+    tx, ty, tw, th = bounds_of(target)
+    horizontal_overlap = max(0.0, min(cx + cw, tx + tw) - max(cx, tx))
+    vertical_overlap = max(0.0, min(cy + ch, ty + th) - max(cy, ty))
+    inside = tx <= cx and cy >= ty and cx + cw <= tx + tw and cy + ch <= ty + th
+    return {
+        "horizontal_overlap": horizontal_overlap,
+        "vertical_overlap": vertical_overlap,
+        "inside_target": inside,
+        "candidate_top_left": [cx, cy],
+        "target_top_left": [tx, ty],
+        "offset_from_target_origin": [round(cx - tx, 1), round(cy - ty, 1)],
+        "target_size": [tw, th],
+    }
+
+
+def placement_analysis(sequence, target_pid):
+    """Verdicts about any window the input method showed during one sequence.
+
+    The input method owns its candidate window, so the analysis looks at added
+    windows not owned by the target process. Inline conversion paints no
+    window, so absence of additions in diff_conversion is expected; the
+    candidate list is what diff_candidates (and sometimes diff_conversion)
+    must explain. Positions are compared with the target app's own windows:
+    a candidate list placed for another window, or at the screen origin, is
+    the classic firstRect-for-character-range failure shape.
+    """
+    target_windows = [
+        row for row in sequence.get("before", [])
+        if row.get("ownerPid") == target_pid
+    ]
+    findings = []
+    for step in ["diff_conversion", "diff_candidates"]:
+        for added in (sequence.get(step) or {}).get("added", []):
+            if added.get("ownerPid") == target_pid:
+                continue
+            relations = [relate(added, window) for window in target_windows]
+            best = max(relations, key=lambda r: r["horizontal_overlap"], default=None)
+            verdict = "unrelated-to-target"
+            if best:
+                if best["inside_target"] or (best["horizontal_overlap"] > 0 and best["vertical_overlap"] > 0):
+                    verdict = "overlaps-target-window"
+                elif best["horizontal_overlap"] > 0:
+                    verdict = "within-target-horizontal-span"
+            findings.append({
+                "step": step,
+                "owner": added.get("ownerName"),
+                "ownerPid": added.get("ownerPid"),
+                "layer": added.get("layer"),
+                "bounds": added.get("bounds"),
+                "verdict": verdict,
+                "relations": relations,
+            })
+    return {
+        "candidate_window_seen": bool(findings),
+        "findings": findings,
+        "target_window_count": len(target_windows),
+    }
+
+
+def conversion_sequence(helper, target_pid):
+    """Drive kyou -> conversion -> candidate list -> commit with window snapshots.
+
+    The first Space converts the preedit inline; Down opens the candidate
+    window in Kotoeri whether or not live conversion already converted, so the
+    candidate snapshot is taken after a key that reliably opens the list.
+    Snapshots bracket every step so the diff can place any window the input
+    method shows. Key posting stops the moment the target loses the foreground.
+    """
+    sequence = {}
+    stopped = send_keys_guarded(helper, target_pid, ["k", "y", "o", "u"])
+    sequence["focus_stop_kana"] = stopped
+    time.sleep(0.5)
+    sequence["before"] = helper_json(helper, "windows")
+    if stopped is None:
+        stopped = send_keys_guarded(helper, target_pid, ["space"], settle=0.05)
+        sequence["focus_stop_conversion"] = stopped
+    time.sleep(0.9)
+    sequence["conversion"] = helper_json(helper, "windows")
+    if stopped is None:
+        stopped = send_keys_guarded(helper, target_pid, ["down"], settle=0.05)
+        sequence["focus_stop_candidates"] = stopped
+    time.sleep(0.9)
+    sequence["candidates"] = helper_json(helper, "windows")
+    if stopped is None:
+        stopped = send_keys_guarded(helper, target_pid, ["enter"], settle=0.05)
+        sequence["focus_stop_commit"] = stopped
+    time.sleep(0.6)
+    sequence["after"] = helper_json(helper, "windows")
+    sequence["diff_conversion"] = window_diff(sequence["before"], sequence["conversion"])
+    sequence["diff_candidates"] = window_diff(sequence["conversion"], sequence["candidates"])
+    sequence["diff_after"] = window_diff(sequence["candidates"], sequence["after"])
+    sequence["keys_completed"] = stopped is None
+    return sequence
 
 
 def control_attempt(helper, control, run_dir):
@@ -280,24 +470,9 @@ def control_attempt(helper, control, run_dir):
         result["frontmost_after_activate"] = activation.get("pid") == process.pid
         if result["frontmost_after_activate"]:
             result["keys_sent"] = True
-            for key in ["k", "y", "o", "u"]:
-                send_key(helper, key)
-                time.sleep(0.13)
-            time.sleep(0.5)
-            before = helper_json(helper, "windows")
-            send_key(helper, "space")
-            time.sleep(0.9)
-            during = helper_json(helper, "windows")
-            send_key(helper, "enter")
-            time.sleep(0.6)
-            after = helper_json(helper, "windows")
-            result["candidate_windows"] = {
-                "before": before,
-                "during": during,
-                "after": after,
-                "diff_during": window_diff(before, during),
-                "diff_after": window_diff(during, after),
-            }
+            sequence = conversion_sequence(helper, process.pid)
+            result["candidate_windows"] = sequence
+            result["placement"] = placement_analysis(sequence, process.pid)
     finally:
         stop(process)
         log.close()
@@ -323,8 +498,8 @@ def native_focus_script():
         {"t": 0.5, "type": "tap", "key": "editor-body"},
         {"t": 0.8, "type": "key", "name": "End"},
         {"t": 1.0, "type": "mark", "name": "focused"},
-        {"t": 6.2, "type": "key", "name": "s", "cmd": True},
-        {"t": 6.5, "type": "mark", "name": "save-requested"},
+        {"t": 8.2, "type": "key", "name": "s", "cmd": True},
+        {"t": 8.5, "type": "mark", "name": "save-requested"},
     ]
 
 
@@ -355,24 +530,9 @@ def cv_native_attempt(cv_app, helper, output, iteration):
         result["frontmost_after_activate"] = activation.get("pid") == process.pid
         if result["window_script_focus_mark"] and result["frontmost_after_activate"]:
             result["keys_sent"] = True
-            for key in ["k", "y", "o", "u"]:
-                send_key(helper, key)
-                time.sleep(0.13)
-            time.sleep(0.4)
-            before = helper_json(helper, "windows")
-            send_key(helper, "space")
-            time.sleep(0.9)
-            during = helper_json(helper, "windows")
-            send_key(helper, "enter")
-            time.sleep(0.5)
-            after = helper_json(helper, "windows")
-            result["candidate_windows"] = {
-                "before": before,
-                "during": during,
-                "after": after,
-                "diff_during": window_diff(before, during),
-                "diff_after": window_diff(during, after),
-            }
+            sequence = conversion_sequence(helper, process.pid)
+            result["candidate_windows"] = sequence
+            result["placement"] = placement_analysis(sequence, process.pid)
         deadline = time.monotonic() + 8.0
         final = target.read_text()
         while time.monotonic() < deadline:
@@ -422,6 +582,24 @@ def native_lane(cv_app, helper, control, output, iterations, environment):
         "input_source": {"selected": False, "restored": False},
     }
     if blocked:
+        return native
+
+    preflight = delivery_preflight(helper, control, output)
+    native["delivery_preflight"] = preflight
+    if not preflight.get("delivered"):
+        if preflight.get("focus_stop") or not preflight.get("frontmost_after_activate"):
+            reason = "the probe could not hold the foreground for the Cocoa control"
+        elif not environment.get("accessibilityTrusted"):
+            reason = (
+                "generated key events never reached a frontmost Cocoa control "
+                "(AXIsProcessTrusted is false; macOS drops synthetic keyboard "
+                "input from untrusted processes), so Kotoeri composition cannot "
+                "be driven without accessibility access"
+            )
+        else:
+            reason = "generated key events never reached a frontmost Cocoa control"
+        native["status"] = "blocked"
+        native["blocked_reason"] = reason
         return native
 
     sources = environment.get("kotoeriSources") or []
@@ -499,6 +677,15 @@ def write_transcript(path, report):
     ]
     if native.get("blocked_reason"):
         lines.append(f"Blocked: {native['blocked_reason']}")
+    preflight = native.get("delivery_preflight")
+    if preflight:
+        lines.extend([
+            "",
+            "Delivery preflight (US input source, arrow keys only):",
+            f"  control frontmost={preflight.get('frontmost_after_activate')} "
+            f"caret delta={preflight.get('caret_delta')} delivered={preflight.get('delivered')}",
+            f"  baseline carets={preflight.get('baseline_carets')} after carets={preflight.get('after_carets')}",
+        ])
     for attempt in native.get("attempts", []):
         control = attempt["control"]
         app = attempt["cv_app"]
@@ -508,10 +695,19 @@ def write_transcript(path, report):
             f"  control frontmost={control.get('frontmost_after_activate')} marked={control.get('marked_seen')} final={control.get('final_string')!r}",
             f"  cv-app frontmost={app.get('frontmost_after_activate')} committed={app.get('conversion_committed')} suffix={app.get('committed_suffix')!r}",
         ])
+        for side, label in [(control, "control"), (app, "cv-app")]:
+            placement = side.get("placement") or {}
+            for finding in placement.get("findings", []):
+                lines.append(
+                    f"  {label} candidate window at {finding['step']}: owner={finding.get('owner')} "
+                    f"bounds={json.dumps(finding.get('bounds'), sort_keys=True)} verdict={finding.get('verdict')}"
+                )
+            if "candidate_windows" in side and not placement.get("findings"):
+                lines.append(f"  {label}: no input-method window appeared in the conversion snapshots")
     lines.extend([
         "",
-        "Candidate-window placement: no conclusion unless a native attempt records candidate_windows.",
-        "Window-position raw data is in report.json.",
+        "Candidate-window placement: positive only when a native attempt records an input-method",
+        "window overlapping the target window; raw positions are in report.json either way.",
     ])
     path.write_text("\n".join(lines) + "\n")
 
