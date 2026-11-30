@@ -5,7 +5,12 @@ Two kinds, one contract each:
 | Kind | Where | Gate | Produced by |
 |---|---|---|---|
 | Element-tree + layout JSON | `tree/<scene>.{tree,layout}.json` | **cross-OS** (Linux, macOS, Windows) | `cargo test -p cv-app --test goldens` — in-process `rune::Runtime`, no GPU |
-| PNG | `png/<scene>.png` | canonical rasterizer only: Linux + Lavapipe | `scripts/check-ui-png.sh` — `cv-app --scene <s> --snap` |
+| PNG | `png/<scene>.png` | canonical rasterizer only: Linux + Lavapipe | `scripts/check-ui-png.sh` — `cv-app --scene <s> --snap`; `pages-f6-focus` adds scripted F6 input |
+
+Most PNGs are resting named scenes. `png/pages-f6-focus.png` is the scripted
+exception: the gate sends F6 in the `pages` scene, verifies that exactly one
+exported element is focused and that `field-relations-expand` reports visible
+focus, then compares the painted ring.
 
 Scenes are named in `crates/cv-app/src/lib.rs` (`SCENES`): `canary`
 (StubEngine replays `fixtures/captures/happy/watch/session.ndjson`),
