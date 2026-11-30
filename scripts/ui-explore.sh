@@ -24,6 +24,11 @@
 # in runs.tsv and logs/interact.log like every other failure, and the audit
 # marks are skipped. Set CV_AUDIT_ROW_KEY to a full row key to skip
 # derivation when debugging. CV_EXPLORE_VIDEO=0 skips the video captures.
+#
+# Interact tree evidence: transient input tracks live on the exported
+# top-level `elements` entries as numeric `hover`/`press` fields (and keyboard
+# focus as `focused`/`focusVisible`). The accessibility dump does not carry
+# those transient tracks, so check `elements` before calling a capture empty.
 set -u
 
 case "$(uname -s)" in
