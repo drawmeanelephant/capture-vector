@@ -12,7 +12,7 @@ fn lab_pin_table(zig_series: Option<&str>, zig_version: &str) -> String {
         .unwrap_or_default();
     format!(
         r#"repo = "https://github.com/drawmeanelephant/boris-migration-lab"
-commit = "9b2c41617929a97f47b9d2a21eb9deb359ff5eee"
+commit = "ab941b61e77fcf68ea53bd938e7de1a48bef2f28"
 tool_id = "boris-migration-lab/0.8.1"
 {zig_series}zig_version = "{zig_version}"
 "#

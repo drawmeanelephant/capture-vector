@@ -1,5 +1,5 @@
 //! Per-mode flag allowlist for `boris-migration-lab`, transcribed from its
-//! `--help` at the pinned commit (`9b2c416`, `boris-migration-lab/0.8.1`).
+//! `--help` at the pinned commit (`ab941b6`, `boris-migration-lab/0.8.1`).
 //! This table is the only copy of the lab's mode list in Capture Vector.
 //! Replace it with `--list-modes --json` once
 //! drawmeanelephant/boris-migration-lab#81 lands.
