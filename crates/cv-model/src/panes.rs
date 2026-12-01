@@ -127,9 +127,10 @@ struct Drag {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PaneLayout {
     widths: PaneWidths,
-    /// Ephemeral widths produced by direct manipulation in a compressed
-    /// viewport. They intentionally never rewrite `widths`, the durable
-    /// wide-screen preferences, and are ignored whenever those preferences fit.
+    /// Ephemeral per-pane offsets produced by direct manipulation in a
+    /// compressed viewport, normalized by compression deficit. They never
+    /// rewrite `widths`, the durable wide-screen preferences, and scale
+    /// smoothly to zero as compression disappears.
     compressed: Option<PaneWidths>,
     metrics: PaneMetrics,
     drag: Option<Drag>,
@@ -302,23 +303,72 @@ impl PaneLayout {
         )
     }
 
+    fn maxes(&self) -> [f32; 3] {
+        [
+            self.metrics.nav_max_w,
+            self.metrics.list_max_w,
+            self.metrics.inspector_max_w,
+        ]
+    }
+
+    fn adjusted_widths(
+        &self,
+        base: PaneWidths,
+        adjustments: PaneWidths,
+        deficit: f32,
+        budget: f32,
+        inspector_open: bool,
+    ) -> PaneWidths {
+        let base = Self::as_array(base);
+        let mut adjustments = Self::as_array(adjustments);
+        if !inspector_open {
+            adjustments[2] = 0.0;
+        }
+        let mins = self.mins(inspector_open);
+        let maxes = self.maxes();
+        let mut out = [0.0; 3];
+        for i in 0..3 {
+            let lower = mins[i].min(base[i]);
+            out[i] = (base[i] + adjustments[i] * deficit)
+                .round()
+                .clamp(lower, maxes[i]);
+        }
+        // Independent rounding may overshoot the fixed side-pane budget by a
+        // point. Remove positive deviations first so reading never loses its minimum.
+        let mut guard = 0;
+        while out.iter().sum::<f32>() > budget && guard < 512 {
+            guard += 1;
+            let Some(i) = (0..3)
+                .filter(|&i| out[i] > mins[i].min(base[i]))
+                .max_by(|&a, &b| {
+                    (out[a] - base[a])
+                        .total_cmp(&(out[b] - base[b]))
+                        .then(a.cmp(&b))
+                })
+            else {
+                break;
+            };
+            out[i] -= 1.0;
+        }
+        Self::from_array(out)
+    }
+
     /// The widths to render at `viewport_w`. Durable preferences win whenever
-    /// they fit. While they do not fit, compressed interactions use separate
-    /// ephemeral widths; widening far enough therefore restores the durable
-    /// wide-screen preferences exactly, unaffected by narrow-window resizing.
+    /// they fit. While they do not fit, compressed interaction offsets are
+    /// applied per pane relative to the adaptive baseline and scaled by the
+    /// current compression deficit, so untouched panes keep restoring and all
+    /// offsets release continuously to zero rather than jumping at the fit threshold.
     pub fn widths(&self, viewport_w: f32, inspector_open: bool) -> PaneWidths {
         let durable = self.durable_widths(inspector_open);
         let mins = self.mins(inspector_open);
         let budget = self.budget(viewport_w);
         let base = Self::fit_widths(durable, mins, budget);
-        if durable.sum() <= budget {
+        let deficit = durable.sum() - budget;
+        if deficit <= 0.0 {
             return base;
         }
-        if let Some(mut compressed) = self.compressed {
-            if !inspector_open {
-                compressed.inspector = 0.0;
-            }
-            return Self::fit_widths(compressed, mins, budget);
+        if let Some(adjustments) = self.compressed {
+            return self.adjusted_widths(base, adjustments, deficit, budget, inspector_open);
         }
         base
     }
@@ -452,7 +502,16 @@ impl PaneLayout {
             viewport_w,
             inspector_open,
         );
-        self.compressed = if next == base { None } else { Some(next) };
+        let deficit = durable.sum() - budget;
+        let next_array = Self::as_array(next);
+        let base_array = Self::as_array(base);
+        let mut adjustment = [0.0; 3];
+        let mut any = false;
+        for i in 0..3 {
+            adjustment[i] = (next_array[i] - base_array[i]) / deficit;
+            any |= next_array[i] != base_array[i];
+        }
+        self.compressed = any.then(|| Self::from_array(adjustment));
         self.widths(viewport_w, inspector_open).get(pane)
     }
 
@@ -695,6 +754,66 @@ mod tests {
         panes.end_drag(ShellPane::List);
         assert_eq!(panes.preferred(ShellPane::List), 320.0);
         assert_eq!(panes.widths(960.0, true).list, 296.0);
+        assert_eq!(panes.widths(1600.0, true).list, 320.0);
+    }
+
+    #[test]
+    fn one_compressed_adjustment_does_not_freeze_untouched_panes_as_viewport_widens() {
+        let mut panes = layout();
+        assert_eq!(panes.step_width(ShellPane::List, 1, 960.0, true), 296.0);
+        let narrow = panes.widths(960.0, true);
+        assert_eq!(
+            (narrow.nav, narrow.list, narrow.inspector),
+            (153.0, 296.0, 223.0)
+        );
+        for viewport in [980.0, 1000.0, 1047.0] {
+            let widths = panes.widths(viewport, true);
+            assert!(
+                widths.nav > narrow.nav,
+                "nav frozen at {viewport}: {widths:?}"
+            );
+            assert!(
+                widths.inspector > narrow.inspector,
+                "inspector frozen at {viewport}: {widths:?}"
+            );
+            assert!(
+                widths.list > narrow.list,
+                "list did not release at {viewport}: {widths:?}"
+            );
+        }
+        assert_eq!(panes.preferred(ShellPane::Nav), 180.0);
+        assert_eq!(panes.preferred(ShellPane::List), 320.0);
+        assert_eq!(panes.preferred(ShellPane::Inspector), 260.0);
+    }
+
+    #[test]
+    fn compressed_adjustment_evolves_continuously_through_the_durable_fit_threshold() {
+        let mut panes = layout();
+        panes.step_width(ShellPane::List, 1, 960.0, true);
+        let before = panes.widths(1047.0, true);
+        let after = panes.widths(1048.0, true);
+        for pane in [ShellPane::Nav, ShellPane::List, ShellPane::Inspector] {
+            let jump = (after.get(pane) - before.get(pane)).abs();
+            assert!(
+                jump <= 2.0,
+                "{pane:?} jumped {jump}: {before:?} -> {after:?}"
+            );
+        }
+
+        let mut previous = panes.widths(960.0, true);
+        for viewport in [980.0, 1000.0, 1047.0, 1048.0] {
+            let widths = panes.widths(viewport, true);
+            for pane in [ShellPane::Nav, ShellPane::List, ShellPane::Inspector] {
+                assert!(
+                    widths.get(pane) + 1.0 >= previous.get(pane),
+                    "{pane:?} moved backwards at {viewport}: {previous:?} -> {widths:?}"
+                );
+            }
+            previous = widths;
+        }
+
+        let narrowing = panes.widths(960.0, true);
+        assert_eq!(narrowing.list, 296.0);
         assert_eq!(panes.widths(1600.0, true).list, 320.0);
     }
 
