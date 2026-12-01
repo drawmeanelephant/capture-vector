@@ -577,8 +577,12 @@ fn validate_default_html_output(cfg: &EngineConfig, name: &str, args: &[String])
     Ok(())
 }
 
-pub(super) fn validate_watch_output_paths(cfg: &EngineConfig) -> Result<()> {
-    let input_refs = resolve_input_refs(&cfg.root, &cli_input_refs(&cfg.watch_args))?;
+pub(super) fn validate_watch_output_paths(cfg: &EngineConfig, args: &[String]) -> Result<()> {
+    if flag_value(args, "--profile").is_some() {
+        validate_profile_watch_flags(args)?;
+        return validate_profile_declared_outputs(cfg, "watch", args, ProfileOutputScope::Watch);
+    }
+    let input_refs = resolve_input_refs(&cfg.root, &cli_input_refs(args))?;
     validate_shaped_output_group(
         cfg,
         &cfg.html_dir,
@@ -588,9 +592,42 @@ pub(super) fn validate_watch_output_paths(cfg: &EngineConfig) -> Result<()> {
     )?;
     let verb = Verb::Custom {
         name: "watch".into(),
-        args: cfg.watch_args.clone(),
+        args: args.to_vec(),
     };
-    validate_verb_output_paths(cfg, &verb)
+    validate_verb_output_paths(cfg, &verb, args)
+}
+
+// The watch holds one configured output partition. CLI output selectors
+// either conflict with a profile or introduce writes outside that partition.
+fn validate_profile_watch_flags(args: &[String]) -> Result<()> {
+    const FLAGS: &[&str] = &[
+        "--html",
+        "--html-dir",
+        "--html-layout",
+        "--theme",
+        "--target",
+        "--target-layout",
+        "--target-profile",
+        "--layout-rule",
+        "--sitemap",
+        "--sitemap-path",
+        "--static-dir",
+        "--site-url",
+        "--pages-base-url",
+        "--out",
+        "--report",
+        "--report-out",
+    ];
+    if let Some(flag) = args
+        .iter()
+        .map(|arg| arg.split('=').next().unwrap_or(arg))
+        .find(|flag| FLAGS.contains(flag))
+    {
+        return Err(EngineError::Refused(format!(
+            "{flag} cannot be combined with a publication profile in a managed watch"
+        )));
+    }
+    Ok(())
 }
 
 fn validate_custom_init_targets(cfg: &EngineConfig, args: &[String]) -> Result<()> {
@@ -762,14 +799,8 @@ fn theme_root_from_layout(layout: &str) -> Option<String> {
 
 fn declared_profile_outputs(
     profile: &Path,
-    bytes: &[u8],
+    value: &serde_json::Value,
 ) -> Result<(Option<String>, Vec<ProfileDeclaredOutput>, Vec<InputRef>)> {
-    let value: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| {
-        EngineError::Refused(format!(
-            "publication profile {} cannot be parsed for output inspection: {e}",
-            profile.display()
-        ))
-    })?;
     let input = match value.get("input") {
         None => None,
         Some(serde_json::Value::String(input)) => Some(input.clone()),
@@ -885,6 +916,13 @@ fn validate_profile_output_and_inputs(
     Ok(output_path)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ProfileOutputScope {
+    Explicit,
+    Managed,
+    Watch,
+}
+
 /// Inspect the declared output strings of an explicitly selected Boris
 /// publication profile. This is not target resolution: Capture Vector does
 /// not decide which targets Boris will execute, apply mode implications, or
@@ -897,6 +935,7 @@ fn validate_profile_declared_outputs(
     cfg: &EngineConfig,
     name: &str,
     args: &[String],
+    scope: ProfileOutputScope,
 ) -> Result<()> {
     if !matches!(name, "build" | "validate" | "watch" | "proof") {
         return Ok(());
@@ -904,23 +943,10 @@ fn validate_profile_declared_outputs(
     let Some(profile) = flag_value(args, "--profile") else {
         return Ok(());
     };
-    let profile_path = {
-        let path = Path::new(profile);
-        if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            cfg.root.join(path)
-        }
-    };
-    let bytes = std::fs::read(&profile_path).map_err(|e| {
-        EngineError::Refused(format!(
-            "publication profile {} cannot be read for output inspection: {e}",
-            profile_path.display()
-        ))
-    })?;
+    let (profile_path, value) = read_profile(cfg, profile)?;
     let base = profile_path.parent().unwrap_or(&cfg.root);
     let (declared_input, outputs, declared_input_refs) =
-        declared_profile_outputs(&profile_path, &bytes)?;
+        declared_profile_outputs(&profile_path, &value)?;
     // Pinned Boris precedence: an invocation `--input` overrides the
     // profile; otherwise the profile's `input` is the authority, and an
     // omitted input defaults to `content`. Every relative input spelling in
@@ -1029,10 +1055,92 @@ fn validate_profile_declared_outputs(
             }
         }
     }
+    if scope != ProfileOutputScope::Explicit {
+        let root = partition_parts(&cfg.root, "workspace")?;
+        let base_parts = normalized_parts(base);
+        let relative_base = base_parts.strip_prefix(root.as_slice());
+        let seat_paths = if scope == ProfileOutputScope::Watch {
+            let seat = &cfg.html_dir;
+            collapse_relative_parts(
+                seat,
+                &relative_parts(seat, "watch HTML output")?,
+                "watch HTML output",
+            )?;
+            std::iter::once(seat.clone())
+                .chain(derived_output_spellings(
+                    seat,
+                    DerivedOutputShape::HtmlDirectory,
+                ))
+                .map(|path| normalized_parts(Path::new(&path)))
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
+        for (raw, path) in canonical_roots
+            .iter()
+            .map(|(raw, path)| (raw, path))
+            .chain(canonical_artifacts.iter().map(|(raw, path, _)| (raw, path)))
+        {
+            let relative = path.strip_prefix(root.as_slice()).unwrap_or_default();
+            let mut lexical = relative_base.unwrap_or(&base_parts).to_vec();
+            lexical.extend(normalized_parts(Path::new(raw)));
+            if scope == ProfileOutputScope::Watch
+                && !seat_paths
+                    .iter()
+                    .any(|seat| relative.starts_with(seat) && lexical.starts_with(seat))
+            {
+                return Err(EngineError::Refused(format!(
+                    "profile output {raw:?} is outside the watch's HTML output partition {:?}",
+                    cfg.html_dir
+                )));
+            }
+            if [relative, lexical.as_slice()].iter().any(|path| {
+                path.first()
+                    .is_some_and(|part| matches!(part.as_str(), ".cv" | ".boris"))
+            }) {
+                return Err(EngineError::Refused(format!(
+                    "managed profile output {raw:?} overlaps workspace metadata or a Capture Vector output lane"
+                )));
+            }
+        }
+    }
     Ok(())
 }
 
-pub(super) fn validate_verb_output_paths(cfg: &EngineConfig, verb: &Verb) -> Result<()> {
+pub(super) fn read_profile(
+    cfg: &EngineConfig,
+    profile: &str,
+) -> Result<(PathBuf, serde_json::Value)> {
+    let path = cfg.root.canonicalize()?.join(profile);
+    let refusal = |operation: &str, error: &dyn std::fmt::Display| {
+        EngineError::Refused(format!(
+            "publication profile {} cannot be {operation} for output inspection: {error}",
+            path.display()
+        ))
+    };
+    let metadata = std::fs::symlink_metadata(&path).map_err(|e| refusal("read", &e))?;
+    if !metadata.is_file() || cv_store::paths::is_link(&metadata) {
+        return Err(refusal("read", &"expected a regular file"));
+    }
+    // Match the pinned profile format's 256 KiB limit before parsing.
+    use std::io::Read;
+    const PROFILE_LIMIT: u64 = 256 * 1024;
+    let mut bytes = Vec::new();
+    std::fs::File::open(&path)
+        .and_then(|file| file.take(PROFILE_LIMIT + 1).read_to_end(&mut bytes))
+        .map_err(|e| refusal("read", &e))?;
+    if bytes.len() as u64 > PROFILE_LIMIT {
+        return Err(refusal("read", &"profile exceeds 256 KiB"));
+    }
+    let value = serde_json::from_slice(&bytes).map_err(|e| refusal("parsed", &e))?;
+    Ok((path, value))
+}
+
+pub(super) fn validate_verb_output_paths(
+    cfg: &EngineConfig,
+    verb: &Verb,
+    args: &[String],
+) -> Result<()> {
     if let Verb::Ir { out, input } = verb {
         let effective = output_cfg(cfg, input.as_deref())?;
         if out == crate::ir::IR_STAGING_DIR {
@@ -1068,10 +1176,13 @@ pub(super) fn validate_verb_output_paths(cfg: &EngineConfig, verb: &Verb) -> Res
             validate_custom_init_targets(cfg, args)?;
         }
         validate_custom_outputs(cfg, name, args)?;
-        validate_profile_declared_outputs(cfg, name, args)?;
+        validate_profile_declared_outputs(cfg, name, args, ProfileOutputScope::Explicit)?;
         validate_default_html_output(cfg, name, args)?;
     }
-    if matches!(verb, Verb::Build) {
+    if matches!(verb, Verb::Build | Verb::Validate) && flag_value(args, "--profile").is_some() {
+        let (name, flags) = args.split_first().expect("typed verb has a name");
+        validate_profile_declared_outputs(cfg, name, flags, ProfileOutputScope::Managed)?;
+    } else if matches!(verb, Verb::Build) {
         let input_refs = resolve_input_refs(&cfg.root, &cli_input_refs(&[]))?;
         validate_shaped_output_group(
             cfg,

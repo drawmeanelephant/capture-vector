@@ -21,13 +21,16 @@ use cv_core::events::engine::{BuildPhase, EngineEvent, VerbReport};
 use cv_core::events::{BuildId, Cursor};
 use cv_core::id::WorkspaceId;
 use cv_core::rules::ArtifactSet;
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 mod output_partition;
+
+const WORKSPACE_PROFILE: &str = "boris.json";
 use output_partition::{
-    validate_output_path, validate_verb_output_paths, validate_watch_output_paths,
+    read_profile, validate_output_path, validate_verb_output_paths, validate_watch_output_paths,
 };
 use std::time::Duration;
 
@@ -164,16 +167,102 @@ impl ProcessEngine {
         crate::snapshot::read(&self.cfg.root, &self.cfg.html_dir)
     }
 
-    /// Run a verb, returning verbatim stdout/stderr (Activity renders
-    /// these as-is). Emits nothing.
-    pub fn run_verb(&self, verb: &Verb, cancel: &CancelToken) -> Result<VerbOutput> {
-        validate_verb_output_paths(&self.cfg, verb)?;
+    fn workspace_profile(&self) -> Result<Option<&'static str>> {
+        match std::fs::symlink_metadata(self.cfg.root.join(WORKSPACE_PROFILE)) {
+            Ok(metadata) if metadata.is_file() && !cv_store::paths::is_link(&metadata) => {
+                Ok(Some(WORKSPACE_PROFILE))
+            }
+            Ok(_) => Err(EngineError::Refused(
+                "workspace publication profile boris.json must be a regular file".into(),
+            )),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn resolved_argv(&self, verb: &Verb, format_flag: Option<&str>) -> Result<Vec<String>> {
+        let mut args = argv(verb)?;
+        if matches!(verb, Verb::Build | Verb::Validate)
+            && let Some(profile) = self.workspace_profile()?
+        {
+            args.extend(["--profile".into(), profile.into()]);
+        }
+        args.extend(format_flag.map(String::from));
+        validate_verb_output_paths(&self.cfg, verb, &args)?;
+        Ok(args)
+    }
+
+    // The Pages projection uses the same source and format as the managed
+    // watch. Boris forbids --profile with --out, so forward only its input
+    // settings to the existing staged IR build.
+    fn resolve_ir_input<'a>(
+        &self,
+        verb: &'a Verb,
+    ) -> Result<(Cow<'a, Verb>, Option<&'static str>)> {
+        let Verb::Ir { out, input } = verb else {
+            return Ok((Cow::Borrowed(verb), None));
+        };
+        if out != IR_DIR {
+            return Ok((Cow::Borrowed(verb), None));
+        }
+        let watch = &self.cfg.watch_args;
+        let profile = match flag_value(watch, "--profile") {
+            Some(profile) => profile,
+            None => match self.workspace_profile()? {
+                Some(profile) => profile,
+                None => return Ok((Cow::Borrowed(verb), None)),
+            },
+        };
+        let (path, value) = read_profile(&self.cfg, profile)?;
+        let raw_input = input
+            .as_deref()
+            .or_else(|| value["input"].as_str())
+            .unwrap_or("content");
+        let format_flag = if watch.iter().any(|flag| flag == "--textile") {
+            Some("--textile")
+        } else if watch.iter().any(|flag| flag == "--cooklang") {
+            Some("--cooklang")
+        } else {
+            match value["input_format"].as_str() {
+                Some("cook") => Some("--cooklang"),
+                Some("textile") => Some("--textile"),
+                _ => None,
+            }
+        };
+        // For the default profile, preserve workspace-relative arguments.
+        // An explicit profile can live in a subdirectory and its input is
+        // relative to that directory, including any watch --input override.
+        let input = if profile == WORKSPACE_PROFILE {
+            raw_input.to_string()
+        } else {
+            crate::paths::strip_verbatim(path.with_file_name(raw_input))
+                .to_string_lossy()
+                .into_owned()
+        };
+        Ok((
+            Cow::Owned(Verb::Ir {
+                out: out.clone(),
+                input: Some(input),
+            }),
+            format_flag,
+        ))
+    }
+
+    fn invoke(&self, verb: &Verb, args: &[String], cancel: &CancelToken) -> Result<VerbOutput> {
         let _content_mutation = if crate::verbs::may_mutate_content(verb) {
             Some(self.workspace_mutation_lock()?)
         } else {
             None
         };
-        run_argv(&self.identity.path, &self.cfg.root, &argv(verb)?, cancel)
+        run_argv(&self.identity.path, &self.cfg.root, args, cancel)
+    }
+
+    /// Run a verb, returning verbatim stdout/stderr (Activity renders
+    /// these as-is). Emits nothing.
+    pub fn run_verb(&self, verb: &Verb, cancel: &CancelToken) -> Result<VerbOutput> {
+        let (verb, format_flag) = self.resolve_ir_input(verb)?;
+        let args = self.resolved_argv(&verb, format_flag)?;
+        self.invoke(&verb, &args, cancel)
     }
 
     /// `Engine::run` with cancellation. Build verbs emit
@@ -235,17 +324,21 @@ impl ProcessEngine {
         cause: Option<&cv_core::events::EventId>,
         report: bool,
     ) -> Result<ExitClass> {
-        validate_verb_output_paths(&self.cfg, verb)?;
-        let staged = crate::ir::staged_verb(verb)?;
-        if staged.is_some() {
+        let (verb, format_flag) = self.resolve_ir_input(verb)?;
+        let args = self.resolved_argv(&verb, format_flag)?;
+        let staged = crate::ir::staged_verb(&verb)?;
+        let out = if let Some(staged) = &staged {
+            let staged_args = self.resolved_argv(staged, format_flag)?;
             crate::ir::prepare(&self.cfg.root)?;
-        }
-        let out = self.run_verb(staged.as_ref().unwrap_or(verb), cancel)?;
+            self.invoke(staged, &staged_args, cancel)?
+        } else {
+            self.invoke(&verb, &args, cancel)?
+        };
         let exit = out
             .outcome
             .class()
             .ok_or(EngineError::Abnormal(out.outcome))?;
-        if let Verb::Ir { out, .. } = verb {
+        if let Verb::Ir { out, .. } = verb.as_ref() {
             if exit == ExitClass::Ok {
                 if let Err(e) = crate::ir::publish(&self.cfg.root, out) {
                     crate::ir::cleanup(&self.cfg.root);
@@ -257,7 +350,6 @@ impl ProcessEngine {
         }
         let n = self.runs.fetch_add(1, Ordering::SeqCst) + 1;
         let build = BuildId(format!("{}:r{n}", self.emitter.session().0));
-        let args = argv(verb)?;
         if args.first().map(String::as_str) == Some("build") {
             let ev = build_event(&out, BuildPhase::Initial, &build);
             self.emitter
@@ -265,7 +357,7 @@ impl ProcessEngine {
         }
         let terminal = if report {
             EngineEvent::VerbReported(VerbReport {
-                verb: verb_name(verb),
+                verb: verb_name(&verb),
                 argv: args,
                 exit,
                 code: match out.outcome {
@@ -279,7 +371,7 @@ impl ProcessEngine {
             })
         } else {
             EngineEvent::VerbFinished {
-                verb: verb_name(verb),
+                verb: verb_name(&verb),
                 exit,
             }
         };
@@ -331,7 +423,19 @@ impl ProcessEngine {
     }
 
     pub fn start_watch(&self, sink: EventSink) -> Result<Box<dyn WatchHandle>> {
-        validate_watch_output_paths(&self.cfg)?;
+        let mut args = self.cfg.watch_args.clone();
+        if flag_value(&args, "--profile").is_none()
+            && let Some(profile) = self.workspace_profile()?
+        {
+            args.extend(["--profile".into(), profile.into()]);
+        }
+        // Apply the same argv checks as other custom invocations before
+        // handing the watch-specific flags to its stream adapter.
+        argv(&Verb::Custom {
+            name: "watch".into(),
+            args: args.clone(),
+        })?;
+        validate_watch_output_paths(&self.cfg, &args)?;
         if self.watch_live.swap(true, Ordering::SeqCst) {
             return Err(EngineError::WatchAlreadyLive);
         }
@@ -340,7 +444,7 @@ impl ProcessEngine {
                 WatchStart {
                     bin: &self.identity.path,
                     root: &self.cfg.root,
-                    args: &self.cfg.watch_args,
+                    args: &args,
                     handshake_timeout: self.cfg.handshake_timeout,
                     live: self.watch_live.clone(),
                 },
@@ -348,20 +452,48 @@ impl ProcessEngine {
                 sink,
             )
             .map(|w| Box::new(w) as Box<dyn WatchHandle>),
-            WatchMode::OneShotFallback => fallback::start(
-                FallbackStart {
-                    bin: self.identity.path.clone(),
-                    root: self.cfg.root.clone(),
-                    html_dir: self.cfg.html_dir.clone(),
-                    build_args: vec![],
-                    interval: self.cfg.poll_interval,
-                    compiler: self.identity.version.clone(),
-                    live: self.watch_live.clone(),
-                },
-                self.emitter.clone(),
-                sink,
-            )
-            .map(|w| Box::new(w) as Box<dyn WatchHandle>),
+            WatchMode::OneShotFallback => {
+                let mut build_args = vec!["build".into()];
+                let profile = flag_value(&args, "--profile");
+                if let Some(profile) = profile {
+                    build_args.extend(["--profile".into(), profile.into()]);
+                    if let Some(input) = flag_value(&args, "--input") {
+                        build_args.extend(["--input".into(), input.into()]);
+                    }
+                    build_args.extend(
+                        args.iter()
+                            .filter(|arg| matches!(arg.as_str(), "--cooklang" | "--textile"))
+                            .cloned(),
+                    );
+                }
+                fallback::start(
+                    FallbackStart {
+                        bin: self.identity.path.clone(),
+                        root: self.cfg.root.clone(),
+                        html_dir: self.cfg.html_dir.clone(),
+                        build_args,
+                        validate_build: {
+                            let cfg = self.cfg.clone();
+                            let profile_selected = profile.is_some();
+                            move |args: &[String]| {
+                                // Each child loads the profile again, so each spawn
+                                // needs a fresh partition check.
+                                if profile_selected {
+                                    validate_watch_output_paths(&cfg, &args[1..])
+                                } else {
+                                    validate_verb_output_paths(&cfg, &Verb::Build, args)
+                                }
+                            }
+                        },
+                        interval: self.cfg.poll_interval,
+                        compiler: self.identity.version.clone(),
+                        live: self.watch_live.clone(),
+                    },
+                    self.emitter.clone(),
+                    sink,
+                )
+                .map(|w| Box::new(w) as Box<dyn WatchHandle>)
+            }
         };
         if r.is_err() {
             self.watch_live.store(false, Ordering::SeqCst);

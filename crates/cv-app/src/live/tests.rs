@@ -637,7 +637,10 @@ fn a_burst_of_watch_builds_runs_one_ir_projection_and_pages_show_boris_fields() 
     std::thread::sleep(IR_WINDOW * 3);
     assert_eq!(
         std::fs::read_to_string(&argv).unwrap(),
-        format!("build --out {}\n", cv_engine::ir::IR_STAGING_DIR)
+        format!(
+            "build --out {} --input content\n",
+            cv_engine::ir::IR_STAGING_DIR
+        )
     );
     assert!(root.path().join(".cv/ir/graph.json").is_file());
     assert!(!root.path().join("dist").exists());

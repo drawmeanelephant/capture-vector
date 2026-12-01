@@ -7,7 +7,7 @@
 //! dir is or nests with the seat.
 
 use crate::EngineError;
-use crate::verbs::{is_mutating, own_out_dir, writes_html};
+use crate::verbs::{flag_value, is_mutating, own_out_dir, writes_html};
 use cv_core::engine::{
     CancelToken, Engine, EventSink, ExitClass, Fingerprint, MoveOutcome, PageDraft, PageMove,
     RemoveOutcome, Verb, WatchHandle, WriteOutcome,
@@ -83,10 +83,16 @@ fn clear_of_seat(dir: &str, seat: &str) -> bool {
             })
             .collect()
     }
-    let (Some(dir), Some(seat)) = (parts(dir), parts(seat)) else {
+    let Some(dir) = parts(dir).filter(|parts| !parts.is_empty()) else {
         return false;
     };
-    !dir.is_empty() && !dir.starts_with(&seat) && !seat.starts_with(&dir)
+    [
+        seat.to_owned(),
+        format!("{seat}.boris-stage"),
+        format!("{seat}.boris-sitemap-prev"),
+    ]
+    .iter()
+    .all(|seat| parts(seat).is_some_and(|seat| !dir.starts_with(&seat) && !seat.starts_with(&dir)))
 }
 
 /// Result of an atomic watch start/publication attempt. `artifact` is
@@ -426,8 +432,19 @@ impl<E: Engine + Sync> EngineScheduler<E> {
             match &self.policy {
                 SeatPolicy::StopWatch => stopped_watch = self.stop_watch(),
                 SeatPolicy::SeparateOutDir(base) => {
+                    if matches!(&verb, Verb::Custom { args, .. } if flag_value(args, "--profile").is_some())
+                    {
+                        return Err(EngineError::Refused(
+                            "a profile build needs the watch stopped before taking the output partition".into()
+                        ).into());
+                    }
                     let n = self.isolated.fetch_add(1, Ordering::SeqCst) + 1;
                     let dir = format!("{}/{n}", base.trim_end_matches('/'));
+                    if !clear_of_seat(&dir, &self.seat()) {
+                        return Err(EngineError::Refused(format!(
+                            "isolated build output {dir:?} must be clear of the watch's HTML output partition"
+                        )).into());
+                    }
                     let mut args = match &verb {
                         Verb::Custom { args, .. } => args.clone(),
                         _ => vec![],
@@ -1148,6 +1165,8 @@ mod tests {
             ir("./dist/"),
             ir("Dist"),
             ir("dist/ir"),
+            ir("dist.boris-stage"),
+            ir("dist.boris-sitemap-prev/ir"),
             ir("."),
             ir(""),
             ir("../elsewhere"),

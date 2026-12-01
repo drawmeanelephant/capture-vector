@@ -86,3 +86,119 @@ fn live_pinned_boris() {
         h.stop();
     }
 }
+
+#[test]
+#[ignore = "needs a real pinned boris via CV_BORIS_BIN"]
+fn every_pinned_starter_builds_validates_and_watches_its_profile() {
+    use cv_core::engine::CancelToken;
+    use cv_engine::init::Initializer;
+    use cv_engine::probe::WatchMode;
+    use cv_engine::{EngineScheduler, SeatPolicy};
+
+    let parent = tempfile::tempdir().unwrap();
+    let cfg = EngineConfig::new(parent.path());
+    let init = Initializer::locate(&cfg.locator, parent.path(), cfg.pin).unwrap();
+    let cancel = CancelToken::new();
+    let starters = init.starters(parent.path(), &cancel).unwrap();
+    assert_eq!(starters.archetypes.len(), 15);
+
+    for archetype in starters.archetypes {
+        let root = parent.path().join(&archetype);
+        let created = init.create(&root, &archetype, &cancel).unwrap();
+        assert_eq!(
+            created.output.outcome.class(),
+            Some(ExitClass::Ok),
+            "{archetype}"
+        );
+
+        let cfg = EngineConfig::new(&root);
+        let engine = Arc::new(ProcessEngine::start(cfg.clone()).unwrap());
+        let scheduler = EngineScheduler::new(engine.clone(), SeatPolicy::StopWatch);
+        for verb in [Verb::Validate, Verb::Build] {
+            let out = engine.run_verb(&verb, &cancel).unwrap();
+            assert_eq!(
+                out.outcome.class(),
+                Some(ExitClass::Ok),
+                "{archetype} {verb:?}: {}",
+                out.stderr
+            );
+        }
+        assert!(
+            root.join("dist/_boris/proof/artifacts.json").is_file(),
+            "{archetype}"
+        );
+        watch_initial(&scheduler, &root, &archetype);
+
+        if ["cookbook", "textile"].contains(&archetype.as_str()) {
+            let exit = scheduler
+                .run(&engine.ir_projection(), Box::new(|_| {}))
+                .unwrap()
+                .exit;
+            assert_eq!(exit, ExitClass::Ok, "{archetype} projection");
+            let graph = std::fs::read(root.join(".cv/ir/graph.json")).unwrap();
+            let graph: serde_json::Value = serde_json::from_slice(&graph).unwrap();
+            let suffix = if archetype == "cookbook" {
+                ".cook"
+            } else {
+                ".textile"
+            };
+            assert!(
+                graph["nodes"].as_array().unwrap().iter().any(|node| {
+                    node["sourcePath"]
+                        .as_str()
+                        .is_some_and(|path| path.ends_with(suffix))
+                }),
+                "{archetype} source is missing from the IR projection"
+            );
+        }
+
+        let mut report = engine.report().clone();
+        report.watch_mode = WatchMode::OneShotFallback;
+        let fallback = Arc::new(ProcessEngine::with_report(
+            cfg,
+            engine.identity().clone(),
+            report,
+        ));
+        watch_initial(
+            &EngineScheduler::new(fallback, SeatPolicy::StopWatch),
+            &root,
+            &archetype,
+        );
+        eprintln!("{archetype}: validate, build and both watch routes passed");
+    }
+}
+
+fn watch_initial(
+    scheduler: &cv_engine::EngineScheduler<ProcessEngine>,
+    root: &Path,
+    archetype: &str,
+) {
+    if root.join("dist").is_dir() {
+        std::fs::remove_dir_all(root.join("dist")).unwrap();
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    scheduler
+        .start_watch(Box::new(move |event| {
+            let _ = tx.send(event.payload);
+        }))
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(15);
+    loop {
+        let result = rx.recv_timeout(deadline.saturating_duration_since(Instant::now()));
+        match result {
+            Ok(AppEvent::Engine(EngineEvent::BuildFinished { .. })) => break,
+            Ok(AppEvent::Engine(
+                event @ (EngineEvent::BuildFailed { .. } | EngineEvent::WatchSessionEnded { .. }),
+            )) => {
+                panic!("{archetype} watch: {event:?}");
+            }
+            Ok(_) => {}
+            Err(error) => panic!("{archetype} watch: {error}"),
+        }
+    }
+    scheduler.stop_watch();
+    assert!(
+        root.join("dist/_boris/proof/artifacts.json").is_file(),
+        "{archetype}"
+    );
+}
