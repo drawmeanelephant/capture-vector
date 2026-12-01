@@ -699,6 +699,29 @@ impl Module for PagesModule {
         }
     }
 
+    fn reading_links(&self, key: &str) -> BTreeMap<String, Link> {
+        let Some(&i) = self.by_path.get(key) else {
+            return BTreeMap::new();
+        };
+        self.pages[i]
+            .wikilinks
+            .iter()
+            .filter_map(|id| {
+                let page = &self.pages[*self.by_id.get(id)?];
+                (page.fields == FieldSource::Boris).then(|| {
+                    (
+                        id.clone(),
+                        Link {
+                            module: ID,
+                            key: page.path.clone(),
+                            label: page.title.clone(),
+                        },
+                    )
+                })
+            })
+            .collect()
+    }
+
     fn inspector(&self, key: &str) -> InspectorModel {
         let diagnostics: Vec<Diagnostic> = self.diagnostics_for(key).into_iter().cloned().collect();
         let Some(&i) = self.by_path.get(key) else {

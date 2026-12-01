@@ -895,6 +895,7 @@ dependencies = [
  "cv-ui-editor",
  "flate2",
  "png 0.18.1",
+ "pulldown-cmark",
  "rune",
  "rune-fx",
  "rune-kit",
