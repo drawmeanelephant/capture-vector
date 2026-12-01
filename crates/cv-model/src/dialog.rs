@@ -686,14 +686,18 @@ impl Workbench {
         let Some(d) = self.dialogs.open() else {
             return;
         };
-        let Some(Input::Path { pick, .. }) = d.fields().get(field).map(|f| &f.input) else {
+        let Some(Input::Path { value, pick }) = d.fields().get(field).map(|f| &f.input) else {
             return;
         };
         let purpose = PickPurpose::DialogField {
             dialog: d.spec.id.clone(),
             field,
         };
-        self.requests.push(pick_request(pick.clone(), purpose));
+        let value = value.trim();
+        let draft_path = (d.spec.id == crate::new_workspace::NEW && !value.is_empty())
+            .then(|| PathBuf::from(value));
+        self.requests
+            .push(pick_request(pick.clone(), purpose, draft_path));
     }
 
     /// The native picker answered (`None`: dismissed).
@@ -789,10 +793,17 @@ impl Workbench {
 
 pub(crate) const RECENT: &str = "shell.workspace.recent";
 
-pub(crate) fn pick_request(pick: Pick, purpose: PickPurpose) -> ShellRequest {
+pub(crate) fn pick_request(
+    pick: Pick,
+    purpose: PickPurpose,
+    draft_path: Option<PathBuf>,
+) -> ShellRequest {
     match pick {
         Pick::File(filters) => ShellRequest::PickFile { filters, purpose },
-        Pick::Folder => ShellRequest::PickFolder { purpose },
+        Pick::Folder => ShellRequest::PickFolder {
+            draft_path,
+            purpose,
+        },
     }
 }
 #[cfg(test)]

@@ -14,7 +14,7 @@ use cv_model::workbench::{ShellRequest, Workbench};
 use rune::{AppSpec, Cx, El, FileDialogOptions, Tx, Waker, WindowHandle, WindowSpec};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -239,6 +239,13 @@ fn picked(s: &mut Workbench, purpose: PickPurpose, answer: rune::FileDialogResul
     }
 }
 
+fn nearest_existing_directory(path: &Path) -> Option<PathBuf> {
+    let path = std::path::absolute(path).ok()?;
+    path.ancestors()
+        .find(|ancestor| ancestor.is_dir())
+        .map(Path::to_path_buf)
+}
+
 /// Carry out shell requests that need the window: the native folder
 /// picker answers on a later frame through `open_workspace`.
 fn serve_requests(s: &mut Workbench, tx: &mut Tx) -> bool {
@@ -278,10 +285,16 @@ fn serve_requests(s: &mut Workbench, tx: &mut Tx) -> bool {
                     picked(s, purpose, answer)
                 });
             }
-            ShellRequest::PickFolder { purpose } => {
+            ShellRequest::PickFolder {
+                draft_path,
+                purpose,
+            } => {
                 let options = FileDialogOptions {
                     title: "Choose a folder".into(),
-                    directory: s.workspace.clone(),
+                    directory: draft_path
+                        .as_deref()
+                        .and_then(nearest_existing_directory)
+                        .or_else(|| s.workspace.clone()),
                     ..Default::default()
                 };
                 tx.open_folder(options, move |s: &mut Workbench, answer, _| {
@@ -442,6 +455,80 @@ pub fn run(l: Launch) {
 mod tests {
     use super::*;
     use cv_model::module::ReadingLine;
+
+    #[cfg(feature = "harness")]
+    mod location_picker {
+        use super::*;
+        use crate::harness::Harness;
+        use cv_model::module::Registry;
+        use cv_model::new_workspace::{Archetypes, NEW};
+        use rune::FileDialogKind;
+
+        fn new_workspace_form(workspace: &Path) -> Harness {
+            let mut wb = Workbench::new(Registry::with_all());
+            wb.workspace = Some(workspace.to_path_buf());
+            wb.archetypes = Ok(Archetypes {
+                names: vec!["docs".into()],
+                default: 0,
+            });
+            wb.run_command(NEW);
+            let mut h = Harness::new(wb);
+            h.rt.poll = Some(poll);
+            h
+        }
+
+        fn location(h: &Harness) -> String {
+            h.rt.elements()
+                .into_iter()
+                .find(|e| e.key.as_deref() == Some("dialog-field-parent-box-text"))
+                .and_then(|e| e.text)
+                .expect("Location text")
+        }
+
+        fn browse_starts_at(h: &mut Harness, directory: &Path) {
+            assert!(h.click("dialog-field-parent-browse"));
+            let (kind, options) = h.rt.file_dialog().expect("folder picker request");
+            assert_eq!(kind, FileDialogKind::Folder);
+            assert_eq!(options.directory.as_deref(), Some(directory));
+        }
+
+        #[test]
+        fn browse_starts_at_the_location_and_displays_the_selected_folder() {
+            let temp = tempfile::tempdir().unwrap();
+            let workspace = temp.path().join("open-site");
+            let selected = temp.path().join("chosen-parent");
+            std::fs::create_dir(&workspace).unwrap();
+            std::fs::create_dir(&selected).unwrap();
+            let mut h = new_workspace_form(&workspace);
+
+            assert_eq!(location(&h), temp.path().display().to_string());
+            browse_starts_at(&mut h, temp.path());
+            h.rt.resolve_file_dialog(Some(selected.clone())).unwrap();
+            h.settle();
+            assert_eq!(location(&h), selected.display().to_string());
+            browse_starts_at(&mut h, &selected);
+        }
+
+        #[test]
+        fn browse_uses_the_nearest_existing_ancestor_of_the_edited_location() {
+            let temp = tempfile::tempdir().unwrap();
+            let workspace = temp.path().join("open-site");
+            let ancestor = temp.path().join("another-parent");
+            std::fs::create_dir(&workspace).unwrap();
+            std::fs::create_dir(&ancestor).unwrap();
+            let mut h = new_workspace_form(&workspace);
+            let sep = std::path::MAIN_SEPARATOR;
+            assert!(h.click("dialog-field-parent-box"));
+            h.key(&format!("text:{sep}another-parent{sep}missing{sep}child"));
+
+            let draft = ancestor.join("missing").join("child");
+            assert_eq!(location(&h), draft.display().to_string());
+            browse_starts_at(&mut h, &ancestor);
+            h.rt.resolve_file_dialog(None).unwrap();
+            h.settle();
+            assert_eq!(location(&h), draft.display().to_string());
+        }
+    }
 
     #[test]
     fn a_reading_companion_shows_its_whole_reading_model() {
