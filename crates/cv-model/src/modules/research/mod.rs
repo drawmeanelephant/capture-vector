@@ -416,7 +416,8 @@ impl Module for ResearchModule {
                 let text = a.text("text").unwrap_or_default().trim().to_string();
                 if text.is_empty() {
                     return vec![Intent::dialog(
-                        capture_prompt("").error("Type the idea, or press Escape to cancel."),
+                        capture_prompt("")
+                            .error_on("text", "Type the idea, or press Escape to cancel."),
                     )];
                 }
                 match self.session.capture(Capture::Idea { text }, None) {

@@ -88,6 +88,12 @@ fn retry(spec: DialogSpec, error: impl Into<String>) -> Vec<Intent> {
     vec![Intent::dialog(spec.error(error.into()))]
 }
 
+/// The error judges `field`'s value: editing that field retires it while
+/// edits elsewhere leave the still-applicable verdict standing.
+fn retry_on(spec: DialogSpec, field: &str, error: impl Into<String>) -> Vec<Intent> {
+    vec![Intent::dialog(spec.error_on(field, error.into()))]
+}
+
 /// Dialog-carried mutation base. The fingerprint is taken when the
 /// dialog opens, not when the answer returns, so a file changed while the
 /// user is reading the dialog conflicts instead of being silently moved,
@@ -151,13 +157,14 @@ fn create(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
     if let Some(p) = parent
         && !m.has_page_id(p)
     {
-        return retry(
+        return retry_on(
             new_form(m, Some(a), None),
+            "parent",
             format!("parent {p} no longer exists"),
         );
     }
     if let Err(e) = edit::valid_new_page_path(path) {
-        return retry(new_form(m, Some(a), None), e);
+        return retry_on(new_form(m, Some(a), None), "path", e);
     }
     let body = match edit::new_page(title, parent) {
         Ok(b) => b,
@@ -190,8 +197,9 @@ fn create(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
                 path: path.into(),
             })
         }
-        Ok(WriteOutcome::StaleBase { .. }) => retry(
+        Ok(WriteOutcome::StaleBase { .. }) => retry_on(
             new_form(m, Some(a), None),
+            "path",
             format!("{path} already exists; nothing was overwritten"),
         ),
         Err(e) => m.failed("create", path, e),
@@ -237,7 +245,7 @@ fn rename(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
         );
     };
     if let Err(e) = edit::valid_move_path(&old, new) {
-        return retry(rename_prompt(&old, &title, Some(a), &base, None), e);
+        return retry_on(rename_prompt(&old, &title, Some(a), &base, None), "path", e);
     }
     if new == old {
         return vec![Intent::Outcome(format!("{old} unchanged"))];
@@ -274,8 +282,9 @@ fn rename(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
             Err(e) => m.failed("rename", &old, e),
         },
         Ok(MoveOutcome::TargetExists { .. }) => match source_base(m, &old) {
-            Ok(fresh) => retry(
+            Ok(fresh) => retry_on(
                 rename_prompt(&old, &title, Some(a), &fresh, None),
+                "path",
                 format!("{new} already exists; nothing was overwritten"),
             ),
             Err(e) => m.failed("rename", &old, e),

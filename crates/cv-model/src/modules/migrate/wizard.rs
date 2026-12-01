@@ -180,7 +180,7 @@ impl MigrateModule {
         d
     }
 
-    fn input_dialog(&self, mode: &ImportMode, error: Option<String>) -> DialogSpec {
+    fn input_dialog(&self, mode: &ImportMode, error: Option<(String, String)>) -> DialogSpec {
         let fields = mode
             .inputs
             .iter()
@@ -260,7 +260,10 @@ impl MigrateModule {
             },
             ActionTone::Primary,
         );
-        d.error = error;
+        if let Some((field, e)) = error {
+            d.error = Some(e);
+            d.error_field = Some(field);
+        }
         d
     }
 
@@ -400,28 +403,36 @@ impl MigrateModule {
         ]
     }
 
+    /// The failing field's key rides with the error so the dialog can
+    /// retire the verdict as soon as that field is edited.
     fn validate_inputs(
         &self,
         mode: &ImportMode,
         answer: &DialogAnswer,
-    ) -> Result<Vec<(String, String)>, String> {
+    ) -> Result<Vec<(String, String)>, (String, String)> {
         let mut values = Vec::new();
         for extra in &mode.extras {
             let key = extra.flag.trim_start_matches('-');
             let value = action_value(answer, key);
             if !value.is_empty() && value.trim().is_empty() {
-                return Err(format!(
-                    "{} is only whitespace. Clear the field entirely to use the lab default.",
-                    extra.flag
+                return Err((
+                    key.into(),
+                    format!(
+                        "{} is only whitespace. Clear the field entirely to use the lab default.",
+                        extra.flag
+                    ),
                 ));
             }
             if !value.is_empty()
                 && extra.kind == ImportExtraKind::Count
                 && value.parse::<usize>().map_or(true, |n| n == 0)
             {
-                return Err(format!(
-                    "{} must be a positive integer, or empty for the lab default.",
-                    extra.flag
+                return Err((
+                    key.into(),
+                    format!(
+                        "{} must be a positive integer, or empty for the lab default.",
+                        extra.flag
+                    ),
                 ));
             }
             values.push((extra.flag.clone(), value));
@@ -430,22 +441,28 @@ impl MigrateModule {
             let key = input.flag.trim_start_matches('-');
             let value = action_value(answer, key);
             if input.required && value.is_empty() {
-                return Err(format!(
-                    "{} is required: choose the {}.",
-                    input.flag, input.label
+                return Err((
+                    key.into(),
+                    format!("{} is required: choose the {}.", input.flag, input.label),
                 ));
             }
 
             if !value.is_empty() && value.trim().is_empty() {
-                return Err(format!(
-                    "{} is only whitespace, which is not a usable path here. Clear the field entirely to leave it out.",
-                    input.flag
+                return Err((
+                    key.into(),
+                    format!(
+                        "{} is only whitespace, which is not a usable path here. Clear the field entirely to leave it out.",
+                        input.flag
+                    ),
                 ));
             }
             if !value.is_empty() && !std::path::Path::new(&value).is_absolute() {
-                return Err(format!(
-                    "{} must be an absolute path; relative paths and ~/ are not expanded here.",
-                    input.flag
+                return Err((
+                    key.into(),
+                    format!(
+                        "{} must be an absolute path; relative paths and ~/ are not expanded here.",
+                        input.flag
+                    ),
                 ));
             }
             values.push((input.flag.clone(), value));
