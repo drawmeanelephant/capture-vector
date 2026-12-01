@@ -277,3 +277,117 @@ fn content_writes_are_fingerprinted() {
     };
     assert!(engine.write_content(&esc, None).is_err());
 }
+
+#[test]
+fn managed_verbs_share_the_profile_and_polling_rechecks_its_output_partition() {
+    use cv_core::engine::CancelToken;
+    use std::fs;
+
+    let fake = FakeBoris::corpus("happy");
+    fake.set("watch-refuse.txt", "error: watch not supported\n");
+    let profile_path = fake.root().join("boris.json");
+    let original =
+        fs::read_to_string(cv_fixtures::fixtures_root().join("corpus-src/happy/boris.json"))
+            .unwrap();
+    fs::write(&profile_path, &original).unwrap();
+    let engine = fake.engine();
+    assert_eq!(engine.report().watch_mode, WatchMode::OneShotFallback);
+    let (sink, got) = collector();
+    for verb in [Verb::Build, Verb::Validate] {
+        engine
+            .run_reported(
+                &verb,
+                Box::new({
+                    let got = got.clone();
+                    move |event| got.lock().unwrap().push(event)
+                }),
+                &CancelToken::new(),
+            )
+            .unwrap();
+    }
+    for (verb, command) in [(Verb::Build, "build"), (Verb::Validate, "validate")] {
+        assert!(got.lock().unwrap().iter().any(|env| {
+            matches!(&env.payload, AppEvent::Engine(EngineEvent::VerbReported(report))
+                if report.verb == verb.name() && report.argv == [command, "--profile", "boris.json"])
+        }));
+        assert!(
+            fake.read("argv.log")
+                .lines()
+                .any(|line| line == format!("{command} --profile boris.json"))
+        );
+    }
+    got.lock().unwrap().clear();
+
+    let mut watch = engine.watch(sink).unwrap();
+    wait_until("profiled initial build", T, || {
+        got.lock().unwrap().len() >= 2
+    });
+    let content = fake.root().join("content");
+    fs::create_dir_all(&content).unwrap();
+    fs::write(content.join("index.md"), "changed").unwrap();
+    wait_until("profiled rebuild", T, || got.lock().unwrap().len() >= 3);
+    let before = fake.read("argv.log");
+    assert_eq!(
+        before
+            .lines()
+            .filter(|l| *l == "build --profile boris.json")
+            .count(),
+        3
+    );
+
+    // Each polling build must stay within the watch's reserved partition.
+    let unsafe_output = original.replace(r#""output": "dist""#, r#""output": "elsewhere""#);
+    let replacement = tempfile::Builder::new()
+        .suffix(".tmp")
+        .tempfile_in(fake.root())
+        .unwrap();
+    fs::write(replacement.path(), unsafe_output).unwrap();
+    replacement.persist(&profile_path).unwrap();
+    wait_until("profile output refusal", T, || !engine.watch_live());
+    watch.stop();
+    assert_eq!(fake.read("argv.log"), before);
+    let events = got.lock().unwrap();
+    assert!(events.iter().any(|env| {
+        matches!(&env.payload, AppEvent::Engine(EngineEvent::BuildFailed { diagnostics, .. })
+            if diagnostics.iter().any(|d| d.message.contains("outside the watch's HTML output partition")))
+    }), "{events:?}");
+}
+
+#[test]
+fn managed_routes_refuse_an_overlapping_profile_before_spawn() {
+    use cv_core::engine::CancelToken;
+    use std::fs;
+
+    let fake = FakeBoris::corpus("happy");
+    let profile_path = fake.root().join("boris.json");
+    let profile =
+        fs::read_to_string(cv_fixtures::fixtures_root().join("corpus-src/happy/boris.json"))
+            .unwrap();
+    fs::write(
+        &profile_path,
+        profile
+            .replace(r#""input": "content""#, r#""input": "pages""#)
+            .replace(r#""output": "dist""#, r#""output": "pages""#),
+    )
+    .unwrap();
+    let engine = fake.engine();
+    let before = fake.read("argv.log");
+    for verb in [Verb::Build, Verb::Validate] {
+        let err = engine.run_verb(&verb, &CancelToken::new()).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("overlaps the workspace content input"),
+            "{err}"
+        );
+    }
+    let err = engine
+        .watch(Box::new(|_| {}))
+        .err()
+        .expect("watch must refuse");
+    assert!(
+        err.to_string()
+            .contains("overlaps the workspace content input"),
+        "{err}"
+    );
+    assert_eq!(fake.read("argv.log"), before);
+}

@@ -38,6 +38,12 @@ pub const IGNORED_FILES: &[&str] = &["llms.txt", "rss.xml"];
 pub type Tree = BTreeMap<PathBuf, (u64, Option<SystemTime>)>;
 
 pub fn scan(root: &Path, html_dir: &str) -> Tree {
+    let excludes = [
+        html_dir.to_owned(),
+        format!("{html_dir}.boris-stage"),
+        format!("{html_dir}.boris-sitemap-prev"),
+    ]
+    .map(|p| crate::paths::normalized_parts(Path::new(&p)));
     let mut out = Tree::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
@@ -45,18 +51,24 @@ pub fn scan(root: &Path, html_dir: &str) -> Tree {
             continue;
         };
         for e in rd.flatten() {
+            let path = e.path();
+            if let Ok(relative) = path.strip_prefix(root)
+                && excludes.contains(&crate::paths::normalized_parts(relative))
+            {
+                continue;
+            }
             let name = e.file_name().to_string_lossy().into_owned();
             let Ok(ft) = e.file_type() else { continue };
             let at_root = dir == root;
             if ft.is_dir() {
-                if !(at_root && (IGNORED_DIRS.contains(&name.as_str()) || name == html_dir)) {
-                    stack.push(e.path());
+                if !(at_root && IGNORED_DIRS.contains(&name.as_str())) {
+                    stack.push(path);
                 }
             } else if !(name.ends_with(".tmp") || at_root && IGNORED_FILES.contains(&name.as_str()))
             {
                 let meta = e.metadata().ok();
                 out.insert(
-                    e.path(),
+                    path,
                     (
                         meta.as_ref().map_or(0, |m| m.len()),
                         meta.and_then(|m| m.modified().ok()),
@@ -138,18 +150,19 @@ impl Drop for FallbackWatch {
     }
 }
 
-pub(crate) struct FallbackStart {
+pub(crate) struct FallbackStart<F> {
     pub bin: PathBuf,
     pub root: PathBuf,
     pub html_dir: String,
     pub build_args: Vec<String>,
+    pub validate_build: F,
     pub interval: Duration,
     pub compiler: String,
     pub live: Arc<AtomicBool>,
 }
 
 pub(crate) fn start(
-    f: FallbackStart,
+    f: FallbackStart<impl Fn(&[String]) -> Result<()> + Send + 'static>,
     emitter: Arc<Emitter>,
     mut sink: EventSink,
 ) -> Result<FallbackWatch> {
@@ -175,9 +188,9 @@ pub(crate) fn start(
             let reason = 'run: loop {
                 builds += 1;
                 let build = BuildId(format!("{}:b{builds}", session.0));
-                let mut args = vec!["build".to_string()];
-                args.extend(f.build_args.iter().cloned());
-                match run_argv(&f.bin, &f.root, &args, &cancel) {
+                let result = (f.validate_build)(&f.build_args)
+                    .and_then(|()| run_argv(&f.bin, &f.root, &f.build_args, &cancel));
+                match result {
                     Ok(out) => {
                         let ev = build_event(&out, phase, &build);
                         emitter.emit(&mut sink, Some(&session), Some(build), ev);
