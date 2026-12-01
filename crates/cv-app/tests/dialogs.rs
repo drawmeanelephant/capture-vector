@@ -243,12 +243,31 @@ fn clicking_new_workspace_folder_name_focuses_it_for_typing() {
 fn keys_stay_in_the_dialog_while_it_is_open() {
     let mut h = scene("dialog-form");
     let selected = h.state().selected_key().map(str::to_string);
-    let focus = h.state().dialogs.open().unwrap().focus;
+    let nav = h.state().active_nav().map(str::to_string);
+    let initial = focused_key(&h).expect("the form autofocuses a control");
+    assert!(initial.starts_with("dialog-"), "{initial}");
     h.script(&["key:tab"]);
-    assert_eq!(h.state().dialogs.open().unwrap().focus, focus + 1);
+    let next = focused_key(&h).expect("focus stays inside the dialog");
+    assert_ne!(next, initial);
+    assert!(next == "close" || next.starts_with("dialog-"), "{next}");
     h.script(&["key:shift+tab", "key:down", "key:j"]);
-    assert_eq!(h.state().dialogs.open().unwrap().focus, focus);
     assert_eq!(h.state().selected_key().map(str::to_string), selected);
+    assert_eq!(h.state().active_nav().map(str::to_string), nav);
+    assert!(h.state().dialogs.is_open());
+}
+
+#[test]
+fn dialog_text_inputs_are_edit_controls_and_select_all_replaces() {
+    let mut h = new_workspace_form();
+    let key = "dialog-field-parent-box";
+    assert_eq!(node(&h, key)["role"], "textbox");
+    assert!(h.click(key));
+    h.primary_command('a');
+    h.script(&["key:text:/tmp/cvqa"]);
+    assert_eq!(
+        h.state().dialogs.open().unwrap().fields()[1].value(),
+        DialogValue::Path("/tmp/cvqa".into())
+    );
 }
 
 #[test]

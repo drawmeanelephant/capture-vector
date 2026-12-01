@@ -110,6 +110,8 @@ pub fn parse(token: &str) -> Vec<KeyEvent> {
         "tab" => Key::Tab,
         "space" => Key::Text(" ".into()),
         "bksp" => Key::Backspace,
+        "home" => Key::Home,
+        "end" => Key::End,
         n if function_key(n).is_some() => Key::Function(function_key(n).unwrap_or(1)),
         n if mods.cmd && n.chars().count() == 1 => Key::Command(n.chars().next().unwrap_or(' ')),
         n => Key::Text(n.into()),

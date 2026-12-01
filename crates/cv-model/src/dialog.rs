@@ -10,6 +10,7 @@
 
 use crate::command::{CommandSpec, Intent, Palette};
 use crate::workbench::{KeyInput, KeyPress, ShellRequest, Workbench};
+use std::any::Any;
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use zeroize::Zeroizing;
@@ -132,6 +133,13 @@ pub enum ActionTone {
 }
 
 impl Field {
+    pub fn editable_text(&self) -> Option<&str> {
+        match &self.input {
+            Input::Text { value, .. } | Input::Path { value, .. } => Some(value),
+            _ => None,
+        }
+    }
+
     fn new(id: &str, label: &str, input: Input) -> Self {
         Self {
             id: id.into(),
@@ -325,6 +333,7 @@ pub struct OpenDialog {
     /// Query and cursor of a `Choose` list.
     pub choose: Palette,
     secret: SecretValue,
+    field_view_state: BTreeMap<usize, Box<dyn Any>>,
 }
 
 impl std::fmt::Debug for OpenDialog {
@@ -355,14 +364,50 @@ impl OpenDialog {
             focus: 0,
             choose: Palette::default(),
             secret: SecretValue::default(),
+            field_view_state: BTreeMap::new(),
         }
     }
 
     pub fn fields(&self) -> &[Field] {
-        match &self.spec.kind {
+        Self::fields_in(&self.spec.kind)
+    }
+
+    fn fields_in(kind: &DialogKind) -> &[Field] {
+        match kind {
             DialogKind::Prompt(f) => std::slice::from_ref(f),
             DialogKind::Form(fs) => fs,
             _ => &[],
+        }
+    }
+
+    /// View-owned state (such as the caret and undo history) lives for the
+    /// open field's lifetime and is rebuilt when its value is set externally.
+    pub fn field_view_state<T: 'static>(&self, field: usize) -> Option<&T> {
+        self.field_view_state.get(&field)?.downcast_ref()
+    }
+
+    pub fn field_view_state_mut<T: 'static>(
+        &mut self,
+        field: usize,
+        init: impl FnOnce(&Field) -> T,
+    ) -> &mut T {
+        let fields = Self::fields_in(&self.spec.kind);
+        self.field_view_state
+            .entry(field)
+            .or_insert_with(|| Box::new(init(&fields[field])))
+            .downcast_mut()
+            .expect("a field's view state uses one type")
+    }
+
+    /// Commit an edit from the view so answers and picker requests read the
+    /// current value while the view keeps its selection and undo history.
+    pub fn edit_field_text(&mut self, field: usize, text: String) {
+        if let Some(Field {
+            input: Input::Text { value, .. } | Input::Path { value, .. },
+            ..
+        }) = self.fields_mut().get_mut(field)
+        {
+            *value = text;
         }
     }
 
@@ -421,8 +466,10 @@ impl OpenDialog {
             input: Input::Path { value, .. },
             ..
         }) = self.fields_mut().get_mut(field)
+            && value != path
         {
             *value = path.to_string();
+            self.field_view_state.remove(&field);
         }
     }
 
@@ -490,10 +537,12 @@ impl OpenDialog {
         let i = self.focus.min(n - 1);
         match (&mut self.fields_mut()[i].input, &k.key) {
             (Input::Text { value, .. } | Input::Path { value, .. }, KeyInput::Char(c)) => {
-                value.push(*c)
+                value.push(*c);
+                self.field_view_state.remove(&i);
             }
             (Input::Text { value, .. } | Input::Path { value, .. }, KeyInput::Backspace) => {
                 value.pop();
+                self.field_view_state.remove(&i);
             }
             (Input::Choice { options, selected }, KeyInput::Down | KeyInput::Char(' ')) => {
                 *selected = (*selected + 1) % options.len().max(1)
@@ -585,6 +634,7 @@ impl Dialogs {
                 });
                 o.spec = spec;
                 o.focus = focus;
+                o.field_view_state.clear();
             }
             Some(_) => match self.queue.iter_mut().find(|q| q.id == spec.id) {
                 Some(q) => *q = spec,
