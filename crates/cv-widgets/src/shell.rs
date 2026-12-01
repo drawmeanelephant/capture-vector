@@ -478,7 +478,7 @@ fn pane_grip(
             tx.instant();
             match d.phase {
                 Phase::Down => {
-                    s.panes.begin_drag(pane);
+                    s.panes.begin_drag(pane, viewport_w, s.inspector_open);
                 }
                 Phase::Move => {
                     s.panes.drag_by(pane, d.dx, viewport_w, s.inspector_open);

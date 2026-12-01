@@ -349,6 +349,42 @@ fn list_rows_use_two_lines_start_below_the_top_inset_and_keep_page_paths_primary
 }
 
 #[test]
+fn compressed_pane_drags_and_steps_follow_the_rendered_width() {
+    let narrow = || {
+        let (_, f) = SCENES.iter().find(|(n, _)| *n == "pages").unwrap();
+        let mut wb = init();
+        f(&mut wb);
+        Harness::with_size(wb, (960.0, 800.0))
+    };
+
+    let mut h = narrow();
+    let list0 = el(&h, "list-pane").rect[2];
+    assert_eq!(list0, 288.0);
+    drag(&mut h, "list-grip", 8.0);
+    assert_eq!(el(&h, "list-pane").rect[2], list0 + 8.0);
+
+    let mut h = narrow();
+    let inspector0 = el(&h, "inspector").rect[2];
+    assert_eq!(inspector0, 228.0);
+    drag(&mut h, "inspector-grip", -8.0);
+    assert_eq!(el(&h, "inspector").rect[2], inspector0 + 8.0);
+
+    let mut h = narrow();
+    assert!(h.click("list-grip"));
+    h.key("left");
+    assert_eq!(el(&h, "list-pane").rect[2], 280.0);
+    h.key("right");
+    assert_eq!(el(&h, "list-pane").rect[2], 288.0);
+
+    let mut h = narrow();
+    assert!(h.click("inspector-grip"));
+    h.key("left");
+    assert_eq!(el(&h, "inspector").rect[2], 220.0);
+    h.key("right");
+    assert_eq!(el(&h, "inspector").rect[2], 228.0);
+}
+
+#[test]
 fn narrow_windows_compress_side_panes_before_erasing_reading() {
     let (_, f) = SCENES.iter().find(|(n, _)| *n == "pages").unwrap();
     let mut wb = init();
@@ -358,7 +394,13 @@ fn narrow_windows_compress_side_panes_before_erasing_reading() {
     wb.panes
         .set_width(ShellPane::Inspector, 420.0, 1600.0, true);
     let mut h = Harness::with_size(wb, (960.0, 800.0));
+    let list_before = el(&h, "list-pane").rect[2];
     drag(&mut h, "list-grip", 10_000.0);
+    assert_eq!(
+        el(&h, "list-pane").rect[2],
+        list_before,
+        "a width-limited drag no-ops instead of moving backwards"
+    );
     let reading = el(&h, "reading").rect[2];
     assert!(
         reading >= h.state().theme.spacing.reading_min_w - 0.5,
