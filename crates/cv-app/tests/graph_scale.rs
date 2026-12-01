@@ -360,6 +360,25 @@ fn activating_a_neighborhood_sibling_rekeys_same_count_rows_before_pointer_selec
 }
 
 #[test]
+fn canvas_reorder_reclamps_selection_before_keyboard_navigation() {
+    let mut wb = graph_workbench(10);
+    wb.set_nav("neighborhood");
+    wb.select_key("page-00001");
+    let mut h = Harness::with_size(wb, (1800.0, 800.0));
+
+    assert!(h.click("graph-node:page-00007"));
+    assert_eq!(h.state().selected_key(), Some("page-00001"));
+    assert_eq!(h.state().row(2).key, "page-00001");
+
+    h.key("down");
+    assert_eq!(
+        h.state().selected_key(),
+        Some("page-00002"),
+        "canvas reordering also reconciles the existing selection's row index"
+    );
+}
+
+#[test]
 fn reselecting_the_shell_selected_row_after_canvas_focus_change_rekeys_rows() {
     let mut wb = graph_workbench(10);
     wb.set_nav("neighborhood");

@@ -83,6 +83,7 @@ impl Workbench {
             m.activated();
         }
         self.bump_list_revision();
+        self.reclamp_rows();
     }
 
     pub fn set_nav(&mut self, key: &str) {
@@ -187,7 +188,7 @@ impl Workbench {
         self.select_row(next);
     }
 
-    pub(super) fn reclamp_rows(&mut self) {
+    pub(crate) fn reclamp_rows(&mut self) {
         let Some((_, key)) = self.windows.primary.row.clone() else {
             return;
         };

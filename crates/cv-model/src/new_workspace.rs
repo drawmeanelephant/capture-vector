@@ -456,6 +456,11 @@ impl Workbench {
     }
 
     pub(crate) fn notice(&mut self, n: ShellNotice) {
+        self.notice_inner(n);
+        self.reclamp_rows();
+    }
+
+    fn notice_inner(&mut self, n: ShellNotice) {
         self.bump_list_revision();
         match n {
             ShellNotice::Archetypes(a) => self.archetypes = a,

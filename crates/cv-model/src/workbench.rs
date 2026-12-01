@@ -721,6 +721,7 @@ impl Workbench {
                             Inbound::Effect(effect) => {
                                 effect.apply(self);
                                 self.bump_list_revision();
+                                self.reclamp_rows();
                                 true
                             }
                         };

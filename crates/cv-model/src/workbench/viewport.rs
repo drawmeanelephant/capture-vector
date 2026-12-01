@@ -30,6 +30,7 @@ impl Workbench {
             .unwrap_or(ViewportInputOutcome::Unchanged);
         if outcome.invalidates_list_identity() {
             self.bump_list_revision();
+            self.reclamp_rows();
         }
         outcome
     }
