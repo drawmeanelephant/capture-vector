@@ -690,6 +690,7 @@
       "text": "Doctor"
     },
     {
+      "label": "Mailboxes",
       "opacity": 1.0,
       "path": "shell/body/nav/nav-scroll/#1",
       "rect": [
@@ -698,7 +699,7 @@
         180.0,
         166.0
       ],
-      "role": "group"
+      "role": "listbox"
     },
     {
       "fill": "#ffffff14",
@@ -712,7 +713,7 @@
         164.0,
         23.0
       ],
-      "role": "treeitem",
+      "role": "option",
       "selected": true
     },
     {
@@ -777,7 +778,7 @@
         164.0,
         23.0
       ],
-      "role": "treeitem"
+      "role": "option"
     },
     {
       "color": "#e6e9efff",
@@ -815,7 +816,7 @@
         164.0,
         23.0
       ],
-      "role": "treeitem"
+      "role": "option"
     },
     {
       "color": "#e6e9efff",
@@ -853,7 +854,7 @@
         164.0,
         23.0
       ],
-      "role": "treeitem"
+      "role": "option"
     },
     {
       "color": "#e6e9efff",
@@ -891,7 +892,7 @@
         164.0,
         23.0
       ],
-      "role": "treeitem"
+      "role": "option"
     },
     {
       "color": "#e6e9efff",
@@ -929,7 +930,7 @@
         164.0,
         23.0
       ],
-      "role": "treeitem"
+      "role": "option"
     },
     {
       "color": "#e6e9efff",
