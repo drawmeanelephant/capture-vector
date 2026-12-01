@@ -599,16 +599,16 @@ impl Module for PagesModule {
         };
         RowModel {
             key: p.path.clone(),
-            title: format!("{indent}{}", p.title),
+            title: format!("{indent}{}", p.path),
             detail: if kids > 0 {
-                format!("{} · {kids} satellites", p.path)
+                format!("{} · {kids} satellites", p.title)
             } else {
-                p.path.clone()
+                p.title.clone()
             },
             badge: (!diags.is_empty()).then(|| Chip::new(format!("{} diag", diags.len()), tone)),
             tone,
             rail: self.worst(&p.path).map(severity_tone),
-            path: false,
+            path: true,
         }
     }
 

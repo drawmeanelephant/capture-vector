@@ -711,7 +711,7 @@
         88.0,
         32.0,
         180.0,
-        28.3
+        32.3
       ],
       "role": "group"
     },
@@ -729,14 +729,26 @@
       "text": "Graph"
     },
     {
-      "label": "Mailboxes",
+      "key": "nav-top-inset",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1",
+      "path": "shell/body/nav/nav-scroll/nav-top-inset",
       "rect": [
         88.0,
-        60.3,
+        64.3,
         180.0,
-        85.0
+        8.0
+      ],
+      "role": "group"
+    },
+    {
+      "label": "Mailboxes",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2",
+      "rect": [
+        88.0,
+        72.3,
+        180.0,
+        100.0
       ],
       "role": "listbox"
     },
@@ -744,13 +756,13 @@
       "fill": "#ffffff14",
       "key": "nav-corpus",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-corpus",
+      "path": "shell/body/nav/nav-scroll/#2/nav-corpus",
       "radius": 4.0,
       "rect": [
         96.0,
-        60.3,
+        72.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option",
       "selected": true
@@ -758,10 +770,10 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-corpus/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-corpus/#0",
       "rect": [
         104.0,
-        64.3,
+        78.8,
         42.5,
         15.0
       ],
@@ -770,10 +782,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-corpus/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-corpus/#1",
       "rect": [
         150.5,
-        71.8,
+        86.3,
         78.6,
         0.0
       ],
@@ -782,11 +794,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-corpus/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-corpus/#2",
       "radius": 999.0,
       "rect": [
         233.1,
-        64.9,
+        79.4,
         18.9,
         13.8
       ],
@@ -795,10 +807,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-corpus/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-corpus/#2/#0",
       "rect": [
         239.1,
-        64.9,
+        79.4,
         6.9,
         13.8
       ],
@@ -809,23 +821,23 @@
       "fill": "#0e1014ff",
       "key": "nav-neighborhood",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-neighborhood",
+      "path": "shell/body/nav/nav-scroll/#2/nav-neighborhood",
       "radius": 4.0,
       "rect": [
         96.0,
-        87.3,
+        104.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-neighborhood/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-neighborhood/#0",
       "rect": [
         104.0,
-        91.3,
+        110.8,
         81.5,
         15.0
       ],
@@ -834,10 +846,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-neighborhood/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-neighborhood/#1",
       "rect": [
         189.5,
-        98.8,
+        118.3,
         39.6,
         0.0
       ],
@@ -846,11 +858,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-neighborhood/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-neighborhood/#2",
       "radius": 999.0,
       "rect": [
         233.1,
-        91.9,
+        111.4,
         18.9,
         13.8
       ],
@@ -859,10 +871,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-neighborhood/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-neighborhood/#2/#0",
       "rect": [
         239.1,
-        91.9,
+        111.4,
         6.9,
         13.8
       ],
@@ -873,23 +885,23 @@
       "fill": "#0e1014ff",
       "key": "nav-search",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-search",
+      "path": "shell/body/nav/nav-scroll/#2/nav-search",
       "radius": 4.0,
       "rect": [
         96.0,
-        114.3,
+        136.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-search/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-search/#0",
       "rect": [
         104.0,
-        118.3,
+        142.8,
         69.9,
         15.0
       ],
@@ -898,10 +910,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-search/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-search/#1",
       "rect": [
         177.9,
-        125.8,
+        150.3,
         51.0,
         0.0
       ],
@@ -910,11 +922,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-search/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-search/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        118.9,
+        143.4,
         19.1,
         13.8
       ],
@@ -923,10 +935,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-search/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-search/#2/#0",
       "rect": [
         238.9,
-        118.9,
+        143.4,
         7.1,
         13.8
       ],
@@ -965,34 +977,55 @@
       "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fgetting-started",
       "rect": [
         268.0,
-        32.0,
+        40.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
     {
-      "color": "#e6e9efff",
       "opacity": 1.0,
       "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fgetting-started/#0",
       "rect": [
         276.0,
-        35.5,
-        216.0,
+        41.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fgetting-started/#0/#0",
+      "rect": [
+        276.0,
+        41.6,
+        304.0,
         15.0
       ],
       "role": "text",
       "text": "Getting Started"
     },
     {
-      "color": "#8a93a3ff",
-      "help": "guides/getting-started · satellite · 1 relations",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fgetting-started/#1",
+      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fgetting-started/#0/#1",
       "rect": [
-        500.0,
-        36.1,
-        80.0,
+        276.0,
+        58.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fgetting-started/#0/#1/#0",
+      "rect": [
+        276.0,
+        58.6,
+        304.0,
         13.8
       ],
       "role": "text",
@@ -1005,9 +1038,9 @@
       "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing",
       "rect": [
         268.0,
-        54.0,
+        74.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem",
       "selected": true
@@ -1020,34 +1053,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        58.4,
+        80.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing/#1",
+      "rect": [
+        287.0,
+        75.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing/#1",
+      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing/#1/#0",
       "rect": [
         287.0,
-        57.5,
-        155.6,
+        75.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "Publishing"
     },
     {
-      "color": "#8a93a3ff",
-      "help": "guides/publishing · satellite · 1 relations",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing/#2",
+      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing/#1/#1",
       "rect": [
-        450.6,
-        58.1,
-        80.0,
+        287.0,
+        92.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing/#1/#1/#0",
+      "rect": [
+        287.0,
+        92.6,
+        243.6,
         13.8
       ],
       "role": "text",
@@ -1057,11 +1111,11 @@
       "color": "#3dff9aff",
       "fill": "#3dff9a26",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing/#3",
+      "path": "shell/body/list-pane/list-viewport/list/#!row-guides%2Fpublishing/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         538.6,
-        58.1,
+        92.6,
         41.4,
         13.8
       ],
@@ -1075,34 +1129,55 @@
       "path": "shell/body/list-pane/list-viewport/list/row-index",
       "rect": [
         268.0,
-        76.0,
+        108.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
     {
-      "color": "#e6e9efff",
       "opacity": 1.0,
       "path": "shell/body/list-pane/list-viewport/list/row-index/#0",
       "rect": [
         276.0,
-        79.5,
-        216.0,
+        109.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-index/#0/#0",
+      "rect": [
+        276.0,
+        109.6,
+        304.0,
         15.0
       ],
       "role": "text",
       "text": "My Boris Site"
     },
     {
-      "color": "#8a93a3ff",
-      "help": "index · trunk · 2 satellites",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-index/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-index/#0/#1",
       "rect": [
-        500.0,
-        80.1,
-        80.0,
+        276.0,
+        126.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-index/#0/#1/#0",
+      "rect": [
+        276.0,
+        126.6,
+        304.0,
         13.8
       ],
       "role": "text",
@@ -1116,7 +1191,7 @@
       "rect": [
         588.0,
         32.0,
-        452.0,
+        432.0,
         746.0
       ],
       "role": "group"
@@ -1128,7 +1203,7 @@
       "rect": [
         588.0,
         32.0,
-        452.0,
+        432.0,
         21.8
       ],
       "role": "group"
@@ -1169,7 +1244,7 @@
       "rect": [
         588.0,
         53.8,
-        452.0,
+        432.0,
         724.3
       ],
       "role": "group"
@@ -1181,7 +1256,7 @@
       "rect": [
         588.0,
         53.8,
-        452.0,
+        432.0,
         724.3
       ],
       "role": "image"
@@ -1194,7 +1269,7 @@
       "path": "shell/body/viewport-pane/graph-canvas/#!graph-node:guides%2Fgetting-started",
       "radius": 4.0,
       "rect": [
-        752.0,
+        742.0,
         131.9,
         124.0,
         28.0
@@ -1207,7 +1282,7 @@
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/#!graph-node:guides%2Fgetting-started/#0",
       "rect": [
-        770.1,
+        760.1,
         139.0,
         87.8,
         13.8
@@ -1223,7 +1298,7 @@
       "path": "shell/body/viewport-pane/graph-canvas/#!graph-node:guides%2Fpublishing",
       "radius": 4.0,
       "rect": [
-        752.0,
+        742.0,
         401.9,
         124.0,
         28.0
@@ -1236,7 +1311,7 @@
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/#!graph-node:guides%2Fpublishing/#0",
       "rect": [
-        782.6,
+        772.6,
         409.0,
         62.8,
         13.8
@@ -1252,7 +1327,7 @@
       "path": "shell/body/viewport-pane/graph-canvas/graph-node:index",
       "radius": 4.0,
       "rect": [
-        752.0,
+        742.0,
         671.9,
         124.0,
         28.0
@@ -1265,7 +1340,7 @@
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/graph-node:index/#0",
       "rect": [
-        775.4,
+        765.4,
         679.0,
         77.2,
         13.8
@@ -1278,7 +1353,7 @@
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/graph-controls",
       "rect": [
-        938.0,
+        918.0,
         744.0,
         92.0,
         24.0
@@ -1293,7 +1368,7 @@
       "path": "shell/body/viewport-pane/graph-canvas/graph-controls/graph-control-out",
       "radius": 4.0,
       "rect": [
-        938.0,
+        918.0,
         744.0,
         28.0,
         24.0
@@ -1305,7 +1380,7 @@
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/graph-controls/graph-control-out/#0",
       "rect": [
-        948.3,
+        928.3,
         749.1,
         7.3,
         13.8
@@ -1321,7 +1396,7 @@
       "path": "shell/body/viewport-pane/graph-canvas/graph-controls/graph-control-in",
       "radius": 4.0,
       "rect": [
-        970.0,
+        950.0,
         744.0,
         28.0,
         24.0
@@ -1333,7 +1408,7 @@
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/graph-controls/graph-control-in/#0",
       "rect": [
-        980.3,
+        960.3,
         749.1,
         7.3,
         13.8
@@ -1349,7 +1424,7 @@
       "path": "shell/body/viewport-pane/graph-canvas/graph-controls/graph-control-reset",
       "radius": 4.0,
       "rect": [
-        1002.0,
+        982.0,
         744.0,
         28.0,
         24.0
@@ -1361,7 +1436,7 @@
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/graph-controls/graph-control-reset/#0",
       "rect": [
-        1010.6,
+        990.6,
         749.1,
         10.7,
         13.8
@@ -1376,9 +1451,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector",
       "rect": [
-        1040.0,
+        1020.0,
         32.0,
-        240.0,
+        260.0,
         746.0
       ],
       "role": "complementary"
@@ -1388,9 +1463,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll",
       "rect": [
-        1040.0,
+        1020.0,
         32.0,
-        240.0,
+        260.0,
         746.0
       ],
       "role": "group"
@@ -1401,10 +1476,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head",
       "rect": [
-        1040.0,
+        1020.0,
         32.0,
-        240.0,
-        28.3
+        260.0,
+        32.3
       ],
       "role": "group"
     },
@@ -1413,9 +1488,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head/#0",
       "rect": [
-        1048.0,
+        1028.0,
         40.0,
-        224.0,
+        244.0,
         16.3
       ],
       "role": "text",
@@ -1426,10 +1501,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body",
       "rect": [
-        1040.0,
-        60.3,
-        240.0,
-        242.8
+        1020.0,
+        64.3,
+        260.0,
+        250.8
       ],
       "role": "group"
     },
@@ -1438,9 +1513,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges",
       "rect": [
-        1048.0,
-        60.3,
-        224.0,
+        1028.0,
+        72.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1452,8 +1527,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-0",
       "radius": 999.0,
       "rect": [
-        1048.0,
-        60.3,
+        1028.0,
+        72.3,
         87.3,
         13.8
       ],
@@ -1464,8 +1539,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-0/#0",
       "rect": [
-        1054.0,
-        60.3,
+        1034.0,
+        72.3,
         75.3,
         13.8
       ],
@@ -1477,9 +1552,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-page id",
       "rect": [
-        1048.0,
-        78.0,
-        224.0,
+        1028.0,
+        90.0,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1489,8 +1564,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-page id/#0",
       "rect": [
-        1048.0,
-        78.0,
+        1028.0,
+        90.0,
         72.0,
         13.8
       ],
@@ -1502,9 +1577,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-page id/#1",
       "rect": [
-        1128.0,
-        78.0,
-        144.0,
+        1108.0,
+        90.0,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -1515,9 +1590,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source",
       "rect": [
-        1048.0,
-        95.8,
-        224.0,
+        1028.0,
+        107.8,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1527,8 +1602,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/#0",
       "rect": [
-        1048.0,
-        95.8,
+        1028.0,
+        107.8,
         72.0,
         13.8
       ],
@@ -1540,9 +1615,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/#1",
       "rect": [
-        1128.0,
-        95.8,
-        144.0,
+        1108.0,
+        107.8,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -1553,9 +1628,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-role",
       "rect": [
-        1048.0,
-        113.5,
-        224.0,
+        1028.0,
+        125.5,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1565,8 +1640,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-role/#0",
       "rect": [
-        1048.0,
-        113.5,
+        1028.0,
+        125.5,
         72.0,
         13.8
       ],
@@ -1578,9 +1653,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-role/#1",
       "rect": [
-        1128.0,
-        113.5,
-        144.0,
+        1108.0,
+        125.5,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -1591,9 +1666,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-status",
       "rect": [
-        1048.0,
-        131.3,
-        224.0,
+        1028.0,
+        143.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1603,8 +1678,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-status/#0",
       "rect": [
-        1048.0,
-        131.3,
+        1028.0,
+        143.3,
         72.0,
         13.8
       ],
@@ -1616,9 +1691,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-status/#1",
       "rect": [
-        1128.0,
-        131.3,
-        144.0,
+        1108.0,
+        143.3,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -1629,9 +1704,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tags",
       "rect": [
-        1048.0,
-        149.0,
-        224.0,
+        1028.0,
+        161.0,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1641,8 +1716,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tags/#0",
       "rect": [
-        1048.0,
-        149.0,
+        1028.0,
+        161.0,
         72.0,
         13.8
       ],
@@ -1654,9 +1729,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tags/#1",
       "rect": [
-        1128.0,
-        149.0,
-        144.0,
+        1108.0,
+        161.0,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -1667,9 +1742,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-satellites",
       "rect": [
-        1048.0,
-        166.8,
-        224.0,
+        1028.0,
+        178.8,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1679,8 +1754,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-satellites/#0",
       "rect": [
-        1048.0,
-        166.8,
+        1028.0,
+        178.8,
         72.0,
         13.8
       ],
@@ -1692,9 +1767,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-satellites/#1",
       "rect": [
-        1128.0,
-        166.8,
-        144.0,
+        1108.0,
+        178.8,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -1705,9 +1780,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-incoming relations",
       "rect": [
-        1048.0,
-        184.5,
-        224.0,
+        1028.0,
+        196.5,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1717,8 +1792,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-incoming relations/#0",
       "rect": [
-        1048.0,
-        184.5,
+        1028.0,
+        196.5,
         72.0,
         13.8
       ],
@@ -1730,9 +1805,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-incoming relations/#1",
       "rect": [
-        1128.0,
-        184.5,
-        144.0,
+        1108.0,
+        196.5,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -1743,9 +1818,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-outgoing relations",
       "rect": [
-        1048.0,
-        202.3,
-        224.0,
+        1028.0,
+        214.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1755,8 +1830,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-outgoing relations/#0",
       "rect": [
-        1048.0,
-        202.3,
+        1028.0,
+        214.3,
         72.0,
         13.8
       ],
@@ -1768,9 +1843,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-outgoing relations/#1",
       "rect": [
-        1128.0,
-        202.3,
-        144.0,
+        1108.0,
+        214.3,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -1782,9 +1857,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0",
       "rect": [
-        1048.0,
-        228.0,
-        224.0,
+        1028.0,
+        240.0,
+        244.0,
         15.0
       ],
       "role": "button"
@@ -1794,8 +1869,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/#0",
       "rect": [
-        1048.0,
-        229.5,
+        1028.0,
+        241.5,
         12.0,
         12.0
       ],
@@ -1806,8 +1881,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/#1",
       "rect": [
-        1064.0,
-        228.0,
+        1044.0,
+        240.0,
         177.6,
         15.0
       ],
@@ -1821,8 +1896,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/list-0-count",
       "radius": 999.0,
       "rect": [
-        1245.6,
-        228.6,
+        1225.6,
+        240.6,
         16.6,
         13.8
       ],
@@ -1833,8 +1908,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/list-0-count/#0",
       "rect": [
-        1251.6,
-        228.6,
+        1231.6,
+        240.6,
         4.6,
         13.8
       ],
@@ -1846,9 +1921,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0-0",
       "rect": [
-        1048.0,
-        247.0,
-        224.0,
+        1028.0,
+        259.0,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -1859,9 +1934,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0-0/#0",
       "rect": [
-        1048.0,
-        247.0,
-        202.0,
+        1028.0,
+        259.0,
+        222.0,
         13.8
       ],
       "role": "text",
@@ -1876,7 +1951,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        247.0,
+        259.0,
         18.0,
         16.0
       ],
@@ -1888,7 +1963,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0-0/list-0-0-expand/#0",
       "rect": [
         1258.0,
-        250.0,
+        262.0,
         10.0,
         10.0
       ],
@@ -1902,9 +1977,9 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/follow-link",
       "radius": 4.0,
       "rect": [
-        1048.0,
-        275.0,
-        224.0,
+        1028.0,
+        287.0,
+        244.0,
         20.0
       ],
       "role": "button",
@@ -1925,13 +2000,55 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/follow-link/label",
       "rect": [
-        1122.0,
-        279.0,
+        1112.0,
+        291.0,
         76.0,
         12.0
       ],
       "role": "text",
       "text": "Open in Pages"
+    },
+    {
+      "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "nav-grip",
+      "label": "navigation pane",
+      "opacity": 1.0,
+      "path": "shell/body/nav-grip",
+      "rect": [
+        264.5,
+        32.0,
+        7.0,
+        746.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize list pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "list-grip",
+      "label": "list pane",
+      "opacity": 1.0,
+      "path": "shell/body/list-grip",
+      "rect": [
+        584.5,
+        32.0,
+        7.0,
+        746.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize inspector pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "inspector-grip",
+      "label": "inspector pane",
+      "opacity": 1.0,
+      "path": "shell/body/inspector-grip",
+      "rect": [
+        1016.5,
+        32.0,
+        7.0,
+        746.0
+      ],
+      "role": "separator"
     },
     {
       "fill": "#08090cff",

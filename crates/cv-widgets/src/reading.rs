@@ -127,7 +127,7 @@ fn content(t: &Theme, m: ReadingModel, markdown: Option<Markdown>) -> El {
         let style = if l.mono { t.type_.mono } else { t.type_.body };
         let mut r = row().key(format!("line-{n}")).gap(t.spacing.unit * 2.0);
         if let Some(lb) = l.label {
-            r = r.child(label(t, lb).w(96.0));
+            r = r.child(label(t, lb).w(t.spacing.reading_label_w));
         }
         let mut line = text(l.text.clone())
             .font(font(style))

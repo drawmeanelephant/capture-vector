@@ -278,7 +278,7 @@
       "rect": [
         12.0,
         60.0,
-        684.0,
+        724.0,
         688.0
       ],
       "role": "group"
@@ -290,8 +290,8 @@
       "rect": [
         12.0,
         60.0,
-        684.0,
-        326.0
+        724.0,
+        368.0
       ],
       "role": "group"
     },
@@ -301,8 +301,8 @@
       "rect": [
         12.0,
         60.0,
-        684.0,
-        26.0
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -313,7 +313,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#0/fm-label-id",
       "rect": [
         12.0,
-        66.1,
+        67.1,
         96.0,
         13.8
       ],
@@ -329,8 +329,8 @@
       "rect": [
         116.0,
         60.0,
-        372.0,
-        26.0
+        456.6,
+        28.0
       ],
       "role": "group"
     },
@@ -341,8 +341,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#0/fm-box-id/fm-id",
       "rect": [
         122.0,
-        65.5,
-        360.0,
+        66.5,
+        444.6,
         15.0
       ],
       "role": "textbox",
@@ -353,9 +353,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#0/#2",
       "rect": [
-        496.0,
-        66.1,
-        200.0,
+        580.6,
+        67.1,
+        155.4,
         13.8
       ],
       "role": "text",
@@ -366,9 +366,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1",
       "rect": [
         12.0,
-        90.0,
-        684.0,
-        26.0
+        94.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -379,7 +379,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/fm-label-title",
       "rect": [
         12.0,
-        96.1,
+        101.1,
         96.0,
         13.8
       ],
@@ -394,9 +394,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        90.0,
-        372.0,
-        26.0
+        94.0,
+        570.7,
+        28.0
       ],
       "role": "group"
     },
@@ -407,8 +407,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/fm-box-title/fm-title",
       "rect": [
         122.0,
-        95.5,
-        360.0,
+        100.5,
+        558.7,
         15.0
       ],
       "role": "textbox",
@@ -419,9 +419,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/#2",
       "rect": [
-        496.0,
-        96.1,
-        200.0,
+        694.7,
+        101.1,
+        41.3,
         13.8
       ],
       "role": "text",
@@ -432,9 +432,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2",
       "rect": [
         12.0,
-        120.0,
-        684.0,
-        26.0
+        128.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -445,7 +445,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/fm-label-parent",
       "rect": [
         12.0,
-        126.1,
+        135.1,
         96.0,
         13.8
       ],
@@ -460,9 +460,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        120.0,
-        372.0,
-        26.0
+        128.0,
+        412.0,
+        28.0
       ],
       "role": "group"
     },
@@ -473,8 +473,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/fm-box-parent/fm-parent",
       "rect": [
         122.0,
-        125.5,
-        360.0,
+        134.5,
+        400.0,
         15.0
       ],
       "role": "textbox",
@@ -486,8 +486,8 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/#2",
       "rect": [
-        496.0,
-        126.1,
+        536.0,
+        135.1,
         200.0,
         13.8
       ],
@@ -499,9 +499,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3",
       "rect": [
         12.0,
-        150.0,
-        684.0,
-        26.0
+        162.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -512,7 +512,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/fm-label-status",
       "rect": [
         12.0,
-        156.1,
+        169.1,
         96.0,
         13.8
       ],
@@ -527,9 +527,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        150.0,
-        372.0,
-        26.0
+        162.0,
+        470.9,
+        28.0
       ],
       "role": "group"
     },
@@ -540,8 +540,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/fm-box-status/fm-status",
       "rect": [
         122.0,
-        155.5,
-        360.0,
+        168.5,
+        458.9,
         15.0
       ],
       "role": "textbox",
@@ -552,9 +552,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/#2",
       "rect": [
-        496.0,
-        156.1,
-        200.0,
+        594.9,
+        169.1,
+        141.1,
         13.8
       ],
       "role": "text",
@@ -565,9 +565,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4",
       "rect": [
         12.0,
-        180.0,
-        684.0,
-        26.0
+        196.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -578,7 +578,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/fm-label-tags",
       "rect": [
         12.0,
-        186.1,
+        203.1,
         96.0,
         13.8
       ],
@@ -593,9 +593,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        180.0,
-        372.0,
-        26.0
+        196.0,
+        584.8,
+        28.0
       ],
       "role": "group"
     },
@@ -606,8 +606,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/fm-box-tags/fm-tags",
       "rect": [
         122.0,
-        185.5,
-        360.0,
+        202.5,
+        572.8,
         15.0
       ],
       "role": "textbox",
@@ -618,9 +618,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/#2",
       "rect": [
-        496.0,
-        186.1,
-        200.0,
+        708.8,
+        203.1,
+        27.2,
         13.8
       ],
       "role": "text",
@@ -631,9 +631,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5",
       "rect": [
         12.0,
-        210.0,
-        684.0,
-        26.0
+        230.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -644,7 +644,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/fm-label-relations",
       "rect": [
         12.0,
-        216.1,
+        237.1,
         96.0,
         13.8
       ],
@@ -659,9 +659,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        210.0,
-        372.0,
-        26.0
+        230.0,
+        526.9,
+        28.0
       ],
       "role": "group"
     },
@@ -672,8 +672,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/fm-box-relations/fm-relations",
       "rect": [
         122.0,
-        215.5,
-        360.0,
+        236.5,
+        514.9,
         15.0
       ],
       "role": "textbox",
@@ -684,9 +684,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/#2",
       "rect": [
-        496.0,
-        216.1,
-        200.0,
+        650.9,
+        237.1,
+        85.1,
         13.8
       ],
       "role": "text",
@@ -697,9 +697,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6",
       "rect": [
         12.0,
-        240.0,
-        684.0,
-        26.0
+        264.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -710,7 +710,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/fm-label-published_at",
       "rect": [
         12.0,
-        246.1,
+        271.1,
         96.0,
         13.8
       ],
@@ -725,9 +725,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        240.0,
-        372.0,
-        26.0
+        264.0,
+        412.0,
+        28.0
       ],
       "role": "group"
     },
@@ -738,8 +738,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/fm-box-published_at/fm-published_at",
       "rect": [
         122.0,
-        245.5,
-        360.0,
+        270.5,
+        400.0,
         15.0
       ],
       "role": "textbox",
@@ -751,8 +751,8 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/#2",
       "rect": [
-        496.0,
-        246.1,
+        536.0,
+        271.1,
         200.0,
         13.8
       ],
@@ -764,9 +764,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7",
       "rect": [
         12.0,
-        270.0,
-        684.0,
-        26.0
+        298.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -777,7 +777,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/fm-label-summary",
       "rect": [
         12.0,
-        276.1,
+        305.1,
         96.0,
         13.8
       ],
@@ -792,9 +792,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        270.0,
-        372.0,
-        26.0
+        298.0,
+        570.7,
+        28.0
       ],
       "role": "group"
     },
@@ -805,8 +805,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/fm-box-summary/fm-summary",
       "rect": [
         122.0,
-        275.5,
-        360.0,
+        304.5,
+        558.7,
         15.0
       ],
       "role": "textbox",
@@ -817,9 +817,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/#2",
       "rect": [
-        496.0,
-        276.1,
-        200.0,
+        694.7,
+        305.1,
+        41.3,
         13.8
       ],
       "role": "text",
@@ -830,9 +830,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8",
       "rect": [
         12.0,
-        300.0,
-        684.0,
-        26.0
+        332.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -843,7 +843,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/fm-label-servings",
       "rect": [
         12.0,
-        306.1,
+        339.1,
         96.0,
         13.8
       ],
@@ -858,9 +858,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        300.0,
-        372.0,
-        26.0
+        332.0,
+        454.1,
+        28.0
       ],
       "role": "group"
     },
@@ -871,8 +871,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/fm-box-servings/fm-servings",
       "rect": [
         122.0,
-        305.5,
-        360.0,
+        338.5,
+        442.1,
         15.0
       ],
       "role": "textbox",
@@ -883,9 +883,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/#2",
       "rect": [
-        496.0,
-        306.1,
-        200.0,
+        578.1,
+        339.1,
+        157.9,
         13.8
       ],
       "role": "text",
@@ -896,9 +896,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9",
       "rect": [
         12.0,
-        330.0,
-        684.0,
-        26.0
+        366.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -909,7 +909,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/fm-label-serves",
       "rect": [
         12.0,
-        336.1,
+        373.1,
         96.0,
         13.8
       ],
@@ -924,9 +924,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        330.0,
-        372.0,
-        26.0
+        366.0,
+        473.2,
+        28.0
       ],
       "role": "group"
     },
@@ -937,8 +937,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/fm-box-serves/fm-serves",
       "rect": [
         122.0,
-        335.5,
-        360.0,
+        372.5,
+        461.2,
         15.0
       ],
       "role": "textbox",
@@ -949,9 +949,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/#2",
       "rect": [
-        496.0,
-        336.1,
-        200.0,
+        597.2,
+        373.1,
+        138.8,
         13.8
       ],
       "role": "text",
@@ -962,9 +962,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10",
       "rect": [
         12.0,
-        360.0,
-        684.0,
-        26.0
+        400.0,
+        724.0,
+        28.0
       ],
       "role": "group"
     },
@@ -975,7 +975,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/fm-label-yield",
       "rect": [
         12.0,
-        366.1,
+        407.1,
         96.0,
         13.8
       ],
@@ -990,9 +990,9 @@
       "radius": 4.0,
       "rect": [
         116.0,
-        360.0,
-        372.0,
-        26.0
+        400.0,
+        473.2,
+        28.0
       ],
       "role": "group"
     },
@@ -1003,8 +1003,8 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/fm-box-yield/fm-yield",
       "rect": [
         122.0,
-        365.5,
-        360.0,
+        406.5,
+        461.2,
         15.0
       ],
       "role": "textbox",
@@ -1015,9 +1015,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/#2",
       "rect": [
-        496.0,
-        366.1,
-        200.0,
+        597.2,
+        407.1,
+        138.8,
         13.8
       ],
       "role": "text",
@@ -1028,9 +1028,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/#1",
       "rect": [
         12.0,
-        394.0,
-        684.0,
-        354.0
+        436.0,
+        724.0,
+        312.0
       ],
       "role": "group"
     },
@@ -1040,9 +1040,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/#1/editor-gutter",
       "rect": [
         12.0,
-        394.0,
+        436.0,
         56.0,
-        354.0
+        312.0
       ],
       "role": "group"
     },
@@ -1053,7 +1053,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/#1/editor-gutter/gutter-6",
       "rect": [
         12.0,
-        398.0,
+        440.0,
         56.0,
         13.8
       ],
@@ -1067,7 +1067,7 @@
       "radius": 999.0,
       "rect": [
         12.0,
-        400.9,
+        442.9,
         8.0,
         8.0
       ],
@@ -1079,7 +1079,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/#1/editor-gutter/gutter-6/#1",
       "rect": [
         24.0,
-        398.0,
+        440.0,
         6.8,
         13.8
       ],
@@ -1094,9 +1094,9 @@
       "path": "kit-root/editor/editor-panes/editor-main/#1/editor-body",
       "rect": [
         72.0,
-        394.0,
-        624.0,
-        354.0
+        436.0,
+        664.0,
+        312.0
       ],
       "role": "textbox",
       "text": "\nThis page links to [[non-existent-page-target]] which does not exist in the corpus.\n"
@@ -1106,9 +1106,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side",
       "rect": [
-        708.0,
+        748.0,
         60.0,
-        380.0,
+        340.0,
         688.0
       ],
       "role": "group"
@@ -1118,10 +1118,10 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems",
       "rect": [
-        708.0,
+        748.0,
         60.0,
-        380.0,
-        134.0
+        340.0,
+        149.0
       ],
       "role": "group"
     },
@@ -1130,9 +1130,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems/#0",
       "rect": [
-        708.0,
+        748.0,
         60.0,
-        380.0,
+        340.0,
         13.8
       ],
       "role": "text",
@@ -1146,10 +1146,10 @@
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0",
       "radius": 6.0,
       "rect": [
-        708.0,
+        748.0,
         79.8,
-        380.0,
-        114.3
+        340.0,
+        129.3
       ],
       "role": "button"
     },
@@ -1160,10 +1160,10 @@
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-rail",
       "radius": 6.0,
       "rect": [
-        708.0,
+        748.0,
         79.8,
         3.0,
-        114.3
+        129.3
       ],
       "role": "group"
     },
@@ -1172,10 +1172,10 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body",
       "rect": [
-        711.0,
+        751.0,
         79.8,
-        377.0,
-        114.3
+        337.0,
+        129.3
       ],
       "role": "group"
     },
@@ -1184,9 +1184,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head",
       "rect": [
-        719.0,
+        759.0,
         87.8,
-        361.0,
+        321.0,
         13.8
       ],
       "role": "group"
@@ -1198,7 +1198,7 @@
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head/diag-severity",
       "radius": 999.0,
       "rect": [
-        719.0,
+        759.0,
         87.8,
         37.8,
         13.8
@@ -1210,7 +1210,7 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head/diag-severity/#0",
       "rect": [
-        725.0,
+        765.0,
         87.8,
         25.8,
         13.8
@@ -1225,7 +1225,7 @@
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head/diag-code",
       "radius": 999.0,
       "rect": [
-        760.8,
+        800.8,
         87.8,
         129.1,
         13.8
@@ -1237,7 +1237,7 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head/diag-code/#0",
       "rect": [
-        766.8,
+        806.8,
         87.8,
         117.1,
         13.8
@@ -1251,9 +1251,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-at",
       "rect": [
-        719.0,
+        759.0,
         105.5,
-        361.0,
+        321.0,
         13.8
       ],
       "role": "text",
@@ -1265,10 +1265,10 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-msg",
       "rect": [
-        719.0,
+        759.0,
         123.3,
-        361.0,
-        45.0
+        321.0,
+        60.0
       ],
       "role": "text",
       "text": "wiki-link target \"non-existent-page-target\" not found in the page graph [Point the wiki-link at an existing page entity id, and if using #heading-id match a rendered heading id on that page]"
@@ -1279,9 +1279,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-build",
       "rect": [
-        719.0,
-        172.3,
-        361.0,
+        759.0,
+        187.3,
+        321.0,
         13.8
       ],
       "role": "text",
@@ -1292,10 +1292,10 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/draft-sketch",
       "rect": [
-        708.0,
-        206.0,
-        380.0,
-        542.0
+        748.0,
+        221.0,
+        340.0,
+        527.0
       ],
       "role": "group"
     },
@@ -1305,9 +1305,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-label",
       "rect": [
-        708.0,
-        206.0,
-        380.0,
+        748.0,
+        221.0,
+        340.0,
         13.8
       ],
       "role": "text",
@@ -1319,9 +1319,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-disclaimer",
       "rect": [
-        708.0,
-        223.8,
-        380.0,
+        748.0,
+        238.8,
+        340.0,
         27.5
       ],
       "role": "text",
@@ -1332,10 +1332,10 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body",
       "rect": [
-        708.0,
-        255.3,
-        380.0,
-        492.8
+        748.0,
+        270.3,
+        340.0,
+        477.8
       ],
       "role": "group"
     },
@@ -1343,9 +1343,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body/#0",
       "rect": [
-        708.0,
-        255.3,
-        380.0,
+        748.0,
+        270.3,
+        340.0,
         40.0
       ],
       "role": "group"
@@ -1356,9 +1356,9 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body/#0/b0",
       "rect": [
-        708.0,
-        255.3,
-        380.0,
+        748.0,
+        270.3,
+        340.0,
         40.0
       ],
       "role": "text",

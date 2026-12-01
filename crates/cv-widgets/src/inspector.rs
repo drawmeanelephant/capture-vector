@@ -18,14 +18,12 @@ const SECTION_MAX: usize = 12;
 /// even when a proportional face happens to fit them.
 const FIELD_FITS: usize = 20;
 const ITEM_FITS: usize = 32;
-/// Width of a field row's label column.
-const LABEL_W: f32 = 72.0;
 /// Conservative chrome allowance (pane hairline and fractional borders).
 const CHROME_SLACK: f32 = 2.0;
 
 /// The inspector body width inside its horizontal padding.
-fn content_width(t: &Theme) -> f32 {
-    (t.spacing.inspector_w - t.spacing.unit * 4.0 - CHROME_SLACK).max(0.0)
+fn content_width(t: &Theme, width: f32) -> f32 {
+    (width - t.spacing.unit * 4.0 - CHROME_SLACK).max(0.0)
 }
 
 /// Width a field value gets without its disclosure control: eligibility
@@ -34,27 +32,27 @@ fn content_width(t: &Theme) -> f32 {
 /// the control appears. A value that would clip never goes without the
 /// control, and once it is mounted the preview truncates inside the
 /// smaller share beside it.
-fn field_disclosure_width(t: &Theme) -> f32 {
-    (content_width(t) - LABEL_W - t.spacing.unit * 2.0).max(0.0)
+fn field_disclosure_width(t: &Theme, width: f32) -> f32 {
+    (content_width(t, width) - t.spacing.inspector_label_w - t.spacing.unit * 2.0).max(0.0)
 }
 
 /// Width a list value gets without its disclosure control.
-fn item_disclosure_width(t: &Theme) -> f32 {
-    content_width(t).max(0.0)
+fn item_disclosure_width(t: &Theme, width: f32) -> f32 {
+    content_width(t, width).max(0.0)
 }
 
 /// Width a diagnostic card's location gets inside the rail, border and
 /// card padding, without its disclosure control.
-fn diagnostic_disclosure_width(t: &Theme) -> f32 {
-    (content_width(t) - 3.0 - t.spacing.unit * 4.0 - CHROME_SLACK).max(0.0)
+fn diagnostic_disclosure_width(t: &Theme, width: f32) -> f32 {
+    (content_width(t, width) - 3.0 - t.spacing.unit * 4.0 - CHROME_SLACK).max(0.0)
 }
 
-pub(crate) fn pane(s: &Workbench) -> El {
+pub(crate) fn pane(s: &Workbench, width: f32) -> El {
     let t = &s.theme;
     let head = pane_header(t, "inspector-head", t.colors.bg)
         .px(t.spacing.unit * 2.0)
         .pt(t.spacing.unit * 2.0)
-        .pb(t.spacing.unit)
+        .pb(t.spacing.section_top_inset)
         .child(
             text("Inspector")
                 .font(font(t.type_.title))
@@ -64,22 +62,27 @@ pub(crate) fn pane(s: &Workbench) -> El {
         .key("inspector")
         .role("complementary")
         .label("Inspector")
-        .w(t.spacing.inspector_w)
+        .w(width)
         .h_full()
         .min_h(0.0)
         .fill(color(t.colors.bg))
         .border_sides([0.0, 0.0, 0.0, 0.5], color(t.colors.border))
         .transition(Transition::move_edge(Edge::Trailing))
         .motion(theme::spring(t.motion.panel))
-        .child(pane_scroll("inspector-scroll").child(head).child(body(s)))
+        .child(
+            pane_scroll("inspector-scroll")
+                .child(head)
+                .child(body(s, width)),
+        )
 }
 
-fn body(s: &Workbench) -> El {
+fn body(s: &Workbench, width: f32) -> El {
     let t = &s.theme;
     let mut pane = col()
         .key("inspector-body")
         .w_full()
         .px(t.spacing.unit * 2.0)
+        .pt(t.spacing.section_top_inset)
         .pb(t.spacing.unit * 2.0)
         .gap(t.spacing.unit);
     if let Some(k) = s.selected_key()
@@ -102,7 +105,7 @@ fn body(s: &Workbench) -> El {
                 );
         }
         for (name, v) in model.fields {
-            pane = pane.child(field(s, k, &name, v));
+            pane = pane.child(field(s, k, &name, v, width));
         }
         if !model.diagnostics.is_empty() {
             let open = s.section_open("Diagnostics", false);
@@ -123,7 +126,7 @@ fn body(s: &Workbench) -> El {
                         t,
                         d,
                         n,
-                        diagnostic_disclosure_width(t),
+                        diagnostic_disclosure_width(t, width),
                         open,
                         move |s: &mut Workbench| s.toggle_value(toggle.clone()),
                     ));
@@ -138,7 +141,7 @@ fn body(s: &Workbench) -> El {
                 let len = items.len();
                 let mut entries = items.into_iter().enumerate();
                 for (j, it) in entries.by_ref().take(SECTION_MAX) {
-                    pane = pane.child(item(s, k, &format!("list-{n}-{j}"), it));
+                    pane = pane.child(item(s, k, &format!("list-{n}-{j}"), it, width));
                 }
                 if len > SECTION_MAX {
                     let tail: Vec<_> = entries.collect();
@@ -146,7 +149,7 @@ fn body(s: &Workbench) -> El {
                     let overflow_state = s.expansion_key(k, &format!("{section_key}-overflow"));
                     if s.value_expanded(&overflow_state) {
                         for (j, it) in tail {
-                            pane = pane.child(item(s, k, &format!("list-{n}-{j}"), it));
+                            pane = pane.child(item(s, k, &format!("list-{n}-{j}"), it, width));
                         }
                     }
                 }
@@ -173,13 +176,14 @@ fn body(s: &Workbench) -> El {
         } else {
             "clean"
         };
-        pane = pane.child(field(s, "windows", "primary", primary.into()));
+        pane = pane.child(field(s, "windows", "primary", primary.into(), width));
         for c in &s.windows.companions {
             pane = pane.child(field(
                 s,
                 "windows",
                 &format!("win{}", c.id.0),
                 format!("{}{}", c.title, if c.state.dirty { " *" } else { "" }),
+                width,
             ));
         }
     }
@@ -211,17 +215,17 @@ fn overflow(s: &Workbench, noun: &str, section_key: &str, hidden: usize) -> El {
 /// disclosure control that expands it inline, wrapped over the pane's
 /// full width, so evidence like paths, argv and digests is readable and
 /// selectable without leaving the app.
-fn field(s: &Workbench, noun: &str, k: &str, v: String) -> El {
+fn field(s: &Workbench, noun: &str, k: &str, v: String, width: f32) -> El {
     let t = &s.theme;
     let key = format!("field-{k}");
     if !(v.chars().count() > FIELD_FITS
-        || value::needs_disclosure(t, &v, field_disclosure_width(t)))
+        || value::needs_disclosure(t, &v, field_disclosure_width(t, width)))
     {
         return row()
             .key(key)
             .w_full()
             .gap(t.spacing.unit * 2.0)
-            .child(label(t, k.to_string()).w(LABEL_W))
+            .child(label(t, k.to_string()).w(t.spacing.inspector_label_w))
             .child(value::line::<Workbench>(t, v).grow(1.0));
     }
     let state = s.expansion_key(noun, &key);
@@ -240,7 +244,7 @@ fn field(s: &Workbench, noun: &str, k: &str, v: String) -> El {
             .w_full()
             .gap(t.spacing.unit * 2.0)
             .items_center()
-            .child(label(t, k.to_string()).w(LABEL_W))
+            .child(label(t, k.to_string()).w(t.spacing.inspector_label_w))
             .child(middle)
             .child(value::expander::<Workbench>(
                 t,
@@ -262,9 +266,10 @@ fn field(s: &Workbench, noun: &str, k: &str, v: String) -> El {
 
 /// A section list item: bare text when it fits the pane, otherwise the
 /// same disclosure a field gets — the full text wraps in place.
-fn item(s: &Workbench, noun: &str, key: &str, v: String) -> El {
+fn item(s: &Workbench, noun: &str, key: &str, v: String, width: f32) -> El {
     let t = &s.theme;
-    if !(v.chars().count() > ITEM_FITS || value::needs_disclosure(t, &v, item_disclosure_width(t)))
+    if !(v.chars().count() > ITEM_FITS
+        || value::needs_disclosure(t, &v, item_disclosure_width(t, width)))
     {
         return value::line::<Workbench>(t, v).key(key.to_string());
     }

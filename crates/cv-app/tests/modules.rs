@@ -551,7 +551,11 @@ fn rebuild_burst(n: usize) -> Vec<Duration> {
     let mut t = 1.0;
     for f in 0..120usize {
         for _ in 0..BURST {
-            let at = (seq as usize * 50) % n;
+            // Vary the river's total length, not the semantic working set. If
+            // rotation spans all `n` rows, newest-first causal ordering makes the
+            // visible rows themselves change with `n`; the gate then measures
+            // viewport churn instead of marginal list-length overhead.
+            let at = (seq as usize * 50) % n.min(500);
             sink(failed(seq, BuildPhase::Rebuild, all[at..at + 50].to_vec()));
             seq += 1;
         }

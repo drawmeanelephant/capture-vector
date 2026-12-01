@@ -7,11 +7,12 @@ use crate::{controls, fx, icons};
 use cv_core::events::shell::DegradedReason;
 use cv_model::command::Intent;
 use cv_model::module::{Chip, RowModel, Slot, Tone};
+use cv_model::panes::{STEP as PANE_STEP, ShellPane};
 use cv_model::theme::{Mode, Rgba, Theme, TypeStyle};
 use cv_model::workbench::Workbench;
 use rune::{
-    Color, Cx, Edge, El, GrowthSpec, Icon, ScrollSpec, Shadow, Span, Transition, col, icon, row,
-    spacer, text,
+    Color, Cursor, Cx, Edge, El, GrowthSpec, Icon, Orientation, Phase, ScrollSpec, Shadow, Span,
+    Transition, col, el, icon, row, spacer, text,
 };
 use rune_kit::{RollingText, Toast, ToastRegion};
 use std::borrow::Cow;
@@ -444,11 +445,78 @@ fn rail_icon(key: &str) -> &'static Icon {
     }
 }
 
-fn nav(s: &Workbench) -> El {
+/// The hit strip at a pane boundary. The visible hairline remains owned by
+/// the pane; this wider strip owns the pointer, keyboard and assistive
+/// resizing contract.
+fn pane_grip(
+    s: &Workbench,
+    pane: ShellPane,
+    key: &'static str,
+    name: &'static str,
+    viewport_w: f32,
+    x: f32,
+) -> El {
+    let t = &s.theme;
+    let value = s.panes.widths(viewport_w, s.inspector_open).get(pane);
+    let (min, max) = s.panes.bounds(pane, viewport_w, s.inspector_open);
+    el()
+        .key(key)
+        .role("separator")
+        .label(name)
+        .help(format!(
+            "Drag to resize {name}; double-click restores the default width. Arrow keys resize in 8-point steps."
+        ))
+        .orientation(Orientation::Vertical)
+        .range_value(f64::from(value), f64::from(min), f64::from(max))
+        .range_step(f64::from(PANE_STEP))
+        .absolute(x, 0.0)
+        .w(t.spacing.pane_grip_w)
+        .h_full()
+        .cursor(Cursor::ResizeColumn)
+        .states(t)
+        .on_drag(move |s: &mut Workbench, d, tx| {
+            tx.instant();
+            match d.phase {
+                Phase::Down => {
+                    s.panes.begin_drag(pane, viewport_w, s.inspector_open);
+                }
+                Phase::Move => {
+                    s.panes.drag_by(pane, d.dx, viewport_w, s.inspector_open);
+                }
+                Phase::Up if d.cancelled() => s.panes.cancel_drag(pane),
+                Phase::Up => s.panes.end_drag(pane),
+            }
+        })
+        .on_double_press_tx(move |s: &mut Workbench, tx| {
+            tx.instant();
+            s.panes.reset_width(pane, viewport_w, s.inspector_open);
+        })
+        .on_step(move |s: &mut Workbench, steps, tx| {
+            tx.instant();
+            s.panes.step_width(pane, steps, viewport_w, s.inspector_open);
+        })
+        .on_step_limit(move |s: &mut Workbench, high, tx| {
+            tx.instant();
+            let (min, max) = s.panes.bounds(pane, viewport_w, s.inspector_open);
+            s.panes.set_width(
+                pane,
+                if high { max } else { min },
+                viewport_w,
+                s.inspector_open,
+            );
+        })
+        .on_set_value(move |s: &mut Workbench, value, tx| {
+            tx.instant();
+            s.panes
+                .set_width(pane, value as f32, viewport_w, s.inspector_open);
+        })
+}
+
+fn nav(s: &Workbench, width: f32) -> El {
     let t = &s.theme;
     let nav = col()
         .key("nav")
-        .w(t.spacing.nav_w)
+        .w(width)
         .h_full()
         .min_h(0.0)
         .fill(color(t.colors.bg))
@@ -459,7 +527,7 @@ fn nav(s: &Workbench) -> El {
     let head = pane_header(t, "nav-head", t.colors.bg)
         .px(t.spacing.unit * 2.0)
         .pt(t.spacing.unit * 2.0)
-        .pb(t.spacing.unit)
+        .pb(t.spacing.section_top_inset)
         .child(
             text(m.spec().title)
                 .font(font(t.type_.title))
@@ -487,6 +555,7 @@ fn nav(s: &Workbench) -> El {
             .focusable(false)
             .focus_selected(sel)
             .w_full()
+            .min_h(t.spacing.nav_row_h)
             .px(t.spacing.unit * 2.0)
             .py(t.spacing.unit)
             .gap(t.spacing.unit)
@@ -512,7 +581,12 @@ fn nav(s: &Workbench) -> El {
         }
         items = items.child(r);
     }
-    nav.child(pane_scroll("nav-scroll").child(head).child(items))
+    nav.child(
+        pane_scroll("nav-scroll")
+            .child(head)
+            .child(col().key("nav-top-inset").h(t.spacing.section_top_inset))
+            .child(items),
+    )
 }
 
 /// A facet label such as "Pack · seo-core" draws its group prefix dim, so
@@ -538,7 +612,7 @@ fn nav_label(t: &Theme, s: String, sel: bool) -> El {
     el
 }
 
-fn list_row(s: &Workbench, i: usize) -> El {
+fn list_row(s: &Workbench, i: usize, width: f32) -> El {
     let t = &s.theme;
     let RowModel {
         key,
@@ -556,7 +630,7 @@ fn list_row(s: &Workbench, i: usize) -> El {
         .role("listitem")
         .focus_selected(sel)
         .w_full()
-        .h(t.spacing.row_h)
+        .h(t.spacing.list_row_h)
         .px(t.spacing.unit * 2.0)
         .gap(t.spacing.unit * 2.0)
         .items_center()
@@ -576,7 +650,7 @@ fn list_row(s: &Workbench, i: usize) -> El {
     } else if rl == Some(Tone::Error) {
         r = r.radial_gradient(
             [0.0, 0.5],
-            [t.spacing.list_w * 0.6, t.spacing.row_h * 1.5],
+            [width * 0.6, t.spacing.list_row_h * 1.5],
             [
                 (0.0, theme::tint(t.colors.error, 0x14)),
                 (1.0, theme::tint(t.colors.error, 0)),
@@ -589,7 +663,7 @@ fn list_row(s: &Workbench, i: usize) -> El {
             col()
                 .key("rail")
                 .w(3.0)
-                .h(t.spacing.row_h * 0.6)
+                .h(t.spacing.list_row_h * 0.62)
                 .radius(1.5)
                 .fill(color(c))
                 .gradient(color(c), theme::tint(c, 0x66)),
@@ -604,18 +678,20 @@ fn list_row(s: &Workbench, i: usize) -> El {
     } else {
         head.truncate_middle()
     };
-    r = r
-        .child(head.help_when_truncated(title).grow(1.0))
-        // The title tells rows apart; the detail gives way first.
+    let mut detail_line = row()
+        .w_full()
+        .gap(t.spacing.unit * 2.0)
+        .items_center()
         .child(
             label(t, detail.clone())
                 .truncate_fade()
                 .help_when_truncated(detail)
-                .max_w(t.spacing.list_w * 0.25),
+                .grow(1.0)
+                .min_w(0.0),
         );
     if let Some(Chip { text: b, tone: bt }) = badge {
         let fg = tone_token(t, bt);
-        r = r.child(
+        detail_line = detail_line.child(
             text(b)
                 .font(font(t.type_.label))
                 .color(color(fg))
@@ -625,24 +701,32 @@ fn list_row(s: &Workbench, i: usize) -> El {
                 .rounded(t, Size::Pill),
         );
     }
-    r
+    r.child(
+        col()
+            .grow(1.0)
+            .min_w(0.0)
+            .gap(t.spacing.unit * 0.5)
+            .child(head.help_when_truncated(title).w_full())
+            .child(detail_line),
+    )
 }
 
 fn scale_alpha(a: u8, k: f32) -> u8 {
     (f32::from(a) * k).round() as u8
 }
 
-fn list(s: &Workbench) -> El {
+fn list(s: &Workbench, width: f32) -> El {
     let t = &s.theme;
     let rows = col()
         .key("list")
         .w_full()
+        .pt(t.spacing.section_top_inset)
         .growth(GrowthSpec::default())
         .virtual_rows::<Workbench>(
             s.list_len(),
-            t.spacing.row_h,
+            t.spacing.list_row_h,
             |s: &Workbench, i| Cow::Owned(format!("row-{}", s.row(i).key)),
-            list_row,
+            move |s: &Workbench, i| list_row(s, i, width),
         )
         .virtual_rows_version((
             s.active,
@@ -653,7 +737,7 @@ fn list(s: &Workbench) -> El {
     let empty = s.list_len() == 0;
     let mut pane = col()
         .key("list-pane")
-        .w(t.spacing.list_w)
+        .w(width)
         .h_full()
         .min_h(0.0)
         .fill(color(t.colors.bg))
@@ -669,7 +753,7 @@ fn list(s: &Workbench) -> El {
         } else if s.empty_workspace_recovery_available() {
             state = state.child(empty_workspace_recovery(s));
         }
-        pane = empty_glow(t, pane, t.spacing.list_w).child(state);
+        pane = empty_glow(t, pane, width).child(state);
     }
     pane.child(
         pane_scroll("list-viewport")
@@ -975,18 +1059,52 @@ pub fn view(s: &Workbench, cx: &mut Cx<Workbench>) -> El {
     let t = &s.theme;
     theme::motion_preference(cx, t);
     let lights = cx.titlebar_inset();
+    let shell_w = cx.layout_size("shell").map(|[w, _]| w).unwrap_or(1280.0);
+    let pane_widths = s.panes.widths(shell_w, s.inspector_open);
     let mut body = row().key("body").w_full().grow(1.0).min_h(0.0);
     body = body
         .child(rail(s, lights > 0.0))
-        .child(nav(s))
-        .child(list(s))
+        .child(nav(s, pane_widths.nav))
+        .child(list(s, pane_widths.list))
         .child(if s.has_active_viewport() {
             crate::viewport::pane(s)
         } else {
             crate::reading::pane(s)
         });
     if s.inspector_open {
-        body = body.child(crate::inspector::pane(s));
+        body = body.child(crate::inspector::pane(s, pane_widths.inspector));
+    }
+    // Splitter hit strips overlay the hairlines after every pane so they win
+    // hit-testing without taking width away from the content.
+    let grip_center = t.spacing.pane_grip_w / 2.0;
+    let nav_boundary = t.spacing.rail_w + pane_widths.nav;
+    body = body.child(pane_grip(
+        s,
+        ShellPane::Nav,
+        "nav-grip",
+        "navigation pane",
+        shell_w,
+        nav_boundary - grip_center,
+    ));
+    let list_boundary = nav_boundary + pane_widths.list;
+    body = body.child(pane_grip(
+        s,
+        ShellPane::List,
+        "list-grip",
+        "list pane",
+        shell_w,
+        list_boundary - grip_center,
+    ));
+    if s.inspector_open {
+        let inspector_boundary = shell_w - pane_widths.inspector;
+        body = body.child(pane_grip(
+            s,
+            ShellPane::Inspector,
+            "inspector-grip",
+            "inspector pane",
+            shell_w,
+            inspector_boundary - grip_center,
+        ));
     }
     let mut root = col()
         .key("shell")

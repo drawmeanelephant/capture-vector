@@ -10,6 +10,7 @@ use crate::command::{Intent, Palette};
 use crate::dialog::{Dialogs, PickPurpose, SecretPort};
 use crate::module::{Link, ProjectSnapshot, Registry};
 use crate::new_workspace::{self, Archetypes, Notices, ShellNotice};
+use crate::panes::{PaneLayout, PaneMetrics};
 use crate::status::{
     STATUS_TOAST_SECS, StatusKind, StatusNotice, StatusOperation, StatusOperationScope,
 };
@@ -285,6 +286,8 @@ pub struct Workbench {
     /// Per-module nav selection, indexed like `registry`.
     pub nav: Vec<Option<String>>,
     pub windows: Windows,
+    /// User-adjustable shell pane widths and their active drag state.
+    pub panes: PaneLayout,
     list_revision: u64,
     pub palette: Palette,
     pub(crate) primary_hold: PrimaryHold,
@@ -394,9 +397,12 @@ impl Workbench {
             .iter()
             .map(|m| m.nav().items.first().map(|i| i.key.clone()))
             .collect();
+        let theme = Theme::dark();
+        let panes = PaneLayout::new(PaneMetrics::from_spacing(&theme.spacing));
         Self {
             app: AppState::default(),
-            theme: Theme::dark(),
+            theme,
+            panes,
             registry,
             active: 0,
             nav,

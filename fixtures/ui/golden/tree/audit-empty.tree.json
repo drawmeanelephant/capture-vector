@@ -569,7 +569,7 @@
         88.0,
         0.0,
         180.0,
-        28.3
+        32.3
       ],
       "role": "group"
     },
@@ -587,14 +587,26 @@
       "text": "Audit"
     },
     {
-      "label": "Mailboxes",
+      "key": "nav-top-inset",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1",
+      "path": "shell/body/nav/nav-scroll/nav-top-inset",
       "rect": [
         88.0,
-        28.3,
+        32.3,
         180.0,
-        328.0
+        8.0
+      ],
+      "role": "group"
+    },
+    {
+      "label": "Mailboxes",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2",
+      "rect": [
+        88.0,
+        40.3,
+        180.0,
+        388.0
       ],
       "role": "listbox"
     },
@@ -602,13 +614,13 @@
       "fill": "#ffffff14",
       "key": "nav-open",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-open",
+      "path": "shell/body/nav/nav-scroll/#2/nav-open",
       "radius": 4.0,
       "rect": [
         96.0,
-        28.3,
+        40.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option",
       "selected": true
@@ -616,10 +628,10 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-open/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-open/#0",
       "rect": [
         104.0,
-        32.3,
+        46.8,
         31.2,
         15.0
       ],
@@ -628,10 +640,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-open/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-open/#1",
       "rect": [
         139.2,
-        39.8,
+        54.3,
         89.7,
         0.0
       ],
@@ -640,11 +652,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-open/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-open/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        32.9,
+        47.4,
         19.1,
         13.8
       ],
@@ -653,10 +665,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-open/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-open/#2/#0",
       "rect": [
         238.9,
-        32.9,
+        47.4,
         7.1,
         13.8
       ],
@@ -667,23 +679,23 @@
       "fill": "#0e1014ff",
       "key": "nav-blocking",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-blocking",
+      "path": "shell/body/nav/nav-scroll/#2/nav-blocking",
       "radius": 4.0,
       "rect": [
         96.0,
-        55.3,
+        72.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-blocking/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-blocking/#0",
       "rect": [
         104.0,
-        59.3,
+        78.8,
         48.8,
         15.0
       ],
@@ -692,10 +704,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-blocking/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-blocking/#1",
       "rect": [
         156.8,
-        66.8,
+        86.3,
         72.1,
         0.0
       ],
@@ -704,11 +716,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-blocking/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-blocking/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        59.9,
+        79.4,
         19.1,
         13.8
       ],
@@ -717,10 +729,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-blocking/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-blocking/#2/#0",
       "rect": [
         238.9,
-        59.9,
+        79.4,
         7.1,
         13.8
       ],
@@ -731,23 +743,23 @@
       "fill": "#0e1014ff",
       "key": "nav-error",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-error",
+      "path": "shell/body/nav/nav-scroll/#2/nav-error",
       "radius": 4.0,
       "rect": [
         96.0,
-        82.3,
+        104.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-error/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-error/#0",
       "rect": [
         104.0,
-        86.3,
+        110.8,
         34.3,
         15.0
       ],
@@ -756,10 +768,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-error/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-error/#1",
       "rect": [
         142.3,
-        93.8,
+        118.3,
         86.6,
         0.0
       ],
@@ -768,11 +780,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-error/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-error/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        86.9,
+        111.4,
         19.1,
         13.8
       ],
@@ -781,10 +793,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-error/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-error/#2/#0",
       "rect": [
         238.9,
-        86.9,
+        111.4,
         7.1,
         13.8
       ],
@@ -795,23 +807,23 @@
       "fill": "#0e1014ff",
       "key": "nav-warning",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-warning",
+      "path": "shell/body/nav/nav-scroll/#2/nav-warning",
       "radius": 4.0,
       "rect": [
         96.0,
-        109.3,
+        136.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-warning/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-warning/#0",
       "rect": [
         104.0,
-        113.3,
+        142.8,
         53.4,
         15.0
       ],
@@ -820,10 +832,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-warning/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-warning/#1",
       "rect": [
         161.4,
-        120.8,
+        150.3,
         67.5,
         0.0
       ],
@@ -832,11 +844,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-warning/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-warning/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        113.9,
+        143.4,
         19.1,
         13.8
       ],
@@ -845,10 +857,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-warning/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-warning/#2/#0",
       "rect": [
         238.9,
-        113.9,
+        143.4,
         7.1,
         13.8
       ],
@@ -859,23 +871,23 @@
       "fill": "#0e1014ff",
       "key": "nav-info",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-info",
+      "path": "shell/body/nav/nav-scroll/#2/nav-info",
       "radius": 4.0,
       "rect": [
         96.0,
-        136.3,
+        168.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-info/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-info/#0",
       "rect": [
         104.0,
-        140.3,
+        174.8,
         21.6,
         15.0
       ],
@@ -884,10 +896,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-info/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-info/#1",
       "rect": [
         129.6,
-        147.8,
+        182.3,
         99.3,
         0.0
       ],
@@ -896,11 +908,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-info/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-info/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        140.9,
+        175.4,
         19.1,
         13.8
       ],
@@ -909,10 +921,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-info/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-info/#2/#0",
       "rect": [
         238.9,
-        140.9,
+        175.4,
         7.1,
         13.8
       ],
@@ -923,23 +935,23 @@
       "fill": "#0e1014ff",
       "key": "nav-snoozed",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-snoozed",
+      "path": "shell/body/nav/nav-scroll/#2/nav-snoozed",
       "radius": 4.0,
       "rect": [
         96.0,
-        163.3,
+        200.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-snoozed/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-snoozed/#0",
       "rect": [
         104.0,
-        167.3,
+        206.8,
         49.8,
         15.0
       ],
@@ -948,10 +960,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-snoozed/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-snoozed/#1",
       "rect": [
         157.8,
-        174.8,
+        214.3,
         71.1,
         0.0
       ],
@@ -960,11 +972,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-snoozed/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-snoozed/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        167.9,
+        207.4,
         19.1,
         13.8
       ],
@@ -973,10 +985,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-snoozed/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-snoozed/#2/#0",
       "rect": [
         238.9,
-        167.9,
+        207.4,
         7.1,
         13.8
       ],
@@ -987,23 +999,23 @@
       "fill": "#0e1014ff",
       "key": "nav-wontfix",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-wontfix",
+      "path": "shell/body/nav/nav-scroll/#2/nav-wontfix",
       "radius": 4.0,
       "rect": [
         96.0,
-        190.3,
+        232.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-wontfix/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-wontfix/#0",
       "rect": [
         104.0,
-        194.3,
+        238.8,
         50.3,
         15.0
       ],
@@ -1012,10 +1024,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-wontfix/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-wontfix/#1",
       "rect": [
         158.3,
-        201.8,
+        246.3,
         70.6,
         0.0
       ],
@@ -1024,11 +1036,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-wontfix/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-wontfix/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        194.9,
+        239.4,
         19.1,
         13.8
       ],
@@ -1037,10 +1049,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-wontfix/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-wontfix/#2/#0",
       "rect": [
         238.9,
-        194.9,
+        239.4,
         7.1,
         13.8
       ],
@@ -1051,23 +1063,23 @@
       "fill": "#0e1014ff",
       "key": "nav-fixed",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-fixed",
+      "path": "shell/body/nav/nav-scroll/#2/nav-fixed",
       "radius": 4.0,
       "rect": [
         96.0,
-        217.3,
+        264.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-fixed/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-fixed/#0",
       "rect": [
         104.0,
-        221.3,
+        270.8,
         30.6,
         15.0
       ],
@@ -1076,10 +1088,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-fixed/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-fixed/#1",
       "rect": [
         138.6,
-        228.8,
+        278.3,
         90.3,
         0.0
       ],
@@ -1088,11 +1100,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-fixed/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-fixed/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        221.9,
+        271.4,
         19.1,
         13.8
       ],
@@ -1101,10 +1113,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-fixed/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-fixed/#2/#0",
       "rect": [
         238.9,
-        221.9,
+        271.4,
         7.1,
         13.8
       ],
@@ -1115,23 +1127,23 @@
       "fill": "#0e1014ff",
       "key": "nav-limited",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-limited",
+      "path": "shell/body/nav/nav-scroll/#2/nav-limited",
       "radius": 4.0,
       "rect": [
         96.0,
-        244.3,
+        296.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-limited/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-limited/#0",
       "rect": [
         104.0,
-        248.3,
+        302.8,
         72.0,
         15.0
       ],
@@ -1140,10 +1152,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-limited/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-limited/#1",
       "rect": [
         180.0,
-        255.8,
+        310.3,
         48.9,
         0.0
       ],
@@ -1152,11 +1164,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-limited/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-limited/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        248.9,
+        303.4,
         19.1,
         13.8
       ],
@@ -1165,10 +1177,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-limited/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-limited/#2/#0",
       "rect": [
         238.9,
-        248.9,
+        303.4,
         7.1,
         13.8
       ],
@@ -1179,23 +1191,23 @@
       "fill": "#0e1014ff",
       "key": "nav-pack:a11y-content",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:a11y-content",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:a11y-content",
       "radius": 4.0,
       "rect": [
         96.0,
-        271.3,
+        328.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:a11y-content/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:a11y-content/#0",
       "rect": [
         104.0,
-        275.3,
+        334.8,
         108.9,
         15.0
       ],
@@ -1204,10 +1216,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:a11y-content/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:a11y-content/#1",
       "rect": [
         216.9,
-        282.8,
+        342.3,
         12.0,
         0.0
       ],
@@ -1216,11 +1228,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:a11y-content/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:a11y-content/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        275.9,
+        335.4,
         19.1,
         13.8
       ],
@@ -1229,10 +1241,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:a11y-content/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:a11y-content/#2/#0",
       "rect": [
         238.9,
-        275.9,
+        335.4,
         7.1,
         13.8
       ],
@@ -1243,23 +1255,23 @@
       "fill": "#0e1014ff",
       "key": "nav-pack:aeo-llm",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:aeo-llm",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:aeo-llm",
       "radius": 4.0,
       "rect": [
         96.0,
-        298.3,
+        360.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:aeo-llm/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:aeo-llm/#0",
       "rect": [
         104.0,
-        302.3,
+        366.8,
         80.8,
         15.0
       ],
@@ -1268,10 +1280,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:aeo-llm/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:aeo-llm/#1",
       "rect": [
         188.8,
-        309.8,
+        374.3,
         40.1,
         0.0
       ],
@@ -1280,11 +1292,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:aeo-llm/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:aeo-llm/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        302.9,
+        367.4,
         19.1,
         13.8
       ],
@@ -1293,10 +1305,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:aeo-llm/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:aeo-llm/#2/#0",
       "rect": [
         238.9,
-        302.9,
+        367.4,
         7.1,
         13.8
       ],
@@ -1307,23 +1319,23 @@
       "fill": "#0e1014ff",
       "key": "nav-pack:seo-core",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:seo-core",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:seo-core",
       "radius": 4.0,
       "rect": [
         96.0,
-        325.3,
+        392.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:seo-core/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:seo-core/#0",
       "rect": [
         104.0,
-        329.3,
+        398.8,
         89.5,
         15.0
       ],
@@ -1332,10 +1344,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:seo-core/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:seo-core/#1",
       "rect": [
         197.5,
-        336.8,
+        406.3,
         31.4,
         0.0
       ],
@@ -1344,11 +1356,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:seo-core/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:seo-core/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        329.9,
+        399.4,
         19.1,
         13.8
       ],
@@ -1357,10 +1369,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-pack:seo-core/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-pack:seo-core/#2/#0",
       "rect": [
         238.9,
-        329.9,
+        399.4,
         7.1,
         13.8
       ],
@@ -1825,7 +1837,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -1837,7 +1849,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -1847,7 +1859,7 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-empty/#0",
       "rect": [
-        800.0,
+        790.0,
         352.0,
         28.0,
         28.0
@@ -1860,7 +1872,7 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-empty/reading-empty-title",
       "rect": [
-        760.6,
+        750.6,
         388.0,
         106.9,
         16.3
@@ -1874,7 +1886,7 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-empty/reading-empty-hint",
       "rect": [
-        719.2,
+        709.2,
         412.3,
         189.7,
         13.8
@@ -1889,9 +1901,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "complementary"
@@ -1901,9 +1913,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "group"
@@ -1914,10 +1926,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
-        28.3
+        260.0,
+        32.3
       ],
       "role": "group"
     },
@@ -1926,9 +1938,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head/#0",
       "rect": [
-        1048.0,
+        1028.0,
         8.0,
-        224.0,
+        244.0,
         16.3
       ],
       "role": "text",
@@ -1939,12 +1951,54 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body",
       "rect": [
-        1040.0,
-        28.3,
-        240.0,
-        8.0
+        1020.0,
+        32.3,
+        260.0,
+        16.0
       ],
       "role": "group"
+    },
+    {
+      "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "nav-grip",
+      "label": "navigation pane",
+      "opacity": 1.0,
+      "path": "shell/body/nav-grip",
+      "rect": [
+        264.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize list pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "list-grip",
+      "label": "list pane",
+      "opacity": 1.0,
+      "path": "shell/body/list-grip",
+      "rect": [
+        584.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize inspector pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "inspector-grip",
+      "label": "inspector pane",
+      "opacity": 1.0,
+      "path": "shell/body/inspector-grip",
+      "rect": [
+        1016.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
     },
     {
       "fill": "#08090cff",

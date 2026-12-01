@@ -645,7 +645,7 @@
         88.0,
         0.0,
         180.0,
-        28.3
+        32.3
       ],
       "role": "group"
     },
@@ -663,14 +663,26 @@
       "text": "Migrate"
     },
     {
-      "label": "Mailboxes",
+      "key": "nav-top-inset",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1",
+      "path": "shell/body/nav/nav-scroll/nav-top-inset",
       "rect": [
         88.0,
-        28.3,
+        32.3,
         180.0,
-        220.0
+        8.0
+      ],
+      "role": "group"
+    },
+    {
+      "label": "Mailboxes",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2",
+      "rect": [
+        88.0,
+        40.3,
+        180.0,
+        260.0
       ],
       "role": "listbox"
     },
@@ -678,23 +690,23 @@
       "fill": "#0e1014ff",
       "key": "nav-runs",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs",
       "radius": 4.0,
       "rect": [
         96.0,
-        28.3,
+        40.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#0",
       "rect": [
         104.0,
-        32.3,
+        46.8,
         28.3,
         15.0
       ],
@@ -703,10 +715,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#1",
       "rect": [
         136.3,
-        39.8,
+        54.3,
         93.1,
         0.0
       ],
@@ -715,11 +727,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#2",
       "radius": 999.0,
       "rect": [
         233.4,
-        32.9,
+        47.4,
         18.6,
         13.8
       ],
@@ -728,10 +740,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#2/#0",
       "rect": [
         239.4,
-        32.9,
+        47.4,
         6.6,
         13.8
       ],
@@ -742,23 +754,23 @@
       "fill": "#0e1014ff",
       "key": "nav-new",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new",
       "radius": 4.0,
       "rect": [
         96.0,
-        55.3,
+        72.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new/#0",
       "rect": [
         104.0,
-        59.3,
+        78.8,
         65.6,
         15.0
       ],
@@ -767,10 +779,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new/#1",
       "rect": [
         173.6,
-        66.8,
+        86.3,
         78.4,
         0.0
       ],
@@ -780,13 +792,13 @@
       "fill": "#ffffff14",
       "key": "nav-review",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review",
       "radius": 4.0,
       "rect": [
         96.0,
-        82.3,
+        104.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option",
       "selected": true
@@ -794,10 +806,10 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#0",
       "rect": [
         104.0,
-        86.3,
+        110.8,
         79.0,
         15.0
       ],
@@ -806,10 +818,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#1",
       "rect": [
         187.0,
-        93.8,
+        118.3,
         35.2,
         0.0
       ],
@@ -818,11 +830,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#2",
       "radius": 999.0,
       "rect": [
         226.2,
-        86.9,
+        111.4,
         25.8,
         13.8
       ],
@@ -831,10 +843,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#2/#0",
       "rect": [
         232.2,
-        86.9,
+        111.4,
         13.8,
         13.8
       ],
@@ -845,23 +857,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:static-site",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site",
       "radius": 4.0,
       "rect": [
         96.0,
-        109.3,
+        136.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#0",
       "rect": [
         104.0,
-        113.3,
+        142.8,
         121.1,
         15.0
       ],
@@ -870,10 +882,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#1",
       "rect": [
         229.1,
-        120.8,
+        150.3,
         0.0,
         0.0
       ],
@@ -882,11 +894,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#2",
       "radius": 999.0,
       "rect": [
         233.1,
-        113.9,
+        143.4,
         18.9,
         13.8
       ],
@@ -895,10 +907,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#2/#0",
       "rect": [
         239.1,
-        113.9,
+        143.4,
         6.9,
         13.8
       ],
@@ -909,23 +921,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:blog-cms",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms",
       "radius": 4.0,
       "rect": [
         96.0,
-        136.3,
+        168.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#0",
       "rect": [
         104.0,
-        140.3,
+        174.8,
         103.0,
         15.0
       ],
@@ -934,10 +946,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#1",
       "rect": [
         211.0,
-        147.8,
+        182.3,
         18.2,
         0.0
       ],
@@ -946,11 +958,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#2",
       "radius": 999.0,
       "rect": [
         233.2,
-        140.9,
+        175.4,
         18.8,
         13.8
       ],
@@ -959,10 +971,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#2/#0",
       "rect": [
         239.2,
-        140.9,
+        175.4,
         6.8,
         13.8
       ],
@@ -973,23 +985,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:notes",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes",
       "radius": 4.0,
       "rect": [
         96.0,
-        163.3,
+        200.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes/#0",
       "rect": [
         104.0,
-        167.3,
+        206.8,
         86.7,
         15.0
       ],
@@ -998,10 +1010,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes/#1",
       "rect": [
         194.7,
-        174.8,
+        214.3,
         57.3,
         0.0
       ],
@@ -1011,23 +1023,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:social",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social",
       "radius": 4.0,
       "rect": [
         96.0,
-        190.3,
+        232.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social/#0",
       "rect": [
         104.0,
-        194.3,
+        238.8,
         128.7,
         15.0
       ],
@@ -1036,10 +1048,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social/#1",
       "rect": [
         236.7,
-        201.8,
+        246.3,
         15.3,
         0.0
       ],
@@ -1049,23 +1061,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:cross-cutting",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting",
       "radius": 4.0,
       "rect": [
         96.0,
-        217.3,
+        264.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting/#0",
       "rect": [
         104.0,
-        221.3,
+        270.8,
         77.6,
         15.0
       ],
@@ -1074,10 +1086,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting/#1",
       "rect": [
         185.6,
-        228.8,
+        278.3,
         66.4,
         0.0
       ],
@@ -1115,9 +1127,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415",
       "rect": [
         268.0,
-        0.0,
+        8.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem",
       "selected": true
@@ -1130,35 +1142,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        4.4,
+        14.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415/#1",
+      "rect": [
+        287.0,
+        9.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/guides/_index.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415/#1/#0",
       "rect": [
         287.0,
-        3.5,
-        117.6,
+        9.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/guides/_index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415/#1/#1",
+      "rect": [
+        287.0,
+        26.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "branch_bundle · image cover.png → guides.assets/cover.png",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415/#1/#1/#0",
       "rect": [
-        412.6,
-        4.1,
-        80.0,
+        287.0,
+        26.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -1168,11 +1201,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:bb34c794ba425415/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        4.1,
+        26.6,
         79.4,
         13.8
       ],
@@ -1186,9 +1219,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c",
       "rect": [
         268.0,
-        22.0,
+        42.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1200,35 +1233,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        26.4,
+        48.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c/#1",
+      "rect": [
+        287.0,
+        43.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/guides/inner/_index.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c/#1/#0",
       "rect": [
         287.0,
-        25.5,
-        108.9,
+        43.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/guides/inner/_index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c/#1/#1",
+      "rect": [
+        287.0,
+        60.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "section · nested section guides/inner flattened: Satellite of en/guides (Boris graph is two-level)",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c/#1/#1/#0",
       "rect": [
-        403.9,
-        26.1,
-        80.0,
+        287.0,
+        60.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1238,11 +1292,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:67de35afe144ad7c/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        26.1,
+        60.6,
         88.1,
         13.8
       ],
@@ -1256,9 +1310,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055",
       "rect": [
         268.0,
-        44.0,
+        76.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1270,35 +1324,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        48.4,
+        82.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055/#1",
+      "rect": [
+        287.0,
+        77.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/guides/inner/deep-page.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055/#1/#0",
       "rect": [
         287.0,
-        47.5,
-        108.9,
+        77.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/guides/inner/deep-page.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055/#1/#1",
+      "rect": [
+        287.0,
+        94.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "single · page in nested section guides/inner flattened: Satellite of en/guides (Boris graph is two-level)",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055/#1/#1/#0",
       "rect": [
-        403.9,
-        48.1,
-        80.0,
+        287.0,
+        94.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1308,11 +1383,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:e0271780ffbeb055/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        48.1,
+        94.6,
         88.1,
         13.8
       ],
@@ -1326,9 +1401,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1",
       "rect": [
         268.0,
-        66.0,
+        110.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1340,33 +1415,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        70.4,
+        116.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1/#1",
+      "rect": [
+        287.0,
+        111.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1/#1/#0",
       "rect": [
         287.0,
-        69.5,
-        159.1,
+        111.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/posts/_index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1/#1/#1",
+      "rect": [
+        287.0,
+        128.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1/#1/#1/#0",
       "rect": [
-        454.1,
-        70.1,
-        38.5,
+        287.0,
+        128.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -1376,11 +1473,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:f7edc46e191570b1/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        70.1,
+        128.6,
         79.4,
         13.8
       ],
@@ -1394,9 +1491,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671",
       "rect": [
         268.0,
-        88.0,
+        144.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1408,34 +1505,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        92.4,
+        150.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671/#1",
+      "rect": [
+        287.0,
+        145.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/posts/draft-note.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671/#1/#0",
       "rect": [
         287.0,
-        91.5,
-        157.5,
+        145.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/posts/draft-note.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671/#1/#1",
+      "rect": [
+        287.0,
+        162.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671/#1/#1/#0",
       "rect": [
-        452.5,
-        92.1,
-        31.4,
+        287.0,
+        162.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1445,11 +1563,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:cebdf9e0f9f55671/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        92.1,
+        162.6,
         88.1,
         13.8
       ],
@@ -1463,9 +1581,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b",
       "rect": [
         268.0,
-        110.0,
+        178.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1477,35 +1595,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        114.4,
+        184.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b/#1",
+      "rect": [
+        287.0,
+        179.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/posts/hello-bundle/index.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b/#1/#0",
       "rect": [
         287.0,
-        113.5,
-        117.6,
+        179.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/posts/hello-bundle/index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b/#1/#1",
+      "rect": [
+        287.0,
+        196.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "leaf_bundle · image banner.png → hello-bundle.assets/banner.png",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b/#1/#1/#0",
       "rect": [
-        412.6,
-        114.1,
-        80.0,
+        287.0,
+        196.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -1515,11 +1654,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:8544d5a1520c5c0b/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        114.1,
+        196.6,
         79.4,
         13.8
       ],
@@ -1533,9 +1672,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf",
       "rect": [
         268.0,
-        132.0,
+        212.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1547,34 +1686,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        136.4,
+        218.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf/#1",
+      "rect": [
+        287.0,
+        213.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/posts/markup-shortcode.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf/#1/#0",
       "rect": [
         287.0,
-        135.5,
-        157.5,
+        213.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/posts/markup-shortcode.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf/#1/#1",
+      "rect": [
+        287.0,
+        230.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf/#1/#1/#0",
       "rect": [
-        452.5,
-        136.1,
-        31.4,
+        287.0,
+        230.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1584,11 +1744,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000240000-hugo:aa8b07fbf101caaf/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        136.1,
+        230.6,
         88.1,
         13.8
       ],
@@ -1602,9 +1762,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93",
       "rect": [
         268.0,
-        154.0,
+        246.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1616,35 +1776,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        158.4,
+        252.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93/#1",
+      "rect": [
+        287.0,
+        247.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/pages/engineering.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93/#1/#0",
       "rect": [
         287.0,
-        157.5,
-        108.9,
+        247.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/pages/engineering.md"
     },
     {
-      "color": "#8a93a3ff",
-      "help": "page · deep_page_hierarchy",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93/#1/#1",
       "rect": [
-        403.9,
-        158.1,
-        80.0,
+        287.0,
+        264.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93/#1/#1/#0",
+      "rect": [
+        287.0,
+        264.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1654,11 +1834,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:104b094db4740c93/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        158.1,
+        264.6,
         88.1,
         13.8
       ],
@@ -1672,9 +1852,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21",
       "rect": [
         268.0,
-        176.0,
+        280.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1686,34 +1866,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        180.4,
+        286.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21/#1",
+      "rect": [
+        287.0,
+        281.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/pages/hello-world.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21/#1/#0",
       "rect": [
         287.0,
-        179.5,
-        162.4,
+        281.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/pages/hello-world.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21/#1/#1",
+      "rect": [
+        287.0,
+        298.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21/#1/#1/#0",
       "rect": [
-        457.4,
-        180.1,
-        26.4,
+        287.0,
+        298.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1723,11 +1924,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:66ae5390c03c9f21/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        180.1,
+        298.6,
         88.1,
         13.8
       ],
@@ -1741,9 +1942,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2",
       "rect": [
         268.0,
-        198.0,
+        314.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1755,35 +1956,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        202.4,
+        320.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2/#1",
+      "rect": [
+        287.0,
+        315.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/posts/draft-ideas.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2/#1/#0",
       "rect": [
         287.0,
-        201.5,
-        108.9,
+        315.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/posts/draft-ideas.md"
     },
     {
-      "color": "#8a93a3ff",
-      "help": "post · status_draft",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2/#1/#1",
       "rect": [
-        403.9,
-        202.1,
-        80.0,
+        287.0,
+        332.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2/#1/#1/#0",
+      "rect": [
+        287.0,
+        332.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1793,11 +2014,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:387793e3f0cb73d2/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        202.1,
+        332.6,
         88.1,
         13.8
       ],
@@ -1811,9 +2032,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017",
       "rect": [
         268.0,
-        220.0,
+        348.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1825,35 +2046,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        224.4,
+        354.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017/#1",
+      "rect": [
+        287.0,
+        349.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/posts/hello-world.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017/#1/#0",
       "rect": [
         287.0,
-        223.5,
-        108.9,
+        349.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/posts/hello-world.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017/#1/#1",
+      "rect": [
+        287.0,
+        366.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "post · gutenberg_block, gallery_or_image_block, excerpt_preserved, media_materialized",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017/#1/#1/#0",
       "rect": [
-        403.9,
-        224.1,
-        80.0,
+        287.0,
+        366.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1863,11 +2105,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:08dd780b1ad05017/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        224.1,
+        366.6,
         88.1,
         13.8
       ],
@@ -1881,9 +2123,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930",
       "rect": [
         268.0,
-        242.0,
+        382.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1895,35 +2137,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        246.4,
+        388.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930/#1",
+      "rect": [
+        287.0,
+        383.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/posts/release-notes.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930/#1/#0",
       "rect": [
         287.0,
-        245.5,
-        108.9,
+        383.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/posts/release-notes.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930/#1/#1",
+      "rect": [
+        287.0,
+        400.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "post · gutenberg_block, embed_or_custom_html_block, shortcode_gallery, shortcode_caption, shortcode_embed_media, shortcode_generic, shortcode_remaining, unresolved_internal_link, missing_media",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930/#1/#1/#0",
       "rect": [
-        403.9,
-        246.1,
-        80.0,
+        287.0,
+        400.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -1933,11 +2196,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000180000-wordpress:fda442891020b930/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        246.1,
+        400.6,
         88.1,
         13.8
       ],
@@ -1951,9 +2214,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3",
       "rect": [
         268.0,
-        264.0,
+        416.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -1965,34 +2228,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        268.4,
+        422.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3/#1",
+      "rect": [
+        287.0,
+        417.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3/#1/#0",
       "rect": [
         287.0,
-        267.5,
-        108.9,
+        417.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "(whole run)"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3/#1/#1",
+      "rect": [
+        287.0,
+        434.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "orphan_post_html · posts/100099.orphan-post.html not listed in posts.csv",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3/#1/#1/#0",
       "rect": [
-        403.9,
-        268.1,
-        80.0,
+        287.0,
+        434.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2002,11 +2287,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:aca1bd50831f91d3/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        268.1,
+        434.6,
         88.1,
         13.8
       ],
@@ -2020,9 +2305,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4",
       "rect": [
         268.0,
-        286.0,
+        450.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2034,35 +2319,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        290.4,
+        456.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4/#1",
+      "rect": [
+        287.0,
+        451.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/embeds-and-literals",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4/#1/#0",
       "rect": [
         287.0,
-        289.5,
-        108.9,
+        451.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/embeds-and-literals"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4/#1/#1",
+      "rect": [
+        287.0,
+        468.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "unsafe_html_withheld · <iframe src=\"https://embed.example.com/chart/1\" width=\"600\" height=\"320\" title=\"Synthetic chart\"></iframe>",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4/#1/#1/#0",
       "rect": [
-        403.9,
-        290.1,
-        80.0,
+        287.0,
+        468.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2072,11 +2378,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:bee92d7be97d20f4/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        290.1,
+        468.6,
         88.1,
         13.8
       ],
@@ -2090,9 +2396,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da",
       "rect": [
         268.0,
-        308.0,
+        484.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2104,34 +2410,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        312.4,
+        490.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da/#1",
+      "rect": [
+        287.0,
+        485.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da/#1/#0",
       "rect": [
         287.0,
-        311.5,
-        108.9,
+        485.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/episode-one"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da/#1/#1",
+      "rect": [
+        287.0,
+        502.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "podcast_episode · https://api.substack.example.com/feed/podcast/100006/audio.mp3",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da/#1/#1/#0",
       "rect": [
-        403.9,
-        312.1,
-        80.0,
+        287.0,
+        502.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2141,11 +2469,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:61acb72e21f530da/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        312.1,
+        502.6,
         88.1,
         13.8
       ],
@@ -2159,9 +2487,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce",
       "rect": [
         268.0,
-        330.0,
+        518.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2173,35 +2501,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        334.4,
+        524.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce/#1",
+      "rect": [
+        287.0,
+        519.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/field-notes-no-subtitle",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce/#1/#0",
       "rect": [
         287.0,
-        333.5,
-        117.6,
+        519.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/field-notes-no-subtitle"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce/#1/#1",
+      "rect": [
+        287.0,
+        536.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "widget_button_stripped · button-wrapper stripped",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce/#1/#1/#0",
       "rect": [
-        412.6,
-        334.1,
-        80.0,
+        287.0,
+        536.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -2211,11 +2560,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:8a3fc166a209f4ce/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        334.1,
+        536.6,
         79.4,
         13.8
       ],
@@ -2229,9 +2578,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d",
       "rect": [
         268.0,
-        352.0,
+        552.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2243,35 +2592,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        356.4,
+        558.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d/#1",
+      "rect": [
+        287.0,
+        553.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/field-notes-no-subtitle",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d/#1/#0",
       "rect": [
         287.0,
-        355.5,
-        108.9,
+        553.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/field-notes-no-subtitle"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d/#1/#1",
+      "rect": [
+        287.0,
+        570.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "widget_digest_embed_withheld · digest-post-embed withheld: https://lab.example.com/p/welcome-to-the-lab",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d/#1/#1/#0",
       "rect": [
-        403.9,
-        356.1,
-        80.0,
+        287.0,
+        570.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2281,11 +2651,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:fa055c09daf72b2d/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        356.1,
+        570.6,
         88.1,
         13.8
       ],
@@ -2299,9 +2669,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c",
       "rect": [
         268.0,
-        374.0,
+        586.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2313,35 +2683,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        378.4,
+        592.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c/#1",
+      "rect": [
+        287.0,
+        587.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/field-notes-no-subtitle",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c/#1/#0",
       "rect": [
         287.0,
-        377.5,
-        117.6,
+        587.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/field-notes-no-subtitle"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c/#1/#1",
+      "rect": [
+        287.0,
+        604.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "widget_subscription_stripped · subscription-widget-wrap stripped",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c/#1/#1/#0",
       "rect": [
-        412.6,
-        378.1,
-        80.0,
+        287.0,
+        604.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -2351,11 +2742,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:771a6c6f1d1d878c/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        378.1,
+        604.6,
         79.4,
         13.8
       ],
@@ -2369,9 +2760,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a",
       "rect": [
         268.0,
-        396.0,
+        620.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2383,35 +2774,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        400.4,
+        626.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a/#1",
+      "rect": [
+        287.0,
+        621.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/founding-memo",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a/#1/#0",
       "rect": [
         287.0,
-        399.5,
-        108.9,
+        621.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/founding-memo"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a/#1/#1",
+      "rect": [
+        287.0,
+        638.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "restricted_audience · audience founding: emitted as draft, never published",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a/#1/#1/#0",
       "rect": [
-        403.9,
-        400.1,
-        80.0,
+        287.0,
+        638.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2421,11 +2833,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:e8d5c9175d8ad23a/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        400.1,
+        638.6,
         88.1,
         13.8
       ],
@@ -2439,9 +2851,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476",
       "rect": [
         268.0,
-        418.0,
+        654.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2453,35 +2865,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        422.4,
+        660.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476/#1",
+      "rect": [
+        287.0,
+        655.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/missing-body",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476/#1/#0",
       "rect": [
         287.0,
-        421.5,
-        108.9,
+        655.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/missing-body"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476/#1/#1",
+      "rect": [
+        287.0,
+        672.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "missing_post_html · missing posts/100009.missing-body.html",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476/#1/#1/#0",
       "rect": [
-        403.9,
-        422.1,
-        80.0,
+        287.0,
+        672.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2491,11 +2924,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:ecf0f26e3c2a7476/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        422.1,
+        672.6,
         88.1,
         13.8
       ],
@@ -2509,9 +2942,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520",
       "rect": [
         268.0,
-        440.0,
+        688.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2523,34 +2956,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        444.4,
+        694.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520/#1",
+      "rect": [
+        287.0,
+        689.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520/#1/#0",
       "rect": [
         287.0,
-        443.5,
-        108.9,
+        689.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/paid-briefing"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520/#1/#1",
+      "rect": [
+        287.0,
+        706.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "restricted_audience · audience only_paid: emitted as draft, never published",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520/#1/#1/#0",
       "rect": [
-        403.9,
-        444.1,
-        80.0,
+        287.0,
+        706.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2560,11 +3015,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:c456080c75c81520/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        444.1,
+        706.6,
         88.1,
         13.8
       ],
@@ -2578,9 +3033,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec",
       "rect": [
         268.0,
-        462.0,
+        722.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2592,34 +3047,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        466.4,
+        728.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec/#1",
+      "rect": [
+        287.0,
+        723.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec/#1/#0",
       "rect": [
         287.0,
-        465.5,
-        117.6,
+        723.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/paid-briefing"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec/#1/#1",
+      "rect": [
+        287.0,
+        740.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "widget_paywall_stripped · paywall divider stripped",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec/#1/#1/#0",
       "rect": [
-        412.6,
-        466.1,
-        80.0,
+        287.0,
+        740.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -2629,11 +3106,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:20e94a1851b973ec/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        466.1,
+        740.6,
         79.4,
         13.8
       ],
@@ -2647,9 +3124,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec",
       "rect": [
         268.0,
-        484.0,
+        756.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2661,35 +3138,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        488.4,
+        762.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec/#1",
+      "rect": [
+        287.0,
+        757.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/reader-thread",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec/#1/#0",
       "rect": [
         287.0,
-        487.5,
-        108.9,
+        757.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/reader-thread"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec/#1/#1",
+      "rect": [
+        287.0,
+        774.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "thread_replies_absent · discussion thread replies absent from export; emitted as draft",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec/#1/#1/#0",
       "rect": [
-        403.9,
-        488.1,
-        80.0,
+        287.0,
+        774.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2699,11 +3197,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:a7c72ac1bf8834ec/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        488.1,
+        774.6,
         88.1,
         13.8
       ],
@@ -2717,9 +3215,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5",
       "rect": [
         268.0,
-        506.0,
+        790.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2731,35 +3229,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        510.4,
+        796.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5/#1",
+      "rect": [
+        287.0,
+        791.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/welcome-to-the-lab",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5/#1/#0",
       "rect": [
         287.0,
-        509.5,
-        108.9,
+        791.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/welcome-to-the-lab"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5/#1/#1",
+      "rect": [
+        287.0,
+        808.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "remote_image_not_fetched · https://substackcdn.example.com/image/fetch/hero-remote.png",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5/#1/#1/#0",
       "rect": [
-        403.9,
-        510.1,
-        80.0,
+        287.0,
+        808.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2769,11 +3288,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:53dbbdf2bd1695b5/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        510.1,
+        808.6,
         88.1,
         13.8
       ],
@@ -2787,9 +3306,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d",
       "rect": [
         268.0,
-        528.0,
+        824.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2801,35 +3320,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        532.4,
+        830.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d/#1",
+      "rect": [
+        287.0,
+        825.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "posts/welcome-to-the-lab",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d/#1/#0",
       "rect": [
         287.0,
-        531.5,
-        108.9,
+        825.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "posts/welcome-to-the-lab"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d/#1/#1",
+      "rect": [
+        287.0,
+        842.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "unresolved_cross_post_link · https://lab.example.com/p/nonexistent-post",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d/#1/#1/#0",
       "rect": [
-        403.9,
-        532.1,
-        80.0,
+        287.0,
+        842.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2839,11 +3379,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000120000-substack:1b535b0cf0bb040d/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        532.1,
+        842.6,
         88.1,
         13.8
       ],
@@ -2857,9 +3397,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea",
       "rect": [
         268.0,
-        550.0,
+        858.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2871,35 +3411,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        554.4,
+        864.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea/#1",
+      "rect": [
+        287.0,
+        859.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "_posts/2024-01-02-welcome-post.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea/#1/#0",
       "rect": [
         287.0,
-        553.5,
-        117.6,
+        859.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "_posts/2024-01-02-welcome-post.md"
     },
     {
-      "color": "#8a93a3ff",
-      "help": "post · layout_not_rendered",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea/#1/#1",
       "rect": [
-        412.6,
-        554.1,
-        80.0,
+        287.0,
+        876.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea/#1/#1/#0",
+      "rect": [
+        287.0,
+        876.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -2909,11 +3469,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:7da45b013874d5ea/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        554.1,
+        876.6,
         79.4,
         13.8
       ],
@@ -2927,9 +3487,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5",
       "rect": [
         268.0,
-        572.0,
+        892.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -2941,34 +3501,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        576.4,
+        898.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5/#1",
+      "rect": [
+        287.0,
+        893.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5/#1/#0",
       "rect": [
         287.0,
-        575.5,
-        108.9,
+        893.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5/#1/#1",
+      "rect": [
+        287.0,
+        910.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "page · layout_not_rendered; liquid_include; post_url_unresolved",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5/#1/#1/#0",
       "rect": [
-        403.9,
-        576.1,
-        80.0,
+        287.0,
+        910.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -2978,11 +3560,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:853a4073d38d73c5/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        576.1,
+        910.6,
         88.1,
         13.8
       ],
@@ -2996,9 +3578,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956",
       "rect": [
         268.0,
-        594.0,
+        926.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3010,34 +3592,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        598.4,
+        932.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956/#1",
+      "rect": [
+        287.0,
+        927.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956/#1/#0",
       "rect": [
         287.0,
-        597.5,
-        117.6,
+        927.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "_includes/note.html"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956/#1/#1",
+      "rect": [
+        287.0,
+        944.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "not emitted · include body; never inlined",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956/#1/#1/#0",
       "rect": [
-        412.6,
-        598.1,
-        80.0,
+        287.0,
+        944.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -3047,11 +3651,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:af866c05dec31956/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        598.1,
+        944.6,
         79.4,
         13.8
       ],
@@ -3065,9 +3669,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f",
       "rect": [
         268.0,
-        616.0,
+        960.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3079,35 +3683,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        620.4,
+        966.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f/#1",
+      "rect": [
+        287.0,
+        961.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "_internal/checklist.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f/#1/#0",
       "rect": [
         287.0,
-        619.5,
-        117.6,
+        961.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "_internal/checklist.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f/#1/#1",
+      "rect": [
+        287.0,
+        978.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "not emitted · collection with output: false; Jekyll writes no page",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f/#1/#1/#0",
       "rect": [
-        412.6,
-        620.1,
-        80.0,
+        287.0,
+        978.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -3117,11 +3742,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:66b987db8a40b61f/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        620.1,
+        978.6,
         79.4,
         13.8
       ],
@@ -3135,9 +3760,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2",
       "rect": [
         268.0,
-        638.0,
+        994.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3149,34 +3774,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        642.4,
+        1000.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2/#1",
+      "rect": [
+        287.0,
+        995.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2/#1/#0",
       "rect": [
         287.0,
-        641.5,
-        117.6,
+        995.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "_layouts/default.html"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2/#1/#1",
+      "rect": [
+        287.0,
+        1012.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "not emitted · layout; theme machinery is never rendered",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2/#1/#1/#0",
       "rect": [
-        412.6,
-        642.1,
-        80.0,
+        287.0,
+        1012.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -3186,11 +3833,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ca599916d3d013d2/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        642.1,
+        1012.6,
         79.4,
         13.8
       ],
@@ -3204,9 +3851,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825",
       "rect": [
         268.0,
-        660.0,
+        1028.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3218,34 +3865,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        664.4,
+        1034.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825/#1",
+      "rect": [
+        287.0,
+        1029.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825/#1/#0",
       "rect": [
         287.0,
-        663.5,
-        117.6,
+        1029.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "_layouts/post.html"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825/#1/#1",
+      "rect": [
+        287.0,
+        1046.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "not emitted · layout; theme machinery is never rendered",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825/#1/#1/#0",
       "rect": [
-        412.6,
-        664.1,
-        80.0,
+        287.0,
+        1046.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -3255,11 +3924,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:97948677d2b33825/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        664.1,
+        1046.6,
         79.4,
         13.8
       ],
@@ -3273,9 +3942,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d",
       "rect": [
         268.0,
-        682.0,
+        1062.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3287,35 +3956,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        686.4,
+        1068.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d/#1",
+      "rect": [
+        287.0,
+        1063.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "_plugins/shout_filter.rb",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d/#1/#0",
       "rect": [
         287.0,
-        685.5,
-        117.6,
+        1063.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "_plugins/shout_filter.rb"
     },
     {
-      "color": "#8a93a3ff",
-      "help": "not emitted · plugin; never executed",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d/#1/#1",
       "rect": [
-        412.6,
-        686.1,
-        80.0,
+        287.0,
+        1080.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d/#1/#1/#0",
+      "rect": [
+        287.0,
+        1080.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -3325,11 +4014,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:38ff0d6459bdff2d/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        686.1,
+        1080.6,
         79.4,
         13.8
       ],
@@ -3343,9 +4032,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f",
       "rect": [
         268.0,
-        704.0,
+        1096.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3357,34 +4046,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        708.4,
+        1102.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f/#1",
+      "rect": [
+        287.0,
+        1097.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f/#1/#0",
       "rect": [
         287.0,
-        707.5,
-        108.9,
+        1097.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "_posts/no-date.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f/#1/#1",
+      "rect": [
+        287.0,
+        1114.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "not emitted · post filename does not match YYYY-MM-DD-slug; Jekyll ignores it",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f/#1/#1/#0",
       "rect": [
-        403.9,
-        708.1,
-        80.0,
+        287.0,
+        1114.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -3394,11 +4105,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000060000-jekyll:ecf007f57d682c1f/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        708.1,
+        1114.6,
         88.1,
         13.8
       ],
@@ -3412,9 +4123,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757",
       "rect": [
         268.0,
-        726.0,
+        1130.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3426,34 +4137,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        730.4,
+        1136.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757/#1",
+      "rect": [
+        287.0,
+        1131.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/guides/_index.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757/#1/#0",
       "rect": [
         287.0,
-        729.5,
-        119.3,
+        1131.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/guides/_index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757/#1/#1",
+      "rect": [
+        287.0,
+        1148.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757/#1/#1/#0",
       "rect": [
-        414.3,
-        730.1,
-        78.4,
+        287.0,
+        1148.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -3463,11 +4195,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:a50ab2759399a757/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        730.1,
+        1148.6,
         79.4,
         13.8
       ],
@@ -3481,9 +4213,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250",
       "rect": [
         268.0,
-        748.0,
+        1164.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3495,34 +4227,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        752.4,
+        1170.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250/#1",
+      "rect": [
+        287.0,
+        1165.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/guides/inner/_index.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250/#1/#0",
       "rect": [
         287.0,
-        751.5,
-        150.4,
+        1165.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/guides/inner/_index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250/#1/#1",
+      "rect": [
+        287.0,
+        1182.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250/#1/#1/#0",
       "rect": [
-        445.4,
-        752.1,
-        38.5,
+        287.0,
+        1182.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -3532,11 +4285,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:30d699411684d250/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        752.1,
+        1182.6,
         88.1,
         13.8
       ],
@@ -3550,9 +4303,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0",
       "rect": [
         268.0,
-        770.0,
+        1198.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3564,33 +4317,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        774.4,
+        1204.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0/#1",
+      "rect": [
+        287.0,
+        1199.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0/#1/#0",
       "rect": [
         287.0,
-        773.5,
-        159.1,
+        1199.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/posts/_index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0/#1/#1",
+      "rect": [
+        287.0,
+        1216.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0/#1/#1/#0",
       "rect": [
-        454.1,
-        774.1,
-        38.5,
+        287.0,
+        1216.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -3600,11 +4375,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:aa42700058856fd0/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        774.1,
+        1216.6,
         79.4,
         13.8
       ],
@@ -3618,9 +4393,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca",
       "rect": [
         268.0,
-        792.0,
+        1232.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3632,34 +4407,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        796.4,
+        1238.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca/#1",
+      "rect": [
+        287.0,
+        1233.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/posts/draft-note.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca/#1/#0",
       "rect": [
         287.0,
-        795.5,
-        157.5,
+        1233.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/posts/draft-note.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca/#1/#1",
+      "rect": [
+        287.0,
+        1250.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca/#1/#1/#0",
       "rect": [
-        452.5,
-        796.1,
-        31.4,
+        287.0,
+        1250.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -3669,11 +4465,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:d720b12b1dd4e6ca/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        796.1,
+        1250.6,
         88.1,
         13.8
       ],
@@ -3687,9 +4483,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852",
       "rect": [
         268.0,
-        814.0,
+        1266.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3701,34 +4497,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        818.4,
+        1272.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852/#1",
+      "rect": [
+        287.0,
+        1267.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/posts/hello-bundle/index.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852/#1/#0",
       "rect": [
         287.0,
-        817.5,
-        136.5,
+        1267.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/posts/hello-bundle/index.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852/#1/#1",
+      "rect": [
+        287.0,
+        1284.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852/#1/#1/#0",
       "rect": [
-        431.5,
-        818.1,
-        61.1,
+        287.0,
+        1284.6,
+        205.6,
         13.8
       ],
       "role": "text",
@@ -3738,11 +4555,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:7692d3cefea87852/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         500.6,
-        818.1,
+        1284.6,
         79.4,
         13.8
       ],
@@ -3756,9 +4573,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f",
       "rect": [
         268.0,
-        836.0,
+        1300.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
@@ -3770,34 +4587,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        840.4,
+        1306.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f/#1",
+      "rect": [
+        287.0,
+        1301.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "help": "content/en/posts/markup-shortcode.md",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f/#1/#0",
       "rect": [
         287.0,
-        839.5,
-        157.5,
+        1301.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "content/en/posts/markup-shortcode.md"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f/#1/#1",
+      "rect": [
+        287.0,
+        1318.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f/#1/#1/#0",
       "rect": [
-        452.5,
-        840.1,
-        31.4,
+        287.0,
+        1318.6,
+        196.9,
         13.8
       ],
       "role": "text",
@@ -3807,11 +4645,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-review:1764000000000-hugo-inventory:77ef6d3cf845d80f/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         491.9,
-        840.1,
+        1318.6,
         88.1,
         13.8
       ],
@@ -3826,7 +4664,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -3838,7 +4676,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -3851,7 +4689,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         63.8
       ],
       "role": "group"
@@ -3863,7 +4701,7 @@
       "rect": [
         604.0,
         16.0,
-        420.0,
+        400.0,
         13.8
       ],
       "role": "group"
@@ -3944,7 +4782,7 @@
       "rect": [
         604.0,
         35.8,
-        420.0,
+        400.0,
         20.0
       ],
       "role": "text",
@@ -3957,7 +4795,7 @@
       "rect": [
         588.0,
         63.8,
-        452.0,
+        432.0,
         170.8
       ],
       "role": "group"
@@ -3969,7 +4807,7 @@
       "rect": [
         604.0,
         63.8,
-        420.0,
+        400.0,
         15.0
       ],
       "role": "group"
@@ -3994,7 +4832,7 @@
       "rect": [
         708.0,
         63.8,
-        316.0,
+        296.0,
         15.0
       ],
       "role": "text",
@@ -4007,7 +4845,7 @@
       "rect": [
         604.0,
         84.8,
-        420.0,
+        400.0,
         13.8
       ],
       "role": "group"
@@ -4032,7 +4870,7 @@
       "rect": [
         708.0,
         84.8,
-        316.0,
+        296.0,
         13.8
       ],
       "role": "text",
@@ -4045,7 +4883,7 @@
       "rect": [
         604.0,
         104.5,
-        420.0,
+        400.0,
         15.0
       ],
       "role": "group"
@@ -4070,7 +4908,7 @@
       "rect": [
         708.0,
         104.5,
-        316.0,
+        296.0,
         15.0
       ],
       "role": "text",
@@ -4083,7 +4921,7 @@
       "rect": [
         604.0,
         125.5,
-        420.0,
+        400.0,
         15.0
       ],
       "role": "group"
@@ -4108,7 +4946,7 @@
       "rect": [
         708.0,
         125.5,
-        316.0,
+        296.0,
         15.0
       ],
       "role": "text",
@@ -4121,7 +4959,7 @@
       "rect": [
         604.0,
         146.5,
-        420.0,
+        400.0,
         15.0
       ],
       "role": "group"
@@ -4146,7 +4984,7 @@
       "rect": [
         708.0,
         146.5,
-        316.0,
+        296.0,
         15.0
       ],
       "role": "text",
@@ -4159,7 +4997,7 @@
       "rect": [
         604.0,
         167.5,
-        420.0,
+        400.0,
         15.0
       ],
       "role": "group"
@@ -4184,7 +5022,7 @@
       "rect": [
         708.0,
         167.5,
-        316.0,
+        296.0,
         15.0
       ],
       "role": "text",
@@ -4197,7 +5035,7 @@
       "rect": [
         604.0,
         188.5,
-        420.0,
+        400.0,
         30.0
       ],
       "role": "group"
@@ -4209,7 +5047,7 @@
       "rect": [
         604.0,
         188.5,
-        420.0,
+        400.0,
         30.0
       ],
       "role": "text",
@@ -4222,9 +5060,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "complementary"
@@ -4234,9 +5072,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "group"
@@ -4247,10 +5085,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
-        28.3
+        260.0,
+        32.3
       ],
       "role": "group"
     },
@@ -4259,9 +5097,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head/#0",
       "rect": [
-        1048.0,
+        1028.0,
         8.0,
-        224.0,
+        244.0,
         16.3
       ],
       "role": "text",
@@ -4272,10 +5110,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body",
       "rect": [
-        1040.0,
-        28.3,
-        240.0,
-        150.5
+        1020.0,
+        32.3,
+        260.0,
+        158.5
       ],
       "role": "group"
     },
@@ -4284,9 +5122,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges",
       "rect": [
-        1048.0,
-        28.3,
-        224.0,
+        1028.0,
+        40.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -4298,8 +5136,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-0",
       "radius": 999.0,
       "rect": [
-        1048.0,
-        28.3,
+        1028.0,
+        40.3,
         79.4,
         13.8
       ],
@@ -4310,8 +5148,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-0/#0",
       "rect": [
-        1054.0,
-        28.3,
+        1034.0,
+        40.3,
         67.4,
         13.8
       ],
@@ -4325,8 +5163,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-1",
       "radius": 999.0,
       "rect": [
-        1131.4,
-        28.3,
+        1111.4,
+        40.3,
         89.4,
         13.8
       ],
@@ -4337,8 +5175,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-1/#0",
       "rect": [
-        1137.4,
-        28.3,
+        1117.4,
+        40.3,
         77.4,
         13.8
       ],
@@ -4350,9 +5188,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-run",
       "rect": [
-        1048.0,
-        46.0,
-        224.0,
+        1028.0,
+        58.0,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -4362,8 +5200,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-run/#0",
       "rect": [
-        1048.0,
-        46.0,
+        1028.0,
+        58.0,
         72.0,
         13.8
       ],
@@ -4375,9 +5213,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-run/#1",
       "rect": [
-        1128.0,
-        46.0,
-        144.0,
+        1108.0,
+        58.0,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -4388,9 +5226,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-item",
       "rect": [
-        1048.0,
-        63.8,
-        224.0,
+        1028.0,
+        75.8,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -4400,8 +5238,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-item/#0",
       "rect": [
-        1048.0,
-        63.8,
+        1028.0,
+        75.8,
         72.0,
         13.8
       ],
@@ -4413,9 +5251,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-item/#1",
       "rect": [
-        1128.0,
-        63.8,
-        144.0,
+        1108.0,
+        75.8,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -4426,9 +5264,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source",
       "rect": [
-        1048.0,
-        81.5,
-        224.0,
+        1028.0,
+        93.5,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -4438,9 +5276,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head",
       "rect": [
-        1048.0,
-        81.5,
-        224.0,
+        1028.0,
+        93.5,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -4450,8 +5288,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head/#0",
       "rect": [
-        1048.0,
-        82.6,
+        1028.0,
+        94.6,
         72.0,
         13.8
       ],
@@ -4464,9 +5302,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head/#1",
       "rect": [
-        1128.0,
-        82.6,
-        118.0,
+        1108.0,
+        94.6,
+        138.0,
         13.8
       ],
       "role": "text",
@@ -4481,7 +5319,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        81.5,
+        93.5,
         18.0,
         16.0
       ],
@@ -4493,7 +5331,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head/field-source-expand/#0",
       "rect": [
         1258.0,
-        84.5,
+        96.5,
         10.0,
         10.0
       ],
@@ -4504,9 +5342,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-construct",
       "rect": [
-        1048.0,
-        101.5,
-        224.0,
+        1028.0,
+        113.5,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -4516,8 +5354,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-construct/#0",
       "rect": [
-        1048.0,
-        101.5,
+        1028.0,
+        113.5,
         72.0,
         13.8
       ],
@@ -4529,9 +5367,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-construct/#1",
       "rect": [
-        1128.0,
-        101.5,
-        144.0,
+        1108.0,
+        113.5,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -4542,9 +5380,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-reason",
       "rect": [
-        1048.0,
-        119.3,
-        224.0,
+        1028.0,
+        131.3,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -4554,9 +5392,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-reason/field-reason-head",
       "rect": [
-        1048.0,
-        119.3,
-        224.0,
+        1028.0,
+        131.3,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -4566,8 +5404,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-reason/field-reason-head/#0",
       "rect": [
-        1048.0,
-        120.4,
+        1028.0,
+        132.4,
         72.0,
         13.8
       ],
@@ -4580,9 +5418,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-reason/field-reason-head/#1",
       "rect": [
-        1128.0,
-        120.4,
-        118.0,
+        1108.0,
+        132.4,
+        138.0,
         13.8
       ],
       "role": "text",
@@ -4597,7 +5435,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        119.3,
+        131.3,
         18.0,
         16.0
       ],
@@ -4609,7 +5447,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-reason/field-reason-head/field-reason-expand/#0",
       "rect": [
         1258.0,
-        122.3,
+        134.3,
         10.0,
         10.0
       ],
@@ -4620,9 +5458,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-triage",
       "rect": [
-        1048.0,
-        139.3,
-        224.0,
+        1028.0,
+        151.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -4632,8 +5470,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-triage/#0",
       "rect": [
-        1048.0,
-        139.3,
+        1028.0,
+        151.3,
         72.0,
         13.8
       ],
@@ -4645,9 +5483,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-triage/#1",
       "rect": [
-        1128.0,
-        139.3,
-        144.0,
+        1108.0,
+        151.3,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -4658,9 +5496,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-sidecar",
       "rect": [
-        1048.0,
-        157.0,
-        224.0,
+        1028.0,
+        169.0,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -4670,8 +5508,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-sidecar/#0",
       "rect": [
-        1048.0,
-        157.0,
+        1028.0,
+        169.0,
         72.0,
         13.8
       ],
@@ -4683,13 +5521,55 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-sidecar/#1",
       "rect": [
-        1128.0,
-        157.0,
-        144.0,
+        1108.0,
+        169.0,
+        164.0,
         13.8
       ],
       "role": "text",
       "text": "session only (scene)"
+    },
+    {
+      "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "nav-grip",
+      "label": "navigation pane",
+      "opacity": 1.0,
+      "path": "shell/body/nav-grip",
+      "rect": [
+        264.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize list pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "list-grip",
+      "label": "list pane",
+      "opacity": 1.0,
+      "path": "shell/body/list-grip",
+      "rect": [
+        584.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize inspector pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "inspector-grip",
+      "label": "inspector pane",
+      "opacity": 1.0,
+      "path": "shell/body/inspector-grip",
+      "rect": [
+        1016.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
     },
     {
       "fill": "#08090cff",
