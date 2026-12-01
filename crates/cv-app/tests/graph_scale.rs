@@ -379,6 +379,13 @@ fn reselecting_the_shell_selected_row_after_canvas_focus_change_rekeys_rows() {
         "row-page-00001",
         "reselecting the already-selected shell row still changes graph focus and row identity"
     );
+
+    h.key("down");
+    assert_eq!(
+        h.state().selected_key(),
+        Some("page-00000"),
+        "selection synchronization keeps the selected key's post-reorder row index"
+    );
 }
 
 #[test]

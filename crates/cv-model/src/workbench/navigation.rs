@@ -134,10 +134,15 @@ impl Workbench {
             noun,
         };
         let module_key = key.clone();
-        self.windows.primary.row = Some((i, key));
+        self.sync_module_selection(Some(&module_key));
+        let Some(index) = self.row_index(&key) else {
+            self.clear_selection();
+            self.bump_list_revision();
+            return;
+        };
+        self.windows.primary.row = Some((index, key));
         self.windows.primary.selection = sel.clone();
         self.app.selection = sel;
-        self.sync_module_selection(Some(&module_key));
         self.bump_list_revision();
     }
 
