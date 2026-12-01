@@ -478,11 +478,10 @@ mod tests {
         }
 
         fn location(h: &Harness) -> String {
-            h.rt.elements()
-                .into_iter()
-                .find(|e| e.key.as_deref() == Some("dialog-field-parent-box-text"))
-                .and_then(|e| e.text)
-                .expect("Location text")
+            match h.state().dialogs.open().unwrap().fields()[1].value() {
+                cv_model::dialog::Value::Path(path) => path,
+                value => panic!("Location is not a path: {value:?}"),
+            }
         }
 
         fn browse_starts_at(h: &mut Harness, directory: &Path) {
@@ -519,6 +518,7 @@ mod tests {
             let mut h = new_workspace_form(&workspace);
             let sep = std::path::MAIN_SEPARATOR;
             assert!(h.click("dialog-field-parent-box"));
+            h.key("end");
             h.key(&format!("text:{sep}another-parent{sep}missing{sep}child"));
 
             let draft = ancestor.join("missing").join("child");
