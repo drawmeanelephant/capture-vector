@@ -553,14 +553,29 @@ fn ir_workspace(fail: Option<i32>) -> (tempfile::TempDir, Workbench, LiveDeliver
 }
 
 #[cfg(unix)]
-fn page_titles(wb: &Workbench) -> Vec<String> {
+fn page_rows(wb: &Workbench) -> Vec<String> {
     let pages = wb
         .registry
         .get(wb.registry.index_of("pages").unwrap())
         .unwrap();
     (0..pages.list_len(None))
-        .map(|i| pages.row(None, i).title)
+        .map(|i| {
+            let r = pages.row(None, i);
+            format!("{} · {}", r.title, r.detail)
+        })
         .collect()
+}
+
+#[cfg(unix)]
+fn page_has_human_title(wb: &Workbench, title: &str) -> bool {
+    let pages = wb
+        .registry
+        .get(wb.registry.index_of("pages").unwrap())
+        .unwrap();
+    (0..pages.list_len(None)).any(|i| {
+        let detail = pages.row(None, i).detail;
+        detail == title || detail.starts_with(&format!("{title} ·"))
+    })
 }
 
 #[cfg(unix)]
@@ -594,11 +609,7 @@ fn wait_for_ir_graph(root: &tempfile::TempDir, wb: &mut Workbench) {
         if root.path().join(".cv/ir/graph.json").is_file() && boris_backed {
             return;
         }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "{:?}",
-            page_titles(wb)
-        );
+        assert!(std::time::Instant::now() < deadline, "{:?}", page_rows(wb));
         std::thread::sleep(Duration::from_millis(10));
     }
 }
@@ -633,7 +644,7 @@ fn a_burst_of_watch_builds_runs_one_ir_projection_and_pages_show_boris_fields() 
 
     let argv = root.path().join("argv.log");
     wait_for_ir_graph(&root, &mut wb);
-    assert!(page_titles(&wb).contains(&"Mini Site (English)".to_string()));
+    assert!(page_has_human_title(&wb, "Mini Site (English)"));
     std::thread::sleep(IR_WINDOW * 3);
     assert_eq!(
         std::fs::read_to_string(&argv).unwrap(),
@@ -711,7 +722,7 @@ fn a_failed_ir_projection_is_disclosed_after_a_red_watch_build_and_pages_keep_th
         std::thread::sleep(Duration::from_millis(10));
         wb.drain();
     }
-    assert!(page_titles(&wb).contains(&"Mini Site (English)".to_string()));
+    assert!(page_has_human_title(&wb, "Mini Site (English)"));
     assert_eq!(
         wb.app.degraded,
         Some(DegradedReason::InitialBuildFailed {
@@ -753,7 +764,7 @@ fn a_failed_ir_projection_keeps_the_previous_boris_graph_and_discloses_it() {
     // than pretending the failed projection wrote fresh fields.
     delivery.resync();
     wb.drain();
-    assert!(page_titles(&wb).contains(&"Mini Site (English)".to_string()));
+    assert!(page_has_human_title(&wb, "Mini Site (English)"));
     assert!(root.path().join(".cv/ir/graph.json").is_file());
     assert!(!root.path().join("dist").exists());
 }

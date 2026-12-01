@@ -645,7 +645,7 @@
         88.0,
         0.0,
         180.0,
-        28.3
+        32.3
       ],
       "role": "group"
     },
@@ -663,14 +663,26 @@
       "text": "Migrate"
     },
     {
-      "label": "Mailboxes",
+      "key": "nav-top-inset",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1",
+      "path": "shell/body/nav/nav-scroll/nav-top-inset",
       "rect": [
         88.0,
-        28.3,
+        32.3,
         180.0,
-        220.0
+        8.0
+      ],
+      "role": "group"
+    },
+    {
+      "label": "Mailboxes",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2",
+      "rect": [
+        88.0,
+        40.3,
+        180.0,
+        260.0
       ],
       "role": "listbox"
     },
@@ -678,23 +690,23 @@
       "fill": "#0e1014ff",
       "key": "nav-runs",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs",
       "radius": 4.0,
       "rect": [
         96.0,
-        28.3,
+        40.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#0",
       "rect": [
         104.0,
-        32.3,
+        46.8,
         28.3,
         15.0
       ],
@@ -703,10 +715,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#1",
       "rect": [
         136.3,
-        39.8,
+        54.3,
         93.1,
         0.0
       ],
@@ -715,11 +727,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#2",
       "radius": 999.0,
       "rect": [
         233.4,
-        32.9,
+        47.4,
         18.6,
         13.8
       ],
@@ -728,10 +740,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#2/#0",
       "rect": [
         239.4,
-        32.9,
+        47.4,
         6.6,
         13.8
       ],
@@ -742,13 +754,13 @@
       "fill": "#ffffff14",
       "key": "nav-new",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new",
       "radius": 4.0,
       "rect": [
         96.0,
-        55.3,
+        72.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option",
       "selected": true
@@ -756,10 +768,10 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new/#0",
       "rect": [
         104.0,
-        59.3,
+        78.8,
         67.1,
         15.0
       ],
@@ -768,10 +780,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new/#1",
       "rect": [
         175.1,
-        66.8,
+        86.3,
         56.3,
         0.0
       ],
@@ -780,11 +792,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new/#2",
       "radius": 999.0,
       "rect": [
         235.4,
-        59.9,
+        79.4,
         16.6,
         13.8
       ],
@@ -793,10 +805,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new/#2/#0",
       "rect": [
         241.4,
-        59.9,
+        79.4,
         4.6,
         13.8
       ],
@@ -807,23 +819,23 @@
       "fill": "#0e1014ff",
       "key": "nav-review",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review",
       "radius": 4.0,
       "rect": [
         96.0,
-        82.3,
+        104.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#0",
       "rect": [
         104.0,
-        86.3,
+        110.8,
         77.4,
         15.0
       ],
@@ -832,10 +844,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#1",
       "rect": [
         185.4,
-        93.8,
+        118.3,
         36.8,
         0.0
       ],
@@ -844,11 +856,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#2",
       "radius": 999.0,
       "rect": [
         226.2,
-        86.9,
+        111.4,
         25.8,
         13.8
       ],
@@ -857,10 +869,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#2/#0",
       "rect": [
         232.2,
-        86.9,
+        111.4,
         13.8,
         13.8
       ],
@@ -871,23 +883,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:static-site",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site",
       "radius": 4.0,
       "rect": [
         96.0,
-        109.3,
+        136.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#0",
       "rect": [
         104.0,
-        113.3,
+        142.8,
         121.1,
         15.0
       ],
@@ -896,10 +908,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#1",
       "rect": [
         229.1,
-        120.8,
+        150.3,
         0.0,
         0.0
       ],
@@ -908,11 +920,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#2",
       "radius": 999.0,
       "rect": [
         233.1,
-        113.9,
+        143.4,
         18.9,
         13.8
       ],
@@ -921,10 +933,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#2/#0",
       "rect": [
         239.1,
-        113.9,
+        143.4,
         6.9,
         13.8
       ],
@@ -935,23 +947,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:blog-cms",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms",
       "radius": 4.0,
       "rect": [
         96.0,
-        136.3,
+        168.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#0",
       "rect": [
         104.0,
-        140.3,
+        174.8,
         103.0,
         15.0
       ],
@@ -960,10 +972,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#1",
       "rect": [
         211.0,
-        147.8,
+        182.3,
         18.2,
         0.0
       ],
@@ -972,11 +984,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#2",
       "radius": 999.0,
       "rect": [
         233.2,
-        140.9,
+        175.4,
         18.8,
         13.8
       ],
@@ -985,10 +997,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#2/#0",
       "rect": [
         239.2,
-        140.9,
+        175.4,
         6.8,
         13.8
       ],
@@ -999,23 +1011,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:notes",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes",
       "radius": 4.0,
       "rect": [
         96.0,
-        163.3,
+        200.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes/#0",
       "rect": [
         104.0,
-        167.3,
+        206.8,
         86.7,
         15.0
       ],
@@ -1024,10 +1036,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes/#1",
       "rect": [
         194.7,
-        174.8,
+        214.3,
         57.3,
         0.0
       ],
@@ -1037,23 +1049,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:social",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social",
       "radius": 4.0,
       "rect": [
         96.0,
-        190.3,
+        232.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social/#0",
       "rect": [
         104.0,
-        194.3,
+        238.8,
         128.7,
         15.0
       ],
@@ -1062,10 +1074,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social/#1",
       "rect": [
         236.7,
-        201.8,
+        246.3,
         15.3,
         0.0
       ],
@@ -1075,23 +1087,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:cross-cutting",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting",
       "radius": 4.0,
       "rect": [
         96.0,
-        217.3,
+        264.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting/#0",
       "rect": [
         104.0,
-        221.3,
+        270.8,
         77.6,
         15.0
       ],
@@ -1100,10 +1112,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting/#1",
       "rect": [
         185.6,
-        228.8,
+        278.3,
         66.4,
         0.0
       ],
@@ -1141,34 +1153,55 @@
       "path": "shell/body/list-pane/list-viewport/list/row-new",
       "rect": [
         268.0,
-        0.0,
+        8.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
     {
-      "color": "#8a93a3ff",
       "opacity": 1.0,
       "path": "shell/body/list-pane/list-viewport/list/row-new/#0",
       "rect": [
         276.0,
-        3.5,
-        136.4,
+        9.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-new/#0/#0",
+      "rect": [
+        276.0,
+        9.6,
+        304.0,
         15.0
       ],
       "role": "text",
       "text": "New import…"
     },
     {
-      "color": "#8a93a3ff",
-      "help": "boris-migration-lab was not found",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-new/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-new/#0/#1",
       "rect": [
-        420.4,
-        4.1,
-        80.0,
+        276.0,
+        26.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-new/#0/#1/#0",
+      "rect": [
+        276.0,
+        26.6,
+        224.4,
         13.8
       ],
       "role": "text",
@@ -1178,11 +1211,11 @@
       "color": "#8a93a3ff",
       "fill": "#8a93a326",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-new/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-new/#0/#1/#1",
       "radius": 999.0,
       "rect": [
         508.4,
-        4.1,
+        26.6,
         71.6,
         13.8
       ],
@@ -1196,9 +1229,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-lab",
       "rect": [
         268.0,
-        22.0,
+        42.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem",
       "selected": true
@@ -1211,33 +1244,55 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        26.4,
+        48.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-lab/#1",
+      "rect": [
+        287.0,
+        43.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-lab/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-lab/#1/#0",
       "rect": [
         287.0,
-        25.5,
-        170.5,
+        43.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "boris-migration-lab not found"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-lab/#1/#1",
+      "rect": [
+        287.0,
+        60.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-lab/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-lab/#1/#1/#0",
       "rect": [
-        465.5,
-        26.1,
-        58.7,
+        287.0,
+        60.6,
+        237.2,
         13.8
       ],
       "role": "text",
@@ -1247,11 +1302,11 @@
       "color": "#ff3d71ff",
       "fill": "#ff3d7126",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-lab/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-lab/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         532.2,
-        26.1,
+        60.6,
         47.8,
         13.8
       ],
@@ -1266,7 +1321,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -1278,7 +1333,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -1291,7 +1346,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         63.8
       ],
       "role": "group"
@@ -1303,7 +1358,7 @@
       "rect": [
         604.0,
         16.0,
-        420.0,
+        400.0,
         13.8
       ],
       "role": "group"
@@ -1357,7 +1412,7 @@
       "rect": [
         604.0,
         35.8,
-        420.0,
+        400.0,
         20.0
       ],
       "role": "text",
@@ -1370,8 +1425,8 @@
       "rect": [
         588.0,
         63.8,
-        452.0,
-        100.5
+        432.0,
+        115.5
       ],
       "role": "group"
     },
@@ -1382,7 +1437,7 @@
       "rect": [
         604.0,
         63.8,
-        420.0,
+        400.0,
         13.8
       ],
       "role": "group"
@@ -1407,7 +1462,7 @@
       "rect": [
         708.0,
         63.8,
-        316.0,
+        296.0,
         13.8
       ],
       "role": "text",
@@ -1420,7 +1475,7 @@
       "rect": [
         604.0,
         83.5,
-        420.0,
+        400.0,
         13.8
       ],
       "role": "group"
@@ -1445,7 +1500,7 @@
       "rect": [
         708.0,
         83.5,
-        316.0,
+        296.0,
         13.8
       ],
       "role": "text",
@@ -1458,8 +1513,8 @@
       "rect": [
         604.0,
         103.3,
-        420.0,
-        45.0
+        400.0,
+        60.0
       ],
       "role": "group"
     },
@@ -1470,8 +1525,8 @@
       "rect": [
         604.0,
         103.3,
-        420.0,
-        45.0
+        400.0,
+        60.0
       ],
       "role": "text",
       "text": "Build the pinned boris-migration-lab (scripts/fetch-migration-lab.sh) and put it on PATH or point CV_MIGRATION_LAB_BIN at it, then reopen the workspace. Runs already under .cv/imports/ stay readable without it."
@@ -1483,9 +1538,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "complementary"
@@ -1495,9 +1550,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "group"
@@ -1508,10 +1563,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
-        28.3
+        260.0,
+        32.3
       ],
       "role": "group"
     },
@@ -1520,9 +1575,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head/#0",
       "rect": [
-        1048.0,
+        1028.0,
         8.0,
-        224.0,
+        244.0,
         16.3
       ],
       "role": "text",
@@ -1533,10 +1588,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body",
       "rect": [
-        1040.0,
-        28.3,
-        240.0,
-        39.5
+        1020.0,
+        32.3,
+        260.0,
+        47.5
       ],
       "role": "group"
     },
@@ -1545,9 +1600,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges",
       "rect": [
-        1048.0,
-        28.3,
-        224.0,
+        1028.0,
+        40.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1559,8 +1614,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-0",
       "radius": 999.0,
       "rect": [
-        1048.0,
-        28.3,
+        1028.0,
+        40.3,
         47.8,
         13.8
       ],
@@ -1571,8 +1626,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-0/#0",
       "rect": [
-        1054.0,
-        28.3,
+        1034.0,
+        40.3,
         35.8,
         13.8
       ],
@@ -1584,9 +1639,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tool",
       "rect": [
-        1048.0,
-        46.0,
-        224.0,
+        1028.0,
+        58.0,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -1596,8 +1651,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tool/#0",
       "rect": [
-        1048.0,
-        46.0,
+        1028.0,
+        58.0,
         72.0,
         13.8
       ],
@@ -1609,13 +1664,55 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tool/#1",
       "rect": [
-        1128.0,
-        46.0,
-        144.0,
+        1108.0,
+        58.0,
+        164.0,
         13.8
       ],
       "role": "text",
       "text": "boris-migration-lab"
+    },
+    {
+      "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "nav-grip",
+      "label": "navigation pane",
+      "opacity": 1.0,
+      "path": "shell/body/nav-grip",
+      "rect": [
+        264.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize list pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "list-grip",
+      "label": "list pane",
+      "opacity": 1.0,
+      "path": "shell/body/list-grip",
+      "rect": [
+        584.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize inspector pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "inspector-grip",
+      "label": "inspector pane",
+      "opacity": 1.0,
+      "path": "shell/body/inspector-grip",
+      "rect": [
+        1016.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
     },
     {
       "fill": "#08090cff",
@@ -1679,9 +1776,9 @@
       "path": "shell/status/status-1",
       "rect": [
         102.1,
-        780.5,
+        778.7,
         51.4,
-        17.0
+        20.6
       ],
       "role": "text",
       "text": "3 events"

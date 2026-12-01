@@ -1,0 +1,497 @@
+//! Shell pane layout as pure state: preferred widths, dynamic clamping and
+//! the drag/assistive interaction contract. No toolkit types live here.
+
+use crate::theme::Spacing;
+
+/// One assistive increment of a pane grip, in points.
+pub const STEP: f32 = 8.0;
+
+/// The resizable shell panes. Rail width is shell chrome, not user-resizable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShellPane {
+    Nav,
+    List,
+    Inspector,
+}
+
+impl ShellPane {
+    /// Drag-x sign that enlarges the pane. The inspector is trailing, so
+    /// moving its grip left (negative x) enlarges it.
+    fn drag_sign(self) -> f32 {
+        match self {
+            Self::Nav | Self::List => 1.0,
+            Self::Inspector => -1.0,
+        }
+    }
+}
+
+/// Widths of the three resizable panes, in points.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PaneWidths {
+    pub nav: f32,
+    pub list: f32,
+    pub inspector: f32,
+}
+
+impl PaneWidths {
+    pub fn get(self, pane: ShellPane) -> f32 {
+        match pane {
+            ShellPane::Nav => self.nav,
+            ShellPane::List => self.list,
+            ShellPane::Inspector => self.inspector,
+        }
+    }
+
+    fn set(&mut self, pane: ShellPane, width: f32) {
+        match pane {
+            ShellPane::Nav => self.nav = width,
+            ShellPane::List => self.list = width,
+            ShellPane::Inspector => self.inspector = width,
+        }
+    }
+
+    fn sum(self) -> f32 {
+        self.nav + self.list + self.inspector
+    }
+}
+
+/// Geometry limits derived from the theme's spacing tokens.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PaneMetrics {
+    pub rail_w: f32,
+    pub reading_min_w: f32,
+    pub nav_min_w: f32,
+    pub nav_default_w: f32,
+    pub nav_max_w: f32,
+    pub list_min_w: f32,
+    pub list_default_w: f32,
+    pub list_max_w: f32,
+    pub inspector_min_w: f32,
+    pub inspector_default_w: f32,
+    pub inspector_max_w: f32,
+}
+
+impl PaneMetrics {
+    pub fn from_spacing(s: &Spacing) -> Self {
+        Self {
+            rail_w: s.rail_w,
+            reading_min_w: s.reading_min_w,
+            nav_min_w: s.nav_min_w,
+            nav_default_w: s.nav_w,
+            nav_max_w: s.nav_max_w,
+            list_min_w: s.list_min_w,
+            list_default_w: s.list_w,
+            list_max_w: s.list_max_w,
+            inspector_min_w: s.inspector_min_w,
+            inspector_default_w: s.inspector_w,
+            inspector_max_w: s.inspector_max_w,
+        }
+    }
+
+    fn spec(self, pane: ShellPane) -> (f32, f32, f32) {
+        match pane {
+            ShellPane::Nav => (self.nav_min_w, self.nav_default_w, self.nav_max_w),
+            ShellPane::List => (self.list_min_w, self.list_default_w, self.list_max_w),
+            ShellPane::Inspector => (
+                self.inspector_min_w,
+                self.inspector_default_w,
+                self.inspector_max_w,
+            ),
+        }
+    }
+
+    pub fn min(self, pane: ShellPane) -> f32 {
+        self.spec(pane).0
+    }
+
+    pub fn default(self, pane: ShellPane) -> f32 {
+        self.spec(pane).1
+    }
+
+    pub fn max(self, pane: ShellPane) -> f32 {
+        self.spec(pane).2
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Drag {
+    pane: ShellPane,
+    start: f32,
+}
+
+/// User-preferred pane widths plus the one active drag. Widths are stored
+/// independently; fitting to a narrow window is a presentation-time clamp,
+/// so widening the window restores the user's widths exactly.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PaneLayout {
+    widths: PaneWidths,
+    metrics: PaneMetrics,
+    drag: Option<Drag>,
+}
+
+impl PaneLayout {
+    pub fn new(metrics: PaneMetrics) -> Self {
+        let widths = PaneWidths {
+            nav: metrics.nav_default_w,
+            list: metrics.list_default_w,
+            inspector: metrics.inspector_default_w,
+        };
+        Self {
+            widths,
+            metrics,
+            drag: None,
+        }
+    }
+
+    pub fn metrics(&self) -> PaneMetrics {
+        self.metrics
+    }
+
+    /// The user's stored width for `pane`, independent of the window's
+    /// current adaptive fit.
+    pub fn preferred(&self, pane: ShellPane) -> f32 {
+        self.widths.get(pane)
+    }
+
+    fn clamp_static(&self, pane: ShellPane, width: f32) -> f32 {
+        width
+            .round()
+            .clamp(self.metrics.min(pane), self.metrics.max(pane))
+    }
+
+    fn fixed_w(&self) -> f32 {
+        // Grips overlay the pane hairlines, as system splitters do; only the
+        // rail consumes layout width before the resizable panes.
+        self.metrics.rail_w
+    }
+
+    /// Allocate integer widths no wider than `budget` in proportion to
+    /// `weights`, using largest remainders. The sum never exceeds the
+    /// whole-point budget, so the reading pane keeps the leftover point.
+    fn allocate(weights: [f32; 3], budget: f32) -> [f32; 3] {
+        let budget = budget.floor().max(0.0);
+        if budget == 0.0 {
+            return [0.0; 3];
+        }
+        let total: f32 = weights.iter().sum();
+        if total <= 0.0 {
+            return [0.0; 3];
+        }
+        let mut raw = [0.0; 3];
+        let mut out = [0.0; 3];
+        let mut used = 0.0;
+        for i in 0..3 {
+            raw[i] = weights[i] * budget / total;
+            out[i] = raw[i].floor();
+            used += out[i];
+        }
+        let mut remaining = (budget - used).round() as i32;
+        let mut order = [0usize, 1, 2];
+        order.sort_by(|&a, &b| {
+            (raw[b] - out[b])
+                .total_cmp(&(raw[a] - out[a]))
+                .then(weights[b].total_cmp(&weights[a]))
+                .then(a.cmp(&b))
+        });
+        for &i in &order {
+            if remaining == 0 {
+                break;
+            }
+            if weights[i] > 0.0 {
+                out[i] += 1.0;
+                remaining -= 1;
+            }
+        }
+        // Largest remainders distribute at most one point per positive
+        // weight; this fallback only covers floating-point roundoff.
+        while remaining > 0 {
+            let Some(i) = (0..3)
+                .filter(|&i| weights[i] > 0.0)
+                .max_by(|&a, &b| weights[a].total_cmp(&weights[b]).then(b.cmp(&a)))
+            else {
+                break;
+            };
+            out[i] += 1.0;
+            remaining -= 1;
+        }
+        out
+    }
+
+    /// The widths to render at `viewport_w`. Preferred widths win while
+    /// they fit. When they do not, each pane gives back width in proportion
+    /// to its slack over its minimum; below the minimums, the minimums
+    /// themselves scale down. Preferences themselves are never rewritten.
+    pub fn widths(&self, viewport_w: f32, inspector_open: bool) -> PaneWidths {
+        let mut preferred = self.widths;
+        for pane in [ShellPane::Nav, ShellPane::List, ShellPane::Inspector] {
+            let w = self.clamp_static(pane, preferred.get(pane));
+            preferred.set(pane, w);
+        }
+        if !inspector_open {
+            preferred.inspector = 0.0;
+        }
+        let budget = (viewport_w - self.fixed_w() - self.metrics.reading_min_w).max(0.0);
+        if preferred.sum() <= budget {
+            return preferred;
+        }
+        let mins = [
+            self.metrics.nav_min_w,
+            self.metrics.list_min_w,
+            if inspector_open {
+                self.metrics.inspector_min_w
+            } else {
+                0.0
+            },
+        ];
+        let min_sum: f32 = mins.iter().sum();
+        let out = if budget < min_sum {
+            Self::allocate(mins, budget)
+        } else {
+            let slack = [
+                (preferred.nav - mins[0]).max(0.0),
+                (preferred.list - mins[1]).max(0.0),
+                (preferred.inspector - mins[2]).max(0.0),
+            ];
+            let extra = Self::allocate(slack, budget - min_sum);
+            [mins[0] + extra[0], mins[1] + extra[1], mins[2] + extra[2]]
+        };
+        PaneWidths {
+            nav: out[0],
+            list: out[1],
+            inspector: out[2],
+        }
+    }
+
+    /// The current lower and upper width for `pane` at this viewport. The
+    /// upper bound reserves the reading pane's minimum and the other panes'
+    /// current widths, so one drag can never push central content away.
+    pub fn bounds(&self, pane: ShellPane, viewport_w: f32, inspector_open: bool) -> (f32, f32) {
+        let widths = self.widths(viewport_w, inspector_open);
+        let others = [ShellPane::Nav, ShellPane::List, ShellPane::Inspector]
+            .into_iter()
+            .filter(|p| *p != pane)
+            .map(|p| {
+                if p == ShellPane::Inspector && !inspector_open {
+                    0.0
+                } else {
+                    widths.get(p)
+                }
+            })
+            .sum::<f32>();
+        let available = viewport_w - self.fixed_w() - self.metrics.reading_min_w - others;
+        let upper = self.metrics.max(pane).min(available.floor().max(1.0));
+        let lower = self.metrics.min(pane).min(upper);
+        (lower, upper)
+    }
+
+    fn clamp_dynamic(
+        &self,
+        pane: ShellPane,
+        width: f32,
+        viewport_w: f32,
+        inspector_open: bool,
+    ) -> f32 {
+        let (min, max) = self.bounds(pane, viewport_w, inspector_open);
+        width.round().clamp(min, max)
+    }
+
+    /// Begin a drag and return its exact starting width.
+    pub fn begin_drag(&mut self, pane: ShellPane) -> f32 {
+        let start = self.widths.get(pane);
+        self.drag = Some(Drag { pane, start });
+        start
+    }
+
+    /// Move the active drag by the pointer's cumulative x delta.
+    pub fn drag_by(
+        &mut self,
+        pane: ShellPane,
+        dx: f32,
+        viewport_w: f32,
+        inspector_open: bool,
+    ) -> f32 {
+        let start = match self.drag {
+            Some(d) if d.pane == pane => d.start,
+            _ => self.begin_drag(pane),
+        };
+        let raw = start + pane.drag_sign() * dx;
+        let width = self.clamp_dynamic(pane, raw, viewport_w, inspector_open);
+        self.widths.set(pane, width);
+        self.widths(viewport_w, inspector_open).get(pane)
+    }
+
+    /// Complete the active drag, keeping its last clamped width.
+    pub fn end_drag(&mut self, pane: ShellPane) {
+        if self.drag.is_some_and(|d| d.pane == pane) {
+            self.drag = None;
+        }
+    }
+
+    /// Cancel the active drag, restoring its exact drag-start width rather
+    /// than the last rounded/clamped position.
+    pub fn cancel_drag(&mut self, pane: ShellPane) {
+        if let Some(d) = self.drag.filter(|d| d.pane == pane) {
+            self.widths.set(pane, d.start);
+            self.drag = None;
+        }
+    }
+
+    /// Reset one pane to the theme default, leaving the others independent.
+    pub fn reset_width(&mut self, pane: ShellPane) {
+        self.widths.set(pane, self.metrics.default(pane));
+    }
+
+    /// Set an absolute width, as assistive technology's numeric action does.
+    pub fn set_width(
+        &mut self,
+        pane: ShellPane,
+        width: f32,
+        viewport_w: f32,
+        inspector_open: bool,
+    ) -> f32 {
+        let width = self.clamp_dynamic(pane, width, viewport_w, inspector_open);
+        self.widths.set(pane, width);
+        self.widths(viewport_w, inspector_open).get(pane)
+    }
+
+    /// Move a pane by whole assistive steps of [`STEP`] points.
+    pub fn step_width(
+        &mut self,
+        pane: ShellPane,
+        steps: i32,
+        viewport_w: f32,
+        inspector_open: bool,
+    ) -> f32 {
+        let width = self.widths.get(pane) + steps as f32 * STEP;
+        self.set_width(pane, width, viewport_w, inspector_open)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::Theme;
+
+    fn layout() -> PaneLayout {
+        PaneLayout::new(PaneMetrics::from_spacing(&Theme::dark().spacing))
+    }
+
+    #[test]
+    fn widths_start_at_theme_defaults_and_are_independent() {
+        let t = Theme::dark();
+        let mut panes = layout();
+        assert_eq!(panes.preferred(ShellPane::Nav), t.spacing.nav_w);
+        assert_eq!(panes.preferred(ShellPane::List), t.spacing.list_w);
+        assert_eq!(panes.preferred(ShellPane::Inspector), t.spacing.inspector_w);
+        panes.set_width(ShellPane::List, 400.0, 1280.0, true);
+        assert_eq!(panes.preferred(ShellPane::List), 400.0);
+        assert_eq!(panes.preferred(ShellPane::Nav), t.spacing.nav_w);
+        assert_eq!(panes.preferred(ShellPane::Inspector), t.spacing.inspector_w);
+    }
+
+    #[test]
+    fn widths_clamp_statically_and_round_to_whole_points() {
+        let mut panes = layout();
+        let t = Theme::dark();
+        assert_eq!(
+            panes.set_width(ShellPane::Nav, 10_000.0, 5_000.0, true),
+            t.spacing.nav_max_w
+        );
+        assert_eq!(panes.set_width(ShellPane::List, 281.6, 1280.0, true), 282.0);
+    }
+
+    #[test]
+    fn list_drag_right_grows_and_left_shrinks_while_inspector_has_the_opposite_sign() {
+        let mut panes = layout();
+        let list_start = panes.begin_drag(ShellPane::List);
+        let grown = panes.drag_by(ShellPane::List, 40.0, 1280.0, true);
+        assert_eq!(grown, list_start + 40.0);
+        let shrunk = panes.drag_by(ShellPane::List, -30.0, 1280.0, true);
+        assert_eq!(shrunk, list_start - 30.0);
+        panes.end_drag(ShellPane::List);
+
+        let inspector_start = panes.begin_drag(ShellPane::Inspector);
+        let grown = panes.drag_by(ShellPane::Inspector, -40.0, 1280.0, true);
+        assert_eq!(grown, inspector_start + 40.0);
+        let shrunk = panes.drag_by(ShellPane::Inspector, 25.0, 1280.0, true);
+        assert_eq!(shrunk, inspector_start - 25.0);
+    }
+
+    #[test]
+    fn drags_clamp_before_central_content_can_vanish() {
+        let mut panes = layout();
+        panes.begin_drag(ShellPane::List);
+        let width = panes.drag_by(ShellPane::List, 10_000.0, 960.0, true);
+        let widths = panes.widths(960.0, true);
+        let fixed = panes.metrics().rail_w;
+        let reading = 960.0 - fixed - widths.sum();
+        assert!(
+            reading >= panes.metrics().reading_min_w - 0.5,
+            "reading {reading}"
+        );
+        assert_eq!(width, widths.list);
+    }
+
+    #[test]
+    fn cancellation_restores_the_exact_drag_start_width() {
+        let mut panes = layout();
+        let start = panes.begin_drag(ShellPane::Nav);
+        assert_ne!(panes.drag_by(ShellPane::Nav, 37.0, 1280.0, true), start);
+        panes.cancel_drag(ShellPane::Nav);
+        assert_eq!(panes.preferred(ShellPane::Nav), start);
+    }
+
+    #[test]
+    fn double_click_reset_and_assistive_steps_use_defaults_and_eight_points() {
+        let t = Theme::dark();
+        let mut panes = layout();
+        panes.set_width(ShellPane::Inspector, 300.0, 1280.0, true);
+        panes.reset_width(ShellPane::Inspector);
+        assert_eq!(panes.preferred(ShellPane::Inspector), t.spacing.inspector_w);
+        assert_eq!(
+            panes.step_width(ShellPane::Inspector, 1, 1280.0, true),
+            t.spacing.inspector_w + STEP
+        );
+        assert_eq!(
+            panes.step_width(ShellPane::Inspector, -2, 1280.0, true),
+            t.spacing.inspector_w - STEP
+        );
+    }
+
+    #[test]
+    fn narrow_windows_fit_side_panes_without_erasing_the_reading_pane() {
+        let mut panes = layout();
+        panes.set_width(ShellPane::Nav, 280.0, 1600.0, true);
+        panes.set_width(ShellPane::List, 520.0, 1600.0, true);
+        panes.set_width(ShellPane::Inspector, 420.0, 1600.0, true);
+        let widths = panes.widths(960.0, true);
+        let fixed = panes.metrics().rail_w;
+        let reading = 960.0 - fixed - widths.sum();
+        assert!(
+            reading >= panes.metrics().reading_min_w - 0.5,
+            "reading {reading}, widths {widths:?}"
+        );
+        assert!(widths.sum() <= 960.0 - fixed - panes.metrics().reading_min_w + 0.5);
+        assert!(widths.nav > 0.0 && widths.list > 0.0 && widths.inspector > 0.0);
+    }
+
+    #[test]
+    fn adaptive_fit_is_not_a_destructive_preference_rewrite() {
+        let mut panes = layout();
+        panes.set_width(ShellPane::List, 420.0, 1600.0, true);
+        assert!(panes.widths(960.0, true).list < 420.0);
+        assert_eq!(panes.preferred(ShellPane::List), 420.0);
+        assert_eq!(panes.widths(1600.0, true).list, 420.0);
+    }
+    #[test]
+    fn a_closed_inspector_does_not_consume_central_width_but_keeps_its_preference() {
+        let mut panes = layout();
+        panes.set_width(ShellPane::Inspector, 300.0, 1600.0, true);
+        let closed = panes.widths(1280.0, false);
+        assert_eq!(closed.inspector, 0.0);
+        assert_eq!(panes.preferred(ShellPane::Inspector), 300.0);
+        let open = panes.widths(1280.0, true);
+        assert_eq!(open.inspector, 300.0);
+        assert!(closed.nav + closed.list < open.nav + open.list + open.inspector);
+    }
+}

@@ -645,7 +645,7 @@
         88.0,
         0.0,
         180.0,
-        28.3
+        32.3
       ],
       "role": "group"
     },
@@ -663,14 +663,26 @@
       "text": "Migrate"
     },
     {
-      "label": "Mailboxes",
+      "key": "nav-top-inset",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1",
+      "path": "shell/body/nav/nav-scroll/nav-top-inset",
       "rect": [
         88.0,
-        28.3,
+        32.3,
         180.0,
-        220.0
+        8.0
+      ],
+      "role": "group"
+    },
+    {
+      "label": "Mailboxes",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2",
+      "rect": [
+        88.0,
+        40.3,
+        180.0,
+        260.0
       ],
       "role": "listbox"
     },
@@ -678,13 +690,13 @@
       "fill": "#ffffff14",
       "key": "nav-runs",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs",
       "radius": 4.0,
       "rect": [
         96.0,
-        28.3,
+        40.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option",
       "selected": true
@@ -692,10 +704,10 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#0",
       "rect": [
         104.0,
-        32.3,
+        46.8,
         29.1,
         15.0
       ],
@@ -704,10 +716,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#1",
       "rect": [
         137.1,
-        39.8,
+        54.3,
         92.0,
         0.0
       ],
@@ -716,11 +728,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#2",
       "radius": 999.0,
       "rect": [
         233.1,
-        32.9,
+        47.4,
         18.9,
         13.8
       ],
@@ -729,10 +741,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-runs/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-runs/#2/#0",
       "rect": [
         239.1,
-        32.9,
+        47.4,
         6.9,
         13.8
       ],
@@ -743,23 +755,23 @@
       "fill": "#0e1014ff",
       "key": "nav-new",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new",
       "radius": 4.0,
       "rect": [
         96.0,
-        55.3,
+        72.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new/#0",
       "rect": [
         104.0,
-        59.3,
+        78.8,
         65.6,
         15.0
       ],
@@ -768,10 +780,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-new/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-new/#1",
       "rect": [
         173.6,
-        66.8,
+        86.3,
         78.4,
         0.0
       ],
@@ -781,23 +793,23 @@
       "fill": "#0e1014ff",
       "key": "nav-review",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review",
       "radius": 4.0,
       "rect": [
         96.0,
-        82.3,
+        104.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#0",
       "rect": [
         104.0,
-        86.3,
+        110.8,
         77.4,
         15.0
       ],
@@ -806,10 +818,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#1",
       "rect": [
         185.4,
-        93.8,
+        118.3,
         36.8,
         0.0
       ],
@@ -818,11 +830,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#2",
       "radius": 999.0,
       "rect": [
         226.2,
-        86.9,
+        111.4,
         25.8,
         13.8
       ],
@@ -831,10 +843,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-review/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-review/#2/#0",
       "rect": [
         232.2,
-        86.9,
+        111.4,
         13.8,
         13.8
       ],
@@ -845,23 +857,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:static-site",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site",
       "radius": 4.0,
       "rect": [
         96.0,
-        109.3,
+        136.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#0",
       "rect": [
         104.0,
-        113.3,
+        142.8,
         120.8,
         15.0
       ],
@@ -870,10 +882,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#1",
       "rect": [
         228.8,
-        120.8,
+        150.3,
         0.0,
         0.0
       ],
@@ -882,11 +894,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#2",
       "radius": 999.0,
       "rect": [
         232.8,
-        113.9,
+        143.4,
         19.2,
         13.8
       ],
@@ -895,10 +907,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:static-site/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:static-site/#2/#0",
       "rect": [
         238.8,
-        113.9,
+        143.4,
         7.2,
         13.8
       ],
@@ -909,23 +921,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:blog-cms",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms",
       "radius": 4.0,
       "rect": [
         96.0,
-        136.3,
+        168.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#0",
       "rect": [
         104.0,
-        140.3,
+        174.8,
         103.0,
         15.0
       ],
@@ -934,10 +946,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#1",
       "rect": [
         211.0,
-        147.8,
+        182.3,
         18.2,
         0.0
       ],
@@ -946,11 +958,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#2",
       "radius": 999.0,
       "rect": [
         233.2,
-        140.9,
+        175.4,
         18.8,
         13.8
       ],
@@ -959,10 +971,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:blog-cms/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:blog-cms/#2/#0",
       "rect": [
         239.2,
-        140.9,
+        175.4,
         6.8,
         13.8
       ],
@@ -973,23 +985,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:notes",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes",
       "radius": 4.0,
       "rect": [
         96.0,
-        163.3,
+        200.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes/#0",
       "rect": [
         104.0,
-        167.3,
+        206.8,
         86.7,
         15.0
       ],
@@ -998,10 +1010,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:notes/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:notes/#1",
       "rect": [
         194.7,
-        174.8,
+        214.3,
         57.3,
         0.0
       ],
@@ -1011,23 +1023,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:social",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social",
       "radius": 4.0,
       "rect": [
         96.0,
-        190.3,
+        232.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social/#0",
       "rect": [
         104.0,
-        194.3,
+        238.8,
         128.7,
         15.0
       ],
@@ -1036,10 +1048,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:social/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:social/#1",
       "rect": [
         236.7,
-        201.8,
+        246.3,
         15.3,
         0.0
       ],
@@ -1049,23 +1061,23 @@
       "fill": "#0e1014ff",
       "key": "nav-family:cross-cutting",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting",
       "radius": 4.0,
       "rect": [
         96.0,
-        217.3,
+        264.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting/#0",
       "rect": [
         104.0,
-        221.3,
+        270.8,
         77.6,
         15.0
       ],
@@ -1074,10 +1086,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-family:cross-cutting/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-family:cross-cutting/#1",
       "rect": [
         185.6,
-        228.8,
+        278.3,
         66.4,
         0.0
       ],
@@ -1115,9 +1127,9 @@
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo",
       "rect": [
         268.0,
-        0.0,
+        8.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem",
       "selected": true
@@ -1130,34 +1142,56 @@
       "radius": 1.5,
       "rect": [
         276.0,
-        4.4,
+        14.5,
         3.0,
-        13.2
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo/#1",
+      "rect": [
+        287.0,
+        9.6,
+        293.0,
+        30.8
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo/#1/#0",
       "rect": [
         287.0,
-        3.5,
-        125.8,
+        9.6,
+        293.0,
         15.0
       ],
       "role": "text",
       "text": "mini-hugo"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo/#1/#1",
+      "rect": [
+        287.0,
+        26.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "hugo · report.json boris-hugo-migration-lab schema_version 9 is not supported (known: [1])",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo/#1/#1/#0",
       "rect": [
-        420.8,
-        4.1,
-        80.0,
+        287.0,
+        26.6,
+        213.8,
         13.8
       ],
       "role": "text",
@@ -1167,11 +1201,11 @@
       "color": "#ffb020ff",
       "fill": "#ffb02026",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo/#3",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764003600000-hugo/#1/#1/#1",
       "radius": 999.0,
       "rect": [
         508.8,
-        4.1,
+        26.6,
         71.2,
         13.8
       ],
@@ -1185,34 +1219,56 @@
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000240000-hugo",
       "rect": [
         268.0,
-        22.0,
+        42.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
     {
-      "color": "#e6e9efff",
       "opacity": 1.0,
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000240000-hugo/#0",
       "rect": [
         276.0,
-        25.5,
-        183.2,
+        43.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000240000-hugo/#0/#0",
+      "rect": [
+        276.0,
+        43.6,
+        304.0,
         15.0
       ],
       "role": "text",
       "text": "mini-hugo"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000240000-hugo/#0/#1",
+      "rect": [
+        276.0,
+        60.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "hugo · 0 exact · 5 transformed · 3 unsupported · 4 human_review · 7 to review",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000240000-hugo/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000240000-hugo/#0/#1/#0",
       "rect": [
-        467.2,
-        26.1,
-        80.0,
+        276.0,
+        60.6,
+        271.2,
         13.8
       ],
       "role": "text",
@@ -1222,11 +1278,11 @@
       "color": "#3dff9aff",
       "fill": "#3dff9a26",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000240000-hugo/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000240000-hugo/#0/#1/#1",
       "radius": 999.0,
       "rect": [
         555.2,
-        26.1,
+        60.6,
         24.8,
         13.8
       ],
@@ -1240,34 +1296,56 @@
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000180000-wordpress",
       "rect": [
         268.0,
-        44.0,
+        76.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
     {
-      "color": "#e6e9efff",
       "opacity": 1.0,
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000180000-wordpress/#0",
       "rect": [
         276.0,
-        47.5,
-        183.2,
+        77.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000180000-wordpress/#0/#0",
+      "rect": [
+        276.0,
+        77.6,
+        304.0,
         15.0
       ],
       "role": "text",
       "text": "export.xml"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000180000-wordpress/#0/#1",
+      "rect": [
+        276.0,
+        94.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "wordpress · 2 exact · 2 transformed · 5 human_review · 5 to review",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000180000-wordpress/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000180000-wordpress/#0/#1/#0",
       "rect": [
-        467.2,
-        48.1,
-        80.0,
+        276.0,
+        94.6,
+        271.2,
         13.8
       ],
       "role": "text",
@@ -1277,11 +1355,11 @@
       "color": "#3dff9aff",
       "fill": "#3dff9a26",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000180000-wordpress/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000180000-wordpress/#0/#1/#1",
       "radius": 999.0,
       "rect": [
         555.2,
-        48.1,
+        94.6,
         24.8,
         13.8
       ],
@@ -1295,34 +1373,56 @@
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000120000-substack",
       "rect": [
         268.0,
-        66.0,
+        110.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
     {
-      "color": "#e6e9efff",
       "opacity": 1.0,
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000120000-substack/#0",
       "rect": [
         276.0,
-        69.5,
-        183.2,
+        111.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000120000-substack/#0/#0",
+      "rect": [
+        276.0,
+        111.6,
+        304.0,
         15.0
       ],
       "role": "text",
       "text": "mini-substack"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000120000-substack/#0/#1",
+      "rect": [
+        276.0,
+        128.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "substack · 1 transformed · 8 human_review · 13 to review",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000120000-substack/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000120000-substack/#0/#1/#0",
       "rect": [
-        467.2,
-        70.1,
-        80.0,
+        276.0,
+        128.6,
+        271.2,
         13.8
       ],
       "role": "text",
@@ -1332,11 +1432,11 @@
       "color": "#3dff9aff",
       "fill": "#3dff9a26",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000120000-substack/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000120000-substack/#0/#1/#1",
       "radius": 999.0,
       "rect": [
         555.2,
-        70.1,
+        128.6,
         24.8,
         13.8
       ],
@@ -1350,34 +1450,56 @@
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000060000-jekyll",
       "rect": [
         268.0,
-        88.0,
+        144.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
     {
-      "color": "#e6e9efff",
       "opacity": 1.0,
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000060000-jekyll/#0",
       "rect": [
         276.0,
-        91.5,
-        183.2,
+        145.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000060000-jekyll/#0/#0",
+      "rect": [
+        276.0,
+        145.6,
+        304.0,
         15.0
       ],
       "role": "text",
       "text": "mini-jekyll"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000060000-jekyll/#0/#1",
+      "rect": [
+        276.0,
+        162.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "jekyll · 0 exact · 8 transformed · 1 unsupported · 1 human_review · 8 to review",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000060000-jekyll/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000060000-jekyll/#0/#1/#0",
       "rect": [
-        467.2,
-        92.1,
-        80.0,
+        276.0,
+        162.6,
+        271.2,
         13.8
       ],
       "role": "text",
@@ -1387,11 +1509,11 @@
       "color": "#3dff9aff",
       "fill": "#3dff9a26",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000060000-jekyll/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000060000-jekyll/#0/#1/#1",
       "radius": 999.0,
       "rect": [
         555.2,
-        92.1,
+        162.6,
         24.8,
         13.8
       ],
@@ -1405,34 +1527,56 @@
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000000000-hugo-inventory",
       "rect": [
         268.0,
-        110.0,
+        178.0,
         320.0,
-        22.0
+        34.0
       ],
       "role": "listitem"
     },
     {
-      "color": "#e6e9efff",
       "opacity": 1.0,
       "path": "shell/body/list-pane/list-viewport/list/row-run:1764000000000-hugo-inventory/#0",
       "rect": [
         276.0,
-        113.5,
-        183.2,
+        179.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000000000-hugo-inventory/#0/#0",
+      "rect": [
+        276.0,
+        179.6,
+        304.0,
         15.0
       ],
       "role": "text",
       "text": "mini-hugo"
     },
     {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000000000-hugo-inventory/#0/#1",
+      "rect": [
+        276.0,
+        196.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
       "color": "#8a93a3ff",
       "help": "hugo-inventory · 0 exact · 6 transformed · 3 unsupported · 3 human_review · 6 to review",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000000000-hugo-inventory/#1",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000000000-hugo-inventory/#0/#1/#0",
       "rect": [
-        467.2,
-        114.1,
-        80.0,
+        276.0,
+        196.6,
+        271.2,
         13.8
       ],
       "role": "text",
@@ -1442,11 +1586,11 @@
       "color": "#3dff9aff",
       "fill": "#3dff9a26",
       "opacity": 1.0,
-      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000000000-hugo-inventory/#2",
+      "path": "shell/body/list-pane/list-viewport/list/row-run:1764000000000-hugo-inventory/#0/#1/#1",
       "radius": 999.0,
       "rect": [
         555.2,
-        114.1,
+        196.6,
         24.8,
         13.8
       ],
@@ -1461,7 +1605,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -1473,7 +1617,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -1486,7 +1630,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         63.8
       ],
       "role": "group"
@@ -1498,7 +1642,7 @@
       "rect": [
         604.0,
         16.0,
-        420.0,
+        400.0,
         13.8
       ],
       "role": "group"
@@ -1552,7 +1696,7 @@
       "rect": [
         604.0,
         35.8,
-        420.0,
+        400.0,
         20.0
       ],
       "role": "text",
@@ -1565,7 +1709,7 @@
       "rect": [
         588.0,
         63.8,
-        452.0,
+        432.0,
         1868.3
       ],
       "role": "group"
@@ -1577,7 +1721,7 @@
       "rect": [
         604.0,
         63.8,
-        420.0,
+        400.0,
         15.0
       ],
       "role": "group"
@@ -1602,7 +1746,7 @@
       "rect": [
         708.0,
         63.8,
-        316.0,
+        296.0,
         15.0
       ],
       "role": "text",
@@ -1615,7 +1759,7 @@
       "rect": [
         604.0,
         84.8,
-        420.0,
+        400.0,
         30.0
       ],
       "role": "group"
@@ -1640,7 +1784,7 @@
       "rect": [
         708.0,
         84.8,
-        316.0,
+        296.0,
         30.0
       ],
       "role": "text",
@@ -1653,7 +1797,7 @@
       "rect": [
         604.0,
         120.8,
-        420.0,
+        400.0,
         30.0
       ],
       "role": "group"
@@ -1665,7 +1809,7 @@
       "rect": [
         604.0,
         120.8,
-        420.0,
+        400.0,
         30.0
       ],
       "role": "text",
@@ -1678,7 +1822,7 @@
       "rect": [
         604.0,
         156.8,
-        420.0,
+        400.0,
         27.5
       ],
       "role": "group"
@@ -1703,7 +1847,7 @@
       "rect": [
         708.0,
         156.8,
-        316.0,
+        296.0,
         27.5
       ],
       "role": "text",
@@ -1716,7 +1860,7 @@
       "rect": [
         604.0,
         190.3,
-        420.0,
+        400.0,
         30.0
       ],
       "role": "group"
@@ -1728,7 +1872,7 @@
       "rect": [
         604.0,
         190.3,
-        420.0,
+        400.0,
         30.0
       ],
       "role": "text",
@@ -1741,7 +1885,7 @@
       "rect": [
         604.0,
         226.3,
-        420.0,
+        400.0,
         15.0
       ],
       "role": "group"
@@ -1753,7 +1897,7 @@
       "rect": [
         604.0,
         226.3,
-        420.0,
+        400.0,
         15.0
       ],
       "role": "text",
@@ -1768,7 +1912,7 @@
       "rect": [
         604.0,
         255.3,
-        420.0,
+        400.0,
         1660.8
       ],
       "role": "group"
@@ -1779,7 +1923,7 @@
       "rect": [
         616.0,
         267.3,
-        396.0,
+        376.0,
         13.8
       ],
       "role": "group"
@@ -1817,7 +1961,7 @@
       "rect": [
         616.0,
         289.0,
-        396.0,
+        376.0,
         1615.0
       ],
       "role": "group"
@@ -1830,7 +1974,7 @@
       "rect": [
         616.0,
         289.0,
-        396.0,
+        376.0,
         24.0
       ],
       "role": "heading",
@@ -1844,7 +1988,7 @@
       "rect": [
         616.0,
         325.0,
-        396.0,
+        376.0,
         40.0
       ],
       "role": "text",
@@ -1858,7 +2002,7 @@
       "rect": [
         616.0,
         377.0,
-        396.0,
+        376.0,
         345.5
       ],
       "role": "table"
@@ -1871,7 +2015,7 @@
       "rect": [
         616.5,
         377.5,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -1883,7 +2027,7 @@
       "rect": [
         616.5,
         377.5,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "columnheader"
@@ -1895,7 +2039,7 @@
       "rect": [
         626.5,
         383.5,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -1906,9 +2050,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/th/c1",
       "rect": [
-        927.2,
+        910.8,
         377.5,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "columnheader"
@@ -1918,9 +2062,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/th/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         383.5,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -1934,7 +2078,7 @@
       "rect": [
         616.5,
         409.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -1946,7 +2090,7 @@
       "rect": [
         616.5,
         410.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -1958,7 +2102,7 @@
       "rect": [
         616.5,
         410.0,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "cell"
@@ -1970,7 +2114,7 @@
       "rect": [
         626.5,
         416.0,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -1981,9 +2125,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r0/c1",
       "rect": [
-        927.2,
+        910.8,
         410.0,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "cell"
@@ -1993,9 +2137,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r0/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         416.0,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -2009,7 +2153,7 @@
       "rect": [
         616.5,
         442.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2021,7 +2165,7 @@
       "rect": [
         616.5,
         442.5,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2033,7 +2177,7 @@
       "rect": [
         616.5,
         442.5,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "cell"
@@ -2045,7 +2189,7 @@
       "rect": [
         626.5,
         448.5,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -2056,9 +2200,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r1/c1",
       "rect": [
-        927.2,
+        910.8,
         442.5,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "cell"
@@ -2068,9 +2212,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r1/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         448.5,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -2084,7 +2228,7 @@
       "rect": [
         616.5,
         474.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2096,7 +2240,7 @@
       "rect": [
         616.5,
         475.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2108,7 +2252,7 @@
       "rect": [
         616.5,
         475.0,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "cell"
@@ -2120,7 +2264,7 @@
       "rect": [
         626.5,
         481.0,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -2131,9 +2275,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r2/c1",
       "rect": [
-        927.2,
+        910.8,
         475.0,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "cell"
@@ -2143,9 +2287,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r2/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         481.0,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -2159,7 +2303,7 @@
       "rect": [
         616.5,
         507.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2171,7 +2315,7 @@
       "rect": [
         616.5,
         507.5,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2183,7 +2327,7 @@
       "rect": [
         616.5,
         507.5,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "cell"
@@ -2195,7 +2339,7 @@
       "rect": [
         626.5,
         513.5,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -2206,9 +2350,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r3/c1",
       "rect": [
-        927.2,
+        910.8,
         507.5,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "cell"
@@ -2218,9 +2362,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r3/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         513.5,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -2234,7 +2378,7 @@
       "rect": [
         616.5,
         539.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2246,7 +2390,7 @@
       "rect": [
         616.5,
         540.0,
-        395.0,
+        375.0,
         52.0
       ],
       "role": "row"
@@ -2258,7 +2402,7 @@
       "rect": [
         616.5,
         540.0,
-        310.7,
+        294.3,
         52.0
       ],
       "role": "cell"
@@ -2270,7 +2414,7 @@
       "rect": [
         626.5,
         546.0,
-        290.7,
+        274.3,
         40.0
       ],
       "role": "text",
@@ -2281,9 +2425,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r4/c1",
       "rect": [
-        927.2,
+        910.8,
         540.0,
-        84.3,
+        80.7,
         52.0
       ],
       "role": "cell"
@@ -2293,9 +2437,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r4/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         546.0,
-        64.3,
+        60.7,
         40.0
       ],
       "role": "text",
@@ -2309,7 +2453,7 @@
       "rect": [
         616.5,
         592.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2321,7 +2465,7 @@
       "rect": [
         616.5,
         592.5,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2333,7 +2477,7 @@
       "rect": [
         616.5,
         592.5,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "cell"
@@ -2345,7 +2489,7 @@
       "rect": [
         626.5,
         598.5,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -2356,9 +2500,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r5/c1",
       "rect": [
-        927.2,
+        910.8,
         592.5,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "cell"
@@ -2368,9 +2512,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r5/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         598.5,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -2384,7 +2528,7 @@
       "rect": [
         616.5,
         624.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2396,7 +2540,7 @@
       "rect": [
         616.5,
         625.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2408,7 +2552,7 @@
       "rect": [
         616.5,
         625.0,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "cell"
@@ -2420,7 +2564,7 @@
       "rect": [
         626.5,
         631.0,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -2431,9 +2575,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r6/c1",
       "rect": [
-        927.2,
+        910.8,
         625.0,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "cell"
@@ -2443,9 +2587,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r6/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         631.0,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -2459,7 +2603,7 @@
       "rect": [
         616.5,
         657.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2471,7 +2615,7 @@
       "rect": [
         616.5,
         657.5,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2483,7 +2627,7 @@
       "rect": [
         616.5,
         657.5,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "cell"
@@ -2495,7 +2639,7 @@
       "rect": [
         626.5,
         663.5,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -2506,9 +2650,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r7/c1",
       "rect": [
-        927.2,
+        910.8,
         657.5,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "cell"
@@ -2518,9 +2662,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r7/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         663.5,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -2534,7 +2678,7 @@
       "rect": [
         616.5,
         689.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2546,7 +2690,7 @@
       "rect": [
         616.5,
         690.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2558,7 +2702,7 @@
       "rect": [
         616.5,
         690.0,
-        310.7,
+        294.3,
         32.0
       ],
       "role": "cell"
@@ -2570,7 +2714,7 @@
       "rect": [
         626.5,
         696.0,
-        290.7,
+        274.3,
         20.0
       ],
       "role": "text",
@@ -2581,9 +2725,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r8/c1",
       "rect": [
-        927.2,
+        910.8,
         690.0,
-        84.3,
+        80.7,
         32.0
       ],
       "role": "cell"
@@ -2593,9 +2737,9 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-scroll/reading-body/sketch/#1/b2/r8/c1/#0",
       "rect": [
-        937.2,
+        920.8,
         696.0,
-        64.3,
+        60.7,
         20.0
       ],
       "role": "text",
@@ -2609,7 +2753,7 @@
       "rect": [
         616.0,
         746.5,
-        396.0,
+        376.0,
         21.0
       ],
       "role": "heading",
@@ -2623,7 +2767,7 @@
       "rect": [
         616.0,
         777.5,
-        396.0,
+        376.0,
         503.0
       ],
       "role": "table"
@@ -2636,7 +2780,7 @@
       "rect": [
         616.5,
         778.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2774,7 +2918,7 @@
       "rect": [
         616.5,
         810.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2786,7 +2930,7 @@
       "rect": [
         616.5,
         810.5,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -2924,7 +3068,7 @@
       "rect": [
         616.5,
         842.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -2936,7 +3080,7 @@
       "rect": [
         616.5,
         843.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -3074,7 +3218,7 @@
       "rect": [
         616.5,
         875.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -3086,7 +3230,7 @@
       "rect": [
         616.5,
         875.5,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -3224,7 +3368,7 @@
       "rect": [
         616.5,
         907.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -3236,7 +3380,7 @@
       "rect": [
         616.5,
         908.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -3374,7 +3518,7 @@
       "rect": [
         616.5,
         940.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -3386,7 +3530,7 @@
       "rect": [
         616.5,
         940.5,
-        395.0,
+        375.0,
         52.0
       ],
       "role": "row"
@@ -3524,7 +3668,7 @@
       "rect": [
         616.5,
         992.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -3536,7 +3680,7 @@
       "rect": [
         616.5,
         993.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -3674,7 +3818,7 @@
       "rect": [
         616.5,
         1025.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -3686,7 +3830,7 @@
       "rect": [
         616.5,
         1025.5,
-        395.0,
+        375.0,
         52.0
       ],
       "role": "row"
@@ -3824,7 +3968,7 @@
       "rect": [
         616.5,
         1077.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -3836,7 +3980,7 @@
       "rect": [
         616.5,
         1078.0,
-        395.0,
+        375.0,
         52.0
       ],
       "role": "row"
@@ -3974,7 +4118,7 @@
       "rect": [
         616.5,
         1130.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -3986,7 +4130,7 @@
       "rect": [
         616.5,
         1130.5,
-        395.0,
+        375.0,
         52.0
       ],
       "role": "row"
@@ -4124,7 +4268,7 @@
       "rect": [
         616.5,
         1182.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -4136,7 +4280,7 @@
       "rect": [
         616.5,
         1183.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -4274,7 +4418,7 @@
       "rect": [
         616.5,
         1215.0,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -4286,7 +4430,7 @@
       "rect": [
         616.5,
         1215.5,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -4424,7 +4568,7 @@
       "rect": [
         616.5,
         1247.5,
-        395.0,
+        375.0,
         0.5
       ],
       "role": "group"
@@ -4436,7 +4580,7 @@
       "rect": [
         616.5,
         1248.0,
-        395.0,
+        375.0,
         32.0
       ],
       "role": "row"
@@ -4574,7 +4718,7 @@
       "rect": [
         616.0,
         1304.5,
-        396.0,
+        376.0,
         21.0
       ],
       "role": "heading",
@@ -4587,7 +4731,7 @@
       "rect": [
         616.0,
         1335.5,
-        396.0,
+        376.0,
         192.0
       ],
       "role": "list"
@@ -4599,7 +4743,7 @@
       "rect": [
         616.0,
         1335.5,
-        396.0,
+        376.0,
         40.0
       ],
       "role": "listitem"
@@ -4623,7 +4767,7 @@
       "rect": [
         648.0,
         1335.5,
-        364.0,
+        344.0,
         40.0
       ],
       "role": "group"
@@ -4636,7 +4780,7 @@
       "rect": [
         648.0,
         1335.5,
-        364.0,
+        344.0,
         40.0
       ],
       "role": "text",
@@ -4649,7 +4793,7 @@
       "rect": [
         616.0,
         1379.5,
-        396.0,
+        376.0,
         60.0
       ],
       "role": "listitem"
@@ -4673,7 +4817,7 @@
       "rect": [
         648.0,
         1379.5,
-        364.0,
+        344.0,
         60.0
       ],
       "role": "group"
@@ -4686,7 +4830,7 @@
       "rect": [
         648.0,
         1379.5,
-        364.0,
+        344.0,
         60.0
       ],
       "role": "text",
@@ -4699,7 +4843,7 @@
       "rect": [
         616.0,
         1443.5,
-        396.0,
+        376.0,
         40.0
       ],
       "role": "listitem"
@@ -4723,7 +4867,7 @@
       "rect": [
         648.0,
         1443.5,
-        364.0,
+        344.0,
         40.0
       ],
       "role": "group"
@@ -4736,7 +4880,7 @@
       "rect": [
         648.0,
         1443.5,
-        364.0,
+        344.0,
         40.0
       ],
       "role": "text",
@@ -4749,7 +4893,7 @@
       "rect": [
         616.0,
         1487.5,
-        396.0,
+        376.0,
         40.0
       ],
       "role": "listitem"
@@ -4773,7 +4917,7 @@
       "rect": [
         648.0,
         1487.5,
-        364.0,
+        344.0,
         40.0
       ],
       "role": "group"
@@ -4786,7 +4930,7 @@
       "rect": [
         648.0,
         1487.5,
-        364.0,
+        344.0,
         40.0
       ],
       "role": "text",
@@ -4800,7 +4944,7 @@
       "rect": [
         616.0,
         1551.5,
-        396.0,
+        376.0,
         21.0
       ],
       "role": "heading",
@@ -5215,7 +5359,7 @@
       "rect": [
         616.0,
         1737.0,
-        396.0,
+        376.0,
         21.0
       ],
       "role": "heading",
@@ -5228,7 +5372,7 @@
       "rect": [
         616.0,
         1768.0,
-        396.0,
+        376.0,
         64.0
       ],
       "role": "list"
@@ -5240,7 +5384,7 @@
       "rect": [
         616.0,
         1768.0,
-        396.0,
+        376.0,
         40.0
       ],
       "role": "listitem"
@@ -5264,7 +5408,7 @@
       "rect": [
         648.0,
         1768.0,
-        364.0,
+        344.0,
         40.0
       ],
       "role": "group"
@@ -5277,7 +5421,7 @@
       "rect": [
         648.0,
         1768.0,
-        364.0,
+        344.0,
         40.0
       ],
       "role": "text",
@@ -5290,7 +5434,7 @@
       "rect": [
         616.0,
         1812.0,
-        396.0,
+        376.0,
         20.0
       ],
       "role": "listitem"
@@ -5314,7 +5458,7 @@
       "rect": [
         648.0,
         1812.0,
-        364.0,
+        344.0,
         20.0
       ],
       "role": "group"
@@ -5327,7 +5471,7 @@
       "rect": [
         648.0,
         1812.0,
-        364.0,
+        344.0,
         20.0
       ],
       "role": "text",
@@ -5341,7 +5485,7 @@
       "rect": [
         616.0,
         1844.0,
-        396.0,
+        376.0,
         60.0
       ],
       "role": "text",
@@ -5354,9 +5498,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "complementary"
@@ -5366,9 +5510,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "group"
@@ -5379,10 +5523,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
-        28.3
+        260.0,
+        32.3
       ],
       "role": "group"
     },
@@ -5391,9 +5535,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head/#0",
       "rect": [
-        1048.0,
+        1028.0,
         8.0,
-        224.0,
+        244.0,
         16.3
       ],
       "role": "text",
@@ -5404,10 +5548,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body",
       "rect": [
-        1040.0,
-        28.3,
-        240.0,
-        337.8
+        1020.0,
+        32.3,
+        260.0,
+        345.8
       ],
       "role": "group"
     },
@@ -5416,9 +5560,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges",
       "rect": [
-        1048.0,
-        28.3,
-        224.0,
+        1028.0,
+        40.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5430,8 +5574,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-0",
       "radius": 999.0,
       "rect": [
-        1048.0,
-        28.3,
+        1028.0,
+        40.3,
         24.8,
         13.8
       ],
@@ -5442,8 +5586,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-0/#0",
       "rect": [
-        1054.0,
-        28.3,
+        1034.0,
+        40.3,
         12.8,
         13.8
       ],
@@ -5457,8 +5601,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-1",
       "radius": 999.0,
       "rect": [
-        1076.8,
-        28.3,
+        1056.8,
+        40.3,
         106.3,
         13.8
       ],
@@ -5469,8 +5613,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-badges/badge-1/#0",
       "rect": [
-        1082.8,
-        28.3,
+        1062.8,
+        40.3,
         94.3,
         13.8
       ],
@@ -5482,9 +5626,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-run",
       "rect": [
-        1048.0,
-        46.0,
-        224.0,
+        1028.0,
+        58.0,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5494,8 +5638,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-run/#0",
       "rect": [
-        1048.0,
-        46.0,
+        1028.0,
+        58.0,
         72.0,
         13.8
       ],
@@ -5507,9 +5651,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-run/#1",
       "rect": [
-        1128.0,
-        46.0,
-        144.0,
+        1108.0,
+        58.0,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -5520,9 +5664,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-mode",
       "rect": [
-        1048.0,
-        63.8,
-        224.0,
+        1028.0,
+        75.8,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5532,8 +5676,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-mode/#0",
       "rect": [
-        1048.0,
-        63.8,
+        1028.0,
+        75.8,
         72.0,
         13.8
       ],
@@ -5545,9 +5689,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-mode/#1",
       "rect": [
-        1128.0,
-        63.8,
-        144.0,
+        1108.0,
+        75.8,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -5558,9 +5702,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format",
       "rect": [
-        1048.0,
-        81.5,
-        224.0,
+        1028.0,
+        93.5,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5570,8 +5714,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format/#0",
       "rect": [
-        1048.0,
-        81.5,
+        1028.0,
+        93.5,
         72.0,
         13.8
       ],
@@ -5583,9 +5727,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format/#1",
       "rect": [
-        1128.0,
-        81.5,
-        144.0,
+        1108.0,
+        93.5,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -5596,9 +5740,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-schema",
       "rect": [
-        1048.0,
-        99.3,
-        224.0,
+        1028.0,
+        111.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5608,8 +5752,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-schema/#0",
       "rect": [
-        1048.0,
-        99.3,
+        1028.0,
+        111.3,
         72.0,
         13.8
       ],
@@ -5621,9 +5765,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-schema/#1",
       "rect": [
-        1128.0,
-        99.3,
-        144.0,
+        1108.0,
+        111.3,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -5634,9 +5778,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-lab version",
       "rect": [
-        1048.0,
-        117.0,
-        224.0,
+        1028.0,
+        129.0,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5646,8 +5790,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-lab version/#0",
       "rect": [
-        1048.0,
-        117.0,
+        1028.0,
+        129.0,
         72.0,
         13.8
       ],
@@ -5659,9 +5803,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-lab version/#1",
       "rect": [
-        1128.0,
-        117.0,
-        144.0,
+        1108.0,
+        129.0,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -5672,9 +5816,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-lab binary",
       "rect": [
-        1048.0,
-        134.8,
-        224.0,
+        1028.0,
+        146.8,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -5684,9 +5828,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-lab binary/field-lab binary-head",
       "rect": [
-        1048.0,
-        134.8,
-        224.0,
+        1028.0,
+        146.8,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -5696,8 +5840,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-lab binary/field-lab binary-head/#0",
       "rect": [
-        1048.0,
-        135.9,
+        1028.0,
+        147.9,
         72.0,
         13.8
       ],
@@ -5706,13 +5850,12 @@
     },
     {
       "color": "#e6e9efff",
-      "help": "boris-migration-lab/0.8.1",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-lab binary/field-lab binary-head/#1",
       "rect": [
-        1128.0,
-        135.9,
-        118.0,
+        1108.0,
+        147.9,
+        138.0,
         13.8
       ],
       "role": "text",
@@ -5727,7 +5870,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        134.8,
+        146.8,
         18.0,
         16.0
       ],
@@ -5739,7 +5882,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-lab binary/field-lab binary-head/field-lab binary-expand/#0",
       "rect": [
         1258.0,
-        137.8,
+        149.8,
         10.0,
         10.0
       ],
@@ -5750,9 +5893,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-Boris pin",
       "rect": [
-        1048.0,
-        154.8,
-        224.0,
+        1028.0,
+        166.8,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -5762,9 +5905,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-Boris pin/field-Boris pin-head",
       "rect": [
-        1048.0,
-        154.8,
-        224.0,
+        1028.0,
+        166.8,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -5774,8 +5917,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-Boris pin/field-Boris pin-head/#0",
       "rect": [
-        1048.0,
-        155.9,
+        1028.0,
+        167.9,
         72.0,
         13.8
       ],
@@ -5787,9 +5930,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-Boris pin/field-Boris pin-head/#1",
       "rect": [
-        1128.0,
-        155.9,
-        118.0,
+        1108.0,
+        167.9,
+        138.0,
         13.8
       ],
       "role": "text",
@@ -5804,7 +5947,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        154.8,
+        166.8,
         18.0,
         16.0
       ],
@@ -5816,7 +5959,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-Boris pin/field-Boris pin-head/field-Boris pin-expand/#0",
       "rect": [
         1258.0,
-        157.8,
+        169.8,
         10.0,
         10.0
       ],
@@ -5827,9 +5970,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-argv",
       "rect": [
-        1048.0,
-        174.8,
-        224.0,
+        1028.0,
+        186.8,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -5839,9 +5982,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-argv/field-argv-head",
       "rect": [
-        1048.0,
-        174.8,
-        224.0,
+        1028.0,
+        186.8,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -5851,8 +5994,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-argv/field-argv-head/#0",
       "rect": [
-        1048.0,
-        175.9,
+        1028.0,
+        187.9,
         72.0,
         13.8
       ],
@@ -5865,9 +6008,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-argv/field-argv-head/#1",
       "rect": [
-        1128.0,
-        175.9,
-        118.0,
+        1108.0,
+        187.9,
+        138.0,
         13.8
       ],
       "role": "text",
@@ -5882,7 +6025,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        174.8,
+        186.8,
         18.0,
         16.0
       ],
@@ -5894,7 +6037,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-argv/field-argv-head/field-argv-expand/#0",
       "rect": [
         1258.0,
-        177.8,
+        189.8,
         10.0,
         10.0
       ],
@@ -5905,9 +6048,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-exit code",
       "rect": [
-        1048.0,
-        194.8,
-        224.0,
+        1028.0,
+        206.8,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5917,8 +6060,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-exit code/#0",
       "rect": [
-        1048.0,
-        194.8,
+        1028.0,
+        206.8,
         72.0,
         13.8
       ],
@@ -5930,9 +6073,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-exit code/#1",
       "rect": [
-        1128.0,
-        194.8,
-        144.0,
+        1108.0,
+        206.8,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -5943,9 +6086,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-ended",
       "rect": [
-        1048.0,
-        212.5,
-        224.0,
+        1028.0,
+        224.5,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5955,8 +6098,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-ended/#0",
       "rect": [
-        1048.0,
-        212.5,
+        1028.0,
+        224.5,
         72.0,
         13.8
       ],
@@ -5968,9 +6111,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-ended/#1",
       "rect": [
-        1128.0,
-        212.5,
-        144.0,
+        1108.0,
+        224.5,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -5981,9 +6124,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-duration",
       "rect": [
-        1048.0,
-        230.3,
-        224.0,
+        1028.0,
+        242.3,
+        244.0,
         13.8
       ],
       "role": "group"
@@ -5993,8 +6136,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-duration/#0",
       "rect": [
-        1048.0,
-        230.3,
+        1028.0,
+        242.3,
         72.0,
         13.8
       ],
@@ -6006,9 +6149,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-duration/#1",
       "rect": [
-        1128.0,
-        230.3,
-        144.0,
+        1108.0,
+        242.3,
+        164.0,
         13.8
       ],
       "role": "text",
@@ -6019,9 +6162,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-output",
       "rect": [
-        1048.0,
-        248.0,
-        224.0,
+        1028.0,
+        260.0,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -6031,9 +6174,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-output/field-output-head",
       "rect": [
-        1048.0,
-        248.0,
-        224.0,
+        1028.0,
+        260.0,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -6043,8 +6186,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-output/field-output-head/#0",
       "rect": [
-        1048.0,
-        249.1,
+        1028.0,
+        261.1,
         72.0,
         13.8
       ],
@@ -6057,9 +6200,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-output/field-output-head/#1",
       "rect": [
-        1128.0,
-        249.1,
-        118.0,
+        1108.0,
+        261.1,
+        138.0,
         13.8
       ],
       "role": "text",
@@ -6074,7 +6217,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        248.0,
+        260.0,
         18.0,
         16.0
       ],
@@ -6086,7 +6229,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-output/field-output-head/field-output-expand/#0",
       "rect": [
         1258.0,
-        251.0,
+        263.0,
         10.0,
         10.0
       ],
@@ -6097,9 +6240,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-provenance",
       "rect": [
-        1048.0,
-        268.0,
-        224.0,
+        1028.0,
+        280.0,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -6109,9 +6252,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-provenance/field-provenance-head",
       "rect": [
-        1048.0,
-        268.0,
-        224.0,
+        1028.0,
+        280.0,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -6121,8 +6264,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-provenance/field-provenance-head/#0",
       "rect": [
-        1048.0,
-        269.1,
+        1028.0,
+        281.1,
         72.0,
         13.8
       ],
@@ -6135,9 +6278,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-provenance/field-provenance-head/#1",
       "rect": [
-        1128.0,
-        269.1,
-        118.0,
+        1108.0,
+        281.1,
+        138.0,
         13.8
       ],
       "role": "text",
@@ -6152,7 +6295,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        268.0,
+        280.0,
         18.0,
         16.0
       ],
@@ -6164,7 +6307,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-provenance/field-provenance-head/field-provenance-expand/#0",
       "rect": [
         1258.0,
-        271.0,
+        283.0,
         10.0,
         10.0
       ],
@@ -6176,9 +6319,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0",
       "rect": [
-        1048.0,
-        296.0,
-        224.0,
+        1028.0,
+        308.0,
+        244.0,
         15.0
       ],
       "role": "button"
@@ -6188,8 +6331,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/#0",
       "rect": [
-        1048.0,
-        297.5,
+        1028.0,
+        309.5,
         12.0,
         12.0
       ],
@@ -6200,8 +6343,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/#1",
       "rect": [
-        1064.0,
-        296.0,
+        1044.0,
+        308.0,
         36.2,
         15.0
       ],
@@ -6215,8 +6358,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/list-0-count",
       "radius": 999.0,
       "rect": [
-        1104.2,
-        296.6,
+        1084.2,
+        308.6,
         16.6,
         13.8
       ],
@@ -6227,8 +6370,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/list-0-count/#0",
       "rect": [
-        1110.2,
-        296.6,
+        1090.2,
+        308.6,
         4.6,
         13.8
       ],
@@ -6240,9 +6383,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0-0",
       "rect": [
-        1048.0,
-        315.0,
-        224.0,
+        1028.0,
+        327.0,
+        244.0,
         16.0
       ],
       "role": "group"
@@ -6253,9 +6396,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0-0/#0",
       "rect": [
-        1048.0,
-        315.0,
-        202.0,
+        1028.0,
+        327.0,
+        222.0,
         13.8
       ],
       "role": "text",
@@ -6270,7 +6413,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        315.0,
+        327.0,
         18.0,
         16.0
       ],
@@ -6282,7 +6425,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0-0/list-0-0-expand/#0",
       "rect": [
         1258.0,
-        318.0,
+        330.0,
         10.0,
         10.0
       ],
@@ -6294,9 +6437,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-1",
       "rect": [
-        1048.0,
-        343.0,
-        224.0,
+        1028.0,
+        355.0,
+        244.0,
         15.0
       ],
       "role": "button"
@@ -6306,8 +6449,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-1/#0",
       "rect": [
-        1048.0,
-        344.5,
+        1028.0,
+        356.5,
         12.0,
         12.0
       ],
@@ -6318,8 +6461,8 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-1/#1",
       "rect": [
-        1064.0,
-        343.0,
+        1044.0,
+        355.0,
         41.6,
         15.0
       ],
@@ -6333,8 +6476,8 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-1/list-1-count",
       "radius": 999.0,
       "rect": [
-        1109.6,
-        343.6,
+        1089.6,
+        355.6,
         19.1,
         13.8
       ],
@@ -6345,13 +6488,55 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-1/list-1-count/#0",
       "rect": [
-        1115.6,
-        343.6,
+        1095.6,
+        355.6,
         7.1,
         13.8
       ],
       "role": "text",
       "text": "0"
+    },
+    {
+      "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "nav-grip",
+      "label": "navigation pane",
+      "opacity": 1.0,
+      "path": "shell/body/nav-grip",
+      "rect": [
+        264.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize list pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "list-grip",
+      "label": "list pane",
+      "opacity": 1.0,
+      "path": "shell/body/list-grip",
+      "rect": [
+        584.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize inspector pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "inspector-grip",
+      "label": "inspector pane",
+      "opacity": 1.0,
+      "path": "shell/body/inspector-grip",
+      "rect": [
+        1016.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
     },
     {
       "fill": "#08090cff",
@@ -6415,9 +6600,9 @@
       "path": "shell/status/status-1",
       "rect": [
         102.1,
-        780.5,
+        778.7,
         51.4,
-        17.0
+        20.6
       ],
       "role": "text",
       "text": "3 events"

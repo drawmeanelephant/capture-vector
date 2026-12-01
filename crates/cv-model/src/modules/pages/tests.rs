@@ -63,6 +63,14 @@ fn mailbox_tree_nests_parents_and_lists_children() {
         ]
     );
     assert_eq!(m.list_len(Some("orphans")), 1);
+
+    let trunk = m.row(None, 1);
+    assert_eq!(trunk.title, "  guides/index.md");
+    assert_eq!(trunk.detail, "GUIDES · 2 satellites");
+    assert!(trunk.path, "page paths take the primary, path-aware line");
+    let child = m.row(Some("tree:guides"), 0);
+    assert_eq!(child.title, "guides/a.md");
+    assert_eq!(child.detail, "A");
 }
 
 #[test]

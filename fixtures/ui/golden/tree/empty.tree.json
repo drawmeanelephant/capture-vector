@@ -569,7 +569,7 @@
         88.0,
         0.0,
         180.0,
-        28.3
+        32.3
       ],
       "role": "group"
     },
@@ -587,14 +587,26 @@
       "text": "Pages"
     },
     {
-      "label": "Mailboxes",
+      "key": "nav-top-inset",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1",
+      "path": "shell/body/nav/nav-scroll/nav-top-inset",
       "rect": [
         88.0,
-        28.3,
+        32.3,
         180.0,
-        112.0
+        8.0
+      ],
+      "role": "group"
+    },
+    {
+      "label": "Mailboxes",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2",
+      "rect": [
+        88.0,
+        40.3,
+        180.0,
+        132.0
       ],
       "role": "listbox"
     },
@@ -602,13 +614,13 @@
       "fill": "#ffffff14",
       "key": "nav-all",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-all",
+      "path": "shell/body/nav/nav-scroll/#2/nav-all",
       "radius": 4.0,
       "rect": [
         96.0,
-        28.3,
+        40.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option",
       "selected": true
@@ -616,10 +628,10 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-all/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-all/#0",
       "rect": [
         104.0,
-        32.3,
+        46.8,
         53.7,
         15.0
       ],
@@ -628,10 +640,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-all/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-all/#1",
       "rect": [
         161.7,
-        39.8,
+        54.3,
         67.2,
         0.0
       ],
@@ -640,11 +652,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-all/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-all/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        32.9,
+        47.4,
         19.1,
         13.8
       ],
@@ -653,10 +665,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-all/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-all/#2/#0",
       "rect": [
         238.9,
-        32.9,
+        47.4,
         7.1,
         13.8
       ],
@@ -667,23 +679,23 @@
       "fill": "#0e1014ff",
       "key": "nav-trunks",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-trunks",
+      "path": "shell/body/nav/nav-scroll/#2/nav-trunks",
       "radius": 4.0,
       "rect": [
         96.0,
-        55.3,
+        72.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-trunks/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-trunks/#0",
       "rect": [
         104.0,
-        59.3,
+        78.8,
         38.7,
         15.0
       ],
@@ -692,10 +704,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-trunks/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-trunks/#1",
       "rect": [
         146.7,
-        66.8,
+        86.3,
         82.2,
         0.0
       ],
@@ -704,11 +716,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-trunks/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-trunks/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        59.9,
+        79.4,
         19.1,
         13.8
       ],
@@ -717,10 +729,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-trunks/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-trunks/#2/#0",
       "rect": [
         238.9,
-        59.9,
+        79.4,
         7.1,
         13.8
       ],
@@ -731,23 +743,23 @@
       "fill": "#0e1014ff",
       "key": "nav-issues",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-issues",
+      "path": "shell/body/nav/nav-scroll/#2/nav-issues",
       "radius": 4.0,
       "rect": [
         96.0,
-        82.3,
+        104.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-issues/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-issues/#0",
       "rect": [
         104.0,
-        86.3,
+        110.8,
         94.1,
         15.0
       ],
@@ -756,10 +768,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-issues/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-issues/#1",
       "rect": [
         202.1,
-        93.8,
+        118.3,
         26.8,
         0.0
       ],
@@ -768,11 +780,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-issues/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-issues/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        86.9,
+        111.4,
         19.1,
         13.8
       ],
@@ -781,10 +793,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-issues/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-issues/#2/#0",
       "rect": [
         238.9,
-        86.9,
+        111.4,
         7.1,
         13.8
       ],
@@ -795,23 +807,23 @@
       "fill": "#0e1014ff",
       "key": "nav-orphans",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-orphans",
+      "path": "shell/body/nav/nav-scroll/#2/nav-orphans",
       "radius": 4.0,
       "rect": [
         96.0,
-        109.3,
+        136.3,
         164.0,
-        23.0
+        28.0
       ],
       "role": "option"
     },
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-orphans/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-orphans/#0",
       "rect": [
         104.0,
-        113.3,
+        142.8,
         83.7,
         15.0
       ],
@@ -820,10 +832,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-orphans/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-orphans/#1",
       "rect": [
         191.7,
-        120.8,
+        150.3,
         37.2,
         0.0
       ],
@@ -832,11 +844,11 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-orphans/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-orphans/#2",
       "radius": 999.0,
       "rect": [
         232.9,
-        113.9,
+        143.4,
         19.1,
         13.8
       ],
@@ -845,10 +857,10 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#1/nav-orphans/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-orphans/#2/#0",
       "rect": [
         238.9,
-        113.9,
+        143.4,
         7.1,
         13.8
       ],
@@ -1313,7 +1325,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -1325,7 +1337,7 @@
       "rect": [
         588.0,
         0.0,
-        452.0,
+        432.0,
         778.0
       ],
       "role": "group"
@@ -1335,7 +1347,7 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-empty/#0",
       "rect": [
-        800.0,
+        790.0,
         352.0,
         28.0,
         28.0
@@ -1348,7 +1360,7 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-empty/reading-empty-title",
       "rect": [
-        760.6,
+        750.6,
         388.0,
         106.9,
         16.3
@@ -1362,7 +1374,7 @@
       "opacity": 1.0,
       "path": "shell/body/reading/reading-empty/reading-empty-hint",
       "rect": [
-        719.2,
+        709.2,
         412.3,
         189.7,
         13.8
@@ -1377,9 +1389,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "complementary"
@@ -1389,9 +1401,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
+        260.0,
         778.0
       ],
       "role": "group"
@@ -1402,10 +1414,10 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head",
       "rect": [
-        1040.0,
+        1020.0,
         0.0,
-        240.0,
-        28.3
+        260.0,
+        32.3
       ],
       "role": "group"
     },
@@ -1414,9 +1426,9 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-head/#0",
       "rect": [
-        1048.0,
+        1028.0,
         8.0,
-        224.0,
+        244.0,
         16.3
       ],
       "role": "text",
@@ -1427,12 +1439,54 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body",
       "rect": [
-        1040.0,
-        28.3,
-        240.0,
-        8.0
+        1020.0,
+        32.3,
+        260.0,
+        16.0
       ],
       "role": "group"
+    },
+    {
+      "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "nav-grip",
+      "label": "navigation pane",
+      "opacity": 1.0,
+      "path": "shell/body/nav-grip",
+      "rect": [
+        264.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize list pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "list-grip",
+      "label": "list pane",
+      "opacity": 1.0,
+      "path": "shell/body/list-grip",
+      "rect": [
+        584.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize inspector pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "inspector-grip",
+      "label": "inspector pane",
+      "opacity": 1.0,
+      "path": "shell/body/inspector-grip",
+      "rect": [
+        1016.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
     },
     {
       "fill": "#08090cff",
@@ -1496,9 +1550,9 @@
       "path": "shell/status/status-1",
       "rect": [
         96.6,
-        780.5,
+        778.7,
         51.6,
-        17.0
+        20.6
       ],
       "role": "text",
       "text": "0 events"

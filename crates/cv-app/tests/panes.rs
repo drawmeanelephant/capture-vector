@@ -2,6 +2,7 @@
 //! transition, the advisory sketch frame and centred empty states.
 
 use cv_app::{SCENES, init};
+use cv_model::panes::ShellPane;
 use cv_model::theme::Rgba;
 use cv_widgets::harness::Harness;
 use cv_widgets::keys;
@@ -160,4 +161,210 @@ fn the_inspector_slides_in_from_its_edge_unless_motion_is_reduced() {
     );
     let (first, settled) = inspector_entry("light");
     assert_eq!(first, settled, "reduced motion lands at once");
+}
+
+fn find_a11y<'a>(v: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+    if v["key"] == key {
+        return Some(v);
+    }
+    v["children"]
+        .as_array()?
+        .iter()
+        .find_map(|c| find_a11y(c, key))
+}
+
+fn a11y_actions(v: &serde_json::Value) -> Vec<&str> {
+    v["actions"].as_array().map_or(Vec::new(), |a| {
+        a.iter().filter_map(|x| x.as_str()).collect()
+    })
+}
+
+fn drag(h: &mut Harness, key: &str, dx: f32) {
+    let (x, y) = h.rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
+    h.rt.pointer_down(x, y);
+    h.rt.pointer_move(x + dx, y);
+    h.rt.pointer_up(x + dx, y);
+    h.settle();
+}
+
+fn double_press(h: &mut Harness, key: &str) {
+    let (x, y) = h.rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
+    for _ in 0..2 {
+        h.rt.pointer_down(x, y);
+        h.rt.pointer_up(x, y);
+    }
+    h.settle();
+}
+
+#[test]
+fn pane_grips_are_accessible_splitters_with_ranges_and_steps() {
+    let h = scene("pages");
+    let tree = h.rt.accessibility_json();
+    for (key, pane, name) in [
+        ("nav-grip", ShellPane::Nav, "navigation pane"),
+        ("list-grip", ShellPane::List, "list pane"),
+        ("inspector-grip", ShellPane::Inspector, "inspector pane"),
+    ] {
+        let e =
+            h.rt.elements()
+                .into_iter()
+                .find(|e| e.key.as_deref() == Some(key))
+                .unwrap_or_else(|| panic!("{key} not mounted"));
+        assert_eq!(e.role, "separator");
+        assert_eq!(e.label.as_deref(), Some(name));
+        assert!(e.help.as_deref().is_some_and(|h| h.contains("8-point")));
+        assert_eq!(e.rect[2], h.state().theme.spacing.pane_grip_w);
+
+        let node = find_a11y(&tree, key).unwrap_or_else(|| panic!("{key} not in a11y tree"));
+        assert_eq!(node["role"].as_str(), Some("splitter"), "{key}");
+        assert_eq!(node["name"].as_str(), Some(name), "{key}");
+        assert_eq!(node["orientation"].as_str(), Some("vertical"), "{key}");
+        let (min, max) = h.state().panes.bounds(pane, 1280.0, true);
+        let want = serde_json::json!([
+            h.state().panes.widths(1280.0, true).get(pane),
+            min,
+            max,
+            8.0
+        ]);
+        assert_eq!(node["range"], want, "{key}");
+        for action in ["increment", "decrement", "set-value"] {
+            assert!(a11y_actions(node).contains(&action), "{key}: {action}");
+        }
+    }
+}
+
+#[test]
+fn dragging_list_and_inspector_grips_resizes_in_the_expected_directions() {
+    let mut h = scene("pages");
+    let list0 = el(&h, "list-pane").rect[2];
+    let reading0 = el(&h, "reading").rect[2];
+    drag(&mut h, "list-grip", 48.0);
+    let list1 = el(&h, "list-pane").rect[2];
+    let reading1 = el(&h, "reading").rect[2];
+    assert_eq!(list1, list0 + 48.0, "list follows the pointer");
+    assert_eq!(
+        reading1,
+        reading0 - 48.0,
+        "the reading pane gives up the same width"
+    );
+    assert_eq!(h.state().panes.preferred(ShellPane::List), list1);
+
+    let inspector0 = el(&h, "inspector").rect[2];
+    drag(&mut h, "inspector-grip", -32.0);
+    let inspector1 = el(&h, "inspector").rect[2];
+    assert_eq!(
+        inspector1,
+        inspector0 + 32.0,
+        "dragging the trailing grip left widens the inspector"
+    );
+    assert_eq!(h.state().panes.preferred(ShellPane::Inspector), inspector1);
+}
+
+#[test]
+fn pane_drags_cancel_cleanly_and_double_press_restores_the_default() {
+    let mut h = scene("pages");
+    let start = h.state().panes.preferred(ShellPane::List);
+    let (x, y) = h.rt.find("list-grip").expect("list grip");
+    h.rt.pointer_down(x, y);
+    h.rt.pointer_move(x + 56.0, y);
+    h.settle();
+    assert_eq!(h.state().panes.preferred(ShellPane::List), start + 56.0);
+    h.rt.cancel_pointer();
+    h.settle();
+    assert_eq!(
+        h.state().panes.preferred(ShellPane::List),
+        start,
+        "a cancelled gesture restores its exact drag-start width"
+    );
+
+    drag(&mut h, "list-grip", 56.0);
+    assert_eq!(h.state().panes.preferred(ShellPane::List), start + 56.0);
+    double_press(&mut h, "list-grip");
+    assert_eq!(
+        h.state().panes.preferred(ShellPane::List),
+        h.state().theme.spacing.list_w,
+        "double press restores the theme default"
+    );
+}
+
+#[test]
+fn arrow_keys_resize_a_focused_grip_in_eight_point_steps() {
+    let mut h = scene("pages");
+    assert!(h.click("list-grip"));
+    let focused =
+        h.rt.elements()
+            .into_iter()
+            .find(|e| e.focused)
+            .and_then(|e| e.key);
+    assert_eq!(focused.as_deref(), Some("list-grip"));
+    let start = h.state().panes.preferred(ShellPane::List);
+    h.key("right");
+    assert_eq!(h.state().panes.preferred(ShellPane::List), start + 8.0);
+    h.key("left");
+    h.key("left");
+    assert_eq!(h.state().panes.preferred(ShellPane::List), start - 8.0);
+}
+
+#[test]
+fn list_rows_use_two_lines_start_below_the_top_inset_and_keep_page_paths_primary() {
+    let h = scene("pages");
+    let viewport = el(&h, "list-viewport").rect;
+    let first = el(&h, "row-index.md");
+    assert_eq!(
+        first.rect[1] - viewport[1],
+        h.state().theme.spacing.section_top_inset
+    );
+    assert_eq!(first.rect[3], h.state().theme.spacing.list_row_h);
+
+    let row_path = first.path.clone();
+    let texts: Vec<_> =
+        h.rt.elements()
+            .into_iter()
+            .filter(|e| e.path.starts_with(&row_path))
+            .filter_map(|e| e.text)
+            .collect();
+    assert_eq!(texts[0], "index.md", "the path is the primary line");
+    assert!(
+        texts.iter().any(|t| t == "My Boris Site · 2 satellites"),
+        "the human title stays as secondary detail: {texts:?}"
+    );
+
+    let key = "row-guides/getting-started.md";
+    let row = el(&h, key);
+    let els = h.rt.elements();
+    let path_text = els
+        .iter()
+        .filter(|e| e.path.starts_with(&row.path))
+        .find(|e| e.text.as_deref() == Some("  guides/getting-started.md"))
+        .expect("primary page path text");
+    assert!(
+        !path_text.text_cut,
+        "the ordinary page path is not truncated: {:?}",
+        path_text.rect
+    );
+    assert!(
+        path_text.rect[2] > h.state().theme.spacing.list_w * 0.25,
+        "the primary line gets the row width, not the old detail cap"
+    );
+}
+
+#[test]
+fn narrow_windows_compress_side_panes_before_erasing_reading() {
+    let (_, f) = SCENES.iter().find(|(n, _)| *n == "pages").unwrap();
+    let mut wb = init();
+    f(&mut wb);
+    wb.panes.set_width(ShellPane::Nav, 280.0, 1600.0, true);
+    wb.panes.set_width(ShellPane::List, 520.0, 1600.0, true);
+    wb.panes
+        .set_width(ShellPane::Inspector, 420.0, 1600.0, true);
+    let mut h = Harness::with_size(wb, (960.0, 800.0));
+    drag(&mut h, "list-grip", 10_000.0);
+    let reading = el(&h, "reading").rect[2];
+    assert!(
+        reading >= h.state().theme.spacing.reading_min_w - 0.5,
+        "reading survives at the minimum window width: {reading}"
+    );
+    for key in ["nav", "list-pane", "inspector"] {
+        assert!(el(&h, key).rect[2] > 0.0, "{key} remains visible");
+    }
 }

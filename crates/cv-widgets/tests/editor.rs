@@ -185,6 +185,55 @@ fn broken_wikilink_reports_line_goes_stale_on_typing_and_clears() {
 }
 
 #[test]
+fn editor_form_geometry_uses_roomier_tokens_and_flexible_hints() {
+    let ses = session();
+    let buf = ses.borrow_mut().open("page.md", &broken_page(), None);
+    let mut rt = window(&ses, 1, buf);
+    settle(&mut rt);
+    let t = rt.state.theme.clone();
+    let rect = |key: &str| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some(key))
+            .unwrap_or_else(|| panic!("{key} not mounted"))
+            .rect
+    };
+    assert_eq!(rect("editor-side")[2], t.spacing.editor_side_w);
+    assert_eq!(rect("fm-box-title")[3], t.spacing.editor_field_h);
+    assert_eq!(rect("editor-gutter")[2], t.spacing.editor_gutter_w);
+    assert!(
+        rect("editor-body")[3] >= t.spacing.editor_body_min_h,
+        "body keeps its minimum height: {:?}",
+        rect("editor-body")
+    );
+    assert!(
+        rect("fm-box-title")[2] > 300.0,
+        "the field takes the space a fixed hint used to reserve: {:?}",
+        rect("fm-box-title")
+    );
+    let hint = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.text.as_deref() == Some("one line"))
+        .expect("short field hint");
+    assert!(
+        hint.rect[2] < 100.0,
+        "short hints shrink instead of reserving the maximum: {:?}",
+        hint.rect
+    );
+    let long_hint = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.text.as_deref() == Some("YYYY-MM-DDTHH:MM:SSZ (needs summary)"))
+        .expect("long field hint");
+    assert!(
+        long_hint.rect[2] <= t.spacing.editor_hint_w + 0.5,
+        "long hints remain capped: {:?}",
+        long_hint.rect
+    );
+}
+
+#[test]
 fn form_edits_frontmatter_and_undo_restores_it() {
     let ses = session();
     let buf = ses.borrow_mut().open("page.md", &broken_page(), None);

@@ -9,6 +9,7 @@ use cv_model::module::{
     InspectorModel, Module, ModuleSpec, NavItem, NavModel, ReadingModel, Registry, RowModel, Slot,
     Tone,
 };
+use cv_model::panes::ShellPane;
 use cv_model::workbench::Workbench;
 use cv_widgets::harness::Harness;
 
@@ -115,12 +116,20 @@ impl Module for EvidenceModule {
 }
 
 fn evidence_scene() -> Harness {
+    evidence_scene_with_width(None)
+}
+
+fn evidence_scene_with_width(width: Option<f32>) -> Harness {
     let mut registry = Registry::default();
     registry
         .register(Box::new(EvidenceModule("fixture-evidence")))
         .expect("fixture module registers once");
     let mut wb = Workbench::new(registry);
     wb.select_row(0);
+    if let Some(width) = width {
+        wb.panes
+            .set_width(ShellPane::Inspector, width, 1280.0, true);
+    }
     Harness::new(wb)
 }
 
@@ -134,6 +143,8 @@ fn dual_evidence_scene() -> Harness {
         .expect("second fixture module registers");
     let mut wb = Workbench::new(registry);
     wb.select_row(0);
+    wb.panes
+        .set_width(ShellPane::Inspector, 220.0, 1280.0, true);
     Harness::new(wb)
 }
 
@@ -259,8 +270,8 @@ fn long_migration_evidence_expands_to_its_full_text_inline() {
     let [x, _, w, height] = rect;
     let line = 13.8;
     assert!(
-        height > line * 2.0,
-        "argv wraps over several lines: height {height}"
+        height >= line * 2.0 - 0.5,
+        "argv wraps onto two lines: height {height}"
     );
     assert!(
         w > 200.0,
@@ -456,14 +467,50 @@ fn space_on_a_focused_button_still_activates_it() {
 
 #[test]
 fn wide_cjk_and_emoji_values_earn_disclosure_by_rendered_width() {
-    let mut h = evidence_scene();
+    let mut h = evidence_scene_with_width(Some(220.0));
     assert!(
         h.has("field-cjk-expand"),
-        "fifteen wide glyphs exceed the field even though they are fewer than twenty chars"
+        "fifteen wide glyphs exceed the minimum field even though they are fewer than twenty chars"
     );
     assert!(h.click("field-cjk-expand"));
     let (text, _, _) = element(&h, "field-cjk-full");
     assert_eq!(text.as_deref(), Some(EvidenceModule::cjk_value().as_str()));
+}
+
+#[test]
+fn disclosure_measurement_follows_the_actual_resized_inspector_width() {
+    let narrow = evidence_scene_with_width(Some(220.0));
+    assert!(
+        narrow.has("field-cjk-expand"),
+        "the wide-glyph value does not fit the minimum value column"
+    );
+    let wide = evidence_scene_with_width(Some(420.0));
+    assert!(
+        !wide.has("field-cjk-expand"),
+        "the same value fits without a disclosure once the pane is wide"
+    );
+    for h in [&narrow, &wide] {
+        assert!(
+            h.has("field-multi-expand"),
+            "multiline evidence still discloses at every width"
+        );
+    }
+
+    let label_width = |h: &Harness| {
+        h.rt.elements()
+            .into_iter()
+            .find(|e| e.text.as_deref() == Some("cjk"))
+            .expect("cjk label")
+            .rect[2]
+    };
+    assert_eq!(label_width(&narrow), 72.0);
+    assert_eq!(label_width(&wide), 72.0, "the label column stays stable");
+    let narrow_row = element(&narrow, "field-cjk").1[2];
+    let wide_row = element(&wide, "field-cjk").1[2];
+    assert!(
+        wide_row > narrow_row + 150.0,
+        "the value row grows with the pane: {narrow_row} vs {wide_row}"
+    );
 }
 
 #[test]

@@ -232,7 +232,7 @@ fn field_box(t: &Theme, key: String, field: El) -> El {
         .key(key)
         .grow(1.0)
         .min_w(0.0)
-        .min_h(t.spacing.row_h + t.spacing.unit)
+        .min_h(t.spacing.editor_field_h)
         .px(t.spacing.unit * 1.5)
         .items_center()
         .fill(color(t.colors.rail))
@@ -268,7 +268,7 @@ fn note(t: &Theme, n: usize, note: &Note) -> El {
 
 fn form(s: &EditorWindow) -> El {
     let t = &s.theme;
-    let mut f = col().key("editor-form").gap(t.spacing.unit);
+    let mut f = col().key("editor-form").gap(t.spacing.unit * 1.5);
     for (i, (spec, edit)) in SCHEMA.iter().zip(&s.fields).enumerate() {
         let caption_key = format!("fm-label-{}", spec.key);
         let field = text_input(edit, font(t.type_.body))
@@ -283,14 +283,19 @@ fn form(s: &EditorWindow) -> El {
             row()
                 .gap(t.spacing.unit * 2.0)
                 .items_center()
-                .child(label(t, spec.key).key(caption_key).w(96.0))
+                .child(
+                    label(t, spec.key)
+                        .key(caption_key)
+                        .w(t.spacing.editor_label_w),
+                )
                 .child(field_box(t, format!("fm-box-{}", spec.key), field))
                 .child(
                     label(t, spec.hint)
                         .single_line()
                         .truncate()
                         .help_when_truncated(spec.hint)
-                        .w(200.0),
+                        .shrink()
+                        .max_w(t.spacing.editor_hint_w),
                 ),
         );
     }
@@ -313,7 +318,7 @@ fn gutter(s: &EditorWindow) -> El {
     let t = &s.theme;
     let mut g = col()
         .key("editor-gutter")
-        .w(56.0)
+        .w(t.spacing.editor_gutter_w)
         .pt(t.spacing.unit)
         .gap(t.spacing.unit);
     let marks = {
@@ -360,7 +365,7 @@ fn body(s: &EditorWindow) -> El {
         .key("editor-body")
         .label_static("Markdown body")
         .grow(1.0)
-        .min_h(240.0)
+        .min_h(t.spacing.editor_body_min_h)
         .color(color(t.colors.text))
         .on_edit(|s: &mut EditorWindow| &mut s.body)
         .on_input_change(|s: &mut EditorWindow, _| s.body_changed())
@@ -562,7 +567,7 @@ pub fn view(s: &EditorWindow, cx: &mut Cx<EditorWindow>) -> El {
         .child(
             col()
                 .key("editor-side")
-                .w(380.0)
+                .w(t.spacing.editor_side_w)
                 .h_full()
                 .gap(t.spacing.unit * 3.0)
                 .child(problems(s))

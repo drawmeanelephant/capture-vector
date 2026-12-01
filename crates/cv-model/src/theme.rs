@@ -89,11 +89,39 @@ pub struct Type {
 pub struct Spacing {
     pub unit: f32,
     pub rail_w: f32,
+    /// Default nav/list/inspector widths. Their min/max companions bound
+    /// user resizing; the adaptive fit may compress below them only when
+    /// the window is too narrow to satisfy every minimum at once.
     pub nav_w: f32,
+    pub nav_min_w: f32,
+    pub nav_max_w: f32,
     pub list_w: f32,
+    pub list_min_w: f32,
+    pub list_max_w: f32,
     pub inspector_w: f32,
+    pub inspector_min_w: f32,
+    pub inspector_max_w: f32,
+    /// Compact controls, status chips and dense single-line rows.
     pub row_h: f32,
+    /// Primary module list rows, which carry a title line and a detail line.
+    pub list_row_h: f32,
+    /// Mailbox rows in the navigation pane.
+    pub nav_row_h: f32,
+    /// Shared inset before the first row beneath a pane top or header.
+    pub section_top_inset: f32,
+    /// Hit width of a pane separator grip.
+    pub pane_grip_w: f32,
+    /// Width the reading pane keeps even at the end of a resize drag.
+    pub reading_min_w: f32,
     pub palette_w: f32,
+    pub inspector_label_w: f32,
+    pub reading_label_w: f32,
+    pub editor_side_w: f32,
+    pub editor_label_w: f32,
+    pub editor_hint_w: f32,
+    pub editor_field_h: f32,
+    pub editor_body_min_h: f32,
+    pub editor_gutter_w: f32,
 }
 
 /// Corner radius scale (points). `continuous` asks for squircle corners.
@@ -250,10 +278,29 @@ fn spacing() -> Spacing {
         unit: 4.0,
         rail_w: 88.0,
         nav_w: 180.0,
+        nav_min_w: 150.0,
+        nav_max_w: 280.0,
         list_w: 320.0,
-        inspector_w: 240.0,
+        list_min_w: 280.0,
+        list_max_w: 520.0,
+        inspector_w: 260.0,
+        inspector_min_w: 220.0,
+        inspector_max_w: 420.0,
         row_h: 22.0,
+        list_row_h: 34.0,
+        nav_row_h: 28.0,
+        section_top_inset: 8.0,
+        pane_grip_w: 7.0,
+        reading_min_w: 200.0,
         palette_w: 440.0,
+        inspector_label_w: 72.0,
+        reading_label_w: 96.0,
+        editor_side_w: 340.0,
+        editor_label_w: 96.0,
+        editor_hint_w: 200.0,
+        editor_field_h: 28.0,
+        editor_body_min_h: 280.0,
+        editor_gutter_w: 56.0,
     }
 }
 
