@@ -42,6 +42,7 @@ pub struct Launch {
 }
 
 static BOOT: OnceLock<fn(&mut Workbench)> = OnceLock::new();
+static TITLE: OnceLock<&'static str> = OnceLock::new();
 static OPEN: OnceLock<fn(&mut Workbench, PathBuf)> = OnceLock::new();
 static CREATE: OnceLock<fn(&mut Workbench, WorkspaceCreation)> = OnceLock::new();
 static ADOPT: OnceLock<fn(&mut Workbench, AdoptionJob)> = OnceLock::new();
@@ -392,10 +393,27 @@ pub(crate) fn input_on_modifiers(s: &mut Workbench, mods: rune::Mods, _tx: &mut 
     input_modifiers(s, mods);
 }
 
-/// rune `poll` plumbing: drain engine envelopes; true when visible
-/// state changed.
-pub(crate) fn input_poll(s: &mut Workbench, _t: f64, _tx: &mut Tx) -> bool {
-    s.drain()
+/// The base title before `run` records `Launch::title` — headless
+/// harnesses never call `run`.
+const DEFAULT_TITLE: &str = "Capture Vector";
+
+/// The primary window's title: the open workspace's folder name ahead of
+/// the app name, or the bare app name with no workspace. Rune dedupes a
+/// repeated `set_title`, so this can run on every poll.
+fn window_title(s: &Workbench) -> String {
+    let base = TITLE.get().copied().unwrap_or(DEFAULT_TITLE);
+    match s.workspace_name() {
+        Some(name) => format!("{name} — {base}"),
+        None => base.into(),
+    }
+}
+
+/// rune `poll` plumbing: drain engine envelopes and keep the window
+/// title on the open workspace; true when visible state changed.
+pub(crate) fn input_poll(s: &mut Workbench, _t: f64, tx: &mut Tx) -> bool {
+    let changed = s.drain();
+    tx.set_title(window_title(s));
+    changed
 }
 
 /// Palette commands and chords can queue requests; serve them now so a
@@ -420,6 +438,7 @@ fn poll(s: &mut Workbench, t: f64, tx: &mut Tx) -> bool {
 /// Boot the primary window (or a headless run, per rune's CLI flags).
 pub fn run(l: Launch) {
     let _ = BOOT.set(l.boot);
+    let _ = TITLE.set(l.title);
     let _ = OPEN.set(l.open);
     let _ = CREATE.set(l.create);
     let _ = ADOPT.set(l.adopt);

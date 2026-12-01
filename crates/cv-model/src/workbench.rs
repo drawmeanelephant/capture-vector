@@ -538,6 +538,20 @@ impl Workbench {
         self.status_kind
     }
 
+    /// The open workspace's display name for shell chrome (status bar,
+    /// window title): the root folder's last component, or the whole path
+    /// for roots with no file-name component (`/`, `C:\`). `None` while
+    /// no workspace is open.
+    pub fn workspace_name(&self) -> Option<String> {
+        let root = self.workspace.as_ref()?;
+        Some(
+            root.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .filter(|n| !n.is_empty())
+                .unwrap_or_else(|| root.display().to_string()),
+        )
+    }
+
     /// Swap in a fresh project: stop the watch, drop the old queue (late
     /// sends from the previous workspace's threads go nowhere) and
     /// rebuild module state. Theme, windows, waker and store survive.
