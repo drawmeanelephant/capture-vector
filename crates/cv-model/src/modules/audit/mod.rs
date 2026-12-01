@@ -922,10 +922,15 @@ impl Module for AuditModule {
     }
 
     fn commands(&self) -> Vec<CommandSpec> {
+        let no_selection = || {
+            self.selected
+                .is_none()
+                .then(|| "select a finding first".to_string())
+        };
         vec![
-            CommandSpec::new("audit.snooze", "Snooze finding (ignore)"),
-            CommandSpec::new("audit.wontfix", "Mark finding won't fix"),
-            CommandSpec::new("audit.reopen", "Reopen finding"),
+            CommandSpec::new("audit.snooze", "Snooze finding (ignore)").disabled(no_selection()),
+            CommandSpec::new("audit.wontfix", "Mark finding won't fix").disabled(no_selection()),
+            CommandSpec::new("audit.reopen", "Reopen finding").disabled(no_selection()),
         ]
     }
 
