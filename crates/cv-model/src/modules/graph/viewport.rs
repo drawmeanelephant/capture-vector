@@ -202,14 +202,19 @@ impl GraphModule {
         (nodes, relations)
     }
 
-    pub(super) fn activate_key(&mut self, nav: Option<&str>, key: &str) -> bool {
+    pub(super) fn activate_key(&mut self, nav: Option<&str>, key: &str) -> ViewportInputOutcome {
         if let Some(id) = key.strip_prefix("node:") {
             if self.index.node(id).is_none() {
-                return false;
+                return ViewportInputOutcome::Unchanged;
             }
+            let reorders_rows = self.focused_id() != Some(id);
             self.selected = Some(id.into());
             self.focus_on(id);
-            return true;
+            return if reorders_rows {
+                ViewportInputOutcome::ListIdentityChanged
+            } else {
+                ViewportInputOutcome::ViewChanged
+            };
         }
         if key.starts_with("cluster:")
             && let Some(model) = self.viewport(nav)
@@ -217,9 +222,9 @@ impl GraphModule {
         {
             let center = model.camera.world_at(cluster.center, model.viewport);
             *self.camera_mut(nav) = Camera::new(center, (model.camera.zoom * 1.9).max(0.3));
-            return true;
+            return ViewportInputOutcome::ViewChanged;
         }
-        false
+        ViewportInputOutcome::Unchanged
     }
 
     pub(super) fn viewport_disclosures(&self) -> Vec<String> {

@@ -4,7 +4,7 @@
 
 use crate::command::{CommandSpec, Intent};
 use crate::dialog::DialogAnswer;
-use crate::viewport::{ViewportInput, ViewportModel};
+use crate::viewport::{ViewportInput, ViewportInputOutcome, ViewportModel};
 use cv_contracts::graph::Graph;
 use cv_core::diagnostic::Diagnostic;
 use cv_core::events::Envelope;
@@ -339,10 +339,14 @@ pub trait Module {
         None
     }
 
-    /// Canvas input routed back to the owning module. Returns true when the
-    /// input changed the model and the frame should rebuild.
-    fn viewport_input(&mut self, _nav: Option<&str>, _input: ViewportInput) -> bool {
-        false
+    /// Canvas input routed back to the owning module. The outcome separates
+    /// camera-only redraws from mutations that can reorder or re-key rows.
+    fn viewport_input(
+        &mut self,
+        _nav: Option<&str>,
+        _input: ViewportInput,
+    ) -> ViewportInputOutcome {
+        ViewportInputOutcome::Unchanged
     }
     fn noun(&self, _key: &str) -> Option<NounId> {
         None

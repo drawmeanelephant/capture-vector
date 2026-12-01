@@ -7,6 +7,14 @@ use cv_core::id::Selection;
 impl Workbench {
     // ---- navigation & selection ----
 
+    pub fn list_revision(&self) -> u64 {
+        self.list_revision
+    }
+
+    pub(crate) fn bump_list_revision(&mut self) {
+        self.list_revision = self.list_revision.wrapping_add(1);
+    }
+
     pub fn active_nav(&self) -> Option<&str> {
         self.nav.get(self.active).and_then(|n| n.as_deref())
     }
@@ -74,6 +82,8 @@ impl Workbench {
         } else if let Some(m) = self.registry.get_mut(index) {
             m.activated();
         }
+        self.bump_list_revision();
+        self.reclamp_rows();
     }
 
     pub fn set_nav(&mut self, key: &str) {
@@ -125,10 +135,16 @@ impl Workbench {
             noun,
         };
         let module_key = key.clone();
-        self.windows.primary.row = Some((i, key));
+        self.sync_module_selection(Some(&module_key));
+        let Some(index) = self.row_index(&key) else {
+            self.clear_selection();
+            self.bump_list_revision();
+            return;
+        };
+        self.windows.primary.row = Some((index, key));
         self.windows.primary.selection = sel.clone();
         self.app.selection = sel;
-        self.sync_module_selection(Some(&module_key));
+        self.bump_list_revision();
     }
 
     /// After a module mutates its list, keep the selected key selected at
@@ -172,7 +188,7 @@ impl Workbench {
         self.select_row(next);
     }
 
-    pub(super) fn reclamp_rows(&mut self) {
+    pub(crate) fn reclamp_rows(&mut self) {
         let Some((_, key)) = self.windows.primary.row.clone() else {
             return;
         };

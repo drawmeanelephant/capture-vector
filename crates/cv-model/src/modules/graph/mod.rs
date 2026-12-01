@@ -18,8 +18,8 @@ use crate::module::{
     Slot, Tone,
 };
 use crate::viewport::{
-    Camera, LayoutNode, LayoutRelation, ViewportDragPhase, ViewportInput, ViewportLayout,
-    ViewportModel, fit_camera, plan_viewport,
+    Camera, LayoutNode, LayoutRelation, ViewportDragPhase, ViewportInput, ViewportInputOutcome,
+    ViewportLayout, ViewportModel, fit_camera, plan_viewport,
 };
 use cv_contracts::graph::{Endpoint, EndpointType};
 use cv_core::events::Envelope;
@@ -894,22 +894,22 @@ impl Module for GraphModule {
         Some(self.with_viewport_disclosures(model))
     }
 
-    fn viewport_input(&mut self, nav: Option<&str>, input: ViewportInput) -> bool {
+    fn viewport_input(&mut self, nav: Option<&str>, input: ViewportInput) -> ViewportInputOutcome {
         match input {
             ViewportInput::Resize { width, height } => {
                 if !width.is_finite() || !height.is_finite() || width <= 1.0 || height <= 1.0 {
-                    return false;
+                    return ViewportInputOutcome::Unchanged;
                 }
                 let next = [width, height];
                 if self.viewport == next {
-                    return false;
+                    return ViewportInputOutcome::Unchanged;
                 }
                 self.viewport = next;
-                true
+                ViewportInputOutcome::ViewChanged
             }
             ViewportInput::Pan { dx, dy } => {
                 self.camera_mut(nav).pan_screen(dx, dy);
-                true
+                ViewportInputOutcome::ViewChanged
             }
             ViewportInput::DragPan {
                 total_dx,
@@ -926,12 +926,12 @@ impl Module for GraphModule {
                     }
                     ViewportDragPhase::Up => self.drag_last = None,
                 }
-                true
+                ViewportInputOutcome::ViewChanged
             }
             ViewportInput::Zoom { factor, x, y } => {
                 let viewport = self.viewport;
                 self.camera_mut(nav).zoom_at(factor, [x, y], viewport);
-                true
+                ViewportInputOutcome::ViewChanged
             }
             ViewportInput::Activate { key } => self.activate_key(nav, &key),
             ViewportInput::Reset => {
@@ -940,7 +940,7 @@ impl Module for GraphModule {
                 } else {
                     self.corpus_camera = None;
                 }
-                true
+                ViewportInputOutcome::ViewChanged
             }
         }
     }

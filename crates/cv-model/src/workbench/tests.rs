@@ -1,4 +1,5 @@
 use super::*;
+use crate::modules::audit::{self, LinkAuditEvidence};
 use crate::modules::migrate::{self, ImportRun, Imports, MemoryPort, RunStatus};
 
 #[test]
@@ -27,6 +28,61 @@ fn palette_enablement_tracks_row_selection_before_any_command_runs() {
         adopt.disabled, None,
         "the palette must use the row selection visible in the list"
     );
+}
+
+#[test]
+fn shell_effects_invalidate_list_rows_centrally() {
+    let mut wb = Workbench::new(Registry::with_all());
+    let before = wb.list_revision();
+    assert!(wb.inbox().send(Inbound::Effect(Box::new(FnEffect::new(
+        |_: &mut Workbench| {},
+    )))));
+    assert!(wb.drain());
+    assert_ne!(wb.list_revision(), before);
+}
+
+#[test]
+fn link_audit_notices_reclamp_selection_and_clear_rows_that_leave_open() {
+    audit::install(Box::new(audit::MemoryPort::default()));
+    let mut wb = Workbench::new(Registry::with_all());
+    wb.workspace = Some(PathBuf::from("/ws"));
+    let audit_index = wb.registry.index_of(audit::ID).unwrap();
+    wb.activate(audit_index);
+    assert_eq!(wb.active_nav(), Some("open"));
+
+    let evidence = |source: &str| LinkAuditEvidence {
+        source: source.into(),
+        target: "/missing".into(),
+        line: 3,
+        kind: "missing_route".into(),
+        reason: "local href did not resolve to a generated file".into(),
+    };
+    let notice = |run_id: &str, sources: &[&str]| ShellNotice::LinkAuditEvidence {
+        workspace: PathBuf::from("/ws"),
+        run_id: run_id.into(),
+        findings: sources.iter().map(|source| evidence(source)).collect(),
+    };
+
+    wb.notice(notice("run-1", &["m.html", "n.html", "p.html"]));
+    assert_eq!(wb.list_len(), 3);
+    let selected = wb.row(0).key;
+    wb.select_row(0);
+
+    wb.notice(notice("run-2", &["a.html", "m.html", "n.html", "p.html"]));
+    assert_eq!(
+        wb.windows.primary.row,
+        Some((1, selected.clone())),
+        "the notice reconciles the selected key with its post-insertion index"
+    );
+    let want = wb.row(2).key;
+    wb.move_row(1);
+    assert_eq!(wb.selected_key(), Some(want.as_str()));
+
+    wb.select_key(&selected);
+    wb.notice(notice("run-3", &[]));
+    assert_eq!(wb.list_len(), 0);
+    assert_eq!(wb.selected_key(), None);
+    assert_eq!(wb.windows.primary.row, None);
 }
 
 #[test]

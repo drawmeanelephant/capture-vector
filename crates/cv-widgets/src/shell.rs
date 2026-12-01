@@ -648,7 +648,7 @@ fn list(s: &Workbench) -> El {
             s.active,
             s.active_nav().map(str::to_string),
             s.selected_key().map(str::to_string),
-            s.app.committed,
+            s.list_revision(),
         ));
     let empty = s.list_len() == 0;
     let mut pane = col()

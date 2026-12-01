@@ -7,7 +7,7 @@ use cv_app::init;
 use cv_model::dialog::{DialogAnswer, Value};
 use cv_model::module::ProjectSnapshot;
 use cv_model::modules::graph::SEARCH_COMMAND;
-use cv_model::viewport::{MAX_MOUNTED_EDGES, MAX_MOUNTED_NODES};
+use cv_model::viewport::{MAX_MOUNTED_EDGES, MAX_MOUNTED_NODES, ViewportInput};
 use cv_model::workbench::Workbench;
 use cv_widgets::harness::Harness;
 use cv_widgets::keys;
@@ -74,6 +74,31 @@ fn graph_node_keys(h: &Harness) -> BTreeSet<String> {
         .filter_map(|e| e.key)
         .filter(|key| key.starts_with("graph-node:"))
         .collect()
+}
+
+fn mounted_list_row_keys(h: &Harness) -> Vec<String> {
+    h.rt.elements()
+        .into_iter()
+        .filter_map(|e| e.key)
+        .filter(|key| key.starts_with("row-page-"))
+        .collect()
+}
+
+fn click_first_mounted_list_row(h: &mut Harness) {
+    let first =
+        h.rt.elements()
+            .into_iter()
+            .find(|e| {
+                e.key
+                    .as_deref()
+                    .is_some_and(|key| key.starts_with("row-page-"))
+            })
+            .expect("a graph row is mounted");
+    let x = first.rect[0] + first.rect[2] / 2.0;
+    let y = first.rect[1] + first.rect[3] / 2.0;
+    h.rt.pointer_down(x, y);
+    h.rt.pointer_up(x, y);
+    h.settle();
 }
 
 fn overlap(a: [f32; 4], b: [f32; 4]) -> bool {
@@ -307,6 +332,122 @@ fn assert_cost(label: &str, big: Vec<Duration>, small: Vec<Duration>, linear: bo
             "{label}: p95 input+frame cost {big_p95:?} over {budget:?}"
         );
     }
+}
+
+#[test]
+fn activating_a_neighborhood_sibling_rekeys_same_count_rows_before_pointer_selection() {
+    let mut wb = graph_workbench(10);
+    wb.set_nav("neighborhood");
+    wb.select_key("page-00001");
+    let mut h = Harness::with_size(wb, (1800.0, 800.0));
+    assert_eq!(h.state().list_len(), 10);
+    assert_eq!(
+        mounted_list_row_keys(&h)[..3],
+        ["row-page-00001", "row-page-00000", "row-page-00002"]
+    );
+
+    assert!(h.click("graph-node:page-00007"));
+
+    assert_eq!(h.state().list_len(), 10);
+    assert_eq!(h.state().row(0).key, "page-00007");
+    assert_eq!(
+        mounted_list_row_keys(&h)[..3],
+        ["row-page-00007", "row-page-00000", "row-page-00001"],
+        "the mounted row order must follow the new focus before keyboard navigation"
+    );
+    click_first_mounted_list_row(&mut h);
+    assert_eq!(h.state().selected_key(), Some("page-00007"));
+}
+
+#[test]
+fn canvas_reorder_reclamps_selection_before_keyboard_navigation() {
+    let mut wb = graph_workbench(10);
+    wb.set_nav("neighborhood");
+    wb.select_key("page-00001");
+    let mut h = Harness::with_size(wb, (1800.0, 800.0));
+
+    assert!(h.click("graph-node:page-00007"));
+    assert_eq!(h.state().selected_key(), Some("page-00001"));
+    assert_eq!(h.state().row(2).key, "page-00001");
+
+    h.key("down");
+    assert_eq!(
+        h.state().selected_key(),
+        Some("page-00002"),
+        "canvas reordering also reconciles the existing selection's row index"
+    );
+}
+
+#[test]
+fn reselecting_the_shell_selected_row_after_canvas_focus_change_rekeys_rows() {
+    let mut wb = graph_workbench(10);
+    wb.set_nav("neighborhood");
+    wb.select_key("page-00001");
+    let mut h = Harness::with_size(wb, (1800.0, 800.0));
+
+    assert!(h.click("graph-node:page-00007"));
+    assert_eq!(h.state().selected_key(), Some("page-00001"));
+    assert_eq!(h.state().row(0).key, "page-00007");
+    assert_eq!(mounted_list_row_keys(&h)[0], "row-page-00007");
+
+    assert!(h.click("row-page-00001"));
+    assert_eq!(h.state().selected_key(), Some("page-00001"));
+    assert_eq!(h.state().row(0).key, "page-00001");
+    assert_eq!(
+        mounted_list_row_keys(&h)[0],
+        "row-page-00001",
+        "reselecting the already-selected shell row still changes graph focus and row identity"
+    );
+
+    h.key("down");
+    assert_eq!(
+        h.state().selected_key(),
+        Some("page-00000"),
+        "selection synchronization keeps the selected key's post-reorder row index"
+    );
+}
+
+#[test]
+fn camera_only_viewport_input_does_not_invalidate_list_rows() {
+    let mut wb = graph_workbench(10);
+    let before = wb.list_revision();
+
+    assert!(
+        wb.viewport_input(ViewportInput::Resize {
+            width: 900.0,
+            height: 640.0,
+        })
+        .changed()
+    );
+    assert!(
+        wb.viewport_input(ViewportInput::Pan { dx: 24.0, dy: 12.0 })
+            .changed()
+    );
+    assert!(
+        wb.viewport_input(ViewportInput::Zoom {
+            factor: 1.2,
+            x: 100.0,
+            y: 100.0,
+        })
+        .changed()
+    );
+    for phase in [
+        cv_model::viewport::ViewportDragPhase::Down,
+        cv_model::viewport::ViewportDragPhase::Move,
+        cv_model::viewport::ViewportDragPhase::Up,
+    ] {
+        assert!(
+            wb.viewport_input(ViewportInput::DragPan {
+                total_dx: 12.0,
+                total_dy: 8.0,
+                phase,
+            })
+            .changed()
+        );
+    }
+
+    assert!(wb.viewport_input(ViewportInput::Reset).changed());
+    assert_eq!(wb.list_revision(), before);
 }
 
 #[test]
