@@ -8,6 +8,7 @@ use cv_core::events::engine::{BuildPhase, EngineEvent};
 use cv_core::events::{AppEvent, BuildId, Cursor, Envelope, EventId, SessionId, SnapshotEpoch};
 use cv_core::id::WorkspaceId;
 use cv_model::module::{PageRecord, ProjectSnapshot};
+use cv_model::viewport::ViewportDetail;
 use cv_model::workbench::Workbench;
 use cv_widgets::harness::Harness;
 use serde_json::Value;
@@ -229,6 +230,93 @@ fn graph_spatial_viewport_pans_zooms_and_resets() {
         reset.zoom < zoomed.zoom,
         "reset returns from the zoomed camera: {zoomed:?} -> {reset:?}"
     );
+}
+
+fn assert_starter_graph_labels_fit(h: &Harness) {
+    let tree = h.tree();
+    let elements = tree["nodes"].as_array().unwrap();
+    let element = |key| elements.iter().find(|e| e["key"] == key).unwrap();
+    let rect = |node: &Value| std::array::from_fn::<_, 4, _>(|i| node["rect"][i].as_f64().unwrap());
+    let [cx, cy, cw, ch] = rect(element("graph-canvas"));
+    let mut rects = Vec::new();
+    for (key, title) in [
+        ("graph-node:guides/getting-started", "Getting Started"),
+        ("graph-node:guides/publishing", "Publishing"),
+        ("graph-node:index", "My Boris Site"),
+    ] {
+        let node = element(key);
+        let path = node["path"].as_str().unwrap();
+        assert!(
+            elements.iter().any(|e| {
+                e["text"] == title
+                    && e["path"].as_str().is_some_and(|child| {
+                        child.strip_prefix(path).is_some_and(|s| s.starts_with('/'))
+                    })
+            }),
+            "{key} has a visible label"
+        );
+        let [x, y, w, height] = rect(node);
+        assert!(cx <= x && x + w <= cx + cw && cy <= y && y + height <= cy + ch);
+        rects.push((y, y + height));
+    }
+    rects.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert!(rects.windows(2).all(|pair| pair[0].1 <= pair[1].0));
+    assert!(rects[2].1 - rects[0].0 > ch * 0.6, "uses the canvas height");
+    assert!(
+        h.state()
+            .active_viewport()
+            .unwrap()
+            .nodes
+            .iter()
+            .all(|node| !node.is_cluster())
+    );
+}
+
+#[test]
+fn starter_corpus_fits_on_entry_and_after_fit_at_the_minimum_window_size() {
+    let mut h = scene("pages");
+    assert!(h.click("rail-graph"));
+    assert_eq!(h.state().selected_key(), Some("guides/publishing"));
+    assert_starter_graph_labels_fit(&h);
+    let camera = |h: &Harness| h.state().active_viewport().unwrap().camera;
+    let initial = camera(&h);
+
+    let (x, y) = h.rt.find("graph-canvas").unwrap();
+    h.rt.wheel_xy(x, y, 42.0, 28.0);
+    h.settle();
+    assert_ne!(camera(&h).center, initial.center);
+    assert!(h.click("graph-control-in"));
+    let manual = camera(&h);
+    assert!(manual.zoom > initial.zoom);
+
+    h.rt.set_viewport((960.0, 560.0), 1.0);
+    h.settle();
+    assert_eq!(camera(&h), manual, "resizing preserves the manual camera");
+    assert!(h.click("graph-control-reset"));
+    assert!(
+        camera(&h).zoom < initial.zoom,
+        "Fit uses the smaller canvas"
+    );
+    assert_starter_graph_labels_fit(&h);
+
+    let mut wb = init();
+    wb.load_snapshot(&snapshot::corpus_snapshot("happy"));
+    let mut small = Harness::with_size(wb, (960.0, 560.0));
+    assert!(small.click("rail-graph"));
+    assert_starter_graph_labels_fit(&small);
+    assert_eq!(camera(&small), camera(&h), "Fit restores the entry view");
+
+    for _ in 0..6 {
+        assert!(small.click("graph-control-out"));
+    }
+    let compact = small.state().active_viewport().unwrap();
+    assert_eq!(compact.detail, ViewportDetail::Compact);
+    assert_eq!(
+        compact.nodes.iter().filter(|n| n.label.is_some()).count(),
+        3
+    );
+    assert!(small.click("graph-control-reset"));
+    assert_starter_graph_labels_fit(&small);
 }
 
 #[test]

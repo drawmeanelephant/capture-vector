@@ -6,46 +6,49 @@ impl GraphModule {
             NEIGHBORHOOD => self
                 .neighborhood_camera
                 .unwrap_or(Camera::new([0.0, 0.0], 1.0)),
-            _ => self
-                .corpus_camera
-                .unwrap_or(Camera::new(self.layout_center, 0.05)),
+            _ => self.corpus_camera.unwrap_or_else(|| {
+                fit_camera(self.layout_extent, self.viewport, self.is_starter_corpus())
+            }),
         }
     }
 
     pub(super) fn camera_mut(&mut self, nav: Option<&str>) -> &mut Camera {
-        if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
-            self.neighborhood_camera
-                .get_or_insert(Camera::new([0.0, 0.0], 1.0))
+        let camera = self.camera(nav);
+        let stored = if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
+            &mut self.neighborhood_camera
         } else {
-            let center = self.layout_center;
-            self.corpus_camera.get_or_insert(Camera::new(center, 0.05))
-        }
+            &mut self.corpus_camera
+        };
+        stored.get_or_insert(camera)
     }
 
     pub(super) fn reset_cameras(&mut self) {
-        self.corpus_camera = Some(Camera::new(self.layout_center, 0.05));
+        self.corpus_camera = None;
         self.neighborhood_camera = Some(Camera::new([0.0, 0.0], 1.0));
         self.drag_last = None;
     }
 
-    /// Deterministic corpus layout. Boris node order is mapped onto a
-    /// square-ish grid; hierarchy and semantic adjacency are carried by the
-    /// edges rather than by a second topology calculation.
+    pub(super) fn is_starter_corpus(&self) -> bool {
+        self.order.len() <= STARTER_CORPUS_MAX_NODES
+    }
+
+    /// Map Boris node order onto a grid, using a single column for starter
+    /// graphs so all their labels fit even with the side panes open.
     pub(super) fn rebuild_layout(&mut self) {
         let nodes: Vec<_> = self.index.nodes().collect();
-        self.positions = vec![[0.0, 0.0]; nodes.len()];
-        for (ordinal, node) in nodes.iter().enumerate() {
-            self.positions[node.position] = [
-                (ordinal % GRID_COLS) as f32 * GRID_W,
-                (ordinal / GRID_COLS) as f32 * GRID_H,
-            ];
-        }
-        if nodes.is_empty() {
-            self.layout_center = [0.0, 0.0];
+        let cols = if self.is_starter_corpus() {
+            1
         } else {
-            let cols = nodes.len().min(GRID_COLS) as f32;
-            let rows = nodes.len().div_ceil(GRID_COLS) as f32;
-            self.layout_center = [(cols - 1.0) * 0.5 * GRID_W, (rows - 1.0) * 0.5 * GRID_H];
+            GRID_COLS
+        };
+        self.positions = vec![[0.0, 0.0]; nodes.len()];
+        self.layout_extent = [0.0; 2];
+        for (ordinal, node) in nodes.iter().enumerate() {
+            let x = (ordinal % cols) as f32 * GRID_W;
+            let y = (ordinal / cols) as f32 * GRID_H;
+            self.positions[node.position] = [x, y];
+            self.layout_extent[0] = self.layout_extent[0].max(x);
+            self.layout_extent[1] = self.layout_extent[1].max(y);
         }
         self.corpus_nodes = nodes
             .iter()
@@ -102,6 +105,9 @@ impl GraphModule {
         self.focus = Some(id.into());
         self.invalidate_navigation();
         self.neighborhood_camera = Some(Camera::new([0.0, 0.0], 1.0));
+        if self.corpus_camera.is_none() && self.is_starter_corpus() {
+            return;
+        }
         if let Some(position) = self.world_position(id) {
             let camera = self.camera_mut(Some(CORPUS));
             camera.center = position;
@@ -205,22 +211,12 @@ impl GraphModule {
             self.focus_on(id);
             return true;
         }
-        if let Some(rest) = key.strip_prefix("cluster:") {
-            let mut parts = rest.split(':');
-            let (Some(cx), Some(cy)) = (parts.next(), parts.next()) else {
-                return false;
-            };
-            let (Ok(cx), Ok(cy)) = (cx.parse::<i64>(), cy.parse::<i64>()) else {
-                return false;
-            };
-            let cell = cluster_cell_world(self.camera(nav).zoom);
-            let viewport = self.viewport;
-            let camera = self.camera_mut(nav);
-            camera.center = [(cx as f32 + 0.5) * cell, (cy as f32 + 0.5) * cell];
-            camera.zoom_at(1.9, [viewport[0] / 2.0, viewport[1] / 2.0], viewport);
-            if camera.zoom < 0.3 {
-                camera.zoom = 0.3;
-            }
+        if key.starts_with("cluster:")
+            && let Some(model) = self.viewport(nav)
+            && let Some(cluster) = model.nodes.iter().find(|node| node.key == key)
+        {
+            let center = model.camera.world_at(cluster.center, model.viewport);
+            *self.camera_mut(nav) = Camera::new(center, (model.camera.zoom * 1.9).max(0.3));
             return true;
         }
         false

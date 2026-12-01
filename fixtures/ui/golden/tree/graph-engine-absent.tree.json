@@ -1140,11 +1140,11 @@
       "rect": [
         596.0,
         36.0,
-        63.6,
+        71.3,
         13.8
       ],
       "role": "text",
-      "text": "graph · 75%"
+      "text": "graph · 250%"
     },
     {
       "color": "#8a93a3ff",
@@ -1153,7 +1153,7 @@
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/viewport-status/viewport-disclosure",
       "rect": [
-        667.6,
+        675.3,
         36.0,
         82.6,
         13.8
@@ -1191,14 +1191,28 @@
       "key": "graph-node:guides/getting-started",
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/#!graph-node:guides%2Fgetting-started",
-      "radius": 999.0,
+      "radius": 4.0,
       "rect": [
-        708.5,
-        409.4,
-        13.0,
-        13.0
+        752.0,
+        131.9,
+        124.0,
+        28.0
       ],
       "role": "button"
+    },
+    {
+      "color": "#e6e9efff",
+      "help": "Getting Started",
+      "opacity": 1.0,
+      "path": "shell/body/viewport-pane/graph-canvas/#!graph-node:guides%2Fgetting-started/#0",
+      "rect": [
+        770.1,
+        139.0,
+        87.8,
+        13.8
+      ],
+      "role": "text",
+      "text": "Getting Started"
     },
     {
       "fill": "#00d1ff66",
@@ -1235,14 +1249,28 @@
       "key": "graph-node:index",
       "opacity": 1.0,
       "path": "shell/body/viewport-pane/graph-canvas/graph-node:index",
-      "radius": 999.0,
+      "radius": 4.0,
       "rect": [
-        906.5,
-        409.4,
-        13.0,
-        13.0
+        752.0,
+        671.9,
+        124.0,
+        28.0
       ],
       "role": "button"
+    },
+    {
+      "color": "#e6e9efff",
+      "help": "My Boris Site",
+      "opacity": 1.0,
+      "path": "shell/body/viewport-pane/graph-canvas/graph-node:index/#0",
+      "rect": [
+        775.4,
+        679.0,
+        77.2,
+        13.8
+      ],
+      "role": "text",
+      "text": "My Boris Site"
     },
     {
       "key": "graph-controls",

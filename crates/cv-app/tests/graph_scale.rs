@@ -7,7 +7,7 @@ use cv_app::init;
 use cv_model::dialog::{DialogAnswer, Value};
 use cv_model::module::ProjectSnapshot;
 use cv_model::modules::graph::SEARCH_COMMAND;
-use cv_model::viewport::MAX_MOUNTED_NODES;
+use cv_model::viewport::{MAX_MOUNTED_EDGES, MAX_MOUNTED_NODES};
 use cv_model::workbench::Workbench;
 use cv_widgets::harness::Harness;
 use cv_widgets::keys;
@@ -371,6 +371,37 @@ fn dense_trunk_neighborhood_at_scale_stays_bounded_and_inspectable() {
             .any(|key| !before_satellites.contains(key)),
         "panning reveals previously hidden direct satellites"
     );
+}
+
+#[test]
+fn corpus_fit_at_scale_keeps_overview_clusters_visible_and_inspectable() {
+    let mut h = Harness::new(graph_workbench(5_000));
+    let camera = |h: &Harness| h.state().active_viewport().unwrap().camera;
+    let entry = camera(&h);
+    for size in [cv_widgets::harness::SIZE, (960.0, 560.0)] {
+        h.rt.set_viewport(size, 1.0);
+        h.settle();
+        assert!(h.click("graph-control-reset"));
+        assert_viewport_bounded(&h);
+        let fitted = h.state().active_viewport().unwrap();
+        assert_eq!(fitted.hidden.in_region, 5_000);
+        assert!(fitted.hidden.clusters > 0);
+        assert!(fitted.edges.len() <= MAX_MOUNTED_EDGES);
+        for node in &fitted.nodes {
+            for axis in 0..2 {
+                let half = node.size[axis] / 2.0;
+                assert!(node.center[axis] - half >= 0.0);
+                assert!(node.center[axis] + half <= fitted.viewport[axis]);
+            }
+        }
+        let cluster = fitted.nodes.iter().find(|n| n.is_cluster()).unwrap();
+        assert!(h.click(&format!("graph-{}", cluster.key)));
+        assert!(camera(&h).zoom > fitted.camera.zoom);
+        assert_viewport_bounded(&h);
+        assert!(!graph_node_keys(&h).is_empty());
+    }
+    assert!(h.click("graph-control-reset"));
+    assert!(camera(&h).zoom < entry.zoom);
 }
 
 #[test]

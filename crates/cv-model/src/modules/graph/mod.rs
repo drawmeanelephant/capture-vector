@@ -18,8 +18,8 @@ use crate::module::{
     Slot, Tone,
 };
 use crate::viewport::{
-    Camera, LayoutNode, LayoutRelation, ViewportDragPhase, ViewportInput, ViewportModel,
-    cluster_cell_world, plan_viewport,
+    Camera, LayoutNode, LayoutRelation, ViewportDragPhase, ViewportInput, ViewportLayout,
+    ViewportModel, fit_camera, plan_viewport,
 };
 use cv_contracts::graph::{Endpoint, EndpointType};
 use cv_core::events::Envelope;
@@ -39,6 +39,7 @@ const ROW_H: f32 = 44.0;
 const GRID_COLS: usize = 64;
 const GRID_W: f32 = 132.0;
 const GRID_H: f32 = 108.0;
+const STARTER_CORPUS_MAX_NODES: usize = 3;
 
 pub const SEARCH_COMMAND: &str = "graph.search";
 pub const CLEAR_SEARCH_COMMAND: &str = "graph.search.clear";
@@ -89,8 +90,9 @@ pub struct GraphModule {
     corpus_nodes: Vec<LayoutNode>,
     relations: Vec<LayoutRelation>,
     viewport: [f32; 2],
-    layout_center: [f32; 2],
+    layout_extent: [f32; 2],
     drag_last: Option<[f32; 2]>,
+    /// An unset camera fits the current canvas until the user moves it.
     corpus_camera: Option<Camera>,
     neighborhood_camera: Option<Camera>,
 }
@@ -867,7 +869,15 @@ impl Module for GraphModule {
         let viewport = self.viewport;
         let model = if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
             let (nodes, relations) = self.neighborhood_layout();
-            plan_viewport(&nodes, &relations, camera, viewport, selected, focused)
+            plan_viewport(
+                &nodes,
+                &relations,
+                camera,
+                viewport,
+                selected,
+                focused,
+                ViewportLayout::Neighborhood,
+            )
         } else {
             plan_viewport(
                 &self.corpus_nodes,
@@ -876,6 +886,9 @@ impl Module for GraphModule {
                 viewport,
                 selected,
                 focused,
+                ViewportLayout::Corpus {
+                    starter: self.is_starter_corpus(),
+                },
             )
         };
         Some(self.with_viewport_disclosures(model))
@@ -925,7 +938,7 @@ impl Module for GraphModule {
                 if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
                     self.neighborhood_camera = Some(Camera::new([0.0, 0.0], 1.0));
                 } else {
-                    self.corpus_camera = Some(Camera::new(self.layout_center, 0.05));
+                    self.corpus_camera = None;
                 }
                 true
             }
