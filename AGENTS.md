@@ -94,7 +94,7 @@ Tech-debt ledger: `docs/tech-debt.md`.
 
 ## Proven facts (build on these)
 
-- rune `dev` @ `2a59b0f95b82972478a497c42151dbcb3ca5c69f` works headless:
+- rune `dev` @ `2079bb52c669573d2c473dbc729fda336945481b` works headless:
   `Runtime`/`frame`/`find`/`pointer_*`, `elements()` tree, `virtual_rows`
   on 5000 rows, `--snap` PNG (real GPU), `--tree` JSON, `--scene`.
   Probe: `spike/rune-probe` (`cargo test` to rerun).
@@ -106,7 +106,7 @@ Tech-debt ledger: `docs/tech-debt.md`.
 | Component | Pin |
 |---|---|
 | Rust | 1.99.1 — pinned by `rust-toolchain.toml` |
-| rune | `dev` @ `2a59b0f95b82972478a497c42151dbcb3ca5c69f`, vendored |
+| rune | `dev` @ `2079bb52c669573d2c473dbc729fda336945481b`, vendored |
 | boris | **0.9.0** (vcs `66efcfb`) — built w/ zig 0.17.x; 0.8.2 lacks native Windows support |
 | oliver | 1.3.0 (`967bfdf`) |
 | PNG goldens | Lavapipe software rasterizer on Linux CI = canonical config |

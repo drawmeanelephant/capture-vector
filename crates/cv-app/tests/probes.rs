@@ -24,8 +24,7 @@ fn dogfood_page(page: &str) -> Harness {
     Harness::new(wb)
 }
 
-/// Texts under the `sketch` scroller, in document order.
-fn sketch_texts(h: &Harness) -> Vec<String> {
+fn raw_sketch_texts(h: &Harness) -> Vec<String> {
     let els = h.rt.elements();
     let Some(root) = els.iter().find(|e| e.key.as_deref() == Some("sketch")) else {
         return vec![];
@@ -34,6 +33,13 @@ fn sketch_texts(h: &Harness) -> Vec<String> {
     els.iter()
         .filter(|e| e.path.starts_with(&prefix) && !e.exiting)
         .filter_map(|e| e.text.clone())
+        .collect()
+}
+
+/// Texts under the `sketch` scroller, in document order.
+fn sketch_texts(h: &Harness) -> Vec<String> {
+    raw_sketch_texts(h)
+        .into_iter()
         .map(|t| t.replace(['\u{2066}', '\u{2067}', '\u{2068}', '\u{2069}'], ""))
         .collect()
 }
@@ -78,6 +84,53 @@ fn markdown_sketch_renders_corpus_page_in_shell_tree() {
         "Aside body still renders"
     );
     assert!(!t.iter().any(|s| s.trim() == "Tip"), "no admonition label");
+}
+
+#[test]
+fn reading_markdown_keeps_inline_code_layout_bytes_out_of_accessibility_text() {
+    let markdown = "The frontmatter `id` is derived.\n\n漢字`code`漢字";
+    let mut snap = cv_app::snapshot::corpus_snapshot("happy");
+    let page = snap
+        .pages
+        .iter_mut()
+        .find(|p| p.path == "guides/getting-started.md")
+        .expect("happy fixture has getting-started");
+    page.body = markdown.into();
+
+    let mut wb = init();
+    wb.load_snapshot(&snap);
+    let i = wb.registry.index_of("pages").expect("pages module");
+    wb.activate(i);
+    wb.set_nav("all");
+    wb.select_key("guides/getting-started.md");
+    let h = Harness::new(wb);
+    assert!(h.has("sketch"), "reading pane mounts the markdown sketch");
+
+    let visual = raw_sketch_texts(&h).join("\n");
+    for ch in ['\u{202f}', '\u{2066}', '\u{2069}', '\u{200b}'] {
+        assert!(
+            visual.contains(ch),
+            "test input must exercise visual U+{:04X}: {visual:?}",
+            ch as u32
+        );
+    }
+
+    let spoken = cv_widgets::harness::accessibility_text(&h.rt).join("\n");
+    assert!(
+        spoken.contains("The frontmatter id is derived."),
+        "clean inline-code sentence is exposed: {spoken:?}"
+    );
+    assert!(
+        spoken.contains("漢字code漢字"),
+        "clean break-opportunity case is exposed: {spoken:?}"
+    );
+    for ch in ['\u{202f}', '\u{2066}', '\u{2069}', '\u{200b}'] {
+        assert!(
+            !spoken.contains(ch),
+            "accessibility text exposes U+{:04X}: {spoken:?}",
+            ch as u32
+        );
+    }
 }
 
 #[test]

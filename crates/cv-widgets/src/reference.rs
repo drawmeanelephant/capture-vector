@@ -48,7 +48,8 @@ pub fn scene<S>(rt: &Runtime<S>, size: (u32, u32)) -> (Scene, Replay) {
             Primitive::from_instance(inst, i as u32 + 1, format!("instance/{i}"))
         })
         .collect();
-    let data = rt.text.atlas.page_data(0).unwrap_or_default().to_vec();
+    let mut data = rt.text.atlas.page_data(0).unwrap_or_default().to_vec();
+    data.resize((ATLAS_SIZE * ATLAS_SIZE) as usize, 0);
     let scene = Scene {
         width: size.0,
         height: size.1,

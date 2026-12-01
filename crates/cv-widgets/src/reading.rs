@@ -35,17 +35,19 @@ pub(crate) fn pane(s: &Workbench) -> El {
                 BTreeMap::new()
             };
             let (source, links) = wikilinks::inline(source, &targets);
-            Markdown::new(source).on_link_tx(move |s: &mut Workbench, url, tx| {
-                if let Some(link) = links.get(url) {
-                    s.apply(Intent::Reveal {
-                        module: link.module.into(),
-                        key: link.key.clone(),
-                        nav: None,
-                    });
-                } else {
-                    let _ = tx.open_url(url);
-                }
-            })
+            Markdown::new(source)
+                .selectable(true)
+                .on_link_tx(move |s: &mut Workbench, url, tx| {
+                    if let Some(link) = links.get(url) {
+                        s.apply(Intent::Reveal {
+                            module: link.module.into(),
+                            key: link.key.clone(),
+                            nav: None,
+                        });
+                    } else {
+                        let _ = tx.open_url(url);
+                    }
+                })
         });
         Some((model, markdown))
     });
@@ -69,7 +71,10 @@ pub(crate) fn pane(s: &Workbench) -> El {
 /// A reading model as the pane draws it; reading companions share the
 /// surface under their own key.
 pub(crate) fn frame(t: &Theme, key: &str, mut model: ReadingModel) -> El {
-    let markdown = model.markdown.take().map(Markdown::new);
+    let markdown = model
+        .markdown
+        .take()
+        .map(|source| Markdown::new(source).selectable(true));
     col()
         .key(key.to_string())
         .grow(1.0)
@@ -166,5 +171,5 @@ fn sketch(t: &Theme, md: Markdown) -> El {
             "Draft sketch · advisory",
             Tone::Warn,
         )))
-        .child(md.render(&theme::markdown(t)))
+        .child(md.render(&theme::markdown(t)).selection_enabled(false))
 }
