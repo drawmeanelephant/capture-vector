@@ -5,6 +5,7 @@
 use crate::theme::{self, Size, Styled, color, font};
 use crate::{controls, fx, icons};
 use cv_core::events::shell::DegradedReason;
+use cv_model::command::Intent;
 use cv_model::module::{Chip, RowModel, Slot, Tone};
 use cv_model::theme::{Mode, Rgba, Theme, TypeStyle};
 use cv_model::workbench::Workbench;
@@ -781,6 +782,41 @@ fn engine_tone(s: &Workbench) -> Tone {
     }
 }
 
+/// The open workspace's persistent identity: its folder name, with the
+/// full path on hover and a click that copies it. With no workspace open
+/// the chip is absent — the empty state and toasts already say so.
+fn workspace_chip(s: &Workbench) -> Option<El> {
+    let t = &s.theme;
+    let root = s.workspace.as_ref()?;
+    let name = s.workspace_name()?;
+    let path = root.display().to_string();
+    Some(
+        row()
+            .key("status-workspace")
+            .role("button")
+            .label(format!("Workspace {name}"))
+            .help(format!("{path} — click to copy"))
+            .h(t.spacing.row_h - t.spacing.unit)
+            .px(t.spacing.unit * 2.0)
+            .gap(t.spacing.unit * 1.5)
+            .items_center()
+            .fill(color(t.colors.pane_alt))
+            .rounded(t, Size::Pill)
+            .states(t)
+            .on_press(move |s: &mut Workbench| {
+                s.outcome_status("Workspace path copied");
+                s.apply(Intent::Copy(path.clone()));
+            })
+            .child(icon(&icons::FOLDER, 12.0).color(color(t.colors.text_dim)))
+            .child(
+                label(t, name)
+                    .color(color(t.colors.text))
+                    .truncate_head()
+                    .max_w(t.spacing.unit * 24.0),
+            ),
+    )
+}
+
 fn engine_chip(s: &Workbench) -> El {
     let t = &s.theme;
     let engine = s.app.engine.clone().unwrap_or_else(|| "no engine".into());
@@ -833,6 +869,7 @@ fn status(s: &Workbench) -> El {
         .items_center()
         .fill(color(t.colors.rail))
         .border_sides([0.5, 0.0, 0.0, 0.0], color(t.colors.border))
+        .children(workspace_chip(s))
         .child(engine_chip(s))
         .child(
             RollingText::new("status-1", format!("{events} events"))

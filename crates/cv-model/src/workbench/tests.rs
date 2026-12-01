@@ -590,3 +590,14 @@ fn command_k_still_closes_the_palette_during_a_rollover_hold() {
     assert!(wb.key(&command('k', primary)));
     assert!(!wb.palette.open);
 }
+
+#[test]
+fn workspace_name_is_the_root_folder_name_until_no_workspace_is_open() {
+    let mut wb = Workbench::new(Registry::with_all());
+    assert_eq!(wb.workspace_name(), None);
+    wb.workspace = Some(std::path::PathBuf::from("/sites/docs"));
+    assert_eq!(wb.workspace_name().as_deref(), Some("docs"));
+    // A root with no file-name component falls back to the whole path.
+    wb.workspace = Some(std::path::PathBuf::from("/"));
+    assert_eq!(wb.workspace_name().as_deref(), Some("/"));
+}

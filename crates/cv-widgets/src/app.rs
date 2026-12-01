@@ -42,6 +42,7 @@ pub struct Launch {
 }
 
 static BOOT: OnceLock<fn(&mut Workbench)> = OnceLock::new();
+static TITLE: OnceLock<&'static str> = OnceLock::new();
 static OPEN: OnceLock<fn(&mut Workbench, PathBuf)> = OnceLock::new();
 static CREATE: OnceLock<fn(&mut Workbench, WorkspaceCreation)> = OnceLock::new();
 static ADOPT: OnceLock<fn(&mut Workbench, AdoptionJob)> = OnceLock::new();
@@ -392,14 +393,31 @@ pub(crate) fn input_on_modifiers(s: &mut Workbench, mods: rune::Mods, _tx: &mut 
     input_modifiers(s, mods);
 }
 
-/// rune `poll` plumbing: drain engine envelopes and advance the status
-/// toast's lifetime; true when visible state changed.
+/// The base title before `run` records `Launch::title` — headless
+/// harnesses never call `run`.
+const DEFAULT_TITLE: &str = "Capture Vector";
+
+/// The primary window's title: the open workspace's folder name ahead of
+/// the app name, or the bare app name with no workspace. Rune dedupes a
+/// repeated `set_title`, so this can run on every poll.
+fn window_title(s: &Workbench) -> String {
+    let base = TITLE.get().copied().unwrap_or(DEFAULT_TITLE);
+    match s.workspace_name() {
+        Some(name) => format!("{name} — {base}"),
+        None => base.into(),
+    }
+}
+
+/// rune `poll` plumbing: drain engine envelopes, advance the status
+/// toast's lifetime, and keep the window title on the open workspace;
+/// true when visible state changed.
 pub(crate) fn input_poll(s: &mut Workbench, t: f64, tx: &mut Tx) -> bool {
     let drained = s.drain();
     let (expired, wake) = s.tick_status(t);
     if let Some(secs) = wake {
         tx.wake_after(std::time::Duration::from_secs_f64(secs));
     }
+    tx.set_title(window_title(s));
     drained || expired
 }
 
@@ -425,6 +443,7 @@ fn poll(s: &mut Workbench, t: f64, tx: &mut Tx) -> bool {
 /// Boot the primary window (or a headless run, per rune's CLI flags).
 pub fn run(l: Launch) {
     let _ = BOOT.set(l.boot);
+    let _ = TITLE.set(l.title);
     let _ = OPEN.set(l.open);
     let _ = CREATE.set(l.create);
     let _ = ADOPT.set(l.adopt);
