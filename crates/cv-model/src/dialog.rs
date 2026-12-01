@@ -466,11 +466,10 @@ impl OpenDialog {
             input: Input::Path { value, .. },
             ..
         }) = self.fields_mut().get_mut(field)
+            && value != path
         {
-            if value != path {
-                *value = path.to_string();
-                self.field_view_state.remove(&field);
-            }
+            *value = path.to_string();
+            self.field_view_state.remove(&field);
         }
     }
 
