@@ -532,7 +532,9 @@ fn draft_sketch(s: &EditorWindow) -> El {
                 })
                 .child(
                     rune_kit::Markdown::new(s.sketch.source.clone())
-                        .render(&crate::theme::markdown(t)),
+                        .selectable(true)
+                        .render(&crate::theme::markdown(t))
+                        .selection_enabled(false),
                 ),
         )
 }

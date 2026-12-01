@@ -496,6 +496,53 @@ fn degraded_inputs_are_disclosed_not_fatal() {
 }
 
 #[test]
+fn editor_draft_markdown_keeps_inline_code_layout_bytes_out_of_accessibility_text() {
+    let source = "The frontmatter `id` is derived.\n\n漢字`code`漢字";
+    let ses = session();
+    let buf = ses.borrow_mut().open("page.md", source, None);
+    let mut rt = window(&ses, 1, buf);
+    settle(&mut rt);
+    assert!(rt.find("draft-sketch").is_some());
+
+    let els = rt.elements();
+    let root = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("draft-sketch"))
+        .expect("draft sketch element");
+    let prefix = format!("{}/", root.path);
+    let visual = els
+        .iter()
+        .filter(|e| e.path.starts_with(&prefix) && !e.exiting)
+        .filter_map(|e| e.text.clone())
+        .collect::<Vec<_>>()
+        .join("\n");
+    for ch in ['\u{202f}', '\u{2066}', '\u{2069}', '\u{200b}'] {
+        assert!(
+            visual.contains(ch),
+            "test input must exercise visual U+{:04X}: {visual:?}",
+            ch as u32
+        );
+    }
+
+    let spoken = cv_widgets::harness::accessibility_text(&rt).join("\n");
+    assert!(
+        spoken.contains("The frontmatter id is derived."),
+        "clean inline-code sentence is exposed: {spoken:?}"
+    );
+    assert!(
+        spoken.contains("漢字code漢字"),
+        "clean break-opportunity case is exposed: {spoken:?}"
+    );
+    for ch in ['\u{202f}', '\u{2066}', '\u{2069}', '\u{200b}'] {
+        assert!(
+            !spoken.contains(ch),
+            "accessibility text exposes U+{:04X}: {spoken:?}",
+            ch as u32
+        );
+    }
+}
+
+#[test]
 fn editor_accessibility_tree_names_each_editable_field() {
     for decorations in [false, true] {
         let ses = session();

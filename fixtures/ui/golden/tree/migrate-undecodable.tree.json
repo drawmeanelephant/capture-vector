@@ -2814,7 +2814,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en⁩"
+      "text": "⁦  ⁦en⁩  ⁩"
     },
     {
       "key": "c1",
@@ -2964,7 +2964,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/about⁩"
+      "text": "⁦  ⁦en/about⁩  ⁩"
     },
     {
       "key": "c1",
@@ -3114,7 +3114,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/guides⁩"
+      "text": "⁦  ⁦en/guides⁩  ⁩"
     },
     {
       "key": "c1",
@@ -3264,7 +3264,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/guides/inner⁩"
+      "text": "⁦  ⁦en/guides/inner⁩  ⁩"
     },
     {
       "key": "c1",
@@ -3414,7 +3414,7 @@
         40.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/guides/inner/deep-page⁩"
+      "text": "⁦  ⁦en/guides/inner/deep-page⁩  ⁩"
     },
     {
       "key": "c1",
@@ -3564,7 +3564,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/posts⁩"
+      "text": "⁦  ⁦en/posts⁩  ⁩"
     },
     {
       "key": "c1",
@@ -3714,7 +3714,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/posts/draft-note⁩"
+      "text": "⁦  ⁦en/posts/draft-note⁩  ⁩"
     },
     {
       "key": "c1",
@@ -3864,7 +3864,7 @@
         40.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/posts/hello-bundle⁩"
+      "text": "⁦  ⁦en/posts/hello-bundle⁩  ⁩"
     },
     {
       "key": "c1",
@@ -4014,7 +4014,7 @@
         40.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/posts/markup-shortcode⁩"
+      "text": "⁦  ⁦en/posts/markup-shortcode⁩  ⁩"
     },
     {
       "key": "c1",
@@ -4164,7 +4164,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦fr⁩"
+      "text": "⁦  ⁦fr⁩  ⁩"
     },
     {
       "key": "c1",
@@ -4314,7 +4314,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦fr/posts⁩"
+      "text": "⁦  ⁦fr/posts⁩  ⁩"
     },
     {
       "key": "c1",
@@ -4464,7 +4464,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦fr/posts/bonjour⁩"
+      "text": "⁦  ⁦fr/posts/bonjour⁩  ⁩"
     },
     {
       "key": "c1",
@@ -4980,7 +4980,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦/legacy/hb⁩"
+      "text": "⁦  ⁦/legacy/hb⁩  ⁩"
     },
     {
       "key": "c2",
@@ -5005,7 +5005,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/posts/hello-bundle⁩"
+      "text": "⁦  ⁦en/posts/hello-bundle⁩  ⁩"
     },
     {
       "fill": "#262b35ff",
@@ -5080,7 +5080,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦/old/hello-bundle/⁩"
+      "text": "⁦  ⁦/old/hello-bundle/⁩  ⁩"
     },
     {
       "key": "c2",
@@ -5105,7 +5105,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/posts/hello-bundle⁩"
+      "text": "⁦  ⁦en/posts/hello-bundle⁩  ⁩"
     },
     {
       "fill": "#262b35ff",
@@ -5180,7 +5180,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦hello-custom-slug⁩"
+      "text": "⁦  ⁦hello-custom-slug⁩  ⁩"
     },
     {
       "key": "c2",
@@ -5205,7 +5205,7 @@
         20.0
       ],
       "role": "text",
-      "text": "⁦  ⁦en/posts/hello-bundle⁩"
+      "text": "⁦  ⁦en/posts/hello-bundle⁩  ⁩"
     },
     {
       "color": "#e6e9efff",
@@ -6415,9 +6415,9 @@
       "path": "shell/status/status-1",
       "rect": [
         102.1,
-        780.5,
+        778.7,
         51.4,
-        17.0
+        20.6
       ],
       "role": "text",
       "text": "3 events"

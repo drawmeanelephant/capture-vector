@@ -98,6 +98,8 @@ impl Harness {
             },
             pressed,
             repeat: false,
+            text: None,
+            consumed_mods: Mods::default(),
         });
     }
 
@@ -198,6 +200,40 @@ impl Harness {
             .into_iter()
             .filter_map(|e| e.text)
             .collect()
+    }
+}
+
+pub fn accessibility_text<S>(rt: &Runtime<S>) -> Vec<String> {
+    let mut out = Vec::new();
+    accessibility_json_text(&rt.accessibility_json(), &mut out);
+    let tree = rt.accessibility_tree();
+    for (_, node) in tree.nodes.iter() {
+        for text in [node.label(), node.value(), node.description()]
+            .into_iter()
+            .flatten()
+        {
+            out.push(text.to_owned());
+        }
+    }
+    out
+}
+
+fn accessibility_json_text(value: &Value, out: &mut Vec<String>) {
+    let Some(object) = value.as_object() else {
+        return;
+    };
+    for key in ["name", "value", "description"] {
+        if let Some(text) = object.get(key).and_then(Value::as_str) {
+            out.push(text.to_owned());
+        }
+    }
+    for child in object
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        accessibility_json_text(child, out);
     }
 }
 
