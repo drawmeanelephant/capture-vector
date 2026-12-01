@@ -360,6 +360,28 @@ fn activating_a_neighborhood_sibling_rekeys_same_count_rows_before_pointer_selec
 }
 
 #[test]
+fn reselecting_the_shell_selected_row_after_canvas_focus_change_rekeys_rows() {
+    let mut wb = graph_workbench(10);
+    wb.set_nav("neighborhood");
+    wb.select_key("page-00001");
+    let mut h = Harness::with_size(wb, (1800.0, 800.0));
+
+    assert!(h.click("graph-node:page-00007"));
+    assert_eq!(h.state().selected_key(), Some("page-00001"));
+    assert_eq!(h.state().row(0).key, "page-00007");
+    assert_eq!(mounted_list_row_keys(&h)[0], "row-page-00007");
+
+    assert!(h.click("row-page-00001"));
+    assert_eq!(h.state().selected_key(), Some("page-00001"));
+    assert_eq!(h.state().row(0).key, "page-00001");
+    assert_eq!(
+        mounted_list_row_keys(&h)[0],
+        "row-page-00001",
+        "reselecting the already-selected shell row still changes graph focus and row identity"
+    );
+}
+
+#[test]
 fn camera_only_viewport_input_does_not_invalidate_list_rows() {
     let mut wb = graph_workbench(10);
     let before = wb.list_revision();

@@ -138,6 +138,7 @@ impl Workbench {
         self.windows.primary.selection = sel.clone();
         self.app.selection = sel;
         self.sync_module_selection(Some(&module_key));
+        self.bump_list_revision();
     }
 
     /// After a module mutates its list, keep the selected key selected at
