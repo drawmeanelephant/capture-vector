@@ -16,6 +16,7 @@ pub const CLUSTER_SCREEN_SIZE: f32 = 140.0;
 const FULL_ZOOM: f32 = 0.75;
 const COMPACT_ZOOM: f32 = 0.25;
 const VISUAL_MARGIN: f32 = 96.0;
+const CLUSTER_SIZE: [f32; 2] = [86.0, 28.0];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Camera {
@@ -51,15 +52,19 @@ impl Camera {
         if (new - old).abs() < f32::EPSILON {
             return;
         }
-        let world = [
-            self.center[0] + (at[0] - viewport[0] / 2.0) / old,
-            self.center[1] + (at[1] - viewport[1] / 2.0) / old,
-        ];
+        let world = self.world_at(at, viewport);
         self.center = [
             world[0] - (at[0] - viewport[0] / 2.0) / new,
             world[1] - (at[1] - viewport[1] / 2.0) / new,
         ];
         self.zoom = new;
+    }
+
+    pub(crate) fn world_at(self, at: [f32; 2], viewport: [f32; 2]) -> [f32; 2] {
+        [
+            self.center[0] + (at[0] - viewport[0] / 2.0) / self.zoom,
+            self.center[1] + (at[1] - viewport[1] / 2.0) / self.zoom,
+        ]
     }
 }
 
@@ -99,6 +104,12 @@ pub struct LayoutRelation {
     pub from: String,
     pub to: String,
     pub kind: String,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum ViewportLayout {
+    Corpus { starter: bool },
+    Neighborhood,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -200,6 +211,40 @@ fn detail_for(zoom: f32) -> ViewportDetail {
     }
 }
 
+/// Fit a zero-origin layout in points, leaving room for the fixed-size
+/// representations and the controls at the foot of the canvas.
+pub(crate) fn fit_camera(extent: [f32; 2], viewport: [f32; 2], small_corpus: bool) -> Camera {
+    let center = [extent[0] / 2.0, extent[1] / 2.0];
+    let max_fit = if extent == [0.0; 2] { 1.0 } else { 2.5 };
+    let zoom_with_footprint = |size: [f32; 2]| {
+        let usable = [viewport[0] - size[0] - 8.0, viewport[1] - size[1] - 80.0];
+        usable
+            .into_iter()
+            .zip(extent)
+            .fold(max_fit, |zoom: f32, (space, span)| {
+                if span > 0.0 {
+                    zoom.min(space / span)
+                } else if space < 0.0 {
+                    MIN_ZOOM
+                } else {
+                    zoom
+                }
+            })
+    };
+
+    let full = zoom_with_footprint(node_size(ViewportDetail::Full, true));
+    if full >= FULL_ZOOM {
+        return Camera::new(center, full);
+    }
+    let compact =
+        zoom_with_footprint(node_size(ViewportDetail::Compact, true)).min(FULL_ZOOM - f32::EPSILON);
+    if compact >= COMPACT_ZOOM || small_corpus {
+        return Camera::new(center, compact);
+    }
+    let aggregate = zoom_with_footprint(CLUSTER_SIZE).min(COMPACT_ZOOM - f32::EPSILON);
+    Camera::new(center, aggregate)
+}
+
 fn screen(camera: Camera, viewport: [f32; 2], world: [f32; 2]) -> [f32; 2] {
     [
         (world[0] - camera.center[0]) * camera.zoom + viewport[0] / 2.0,
@@ -229,13 +274,14 @@ fn overlaps(a: [f32; 4], b: [f32; 4]) -> bool {
 /// Project a world layout into a bounded viewport. `relations` is scanned
 /// completely so cluster edge weights remain truthful even when endpoints
 /// are folded; only the returned edge models are capped.
-pub fn plan_viewport(
+pub(crate) fn plan_viewport(
     nodes: &[LayoutNode],
     relations: &[LayoutRelation],
     camera: Camera,
     viewport: [f32; 2],
     selected: Option<&str>,
     focused: Option<&str>,
+    layout: ViewportLayout,
 ) -> ViewportModel {
     let viewport = [
         if viewport[0].is_finite() && viewport[0] > 1.0 {
@@ -249,7 +295,11 @@ pub fn plan_viewport(
             1.0
         },
     ];
-    let detail = detail_for(camera.zoom);
+    let small_corpus = matches!(layout, ViewportLayout::Corpus { starter: true });
+    let detail = match detail_for(camera.zoom) {
+        ViewportDetail::Aggregate if small_corpus => ViewportDetail::Compact,
+        detail => detail,
+    };
     let positions: HashMap<&str, usize> = nodes
         .iter()
         .enumerate()
@@ -310,11 +360,6 @@ pub fn plan_viewport(
                 capped += members.len();
                 continue;
             }
-            let world_center = [
-                (cx as f32 + 0.5) * cell_world,
-                (cy as f32 + 0.5) * cell_world,
-            ];
-            let center = screen(camera, viewport, world_center);
             if members.len() == 1 {
                 let i = members[0];
                 let n = &nodes[i];
@@ -334,6 +379,25 @@ pub fn plan_viewport(
                 clusters += 1;
                 clustered_nodes += members.len();
                 let key = format!("cluster:{cx}:{cy}");
+                let center = match layout {
+                    ViewportLayout::Corpus { .. } => {
+                        // A partial cell's geometric center can fall
+                        // outside the fitted corpus bounds.
+                        let sum = members.iter().fold([0.0, 0.0], |[x, y], &i| {
+                            let [px, py] = screen_positions[i];
+                            [x + px, y + py]
+                        });
+                        sum.map(|axis| axis / members.len() as f32)
+                    }
+                    ViewportLayout::Neighborhood => screen(
+                        camera,
+                        viewport,
+                        [
+                            (cx as f32 + 0.5) * cell_world,
+                            (cy as f32 + 0.5) * cell_world,
+                        ],
+                    ),
+                };
                 for &i in &members {
                     representation.insert(i, (key.clone(), center));
                 }
@@ -348,7 +412,7 @@ pub fn plan_viewport(
                     title: format!("{} pages", members.len()),
                     role: "cluster".into(),
                     center,
-                    size: [86.0, 28.0],
+                    size: CLUSTER_SIZE,
                     label: Some(format!("{} · {}", members.len(), exemplar.title)),
                     degree: members.iter().map(|&i| nodes[i].degree).sum(),
                     child_count: members.iter().map(|&i| nodes[i].child_count).sum(),
@@ -382,8 +446,11 @@ pub fn plan_viewport(
         for i in label_order {
             let n = &nodes[i];
             let pinned = selected == Some(n.id.as_str()) || focused == Some(n.id.as_str());
-            let important =
-                pinned || n.pinned || detail == ViewportDetail::Full || n.child_count > 0;
+            let important = small_corpus
+                || pinned
+                || n.pinned
+                || detail == ViewportDetail::Full
+                || n.child_count > 0;
             if !important {
                 continue;
             }
@@ -548,8 +615,4 @@ fn disclosure_status(detail: ViewportDetail, h: ViewportHidden) -> String {
         parts.push("pan or zoom out to reveal".into());
     }
     parts.join(" · ")
-}
-
-pub fn cluster_cell_world(zoom: f32) -> f32 {
-    CLUSTER_SCREEN_SIZE / zoom.clamp(MIN_ZOOM, MAX_ZOOM)
 }
