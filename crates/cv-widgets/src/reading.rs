@@ -5,11 +5,15 @@
 use crate::icons;
 use crate::shell::{chip, empty_glow, empty_state, label, pane_header, pane_scroll, tone};
 use crate::theme::{self, Size, Styled, color, font};
+use cv_model::command::Intent;
 use cv_model::module::{ReadingModel, Tone};
 use cv_model::theme::Theme;
 use cv_model::workbench::Workbench;
 use rune::{El, col, row, text};
 use rune_kit::Markdown;
+use std::collections::BTreeMap;
+
+mod wikilinks;
 
 pub(crate) fn pane(s: &Workbench) -> El {
     let t = &s.theme;
@@ -21,9 +25,30 @@ pub(crate) fn pane(s: &Workbench) -> El {
         .min_h(0.0)
         .fill(color(t.colors.pane))
         .motion(theme::spring(t.motion.panel));
-    let model = s
-        .selected_key()
-        .and_then(|k| s.registry.get(s.active).map(|m| m.reading(k)));
+    let model = s.selected_key().and_then(|key| {
+        let module = s.registry.get(s.active)?;
+        let mut model = module.reading(key);
+        let markdown = model.markdown.take().map(|source| {
+            let targets = if source.contains("[[") {
+                module.reading_links(key)
+            } else {
+                BTreeMap::new()
+            };
+            let (source, links) = wikilinks::inline(source, &targets);
+            Markdown::new(source).on_link_tx(move |s: &mut Workbench, url, tx| {
+                if let Some(link) = links.get(url) {
+                    s.apply(Intent::Reveal {
+                        module: link.module.into(),
+                        key: link.key.clone(),
+                        nav: None,
+                    });
+                } else {
+                    let _ = tx.open_url(url);
+                }
+            })
+        });
+        Some((model, markdown))
+    });
     match model {
         None => empty_glow(t, pane, 480.0).child(empty_state(
             t,
@@ -32,18 +57,19 @@ pub(crate) fn pane(s: &Workbench) -> El {
             "Nothing selected",
             "Pick an item in the list to read it here".into(),
         )),
-        Some(m) => pane.child(
+        Some((m, markdown)) => pane.child(
             pane_scroll("reading-scroll")
                 .scroll_edge_fade(16.0)
                 .child(head(t, &m))
-                .child(content(t, m)),
+                .child(content(t, m, markdown)),
         ),
     }
 }
 
 /// A reading model as the pane draws it; reading companions share the
 /// surface under their own key.
-pub(crate) fn frame(t: &Theme, key: &str, model: ReadingModel) -> El {
+pub(crate) fn frame(t: &Theme, key: &str, mut model: ReadingModel) -> El {
+    let markdown = model.markdown.take().map(Markdown::new);
     col()
         .key(key.to_string())
         .grow(1.0)
@@ -55,7 +81,7 @@ pub(crate) fn frame(t: &Theme, key: &str, model: ReadingModel) -> El {
             pane_scroll("reading-scroll")
                 .scroll_edge_fade(16.0)
                 .child(head(t, &model))
-                .child(content(t, model)),
+                .child(content(t, model, markdown)),
         )
 }
 
@@ -85,7 +111,7 @@ fn head(t: &Theme, m: &ReadingModel) -> El {
     )
 }
 
-fn content(t: &Theme, m: ReadingModel) -> El {
+fn content(t: &Theme, m: ReadingModel, markdown: Option<Markdown>) -> El {
     let mut body = col()
         .key("reading-body")
         .w_full()
@@ -115,7 +141,7 @@ fn content(t: &Theme, m: ReadingModel) -> El {
         }
         body = body.child(r.child(line));
     }
-    if let Some(md) = m.markdown {
+    if let Some(md) = markdown {
         body = body.child(sketch(t, md));
     }
     body
@@ -123,7 +149,7 @@ fn content(t: &Theme, m: ReadingModel) -> El {
 
 /// Draft sketch only: Boris output stays authoritative, so the frame and
 /// its chip say so.
-fn sketch(t: &Theme, md: String) -> El {
+fn sketch(t: &Theme, md: Markdown) -> El {
     col()
         .key("sketch")
         .w_full()
@@ -140,5 +166,5 @@ fn sketch(t: &Theme, md: String) -> El {
             "Draft sketch · advisory",
             Tone::Warn,
         )))
-        .child(Markdown::new(md).render(&theme::markdown(t)))
+        .child(md.render(&theme::markdown(t)))
 }

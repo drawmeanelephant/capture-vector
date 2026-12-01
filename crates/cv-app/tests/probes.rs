@@ -57,9 +57,13 @@ fn markdown_sketch_renders_corpus_page_in_shell_tree() {
     assert!(has("semantic"), "paragraph text");
     assert!(has("Close tag must start a line."), "fenced code body");
     assert!(has("Actionable advice"), "table cell");
-    // Expected divergences (Boris owns these semantics; the sketch is advisory):
-    // wikilinks stay raw syntax.
-    assert!(has("[[guides/overview|content model]]"), "raw wikilink");
+    // Boris-owned entities the IR proves are graph links render as navigable
+    // links. Other Boris syntax stays advisory source text.
+    assert!(has("content model"), "wikilink label");
+    assert!(
+        !has("[[guides/overview|content model]]"),
+        "raw wikilink brackets"
+    );
     // <Aside> tags are HTML blocks to CommonMark: dropped, their bodies render as plain markdown
     // with no callout label.
     // (The only `<Aside` text left is the fenced code sample's.)
@@ -74,6 +78,31 @@ fn markdown_sketch_renders_corpus_page_in_shell_tree() {
         "Aside body still renders"
     );
     assert!(!t.iter().any(|s| s.trim() == "Tip"), "no admonition label");
+}
+
+#[test]
+fn a_reading_wikilink_selects_its_target_page() {
+    let mut h = dogfood_page("guides/apex-markdown.md");
+    let tree = h.rt.accessibility_tree();
+    let bounds = tree
+        .nodes
+        .iter()
+        .map(|(_, n)| n)
+        .find(|n| {
+            format!("{:?}", n.role()) == "Link"
+                && n.label().is_some_and(|label| label.contains("Aside"))
+        })
+        .and_then(|n| n.bounds())
+        .expect("Aside wikilink in the accessibility tree");
+    let (x, y) = (
+        ((bounds.x0 + bounds.x1) / 2.0) as f32,
+        ((bounds.y0 + bounds.y1) / 2.0) as f32,
+    );
+    h.rt.pointer_move(x, y);
+    h.rt.pointer_down(x, y);
+    h.rt.pointer_up(x, y);
+    h.settle();
+    assert_eq!(h.state().selected_key(), Some("guides/asides.md"));
 }
 
 #[test]

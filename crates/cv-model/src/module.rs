@@ -316,6 +316,11 @@ pub trait Module {
         (0..self.list_len(nav)).find(|&i| self.row(nav, i).key == key)
     }
     fn reading(&self, key: &str) -> ReadingModel;
+    /// Boris entity IDs that the selected reading sketch may link to.
+    fn reading_links(&self, _key: &str) -> std::collections::BTreeMap<String, Link> {
+        std::collections::BTreeMap::new()
+    }
+
     fn inspector(&self, _key: &str) -> InspectorModel {
         InspectorModel::default()
     }
