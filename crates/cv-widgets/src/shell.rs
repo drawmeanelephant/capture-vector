@@ -464,7 +464,12 @@ fn nav(s: &Workbench) -> El {
                 .font(font(t.type_.title))
                 .color(color(t.colors.text)),
         );
+    // UIA SelectionItem needs a selection container and an explicit selected
+    // state on every option. Rune's focus group supplies the unselected state.
     let mut items = col()
+        .role("listbox")
+        .label("Mailboxes")
+        .focus_group()
         .w_full()
         .px(t.spacing.unit * 2.0)
         .pb(t.spacing.unit * 2.0)
@@ -477,7 +482,8 @@ fn nav(s: &Workbench) -> El {
         // pane does while the message list has focus.
         let mut r = row()
             .key(format!("nav-{}", item.key))
-            .role("treeitem")
+            .role("option")
+            .focusable(false)
             .focus_selected(sel)
             .w_full()
             .px(t.spacing.unit * 2.0)

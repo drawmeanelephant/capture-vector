@@ -605,7 +605,7 @@ fn nothing_draws_under_the_macos_traffic_lights() {
         let tree = scene(name).tree();
         for n in tree["nodes"].as_array().expect("nodes") {
             let role = n["role"].as_str().unwrap_or_default();
-            if !matches!(role, "text" | "icon" | "button" | "tab" | "treeitem") {
+            if !matches!(role, "text" | "icon" | "button" | "tab" | "option") {
                 continue;
             }
             let r: Vec<f64> = n["rect"]
