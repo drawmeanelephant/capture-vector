@@ -7,7 +7,7 @@
 # block in their workspace root Cargo.toml (see the block at the bottom).
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-REV="${CV_RUNE_REV:-7515dc3932a810ffd8f5621b499ec7f6f3ba247c}"
+REV="${CV_RUNE_REV:-2079bb52c669573d2c473dbc729fda336945481b}"
 DEST="$ROOT/vendor/rune"
 
 # .git is a file, not a dir, when the vendor is a linked worktree.
