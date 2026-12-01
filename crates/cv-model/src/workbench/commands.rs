@@ -167,6 +167,7 @@ impl Workbench {
                 for it in intents {
                     self.apply(it);
                 }
+                self.bump_list_revision();
                 if i == self.active {
                     self.revalidate_selection();
                 }

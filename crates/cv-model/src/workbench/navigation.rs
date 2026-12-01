@@ -7,6 +7,14 @@ use cv_core::id::Selection;
 impl Workbench {
     // ---- navigation & selection ----
 
+    pub fn list_revision(&self) -> u64 {
+        self.list_revision
+    }
+
+    pub(crate) fn bump_list_revision(&mut self) {
+        self.list_revision = self.list_revision.wrapping_add(1);
+    }
+
     pub fn active_nav(&self) -> Option<&str> {
         self.nav.get(self.active).and_then(|n| n.as_deref())
     }
@@ -74,6 +82,7 @@ impl Workbench {
         } else if let Some(m) = self.registry.get_mut(index) {
             m.activated();
         }
+        self.bump_list_revision();
     }
 
     pub fn set_nav(&mut self, key: &str) {

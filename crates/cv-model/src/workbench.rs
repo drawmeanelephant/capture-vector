@@ -285,6 +285,7 @@ pub struct Workbench {
     /// Per-module nav selection, indexed like `registry`.
     pub nav: Vec<Option<String>>,
     pub windows: Windows,
+    list_revision: u64,
     pub palette: Palette,
     pub(crate) primary_hold: PrimaryHold,
     /// The open modal dialog and the ones queued behind it.
@@ -400,6 +401,7 @@ impl Workbench {
             active: 0,
             nav,
             windows: Windows::new(),
+            list_revision: 0,
             palette: Palette::default(),
             primary_hold: PrimaryHold::default(),
             dialogs: Dialogs::default(),
@@ -598,6 +600,7 @@ impl Workbench {
         self.identity_disclosures.clear();
         // Their askers were just replaced.
         self.dialogs.clear();
+        self.bump_list_revision();
     }
 
     /// Drain pending envelopes. Returns true when visible state changed.
@@ -806,6 +809,7 @@ impl Workbench {
         for it in owed {
             self.apply(it);
         }
+        self.bump_list_revision();
         self.reclamp_rows();
         changed
     }
@@ -817,6 +821,7 @@ impl Workbench {
         for m in self.registry.iter_mut() {
             changed |= m.load(snap);
         }
+        self.bump_list_revision();
         self.reclamp_rows();
         changed
     }
