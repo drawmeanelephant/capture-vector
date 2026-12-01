@@ -489,7 +489,7 @@ fn pane_grip(
         })
         .on_double_press_tx(move |s: &mut Workbench, tx| {
             tx.instant();
-            s.panes.reset_width(pane);
+            s.panes.reset_width(pane, viewport_w, s.inspector_open);
         })
         .on_step(move |s: &mut Workbench, steps, tx| {
             tx.instant();

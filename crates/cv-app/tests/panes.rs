@@ -362,6 +362,7 @@ fn compressed_pane_drags_and_steps_follow_the_rendered_width() {
     assert_eq!(list0, 288.0);
     drag(&mut h, "list-grip", 8.0);
     assert_eq!(el(&h, "list-pane").rect[2], list0 + 8.0);
+    assert_eq!(h.state().panes.preferred(ShellPane::List), 320.0);
 
     let mut h = narrow();
     let inspector0 = el(&h, "inspector").rect[2];
@@ -375,6 +376,7 @@ fn compressed_pane_drags_and_steps_follow_the_rendered_width() {
     assert_eq!(el(&h, "list-pane").rect[2], 280.0);
     h.key("right");
     assert_eq!(el(&h, "list-pane").rect[2], 288.0);
+    assert_eq!(h.state().panes.preferred(ShellPane::List), 320.0);
 
     let mut h = narrow();
     assert!(h.click("inspector-grip"));
@@ -382,6 +384,15 @@ fn compressed_pane_drags_and_steps_follow_the_rendered_width() {
     assert_eq!(el(&h, "inspector").rect[2], 220.0);
     h.key("right");
     assert_eq!(el(&h, "inspector").rect[2], 228.0);
+    assert_eq!(h.state().panes.preferred(ShellPane::Inspector), 260.0);
+
+    let (_, f) = SCENES.iter().find(|(n, _)| *n == "pages").unwrap();
+    let mut wb = init();
+    f(&mut wb);
+    let mut h = Harness::with_size(wb, (938.0, 800.0));
+    assert_eq!(el(&h, "list-pane").rect[2], 280.0);
+    drag(&mut h, "list-grip", 8.0);
+    assert_eq!(el(&h, "list-pane").rect[2], 280.0);
 }
 
 #[test]
@@ -396,10 +407,9 @@ fn narrow_windows_compress_side_panes_before_erasing_reading() {
     let mut h = Harness::with_size(wb, (960.0, 800.0));
     let list_before = el(&h, "list-pane").rect[2];
     drag(&mut h, "list-grip", 10_000.0);
-    assert_eq!(
-        el(&h, "list-pane").rect[2],
-        list_before,
-        "a width-limited drag no-ops instead of moving backwards"
+    assert!(
+        el(&h, "list-pane").rect[2] >= list_before,
+        "a compressed drag never moves backwards"
     );
     let reading = el(&h, "reading").rect[2];
     assert!(
