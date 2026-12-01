@@ -958,9 +958,11 @@ impl Workbench {
             }
             Intent::Dialog(spec) => self.dialogs.push(*spec),
             Intent::CloseDialog(id) => self.dialogs.close(&id),
-            Intent::Pick { id, pick } => self
-                .requests
-                .push(crate::dialog::pick_request(pick, PickPurpose::Command(id))),
+            Intent::Pick { id, pick } => self.requests.push(crate::dialog::pick_request(
+                pick,
+                PickPurpose::Command(id),
+                None,
+            )),
             Intent::PrepareAdoptNew {
                 run_id,
                 suggested_archetype,

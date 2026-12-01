@@ -16,6 +16,8 @@ pub enum ShellRequest {
         purpose: PickPurpose,
     },
     PickFolder {
+        /// The form's current Location, if it supplies one for Browse.
+        draft_path: Option<PathBuf>,
         purpose: PickPurpose,
     },
     OpenWorkspace(PathBuf),

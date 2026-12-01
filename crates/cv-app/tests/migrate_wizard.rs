@@ -52,7 +52,7 @@ fn answer_picker(h: &mut Harness, _browse_key: &str, path: PathBuf) -> ShellRequ
     h.settle();
     let request = take_request(h);
     let purpose = match &request {
-        ShellRequest::PickFile { purpose, .. } | ShellRequest::PickFolder { purpose } => {
+        ShellRequest::PickFile { purpose, .. } | ShellRequest::PickFolder { purpose, .. } => {
             purpose.clone()
         }
         other => panic!("expected a picker request, got {other:?}"),
@@ -160,8 +160,14 @@ fn hugo_folder_picker_inventories_first_then_emits_into_runs() {
 
     let request = answer_picker(&mut h, "dialog-field-root-browse", hugo.clone());
     assert!(
-        matches!(request, ShellRequest::PickFolder { .. }),
-        "hugo --root must pick a folder"
+        matches!(
+            request,
+            ShellRequest::PickFolder {
+                draft_path: None,
+                ..
+            }
+        ),
+        "hugo --root must keep the default folder picker location"
     );
     h.script(&["key:enter"]);
 
@@ -664,7 +670,7 @@ fn switching_workspaces_during_import_keeps_the_run_lock_and_record_intact() {
     choose(&mut h, "hugo");
     h.state_mut().dialog_browse(0);
     let request = take_request(&mut h);
-    let ShellRequest::PickFolder { purpose } = request else {
+    let ShellRequest::PickFolder { purpose, .. } = request else {
         panic!("hugo --root must pick a folder");
     };
     h.state_mut().picked(purpose, Some(hugo));
@@ -773,7 +779,7 @@ fn drive_hugo_inventory(h: &mut Harness, root: &Path) -> ImportJob {
     choose(h, "hugo");
     h.state_mut().dialog_browse(0);
     let request = take_request(h);
-    let ShellRequest::PickFolder { purpose } = request else {
+    let ShellRequest::PickFolder { purpose, .. } = request else {
         panic!("hugo --root must pick a folder");
     };
     h.state_mut()
