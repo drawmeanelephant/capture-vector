@@ -30,6 +30,17 @@ fn palette_enablement_tracks_row_selection_before_any_command_runs() {
 }
 
 #[test]
+fn shell_effects_invalidate_list_rows_centrally() {
+    let mut wb = Workbench::new(Registry::with_all());
+    let before = wb.list_revision();
+    assert!(wb.inbox().send(Inbound::Effect(Box::new(FnEffect::new(
+        |_: &mut Workbench| {},
+    )))));
+    assert!(wb.drain());
+    assert_ne!(wb.list_revision(), before);
+}
+
+#[test]
 fn bookkeeping_never_overwrites_an_operation_outcome() {
     migrate::install(Box::new(MemoryPort {
         imports: Imports::default(),

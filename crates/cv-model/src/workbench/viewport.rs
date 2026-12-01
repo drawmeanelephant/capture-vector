@@ -1,7 +1,7 @@
 //! Viewport delegation from the shell state to the active module.
 
 use super::Workbench;
-use crate::viewport::{ViewportInput, ViewportModel};
+use crate::viewport::{ViewportInput, ViewportInputOutcome, ViewportModel};
 
 impl Workbench {
     /// Whether the active module/nav renders a bounded spatial viewport in
@@ -21,10 +21,16 @@ impl Workbench {
 
     /// Route canvas input to the active module. The nav key is cloned before
     /// the mutable module lookup; nav strings are small and stable per frame.
-    pub fn viewport_input(&mut self, input: ViewportInput) -> bool {
+    pub fn viewport_input(&mut self, input: ViewportInput) -> ViewportInputOutcome {
         let nav = self.active_nav().map(str::to_string);
-        self.registry
+        let outcome = self
+            .registry
             .get_mut(self.active)
-            .is_some_and(|m| m.viewport_input(nav.as_deref(), input))
+            .map(|m| m.viewport_input(nav.as_deref(), input))
+            .unwrap_or(ViewportInputOutcome::Unchanged);
+        if outcome.invalidates_list_identity() {
+            self.bump_list_revision();
+        }
+        outcome
     }
 }

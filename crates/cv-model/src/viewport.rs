@@ -201,6 +201,26 @@ pub enum ViewportInput {
     Reset,
 }
 
+/// How viewport input affected module state. Camera and layout-only changes
+/// redraw the canvas but leave list row identity untouched; activation of a
+/// world item can reorder same-count rows and therefore has a distinct kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ViewportInputOutcome {
+    Unchanged,
+    ViewChanged,
+    ListIdentityChanged,
+}
+
+impl ViewportInputOutcome {
+    pub fn changed(self) -> bool {
+        !matches!(self, Self::Unchanged)
+    }
+
+    pub(crate) fn invalidates_list_identity(self) -> bool {
+        matches!(self, Self::ListIdentityChanged)
+    }
+}
+
 fn detail_for(zoom: f32) -> ViewportDetail {
     if zoom >= FULL_ZOOM {
         ViewportDetail::Full

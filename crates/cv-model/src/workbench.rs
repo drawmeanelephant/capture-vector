@@ -720,6 +720,7 @@ impl Workbench {
                             } => self.journal_outcome(store_generation, event_id, result),
                             Inbound::Effect(effect) => {
                                 effect.apply(self);
+                                self.bump_list_revision();
                                 true
                             }
                         };
