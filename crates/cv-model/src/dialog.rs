@@ -31,8 +31,14 @@ pub struct DialogSpec {
     pub actions: Vec<DialogAction>,
     /// Echoed back in the answer: what the question is about (a note id).
     pub context: Option<String>,
-    /// Validation text the module supplies when it asks again.
+    /// Validation text the module supplies when it asks again: the verdict
+    /// on the last submitted answer. When a field value changes, the answer
+    /// no longer matches that verdict and the error clears — a field-scoped
+    /// error clears only on an edit to the field it judges.
     pub error: Option<String>,
+    /// The field `error` judges, when it judges one. `None` judges the
+    /// answer as a whole and clears on any field edit.
+    pub error_field: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -209,6 +215,7 @@ impl DialogSpec {
             actions: Vec::new(),
             context: None,
             error: None,
+            error_field: None,
         }
     }
     pub fn body(mut self, b: impl Into<String>) -> Self {
@@ -234,6 +241,12 @@ impl DialogSpec {
     pub fn error(mut self, e: impl Into<String>) -> Self {
         self.error = Some(e.into());
         self
+    }
+    /// Validation text tied to `field`: an edit to that field clears it,
+    /// while edits to other fields leave a still-applicable error standing.
+    pub fn error_on(mut self, field: &str, e: impl Into<String>) -> Self {
+        self.error_field = Some(field.into());
+        self.error(e)
     }
     /// What Enter runs.
     pub fn primary(&self) -> Option<&DialogAction> {
@@ -402,12 +415,37 @@ impl OpenDialog {
     /// Commit an edit from the view so answers and picker requests read the
     /// current value while the view keeps its selection and undo history.
     pub fn edit_field_text(&mut self, field: usize, text: String) {
-        if let Some(Field {
-            input: Input::Text { value, .. } | Input::Path { value, .. },
-            ..
-        }) = self.fields_mut().get_mut(field)
-        {
-            *value = text;
+        let changed = match self.fields_mut().get_mut(field) {
+            Some(Field {
+                input: Input::Text { value, .. } | Input::Path { value, .. },
+                ..
+            }) => {
+                let changed = *value != text;
+                *value = text;
+                changed
+            }
+            _ => false,
+        };
+        if changed {
+            self.field_value_changed(field);
+        }
+    }
+
+    /// A changed field value retires the verdict a re-asked error carried:
+    /// an error naming that field, or one judging the answer as a whole, no
+    /// longer describes the values on screen. An error about another field
+    /// still applies and stays.
+    fn field_value_changed(&mut self, field: usize) {
+        if self.spec.error.is_none() {
+            return;
+        }
+        let stale = match self.spec.error_field.as_deref() {
+            None => true,
+            Some(judged) => self.fields().get(field).is_some_and(|f| f.id == judged),
+        };
+        if stale {
+            self.spec.error = None;
+            self.spec.error_field = None;
         }
     }
 
@@ -452,10 +490,20 @@ impl OpenDialog {
         }
         self.focus = field;
         if let Some(o) = option {
-            match &mut self.fields_mut()[field].input {
-                Input::Choice { options, selected } if o < options.len() => *selected = o,
-                Input::Toggle(on) => *on = !*on,
-                _ => {}
+            let changed = match &mut self.fields_mut()[field].input {
+                Input::Choice { options, selected } if o < options.len() => {
+                    let changed = *selected != o;
+                    *selected = o;
+                    changed
+                }
+                Input::Toggle(on) => {
+                    *on = !*on;
+                    true
+                }
+                _ => false,
+            };
+            if changed {
+                self.field_value_changed(field);
             }
         }
     }
@@ -470,6 +518,7 @@ impl OpenDialog {
         {
             *value = path.to_string();
             self.field_view_state.remove(&field);
+            self.field_value_changed(field);
         }
     }
 
@@ -535,23 +584,35 @@ impl OpenDialog {
             return true;
         }
         let i = self.focus.min(n - 1);
-        match (&mut self.fields_mut()[i].input, &k.key) {
+        let changed = match (&mut self.fields_mut()[i].input, &k.key) {
             (Input::Text { value, .. } | Input::Path { value, .. }, KeyInput::Char(c)) => {
                 value.push(*c);
                 self.field_view_state.remove(&i);
+                true
             }
             (Input::Text { value, .. } | Input::Path { value, .. }, KeyInput::Backspace) => {
-                value.pop();
+                let changed = value.pop().is_some();
                 self.field_view_state.remove(&i);
+                changed
             }
             (Input::Choice { options, selected }, KeyInput::Down | KeyInput::Char(' ')) => {
-                *selected = (*selected + 1) % options.len().max(1)
+                let was = *selected;
+                *selected = (*selected + 1) % options.len().max(1);
+                *selected != was
             }
             (Input::Choice { options, selected }, KeyInput::Up) => {
-                *selected = (*selected + options.len().max(1) - 1) % options.len().max(1)
+                let was = *selected;
+                *selected = (*selected + options.len().max(1) - 1) % options.len().max(1);
+                *selected != was
             }
-            (Input::Toggle(on), KeyInput::Char(' ')) => *on = !*on,
+            (Input::Toggle(on), KeyInput::Char(' ')) => {
+                *on = !*on;
+                true
+            }
             _ => return false,
+        };
+        if changed {
+            self.field_value_changed(i);
         }
         true
     }
@@ -916,6 +977,75 @@ mod tests {
         assert_eq!(ds.queued(), 1);
         let open = ds.open().unwrap();
         assert_eq!(open.spec.error.as_deref(), Some("Type something first"));
+    }
+
+    fn two_field_form() -> DialogSpec {
+        DialogSpec::new(
+            "m.form",
+            "Form",
+            DialogKind::Form(vec![
+                Field::choice("pick", "Pick", &["one", "two"], 0),
+                Field::path("where", "Where", "", Pick::Folder),
+                Field::text("name", "Name", ""),
+            ]),
+        )
+        .cancel("Cancel")
+        .action("ok", "OK", ActionTone::Primary)
+    }
+
+    #[test]
+    fn editing_the_field_an_error_judges_retires_it() {
+        let mut d = OpenDialog::new(two_field_form().error_on("name", "Name the new folder."));
+        d.edit_field_text(2, "ui-created-site".into());
+        assert_eq!(d.spec.error, None);
+        assert_eq!(d.spec.error_field, None);
+    }
+
+    #[test]
+    fn editing_another_field_keeps_an_error_that_still_applies() {
+        let mut d = OpenDialog::new(two_field_form().error_on("name", "Name the new folder."));
+        d.press_field(0, Some(1));
+        d.edit_field_text(1, "/somewhere".into());
+        assert_eq!(d.spec.error.as_deref(), Some("Name the new folder."));
+    }
+
+    #[test]
+    fn a_whole_answer_error_clears_on_any_field_edit() {
+        let mut d = OpenDialog::new(prompt("m.a").error("Try again"));
+        press(&mut d, KeyInput::Char('x'));
+        assert_eq!(d.spec.error, None);
+
+        let mut d = OpenDialog::new(two_field_form().error("Try again"));
+        press(&mut d, KeyInput::Down);
+        assert_eq!(d.spec.error, None);
+    }
+
+    #[test]
+    fn picking_the_judged_choice_or_filling_the_judged_path_retires_the_error() {
+        let mut d = OpenDialog::new(two_field_form().error_on("pick", "Choose one."));
+        d.press_field(0, Some(1));
+        assert_eq!(d.spec.error, None);
+
+        let mut d = OpenDialog::new(two_field_form().error_on("where", "Pick a place."));
+        d.fill_path(1, "/picked");
+        assert_eq!(d.spec.error, None);
+    }
+
+    #[test]
+    fn key_edits_and_backspace_on_a_nonempty_field_retire_the_typed_error() {
+        let mut d = OpenDialog::new(prompt("m.a").error_on("text", "Type something first"));
+        press(&mut d, KeyInput::Char('x'));
+        assert_eq!(d.spec.error, None);
+
+        let spec = DialogSpec::new(
+            "m.a",
+            "Capture idea",
+            DialogKind::Prompt(Field::text("text", "Idea", "xy")),
+        )
+        .error_on("text", "Type something first");
+        let mut d = OpenDialog::new(spec);
+        press(&mut d, KeyInput::Backspace);
+        assert_eq!(d.spec.error, None);
     }
 
     #[test]

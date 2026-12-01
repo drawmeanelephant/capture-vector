@@ -3,7 +3,7 @@
 
 use cv_app::{SCENES, init};
 use cv_model::dialog::{DialogKind, DialogSpec, Value as DialogValue};
-use cv_model::new_workspace::{Archetypes, NEW};
+use cv_model::new_workspace::{Archetypes, CREATING, NEW};
 use cv_model::workbench::{KeyInput, KeyPress, ShellRequest};
 use cv_widgets::harness::Harness;
 use serde_json::Value;
@@ -220,6 +220,42 @@ fn new_workspace_form() -> Harness {
     wb.new_parent = Some(std::env::temp_dir());
     wb.run_command(NEW);
     Harness::new(wb)
+}
+
+#[test]
+fn typing_a_valid_folder_name_retires_the_empty_name_error() {
+    let mut h = new_workspace_form();
+    // Create with an empty name re-asks with the verdict shown.
+    h.script(&["click:dialog-create"]);
+    assert_eq!(
+        h.state().dialogs.open().unwrap().spec.error.as_deref(),
+        Some("Name the new folder.")
+    );
+    assert!(h.has("dialog-error"), "the alert is rendered");
+
+    // Clicking Folder name and typing a valid name retires it.
+    assert!(h.click("dialog-field-name-box"));
+    h.script(&["key:text:ui-created-site"]);
+    assert!(
+        !h.has("dialog-error"),
+        "a valid name must not sit beside the stale error"
+    );
+    assert_eq!(
+        h.state().dialogs.open().unwrap().fields()[2].value(),
+        DialogValue::Text("ui-created-site".into())
+    );
+
+    // The next Create accepts the corrected input.
+    h.script(&["click:dialog-create"]);
+    assert_eq!(open_id(&h).as_deref(), Some(CREATING));
+    assert!(
+        h.state()
+            .requests
+            .iter()
+            .any(|r| matches!(r, ShellRequest::CreateWorkspace(_))),
+        "create must reach the shell as a request: {:?}",
+        h.state().requests
+    );
 }
 
 #[test]

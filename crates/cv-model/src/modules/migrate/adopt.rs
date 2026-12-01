@@ -143,7 +143,10 @@ impl MigrateModule {
                         Field::text("subfolder", "Content subfolder", subfolder),
                     ]),
                 )
-                .error("Choose a portable relative subfolder without '..' or path separators in a name.")
+                .error_on(
+                    "subfolder",
+                    "Choose a portable relative subfolder without '..' or path separators in a name.",
+                )
                 .context(run_id)
                 .cancel("Cancel")
                 .action("adopt", "Adopt", ActionTone::Primary),
