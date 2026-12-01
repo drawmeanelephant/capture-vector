@@ -10,7 +10,9 @@ use crate::command::{Intent, Palette};
 use crate::dialog::{Dialogs, PickPurpose, SecretPort};
 use crate::module::{Link, ProjectSnapshot, Registry};
 use crate::new_workspace::{self, Archetypes, Notices, ShellNotice};
-use crate::status::{StatusKind, StatusNotice, StatusOperation, StatusOperationScope};
+use crate::status::{
+    STATUS_TOAST_SECS, StatusKind, StatusNotice, StatusOperation, StatusOperationScope,
+};
 use crate::theme::{Mode, Theme};
 use crate::windows::{CloseOutcome, PRIMARY, WindowId, Windows};
 use crate::workspace_key::WorkspaceKey;
@@ -310,6 +312,11 @@ pub struct Workbench {
     /// The operation whose notice is currently presented, even if that notice
     /// has since completed the operation. `None` is an immediate or ambient notice.
     visible_status_operation: Option<StatusOperation>,
+    /// Frame-clock stamp of the presented status text, set by
+    /// `tick_status` when a transient status is first seen. A status
+    /// owned by a live operation carries no clock: progress does not
+    /// expire.
+    status_clock: Option<(f64, String)>,
     /// Root of the open workspace, if any.
     pub workspace: Option<PathBuf>,
     /// Whether `workspace` had no user entries when its open worker first
@@ -404,6 +411,7 @@ impl Workbench {
             status_kind: None,
             status_operations: BTreeMap::new(),
             visible_status_operation: None,
+            status_clock: None,
             workspace: None,
             workspace_opened_empty: false,
             workspace_key: None,

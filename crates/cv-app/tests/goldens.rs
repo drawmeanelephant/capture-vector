@@ -381,6 +381,121 @@ fn a_huge_status_keeps_the_toast_short_and_closable() {
 }
 
 #[test]
+fn transient_toast_expires_on_the_frame_clock() {
+    let mut h = scene("research-promote");
+    assert!(h.has("status-msg"));
+    h.rt.frame(cv_model::status::STATUS_TOAST_SECS + 1.0);
+    h.settle();
+    assert!(!h.has("status-msg"), "the toast dismissed itself");
+    assert!(h.state().status.is_empty());
+}
+
+#[test]
+fn a_live_operations_toast_does_not_expire() {
+    let mut h = scene("canary");
+    let operation = h.state_mut().begin_status_operation();
+    h.state_mut()
+        .set_status_notice(cv_model::status::StatusNotice::operation_progress(
+            operation,
+            "Site build running…",
+        ));
+    h.settle();
+    assert!(h.has("status-msg"));
+    h.rt.frame(cv_model::status::STATUS_TOAST_SECS * 2.0);
+    h.settle();
+    assert!(
+        h.has("status-msg"),
+        "progress of a live foreground operation is not a notification"
+    );
+}
+
+#[test]
+fn the_toast_clears_bottom_right_module_controls() {
+    let mut h = scene("graph");
+    h.state_mut()
+        .outcome_status("Site build failed · see Activity");
+    h.settle();
+    let els = h.rt.elements();
+    let rect = |k: &str| {
+        els.iter()
+            .find(|e| e.key.as_deref() == Some(k))
+            .map(|e| e.rect)
+            .unwrap_or_else(|| panic!("no {k}"))
+    };
+    let toast = rect("status-msg");
+    let controls = rect("graph-controls");
+    assert!(
+        toast[1] + toast[3] <= controls[1],
+        "toast {toast:?} must not cover the graph controls {controls:?}"
+    );
+}
+
+#[test]
+fn the_toast_exposes_its_status_text_to_assistive_tech() {
+    let h = scene("engine-absent-toast");
+    let flat = h
+        .state()
+        .status
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let tree = h.rt.accessibility_tree();
+    let find = |key: &str| {
+        tree.nodes
+            .iter()
+            .find(|(_, n)| n.author_id() == Some(key))
+            .map(|(_, n)| n)
+    };
+    let toast = find("status-msg").expect("status toast in the a11y tree");
+    assert_eq!(
+        toast.label(),
+        Some(flat.as_str()),
+        "the toast's accessible name is the status text a sighted user reads"
+    );
+    assert_eq!(
+        toast.description(),
+        Some(flat.as_str()),
+        "the toast's accessible description carries the body text"
+    );
+    // The decorative content subtree stays hidden: under the toast the
+    // tree exposes only the layout group and its close button, so the
+    // body text reaches assistive tech through the name alone.
+    let mut descendants = Vec::new();
+    let mut frontier: Vec<_> = toast.children().to_vec();
+    while let Some(id) = frontier.pop() {
+        let n = tree
+            .nodes
+            .iter()
+            .find(|(nid, _)| *nid == id)
+            .map(|(_, n)| n)
+            .expect("toast child in the a11y tree");
+        frontier.extend(n.children().iter().copied());
+        descendants.push(n);
+    }
+    let mut exposed: Vec<_> = descendants.iter().filter_map(|n| n.author_id()).collect();
+    exposed.sort_unstable();
+    assert_eq!(
+        exposed,
+        ["close", "top"],
+        "only the layout group and close button are exposed under the toast"
+    );
+}
+
+#[test]
+fn a_short_status_names_the_toast_with_its_text() {
+    let mut h = scene("canary");
+    h.state_mut().outcome_status("Note archived");
+    h.settle();
+    let tree = h.rt.accessibility_tree();
+    let name = tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.author_id() == Some("status-msg"))
+        .and_then(|(_, n)| n.label());
+    assert_eq!(name, Some("Note archived"));
+}
+
+#[test]
 fn effects_are_opt_in_and_off_under_reduced_motion() {
     let plain = scene("canary");
     assert!(!plain.has("fx-rail"), "no effect slots without the flag");

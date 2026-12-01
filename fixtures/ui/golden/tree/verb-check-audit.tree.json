@@ -3938,7 +3938,7 @@
       "path": "shell/toast-region",
       "rect": [
         928.0,
-        708.0,
+        688.0,
         320.0,
         44.0
       ],
@@ -3953,7 +3953,7 @@
       "radius": 8.0,
       "rect": [
         928.0,
-        708.0,
+        688.0,
         320.0,
         44.0
       ],
@@ -3983,7 +3983,7 @@
       "path": "shell/toast-region/status-msg/top",
       "rect": [
         940.0,
-        720.0,
+        700.0,
         296.0,
         20.0
       ],
@@ -3995,7 +3995,7 @@
       "path": "shell/toast-region/status-msg/top/content",
       "rect": [
         940.0,
-        720.0,
+        700.0,
         264.0,
         20.0
       ],
@@ -4008,7 +4008,7 @@
       "path": "shell/toast-region/status-msg/top/content/title",
       "rect": [
         940.0,
-        720.0,
+        700.0,
         264.0,
         20.0
       ],
@@ -4023,7 +4023,7 @@
       "radius": 4.0,
       "rect": [
         1216.0,
-        720.0,
+        700.0,
         20.0,
         20.0
       ],
@@ -4035,7 +4035,7 @@
       "path": "shell/toast-region/status-msg/top/close/#0",
       "rect": [
         1218.0,
-        722.0,
+        702.0,
         16.0,
         16.0
       ],

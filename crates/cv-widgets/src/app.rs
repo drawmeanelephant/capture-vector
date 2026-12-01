@@ -408,12 +408,17 @@ fn window_title(s: &Workbench) -> String {
     }
 }
 
-/// rune `poll` plumbing: drain engine envelopes and keep the window
-/// title on the open workspace; true when visible state changed.
-pub(crate) fn input_poll(s: &mut Workbench, _t: f64, tx: &mut Tx) -> bool {
-    let changed = s.drain();
+/// rune `poll` plumbing: drain engine envelopes, advance the status
+/// toast's lifetime, and keep the window title on the open workspace;
+/// true when visible state changed.
+pub(crate) fn input_poll(s: &mut Workbench, t: f64, tx: &mut Tx) -> bool {
+    let drained = s.drain();
+    let (expired, wake) = s.tick_status(t);
+    if let Some(secs) = wake {
+        tx.wake_after(std::time::Duration::from_secs_f64(secs));
+    }
     tx.set_title(window_title(s));
-    changed
+    drained || expired
 }
 
 /// Palette commands and chords can queue requests; serve them now so a

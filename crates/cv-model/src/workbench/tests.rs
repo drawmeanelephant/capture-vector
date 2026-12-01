@@ -376,6 +376,114 @@ fn dismissing_the_toast_does_not_close_the_live_operation() {
     assert_eq!(wb.status, "/site · boris/0.9.0 (Path) · watch");
 }
 
+#[test]
+fn a_transient_status_dismisses_itself_after_its_lifetime() {
+    let mut wb = Workbench::new(Registry::with_all());
+    wb.outcome_status("Site build failed · see Activity");
+
+    let (changed, wake) = wb.tick_status(0.0);
+    assert!(!changed);
+    assert_eq!(wake, Some(crate::status::STATUS_TOAST_SECS));
+
+    let (changed, wake) = wb.tick_status(crate::status::STATUS_TOAST_SECS - 0.5);
+    assert!(!changed);
+    assert_eq!(wake, Some(0.5));
+    assert_eq!(wb.status, "Site build failed · see Activity");
+
+    let (changed, wake) = wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5);
+    assert!(changed);
+    assert_eq!(wake, None);
+    assert!(wb.status.is_empty());
+    assert_eq!(wb.status_kind(), None);
+}
+
+#[test]
+fn ambient_and_completed_statuses_all_expire() {
+    let mut wb = Workbench::new(Registry::with_all());
+    wb.bookkeeping_status("3 import run(s) loaded");
+    wb.tick_status(0.0);
+    assert!(wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5).0);
+    assert!(wb.status.is_empty());
+
+    wb.evidence_status("/site · boris/0.9.0 (Path) · watch");
+    wb.tick_status(0.0);
+    assert!(wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5).0);
+    assert!(wb.status.is_empty());
+
+    // A terminal notice that just closed its operation is still a
+    // notification: the operation being over makes it transient.
+    let operation = wb.begin_status_operation();
+    assert!(
+        wb.set_status_notice(StatusNotice::terminal_operation_evidence(
+            operation,
+            "second boot evidence"
+        ))
+    );
+    wb.tick_status(0.0);
+    assert!(wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5).0);
+    assert!(wb.status.is_empty());
+}
+
+#[test]
+fn a_live_operation_status_does_not_expire() {
+    let mut wb = Workbench::new(Registry::with_all());
+    let opening = wb.begin_status_operation();
+    assert!(wb.set_status_notice(StatusNotice::operation_progress(
+        opening,
+        "Opening workspace /site…"
+    )));
+
+    assert_eq!(
+        wb.tick_status(crate::status::STATUS_TOAST_SECS * 3.0),
+        (false, None)
+    );
+    assert_eq!(wb.status, "Opening workspace /site…");
+
+    // Once the operation's terminal notice lands, the clock starts.
+    assert!(wb.set_status_notice(StatusNotice::operation_outcome(opening, "/site · 4 pages")));
+    wb.tick_status(crate::status::STATUS_TOAST_SECS * 3.0);
+    assert!(
+        wb.tick_status(crate::status::STATUS_TOAST_SECS * 4.0).0,
+        "the terminal outcome expires like any notification"
+    );
+    assert!(wb.status.is_empty());
+}
+
+#[test]
+fn a_new_status_restarts_the_toast_lifetime() {
+    let mut wb = Workbench::new(Registry::with_all());
+    wb.outcome_status("first");
+    wb.tick_status(0.0);
+    wb.outcome_status("second");
+    let (_, wake) = wb.tick_status(crate::status::STATUS_TOAST_SECS - 1.0);
+    assert_eq!(
+        wake,
+        Some(crate::status::STATUS_TOAST_SECS),
+        "a replaced status starts a fresh lifetime, not the old one's"
+    );
+}
+
+#[test]
+fn dismissing_the_toast_stops_its_clock() {
+    let mut wb = Workbench::new(Registry::with_all());
+    wb.outcome_status("Site build finished");
+    wb.tick_status(0.0);
+    assert!(wb.clear_status());
+    assert_eq!(
+        wb.tick_status(crate::status::STATUS_TOAST_SECS * 2.0),
+        (false, None)
+    );
+
+    // The next status stamps at the tick it is first seen, not zero.
+    wb.outcome_status("opened /site");
+    let (_, wake) = wb.tick_status(100.0);
+    assert_eq!(wake, Some(crate::status::STATUS_TOAST_SECS));
+    assert!(
+        wb.tick_status(100.0 + crate::status::STATUS_TOAST_SECS + 0.5)
+            .0
+    );
+}
+
 fn primary_modifiers() -> Modifiers {
     Modifiers::default().with_primary(true)
 }
