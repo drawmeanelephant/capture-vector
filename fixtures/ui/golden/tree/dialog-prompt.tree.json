@@ -2207,7 +2207,6 @@
       "role": "group"
     },
     {
-      "focused": true,
       "key": "dialog-content",
       "opacity": 1.0,
       "path": "shell/dialog-layer/dialog-dialog/body/dialog-content",
@@ -2229,7 +2228,7 @@
         448.0,
         61.5
       ],
-      "role": "button"
+      "role": "group"
     },
     {
       "opacity": 1.0,
@@ -2243,7 +2242,7 @@
       "role": "group"
     },
     {
-      "color": "#e6e9efff",
+      "color": "#8a93a3ff",
       "key": "dialog-field-text-label",
       "opacity": 1.0,
       "path": "shell/dialog-layer/dialog-dialog/body/dialog-content/dialog-field-text/#0/dialog-field-text-label",
@@ -2258,10 +2257,8 @@
     },
     {
       "fill": "#08090cff",
-      "key": "dialog-field-text-box",
-      "label": "Idea",
       "opacity": 1.0,
-      "path": "shell/dialog-layer/dialog-dialog/body/dialog-content/dialog-field-text/dialog-field-text-box",
+      "path": "shell/dialog-layer/dialog-dialog/body/dialog-content/dialog-field-text/#1",
       "radius": 4.0,
       "rect": [
         416.0,
@@ -2269,45 +2266,23 @@
         448.0,
         26.0
       ],
-      "role": "textbox"
-    },
-    {
-      "opacity": 1.0,
-      "path": "shell/dialog-layer/dialog-dialog/body/dialog-content/dialog-field-text/dialog-field-text-box/#0",
-      "rect": [
-        422.0,
-        393.0,
-        153.8,
-        16.0
-      ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "key": "dialog-field-text-box-text",
+      "focused": true,
+      "key": "dialog-field-text-box",
+      "label": "Idea",
       "opacity": 1.0,
-      "path": "shell/dialog-layer/dialog-dialog/body/dialog-content/dialog-field-text/dialog-field-text-box/#0/dialog-field-text-box-text",
+      "path": "shell/dialog-layer/dialog-dialog/body/dialog-content/dialog-field-text/#1/dialog-field-text-box",
       "rect": [
         422.0,
         393.5,
-        151.3,
+        436.0,
         15.0
       ],
-      "role": "text",
+      "role": "textbox",
       "text": "Mailboxes are saved filters"
-    },
-    {
-      "fill": "#00d1ffff",
-      "key": "dialog-field-text-box-caret",
-      "opacity": 1.0,
-      "path": "shell/dialog-layer/dialog-dialog/body/dialog-content/dialog-field-text/dialog-field-text-box/#0/dialog-field-text-box-caret",
-      "rect": [
-        574.3,
-        393.0,
-        1.5,
-        16.0
-      ],
-      "role": "group"
     },
     {
       "color": "#8a93a3ff",

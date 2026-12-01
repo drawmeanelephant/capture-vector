@@ -10,7 +10,7 @@ use cv_model::dialog::{ActionTone, DialogKind, Field, Input, OpenDialog};
 use cv_model::module::Tone;
 use cv_model::theme::Theme;
 use cv_model::workbench::Workbench;
-use rune::{El, KeyEvent, Tx, col, el, icon, row, spacer, text};
+use rune::{El, Key, KeyEvent, TextEdit, Tx, col, el, icon, row, spacer, text, text_input};
 use rune_kit::{Dialog, Switch};
 
 /// A view state that can show a dialog.
@@ -24,6 +24,9 @@ pub trait DialogHost: Sized + 'static {
     /// A field was pressed; with `option`, one of its options or its switch.
     fn field(&mut self, _field: usize, _option: Option<usize>) {}
     fn browse(&mut self, _field: usize) {}
+    fn open_dialog_mut(&mut self) -> Option<&mut OpenDialog> {
+        None
+    }
     /// A `Choose` row was pressed.
     fn choose(&mut self, _row: usize) {}
     /// The host's own keymap for the dialog, ahead of Rune's (which still
@@ -46,6 +49,9 @@ impl DialogHost for Workbench {
     }
     fn browse(&mut self, field: usize) {
         self.dialog_browse(field);
+    }
+    fn open_dialog_mut(&mut self) -> Option<&mut OpenDialog> {
+        self.dialogs.open_mut()
     }
     fn choose(&mut self, row: usize) {
         self.dialog_choose(row);
@@ -77,31 +83,22 @@ fn caret(t: &Theme, key: String) -> El {
         .a11y_hidden()
 }
 
-/// A one-line text box drawn from the model: the value (or its dim
-/// placeholder) and, while it is the field keys edit, a caret.
-fn text_box(t: &Theme, key: &str, label: &str, shown: &str, placeholder: &str, active: bool) -> El {
-    let line = if shown.is_empty() {
-        text(placeholder.to_string()).color(color(t.colors.text_dim))
-    } else {
-        text(shown.to_string()).color(color(t.colors.text))
-    }
-    .key(format!("{key}-text"))
-    .font(font(t.type_.body))
-    .single_line()
-    .truncate_head()
-    .shrink()
-    .min_w(0.0);
+/// The masked display for the model-owned secret buffer.
+fn secret_box(t: &Theme, key: &str, label: &str, mask: &str) -> El {
+    let line = text(mask.to_string())
+        .color(color(t.colors.text))
+        .key(format!("{key}-text"))
+        .font(font(t.type_.body))
+        .single_line()
+        .truncate_head()
+        .shrink()
+        .min_w(0.0);
     let mut inner = row().items_center().gap(1.0).shrink().min_w(0.0);
-    inner = match (active, shown.is_empty()) {
-        (true, true) => inner.child(caret(t, format!("{key}-caret"))).child(line),
-        (true, false) => inner.child(line).child(caret(t, format!("{key}-caret"))),
-        (false, _) => inner.child(line),
-    };
-    let edge = if active {
-        t.colors.accent
+    if mask.is_empty() {
+        inner = inner.child(caret(t, format!("{key}-caret"))).child(line);
     } else {
-        t.colors.border
-    };
+        inner = inner.child(line).child(caret(t, format!("{key}-caret")));
+    }
     row()
         .key(key.to_string())
         .role("textbox")
@@ -112,15 +109,84 @@ fn text_box(t: &Theme, key: &str, label: &str, shown: &str, placeholder: &str, a
         .px(t.spacing.unit * 1.5)
         .items_center()
         .fill(color(t.colors.rail))
-        .border(if active { 1.0 } else { 0.5 }, color(edge))
+        .border(1.0, color(t.colors.accent))
         .rounded(t, Size::Sm)
         .child(inner)
 }
 
-fn options<S: DialogHost>(t: &Theme, key: &str, i: usize, opts: &[String], selected: usize) -> El {
+fn edit_field<S: DialogHost>(s: &mut S, i: usize) -> &mut TextEdit {
+    let d = s
+        .open_dialog_mut()
+        .expect("a mounted dialog field has an open dialog");
+    d.focus = i;
+    d.field_view_state_mut(i, |field| {
+        TextEdit::new(field.editable_text().expect("editable field"))
+    })
+}
+
+fn text_box<S: DialogHost>(
+    t: &Theme,
+    key: &str,
+    d: &OpenDialog,
+    i: usize,
+    f: &Field,
+    placeholder: &str,
+) -> El {
+    let initial;
+    let edit = if let Some(edit) = d.field_view_state::<TextEdit>(i) {
+        edit
+    } else {
+        initial = TextEdit::new(f.editable_text().expect("editable field"));
+        &initial
+    };
+    let input = text_input(edit, font(t.type_.body))
+        .key(format!("{key}-box"))
+        .label(f.label.clone())
+        .single_line()
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .color(color(t.colors.text))
+        .placeholder(placeholder.to_string(), color(t.colors.text_dim))
+        .caret(color(t.colors.accent), color(t.colors.selection))
+        .no_focus_ring()
+        .on_edit(rune::edit_access(move |s: &mut S| edit_field(s, i)))
+        .on_input_change(move |s: &mut S, _| {
+            let text = edit_field(s, i).text.clone();
+            if let Some(d) = s.open_dialog_mut() {
+                d.edit_field_text(i, text);
+            }
+        });
+    row()
+        .grow(1.0)
+        .min_w(0.0)
+        .min_h(t.spacing.row_h + t.spacing.unit)
+        .px(t.spacing.unit * 1.5)
+        .items_center()
+        .fill(color(t.colors.rail))
+        .border(0.5, color(t.colors.border))
+        .rounded(t, Size::Sm)
+        .focus_within_ring(1.0, -0.5, color(t.colors.accent))
+        .press_focuses_below()
+        .child(if i == d.focus {
+            input.autofocus()
+        } else {
+            input
+        })
+}
+
+fn options<S: DialogHost>(
+    t: &Theme,
+    key: &str,
+    i: usize,
+    opts: &[String],
+    selected: usize,
+    initial_focus: bool,
+) -> El {
     let mut r = row()
         .key(format!("{key}-options"))
         .role("radiogroup")
+        .focus_group()
         .w_full()
         .flex_wrap()
         .gap(t.spacing.unit)
@@ -136,6 +202,8 @@ fn options<S: DialogHost>(t: &Theme, key: &str, i: usize, opts: &[String], selec
             .key(format!("{key}-option-{o}"))
             .role("radio")
             .checked(sel)
+            .focus_selected(sel)
+            .focusable(true)
             .label(label.clone())
             .px(t.spacing.unit * 1.5)
             .h(t.spacing.row_h)
@@ -143,6 +211,7 @@ fn options<S: DialogHost>(t: &Theme, key: &str, i: usize, opts: &[String], selec
             .rounded(t, Size::Pill)
             .states(t)
             .on_press(move |s: &mut S| s.field(i, Some(o)))
+            .on_key(move |s: &mut S, ev, tx| space_action(s, ev, tx, |s, _| s.field(i, Some(o))))
             .child(
                 text(label.clone())
                     .font(font(t.type_.label))
@@ -155,31 +224,34 @@ fn options<S: DialogHost>(t: &Theme, key: &str, i: usize, opts: &[String], selec
         } else {
             chip.fill(theme::tint(t.colors.text, 0x12))
         };
+        if sel && initial_focus {
+            chip = chip.autofocus();
+        }
         r = r.child(chip);
     }
     r
 }
 
-fn field_el<S: DialogHost>(t: &Theme, key: &str, i: usize, f: &Field, active: bool) -> El {
+fn space_action<S>(
+    s: &mut S,
+    ev: &KeyEvent,
+    tx: &mut Tx,
+    press: impl FnOnce(&mut S, &mut Tx),
+) -> bool {
+    matches!(&ev.key, Key::Text(text) if text == " ")
+        && crate::value::activate_on_key(s, ev, tx, press)
+}
+
+fn field_el<S: DialogHost>(t: &Theme, key: &str, d: &OpenDialog, i: usize, f: &Field) -> El {
     let fkey = format!("{key}-field-{}", f.id);
+    let initial_focus = i == d.focus;
     let control = match &f.input {
-        Input::Text { value, placeholder } => text_box(
-            t,
-            &format!("{fkey}-box"),
-            &f.label,
-            value,
-            placeholder,
-            active,
-        )
-        .on_press(move |s: &mut S| s.field(i, None)),
-        Input::Path { value, .. } => row()
+        Input::Text { placeholder, .. } => text_box::<S>(t, &fkey, d, i, f, placeholder),
+        Input::Path { .. } => row()
             .w_full()
             .gap(t.spacing.unit * 2.0)
             .items_center()
-            .child(
-                text_box(t, &format!("{fkey}-box"), &f.label, value, "", active)
-                    .on_press(move |s: &mut S| s.field(i, None)),
-            )
+            .child(text_box::<S>(t, &fkey, d, i, f, ""))
             .child(controls::button(
                 t,
                 &format!("{fkey}-browse"),
@@ -190,36 +262,36 @@ fn field_el<S: DialogHost>(t: &Theme, key: &str, i: usize, f: &Field, active: bo
         Input::Choice {
             options: opts,
             selected,
-        } => options::<S>(t, &fkey, i, opts, *selected),
-        Input::Toggle(on) => Switch::new(*on)
-            .label(f.label.clone())
-            .hide_label()
-            .on_toggle(move |s: &mut S| s.field(i, Some(0)))
-            .build(&theme::kit(t))
-            .key(format!("{fkey}-switch")),
-    };
-    let mut head = row().w_full().items_center().child(
-        caption(t, f.label.clone())
-            .key(format!("{fkey}-label"))
-            .color(color(if active {
-                t.colors.text
+        } => options::<S>(t, &fkey, i, opts, *selected, initial_focus),
+        Input::Toggle(on) => {
+            let toggle = Switch::new(*on)
+                .label(f.label.clone())
+                .hide_label()
+                .on_toggle(move |s: &mut S| s.field(i, Some(0)))
+                .build(&theme::kit(t))
+                .key(format!("{fkey}-switch"))
+                .on_key(move |s: &mut S, ev, tx| {
+                    space_action(s, ev, tx, |s, _| s.field(i, Some(0)))
+                });
+            if initial_focus {
+                toggle.autofocus()
             } else {
-                t.colors.text_dim
-            })),
-    );
+                toggle
+            }
+        }
+    };
+    let mut head = row()
+        .w_full()
+        .items_center()
+        .child(caption(t, f.label.clone()).key(format!("{fkey}-label")));
     if matches!(f.input, Input::Toggle(_)) {
         head = head.child(spacer()).child(control);
-        return col()
-            .key(fkey)
-            .w_full()
-            .on_press(move |s: &mut S| s.field(i, None))
-            .child(head);
+        return col().key(fkey).w_full().child(head);
     }
     let mut c = col()
         .key(fkey)
         .w_full()
         .gap(t.spacing.unit)
-        .on_press(move |s: &mut S| s.field(i, None))
         .child(head)
         .child(control);
     if let Some(h) = &f.hint {
@@ -302,10 +374,10 @@ fn content<S: DialogHost>(t: &Theme, key: &str, d: &OpenDialog) -> Option<El> {
     let mut parts: Vec<El> = Vec::new();
     match &d.spec.kind {
         DialogKind::Confirm => {}
-        DialogKind::Prompt(f) => parts.push(field_el::<S>(t, key, 0, f, true)),
+        DialogKind::Prompt(f) => parts.push(field_el::<S>(t, key, d, 0, f)),
         DialogKind::Form(fs) => {
             for (i, f) in fs.iter().enumerate() {
-                parts.push(field_el::<S>(t, key, i, f, i == d.focus));
+                parts.push(field_el::<S>(t, key, d, i, f));
             }
         }
         DialogKind::Choose(_) => parts.push(choose_list::<S>(t, key, d)),
@@ -317,14 +389,7 @@ fn content<S: DialogHost>(t: &Theme, key: &str, d: &OpenDialog) -> Option<El> {
                     .w_full()
                     .gap(t.spacing.unit)
                     .child(caption(t, f.label.clone()).color(color(t.colors.text)))
-                    .child(text_box(
-                        t,
-                        &format!("{key}-secret-box"),
-                        &f.label,
-                        &mask,
-                        "",
-                        true,
-                    ))
+                    .child(secret_box(t, &format!("{key}-secret-box"), &f.label, &mask))
                     .child(caption(
                         t,
                         format!("Stored as {}. It is never shown or logged.", f.name),
@@ -363,7 +428,9 @@ fn content<S: DialogHost>(t: &Theme, key: &str, d: &OpenDialog) -> Option<El> {
         .pb(t.spacing.unit * 3.0)
         .gap(t.spacing.unit * 3.0)
         .children(parts);
-    if let Some(keys) = S::KEYS {
+    if let Some(keys) = S::KEYS
+        && !matches!(d.spec.kind, DialogKind::Form(_) | DialogKind::Prompt(_))
+    {
         // The dialog opens with focus here, so its keys, Tab included,
         // reach the host's keymap before Rune's focus traversal. Inside
         // the modal is the only place that hears them: keys do not
