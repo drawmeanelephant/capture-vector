@@ -2508,7 +2508,7 @@
       "path": "shell/toast-region",
       "rect": [
         928.0,
-        664.0,
+        644.0,
         320.0,
         88.0
       ],
@@ -2517,13 +2517,13 @@
     {
       "fill": "#1a1e26ff",
       "key": "status-msg",
-      "label": "Status",
+      "label": "/workspace/happy: boris not found (searched 24 locations)",
       "opacity": 1.0,
       "path": "shell/toast-region/status-msg",
       "radius": 8.0,
       "rect": [
         928.0,
-        664.0,
+        644.0,
         320.0,
         88.0
       ],
@@ -2553,7 +2553,7 @@
       "path": "shell/toast-region/status-msg/top",
       "rect": [
         940.0,
-        676.0,
+        656.0,
         296.0,
         64.0
       ],
@@ -2565,7 +2565,7 @@
       "path": "shell/toast-region/status-msg/top/content",
       "rect": [
         940.0,
-        676.0,
+        656.0,
         264.0,
         64.0
       ],
@@ -2578,7 +2578,7 @@
       "path": "shell/toast-region/status-msg/top/content/title",
       "rect": [
         940.0,
-        676.0,
+        656.0,
         264.0,
         20.0
       ],
@@ -2592,7 +2592,7 @@
       "path": "shell/toast-region/status-msg/top/content/description",
       "rect": [
         940.0,
-        700.0,
+        680.0,
         264.0,
         40.0
       ],
@@ -2607,7 +2607,7 @@
       "radius": 4.0,
       "rect": [
         1216.0,
-        676.0,
+        656.0,
         20.0,
         20.0
       ],
@@ -2619,7 +2619,7 @@
       "path": "shell/toast-region/status-msg/top/close/#0",
       "rect": [
         1218.0,
-        678.0,
+        658.0,
         16.0,
         16.0
       ],

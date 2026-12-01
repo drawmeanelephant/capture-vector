@@ -286,6 +286,35 @@ impl Workbench {
         self.status.clear();
         self.status_kind = None;
         self.visible_status_operation = None;
+        self.status_clock = None;
         changed
+    }
+
+    /// Advance the status toast's lifetime at frame time `now` — the
+    /// frame clock `poll` is handed, seconds since the first frame. A
+    /// transient status is stamped the first tick it is seen and
+    /// dismisses itself once [`STATUS_TOAST_SECS`] have passed; new text
+    /// re-stamps. Progress of a live foreground operation is not a
+    /// notification and never expires. Returns whether the visible
+    /// status changed and, while a transient status remains, the seconds
+    /// until it expires so the frame loop can wake at the deadline.
+    pub fn tick_status(&mut self, now: f64) -> (bool, Option<f64>) {
+        if self.status.is_empty() || self.visible_live_operation().is_some() {
+            self.status_clock = None;
+            return (false, None);
+        }
+        let shown = match &self.status_clock {
+            Some((at, text)) if *text == self.status => *at,
+            _ => {
+                self.status_clock = Some((now, self.status.clone()));
+                now
+            }
+        };
+        let remaining = STATUS_TOAST_SECS - (now - shown);
+        if remaining > 0.0 {
+            return (false, Some(remaining));
+        }
+        self.clear_status();
+        (true, None)
     }
 }

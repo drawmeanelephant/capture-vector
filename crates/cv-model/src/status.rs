@@ -76,6 +76,13 @@ impl StatusKind {
     }
 }
 
+/// Seconds of frame time a status toast may stay up once no live
+/// operation owns it. Transient notices report work already done;
+/// diagnostics that must persist disclose through the degraded banner,
+/// Activity and Doctor rather than the toast. Progress of a live
+/// foreground operation is not a notification and does not expire.
+pub const STATUS_TOAST_SECS: f64 = 8.0;
+
 /// Causal identity of one foreground status operation.
 ///
 /// Tokens are minted before the operation's worker starts and travel with

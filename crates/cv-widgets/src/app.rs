@@ -392,10 +392,15 @@ pub(crate) fn input_on_modifiers(s: &mut Workbench, mods: rune::Mods, _tx: &mut 
     input_modifiers(s, mods);
 }
 
-/// rune `poll` plumbing: drain engine envelopes; true when visible
-/// state changed.
-pub(crate) fn input_poll(s: &mut Workbench, _t: f64, _tx: &mut Tx) -> bool {
-    s.drain()
+/// rune `poll` plumbing: drain engine envelopes and advance the status
+/// toast's lifetime; true when visible state changed.
+pub(crate) fn input_poll(s: &mut Workbench, t: f64, tx: &mut Tx) -> bool {
+    let drained = s.drain();
+    let (expired, wake) = s.tick_status(t);
+    if let Some(secs) = wake {
+        tx.wake_after(std::time::Duration::from_secs_f64(secs));
+    }
+    drained || expired
 }
 
 /// Palette commands and chords can queue requests; serve them now so a

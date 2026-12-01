@@ -896,7 +896,17 @@ pub fn toast_copy(status: &str) -> (String, Option<String>) {
     ("Status".into(), Some(body))
 }
 
-/// Transient status messages, bottom-right above the status bar.
+/// The toast region's bottom-right offset: 32 pt right as the kit
+/// region does, and a bottom pin that lifts toasts above the status bar
+/// plus the control strip bottom-pinned modules mount (Graph's
+/// `graph-controls`), so a visible toast never covers module controls.
+fn toast_region_pin(t: &Theme) -> (f32, f32) {
+    (32.0, t.spacing.row_h + 46.0)
+}
+
+/// Transient status messages, bottom-right above the status bar and
+/// clear of bottom-pinned module controls. `tick_status` expires them;
+/// persistent diagnostics disclose through the degraded banner instead.
 fn toasts(s: &Workbench) -> Option<El> {
     if s.status.is_empty() {
         return None;
@@ -911,7 +921,17 @@ fn toasts(s: &Workbench) -> Option<El> {
     toast = toast.on_close(|s: &mut Workbench| {
         s.clear_status();
     });
-    Some(ToastRegion::new().toast(toast.build(&k)).build(&k))
+    // Long notices title the toast "Status" and its content subtree is
+    // a11y-hidden, so the accessible name must carry the status text
+    // itself: what a sighted user reads is what the tree announces.
+    let name = s.status.split_whitespace().collect::<Vec<_>>().join(" ");
+    let (right, bottom) = toast_region_pin(t);
+    Some(
+        ToastRegion::new()
+            .toast(toast.build(&k).label(name))
+            .build(&k)
+            .pin(None, None, Some(right), Some(bottom)),
+    )
 }
 /// The shell view (rune `view` fn).
 pub fn view(s: &Workbench, cx: &mut Cx<Workbench>) -> El {
