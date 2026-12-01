@@ -334,7 +334,7 @@ Docs
         }
         settle(&mut wb, Duration::from_millis(300));
         let want = if last_has_profile {
-            "watch --watch-json"
+            "watch --watch-json --profile boris.json"
         } else {
             "watch --watch-json --input content"
         };
@@ -1063,8 +1063,8 @@ fn reopen_after_profile_input_change_refreshes_the_watch_args() {
     wait_for_workspace_watches(2);
     let reopened = workspace_watches().last().cloned().unwrap_or_default();
     assert_eq!(
-        reopened, "watch --watch-json",
-        "reopen must not reuse the pre-profile watch argv"
+        reopened, "watch --watch-json --profile boris.json",
+        "reopen must start Boris with the newly added profile"
     );
 
     if let Some(sched) = cv_app::slots::scheduler_for(&ws)
