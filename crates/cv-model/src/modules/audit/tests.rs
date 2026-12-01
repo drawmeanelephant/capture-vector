@@ -151,6 +151,26 @@ fn the_inspector_shows_the_publish_gate_as_a_chip() {
 }
 
 #[test]
+fn lifecycle_commands_disclose_missing_selection_until_a_finding_is_selected() {
+    let mut m = module(vec![]);
+    m.ingest(&built(1));
+    for id in ["audit.snooze", "audit.wontfix", "audit.reopen"] {
+        let c = m.commands().into_iter().find(|c| c.id == id).unwrap();
+        assert_eq!(
+            c.disabled.as_deref(),
+            Some("select a finding first"),
+            "{id}"
+        );
+    }
+    let key = first_open(&m);
+    m.select(Some(&key));
+    for id in ["audit.snooze", "audit.wontfix", "audit.reopen"] {
+        let c = m.commands().into_iter().find(|c| c.id == id).unwrap();
+        assert_eq!(c.disabled, None, "{id}");
+    }
+}
+
+#[test]
 fn snooze_survives_the_next_build_and_a_reopen() {
     let mut m = module(vec![]);
     m.ingest(&built(1));
