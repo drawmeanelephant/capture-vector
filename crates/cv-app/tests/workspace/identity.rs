@@ -15,7 +15,7 @@ fn the_status_bar_and_window_title_follow_the_open_workspace() {
     let mut wb = init();
     open(&mut wb, ws.path(), &env);
 
-    let root = wb.workspace.clone().expect("workspace open");
+    let root = wb.session.workspace.clone().expect("workspace open");
     let name = root.file_name().unwrap().to_string_lossy().into_owned();
     let mut h = Harness::new(wb);
     let chip = status_node(&h, "status-workspace");
@@ -33,7 +33,7 @@ fn the_status_bar_and_window_title_follow_the_open_workspace() {
 
     // A click puts the full path on the clipboard and says so.
     h.script(&["click:status-workspace"]);
-    assert_eq!(h.state().status, "Workspace path copied");
+    assert_eq!(h.state().chrome.status, "Workspace path copied");
     let copies: Vec<&str> = h
         .state()
         .requests
@@ -50,7 +50,7 @@ fn the_status_bar_and_window_title_follow_the_open_workspace() {
     let other = workspace("happy");
     open(h.state_mut(), other.path(), &env);
     h.settle();
-    let other_root = h.state().workspace.clone().expect("workspace open");
+    let other_root = h.state().session.workspace.clone().expect("workspace open");
     let other_name = other_root
         .file_name()
         .unwrap()

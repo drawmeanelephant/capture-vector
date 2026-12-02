@@ -34,7 +34,7 @@ impl Workbench {
         if self.app.degraded == Some(DegradedReason::WatchDead) {
             out.push(CommandSpec::new("watch.restart", "Restart watch"));
         }
-        if !self.recent.is_empty() {
+        if !self.session.recent.is_empty() {
             out.push(CommandSpec::new(
                 crate::dialog::RECENT,
                 "Open recent workspace…",
@@ -55,7 +55,7 @@ impl Workbench {
                     .disabled(self.archetypes.as_ref().err().cloned()),
             );
         }
-        for (i, p) in self.recent.iter().enumerate() {
+        for (i, p) in self.session.recent.iter().enumerate() {
             out.push(CommandSpec::new(
                 format!("shell.workspace.recent.{i}"),
                 format!("Open recent workspace: {}", p.display()),
@@ -108,7 +108,7 @@ impl Workbench {
             // Reopening the workspace is the restart: `open_workspace`
             // stops the dead handle and respawns the engine boot thread,
             // and the next `WatchSessionStarted` clears `WatchDead`.
-            "watch.restart" => match &self.workspace {
+            "watch.restart" => match &self.session.workspace {
                 Some(p) => self.requests.push(ShellRequest::OpenWorkspace(p.clone())),
                 None => {
                     self.outcome_status("no workspace open");
@@ -119,7 +119,7 @@ impl Workbench {
             new_workspace::NEW_HERE => self.new_workspace_here(),
             crate::dialog::RECENT => self.choose_recent(),
             // Reopening the open workspace starts a new watch and rearms recovery.
-            "shell.watch.restart" => match self.workspace.clone() {
+            "shell.watch.restart" => match self.session.workspace.clone() {
                 Some(root) => self.requests.push(ShellRequest::OpenWorkspace(root)),
                 None => {
                     self.outcome_status("no workspace is open; open one to start a watch");
@@ -127,7 +127,11 @@ impl Workbench {
             },
             _ => {
                 if let Some(i) = id.strip_prefix("shell.workspace.recent.") {
-                    match i.parse::<usize>().ok().and_then(|i| self.recent.get(i)) {
+                    match i
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|i| self.session.recent.get(i))
+                    {
                         Some(p) => self.requests.push(ShellRequest::OpenWorkspace(p.clone())),
                         None => {
                             self.outcome_status(format!("unknown command {id}"));
@@ -207,6 +211,6 @@ impl Workbench {
     /// Consume a queued index-rebuild maintenance request. The
     /// composition root uses it while reopening the same workspace.
     pub fn take_index_rebuild_request(&mut self) -> bool {
-        std::mem::take(&mut self.index_rebuild_requested)
+        std::mem::take(&mut self.session.index_rebuild_requested)
     }
 }

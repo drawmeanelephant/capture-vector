@@ -56,7 +56,7 @@ pub fn open_page(wb: &mut Workbench, root: &Path, rel: &str) -> std::io::Result<
 /// Open a Pages row for editing: `page` is relative to the workspace's
 /// content input, as Pages keys are.
 pub fn edit_page(wb: &mut Workbench, page: &str) {
-    let Some(root) = wb.workspace.clone() else {
+    let Some(root) = wb.session.workspace.clone() else {
         wb.outcome_status(format!("open a workspace to edit {page}"));
         return;
     };
@@ -85,7 +85,7 @@ pub(crate) fn open_from_env(wb: &mut Workbench, boot_root: Option<&Path>) {
     };
     let root = boot_root
         .map(Path::to_path_buf)
-        .or_else(|| wb.workspace.clone())
+        .or_else(|| wb.session.workspace.clone())
         .or_else(crate::workspace::project_env)
         .unwrap_or_else(|| ".".into());
     open_for_editing(wb, &root, &rel);
@@ -315,10 +315,10 @@ mod tests {
     fn a_refused_page_is_reported_in_the_status_line() {
         let (_dir, root) = root_beside_a_secret();
         let mut wb = crate::init();
-        wb.workspace = Some(root.clone());
+        wb.session.workspace = Some(root.clone());
         open_for_editing(&mut wb, &root, "../secret.md");
         assert_eq!(
-            wb.status,
+            wb.chrome.status,
             "cannot open ../secret.md for editing: not a confined project-relative path"
         );
         assert!(wb.windows.companions.is_empty());

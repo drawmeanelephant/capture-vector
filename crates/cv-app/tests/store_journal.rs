@@ -36,7 +36,7 @@ fn wait_until(wb: &mut Workbench, what: &str, cond: impl Fn(&Workbench) -> bool)
         assert!(
             std::time::Instant::now() < deadline,
             "{what} did not arrive in time; status: {}",
-            wb.status
+            wb.chrome.status
         );
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
@@ -186,10 +186,11 @@ fn recoverable_shell_journal_corruption_is_disclosed_without_hiding_valid_record
     open(&mut wb, root.path(), &absent_env(recent.path()));
     assert_eq!(wb.app.degraded, Some(DegradedReason::StoreCorrupt));
     assert!(
-        wb.status
+        wb.chrome
+            .status
             .contains("shell journal skipped 2 undecodable or unsupported line(s)"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
     drop(wb);
 

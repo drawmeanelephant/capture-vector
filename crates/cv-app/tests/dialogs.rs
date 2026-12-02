@@ -84,7 +84,11 @@ fn enter_runs_the_primary_action_of_a_confirm() {
     h.script(&["key:enter"]);
     assert_eq!(open_id(&h), None);
     let wb = h.state();
-    assert!(wb.status.contains("archived"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("archived"),
+        "{}",
+        wb.chrome.status
+    );
 }
 
 #[test]
@@ -94,9 +98,9 @@ fn enter_on_the_focused_close_button_cancels_instead_of_running_primary() {
     h.key("enter");
     assert_eq!(open_id(&h), None);
     assert!(
-        !h.state().status.contains("archived"),
+        !h.state().chrome.status.contains("archived"),
         "close must not run the primary action: {}",
-        h.state().status
+        h.state().chrome.status
     );
 }
 
@@ -106,7 +110,7 @@ fn space_on_the_focused_close_button_cancels() {
     focus_dialog_control(&mut h, "close");
     h.key("space");
     assert_eq!(open_id(&h), None);
-    assert!(!h.state().status.contains("archived"));
+    assert!(!h.state().chrome.status.contains("archived"));
 }
 
 #[test]
@@ -115,7 +119,7 @@ fn enter_on_the_focused_cancel_button_cancels() {
     focus_dialog_control(&mut h, "dialog-cancel");
     h.key("enter");
     assert_eq!(open_id(&h), None);
-    assert!(!h.state().status.contains("archived"));
+    assert!(!h.state().chrome.status.contains("archived"));
 }
 
 #[test]
@@ -125,9 +129,9 @@ fn enter_on_the_focused_primary_button_runs_it() {
     h.key("enter");
     assert_eq!(open_id(&h), None);
     assert!(
-        h.state().status.contains("archived"),
+        h.state().chrome.status.contains("archived"),
         "{}",
-        h.state().status
+        h.state().chrome.status
     );
 }
 
@@ -138,9 +142,9 @@ fn enter_with_no_control_focused_runs_the_default_primary() {
     h.key("enter");
     assert_eq!(open_id(&h), None);
     assert!(
-        h.state().status.contains("archived"),
+        h.state().chrome.status.contains("archived"),
         "{}",
-        h.state().status
+        h.state().chrome.status
     );
 }
 
@@ -190,7 +194,7 @@ fn the_cancel_button_dismisses_and_the_note_stays_in_the_inbox() {
     let mut h = scene("dialog-confirm");
     h.script(&["click:dialog-cancel"]);
     assert_eq!(open_id(&h), None);
-    assert!(!h.state().status.contains("archived"));
+    assert!(!h.state().chrome.status.contains("archived"));
 }
 
 #[test]
@@ -208,7 +212,12 @@ fn typing_in_the_window_fills_the_prompt_and_enter_captures_it() {
     let before = h.state().list_len();
     h.script(&["key:text:!", "key:enter"]);
     assert_eq!(open_id(&h), None);
-    assert_eq!(h.state().list_len(), before + 1, "{}", h.state().status);
+    assert_eq!(
+        h.state().list_len(),
+        before + 1,
+        "{}",
+        h.state().chrome.status
+    );
 }
 
 fn new_workspace_form() -> Harness {
@@ -317,9 +326,9 @@ fn choose_filters_and_enter_opens_the_highlighted_workspace() {
     // the harness has no workspace opener, so the shell says so.
     assert!(h.state().requests.is_empty());
     assert!(
-        h.state().status.contains("cannot open workspaces"),
+        h.state().chrome.status.contains("cannot open workspaces"),
         "{}",
-        h.state().status
+        h.state().chrome.status
     );
 }
 

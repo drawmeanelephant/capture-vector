@@ -45,8 +45,8 @@ fn key(path: &str, file: u64) -> WorkspaceKey {
 }
 
 fn install_key(wb: &mut Workbench, path: &str, file: u64) {
-    wb.workspace_key = Some(key(path, file));
-    wb.workspace = Some(std::path::PathBuf::from(path));
+    wb.session.workspace_key = Some(key(path, file));
+    wb.session.workspace = Some(std::path::PathBuf::from(path));
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn outcome_replays_precede_live_copies_in_completion_order() {
 fn outcomes_wait_for_their_owning_workspace() {
     let env = validate_outcome("foreign-r10");
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(std::path::PathBuf::from("other"));
+    wb.session.workspace = Some(std::path::PathBuf::from("other"));
     wb.outcome_sink().send_for(key("ws", 1), env);
     assert!(!wb.drain());
     assert_eq!(activity_rows(&wb, "validate"), 0);

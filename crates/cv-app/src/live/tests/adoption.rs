@@ -237,7 +237,7 @@ esac
     let survivor_written = moved.join("content/imported/en.md").exists();
     println!(
         "R15-IDENTITY-TOCTOU replacement_written={replacement_written} survivor_written={survivor_written} status={:?}",
-        wb.status
+        wb.chrome.status
     );
     assert!(
         !replacement_written,
@@ -248,9 +248,9 @@ esac
         "fail-closed semantics: the path-bound batch must not follow the moved workspace"
     );
     assert!(
-        wb.status.contains("adoption") && wb.status.contains("workspace identity"),
+        wb.chrome.status.contains("adoption") && wb.chrome.status.contains("workspace identity"),
         "refusal must be terminally disclosed, got {:?}",
-        wb.status
+        wb.chrome.status
     );
 
     if let Some(w) = sched.watch_session() {
@@ -465,7 +465,7 @@ esac
     println!(
         "R16-MALFORMED-AFTER-OPEN degraded={:?} status={:?} imported={}",
         wb.app.degraded,
-        wb.status,
+        wb.chrome.status,
         root.join("content/imported/en.md").exists()
     );
     assert!(!root.join("content/imported/en.md").exists());
@@ -475,8 +475,9 @@ esac
         "malformed workspace-instance evidence must use the persistent degraded channel"
     );
     assert!(
-        wb.status.contains("workspace identity") || wb.status.contains("instance evidence"),
+        wb.chrome.status.contains("workspace identity")
+            || wb.chrome.status.contains("instance evidence"),
         "the refusal must name identity evidence, not a misleading missing slot: {:?}",
-        wb.status
+        wb.chrome.status
     );
 }

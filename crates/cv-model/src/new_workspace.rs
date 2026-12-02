@@ -254,7 +254,8 @@ impl Workbench {
         let parent = draft
             .map(|d| d.parent.clone())
             .or_else(|| {
-                self.workspace
+                self.session
+                    .workspace
                     .as_deref()
                     .and_then(Path::parent)
                     .map(Path::to_path_buf)
@@ -300,6 +301,7 @@ impl Workbench {
                     .or_else(|| a.names.get(a.default).cloned())
                     .unwrap_or_default();
                 let parent = self
+                    .session
                     .workspace
                     .as_deref()
                     .and_then(Path::parent)
@@ -567,7 +569,7 @@ impl Workbench {
                 }
             }
             ShellNotice::ImportStarted { requested, job } => {
-                if self.workspace.as_ref() != Some(&job.workspace) {
+                if self.session.workspace.as_ref() != Some(&job.workspace) {
                     return;
                 }
                 let Some(i) = self.registry.index_of(crate::modules::migrate::ID) else {
@@ -587,7 +589,7 @@ impl Workbench {
                 run_id,
                 findings,
             } => {
-                if self.workspace.as_ref() != Some(&workspace) {
+                if self.session.workspace.as_ref() != Some(&workspace) {
                     return;
                 }
                 if let Some(i) = self.registry.index_of(crate::modules::audit::ID)
@@ -605,7 +607,7 @@ impl Workbench {
                 // completion belongs to exactly one operation in exactly
                 // one workspace, and a foreign or stale completion must not
                 // close the active cancellation control.
-                if self.workspace.as_ref() != Some(&job.workspace) {
+                if self.session.workspace.as_ref() != Some(&job.workspace) {
                     // A foreign completion is ambient evidence for a workspace the
                     // user is not looking at. It must not consume the foreground
                     // operation of the workspace that is open now.

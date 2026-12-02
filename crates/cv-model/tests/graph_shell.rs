@@ -232,7 +232,7 @@ fn search_filter_covers_id_title_tag_relation_kind_and_role() {
 
     apply_search(&mut wb, &[("title", "missing")], "any");
     assert!(search_keys(&wb).is_empty());
-    assert_eq!(wb.status, "graph filter matches no pages");
+    assert_eq!(wb.chrome.status, "graph filter matches no pages");
 }
 
 #[test]
