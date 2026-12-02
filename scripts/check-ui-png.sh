@@ -14,6 +14,7 @@ if [ "$(uname -s)" != "Linux" ]; then
   exit 0
 fi
 export WGPU_BACKEND="${WGPU_BACKEND:-vulkan}"
+./scripts/check-rune-pin.sh
 
 SCENES=(canary palette light store-corrupt pages outputs activity broken-parent activity-broken empty pages-watch-dead audit-empty audit audit-detail audit-degraded publish publish-detail publish-empty publish-degraded editor editor-cjk editor-close)
 GOLD=fixtures/ui/golden/png
