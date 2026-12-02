@@ -138,6 +138,16 @@ additive fields; unknown variants decode to typed `Unknown` — never
 crash on drift. Fixture-decode tests are the entire suite; fixtures are
 real captures only (hand-authored Boris JSON is banned).
 
+The publication-profile mirror is `cv_contracts::profile`, keyed exactly
+to `boris-publication-profile` schema 1. Engine code decodes that typed
+contract rather than traversing untyped JSON. The authority oracle mirror
+is `cv_contracts::authority`, keyed to `cv-boris-authority-oracle`
+schema 1. That oracle is Capture Vector-owned evidence rather than a
+Boris wire format: `scripts/capture-authority-oracle.py` generates it by
+running the pinned binary against the real happy corpus, and its embedded
+engine version/vcs must equal the engine pin before any output candidate
+is validated.
+
 ## Migration-lab mirrors (`cv-contracts::lab`)
 
 Mirrors of `boris-migration-lab` output, keyed by `(format, schema_version)`

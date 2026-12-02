@@ -29,6 +29,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 mod output_partition;
 
 const WORKSPACE_PROFILE: &str = "boris.json";
+pub(crate) use output_partition::transient_suffixes;
 use output_partition::{
     read_profile, validate_output_path, validate_verb_output_paths, validate_watch_output_paths,
 };
@@ -206,33 +207,33 @@ impl ProcessEngine {
             return Ok((Cow::Borrowed(verb), None));
         }
         let watch = &self.cfg.watch_args;
-        let profile = match flag_value(watch, "--profile") {
+        let profile_name = match flag_value(watch, "--profile") {
             Some(profile) => profile,
             None => match self.workspace_profile()? {
                 Some(profile) => profile,
                 None => return Ok((Cow::Borrowed(verb), None)),
             },
         };
-        let (path, value) = read_profile(&self.cfg, profile)?;
+        let (path, profile) = read_profile(&self.cfg, profile_name)?;
         let raw_input = input
             .as_deref()
-            .or_else(|| value["input"].as_str())
+            .or(profile.input.as_deref())
             .unwrap_or("content");
         let format_flag = if watch.iter().any(|flag| flag == "--textile") {
             Some("--textile")
         } else if watch.iter().any(|flag| flag == "--cooklang") {
             Some("--cooklang")
         } else {
-            match value["input_format"].as_str() {
-                Some("cook") => Some("--cooklang"),
-                Some("textile") => Some("--textile"),
+            match profile.input_format {
+                Some(cv_contracts::profile::InputFormat::Cook) => Some("--cooklang"),
+                Some(cv_contracts::profile::InputFormat::Textile) => Some("--textile"),
                 _ => None,
             }
         };
         // For the default profile, preserve workspace-relative arguments.
         // An explicit profile can live in a subdirectory and its input is
         // relative to that directory, including any watch --input override.
-        let input = if profile == WORKSPACE_PROFILE {
+        let input = if profile_name == WORKSPACE_PROFILE {
             raw_input.to_string()
         } else {
             crate::paths::strip_verbatim(path.with_file_name(raw_input))

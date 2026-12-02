@@ -88,6 +88,22 @@ snapshot recovery). Re-evaluate if upstream gains Windows watch.
   unknown future subcommands, and every `--session-root` spelling are
   refused before spawn rather than allowed to read or mutate Boris's
   default `$HOME` session store.
+- Pre-spawn output authority is deliberately narrower than Boris's
+  compiler grammar. Capture Vector must know only: workspace confinement
+  and symlink/case aliases; `.cv` metadata versus owned output lanes; the
+  effective content input; the write candidates named by captured CLI
+  output spellings or a typed publication profile; and the sibling
+  transient paths pinned Boris can create, replace, or delete. Those
+  write-candidate and transient facts live in the generated, pin-keyed
+  `fixtures/boris-authority-oracle.json`, refreshed with
+  `scripts/capture-authority-oracle.py` whenever the Boris pin moves.
+- Boris remains the authority for CLI legality and mode conflicts,
+  target-target overlap, theme/layout/static input protection, artifact
+  placement inside a target, execution support for profile fields, and
+  all publication semantics. Capture Vector must not grow a parallel Rust
+  implementation of those rules; unsupported or contradictory invocations
+  reach Boris and fail there unless they independently cross Capture
+  Vector's workspace authority boundary.
 
 ## State & identity
 

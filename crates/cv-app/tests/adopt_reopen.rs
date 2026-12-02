@@ -21,6 +21,15 @@ fn write(path: &Path, bytes: &[u8]) {
     std::fs::write(path, bytes).unwrap();
 }
 
+fn write_docs_profile(ws: &Path) {
+    let raw =
+        std::fs::read_to_string(cv_fixtures::fixtures_root().join("corpus-src/happy/boris.json"))
+            .unwrap();
+    let docs = raw.replace(r#""input": "content""#, r#""input": "docs""#);
+    assert_ne!(docs, raw, "captured profile input mutation did not apply");
+    write(&ws.join("boris.json"), docs.as_bytes());
+}
+
 #[cfg(unix)]
 fn fake_boris() -> (tempfile::TempDir, PathBuf) {
     fake_boris_holding_watch(true)
@@ -309,7 +318,7 @@ Docs
         for k in 0..3 {
             last_has_profile = (round + k) % 2 == 0;
             if last_has_profile {
-                write(&ws.join("boris.json"), br#"{"input":"docs"}"#);
+                write_docs_profile(&ws);
             } else {
                 let _ = std::fs::remove_file(ws.join("boris.json"));
             }
@@ -1058,7 +1067,7 @@ fn reopen_after_profile_input_change_refreshes_the_watch_args() {
     // and reopens the workspace. The fresh watch must reflect that profile —
     // Pages already does, so silently keeping `--input content` splits the
     // UI from the compiler.
-    write(&ws.join("boris.json"), b"{\"input\":\"docs\"}\n");
+    write_docs_profile(&ws);
     open_apply(&mut wb, ws.clone(), &env, "reopen boot starts");
     wait_for_workspace_watches(2);
     let reopened = workspace_watches().last().cloned().unwrap_or_default();

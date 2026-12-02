@@ -86,13 +86,14 @@ fn clear_of_seat(dir: &str, seat: &str) -> bool {
     let Some(dir) = parts(dir).filter(|parts| !parts.is_empty()) else {
         return false;
     };
-    [
-        seat.to_owned(),
-        format!("{seat}.boris-stage"),
-        format!("{seat}.boris-sitemap-prev"),
-    ]
-    .iter()
-    .all(|seat| parts(seat).is_some_and(|seat| !dir.starts_with(&seat) && !seat.starts_with(&dir)))
+    let Ok(suffixes) = crate::engine::transient_suffixes("html") else {
+        return false;
+    };
+    let mut seats = std::iter::once(seat.to_owned())
+        .chain(suffixes.iter().map(|suffix| format!("{seat}{suffix}")));
+    seats.all(|seat| {
+        parts(&seat).is_some_and(|seat| !dir.starts_with(&seat) && !seat.starts_with(&dir))
+    })
 }
 
 /// Result of an atomic watch start/publication attempt. `artifact` is
