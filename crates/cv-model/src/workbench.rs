@@ -23,6 +23,7 @@ mod disclosure;
 mod input;
 mod navigation;
 mod outcome_retention;
+mod outcome_router;
 mod status_ops;
 mod viewport;
 use cv_core::engine::{CancelToken, EventSink, WatchHandle};
@@ -36,15 +37,14 @@ pub use delivery::{Inbound, Inbox, Waker};
 pub use disclosure::ValueExpansionKey;
 use input::PrimaryHold;
 pub use input::{KeyInput, KeyPress, Modifiers, PrimaryKey, ShellRequest};
-use outcome_retention::{
-    MAX_PENDING_OUTCOME_BYTES, MAX_PENDING_OUTCOMES, dedupe_outcome_copies, digest,
-    enforce_outcome_retention,
-};
+use outcome_retention::{MAX_PENDING_OUTCOME_BYTES, MAX_PENDING_OUTCOMES, digest};
+use outcome_router::OutcomeRouter;
+pub use outcome_router::OutcomeSink;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex};
 
 pub const JOURNAL: &str = "shell.journal";
 
@@ -71,64 +71,6 @@ impl<F: FnOnce(&mut Workbench) + Send> ShellEffect for FnEffect<F> {
     fn apply(mut self: Box<Self>, wb: &mut Workbench) {
         if let Some(f) = self.f.take() {
             f(wb);
-        }
-    }
-}
-
-/// Generation-independent terminal engine outcomes. Unlike [`Inbox`], this
-/// queue deliberately survives `reset_project`: workspace-stable operations
-/// such as migration adoption can finish while the shell is between
-/// generations, and their outcomes are committed by whichever generation of
-/// the owning workspace instance the user ends in. The sequence is causal
-/// data shared with live delivery, not a drain-order policy; replays reuse
-/// the first minted sequence. Delivery of the same envelope through a live
-/// inbox is deduplicated by the normal commit idempotency key.
-#[derive(Clone)]
-pub struct OutcomeSink {
-    tx: Sender<(u64, WorkspaceKey, Envelope)>,
-    waker: Arc<Mutex<Option<Waker>>>,
-    causal: Arc<AtomicU64>,
-    send_lock: Arc<Mutex<()>>,
-}
-
-impl OutcomeSink {
-    /// Send an outcome and return its causal sequence. Journal replays must
-    /// reuse that returned stamp with [`OutcomeSink::send_stamped_for`]:
-    /// replay time is not the event's causal time.
-    pub fn send_for(&self, workspace: WorkspaceKey, env: Envelope) -> u64 {
-        let (seq, sent) = {
-            let _send = self.send_lock.lock().unwrap_or_else(|e| e.into_inner());
-            let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-            (seq, self.publish(seq, workspace, env))
-        };
-        self.wake(sent);
-        seq
-    }
-
-    /// Republish an outcome with the causal sequence minted when its terminal
-    /// fact first occurred. This is for journal replay only; fresh outcomes
-    /// must use [`OutcomeSink::send_for`].
-    pub fn send_stamped_for(&self, seq: u64, workspace: WorkspaceKey, env: Envelope) {
-        let sent = {
-            let _send = self.send_lock.lock().unwrap_or_else(|e| e.into_inner());
-            self.publish(seq, workspace, env)
-        };
-        self.wake(sent);
-    }
-
-    fn publish(&self, seq: u64, workspace: WorkspaceKey, env: Envelope) -> bool {
-        self.tx.send((seq, workspace, env)).is_ok()
-    }
-
-    fn wake(&self, sent: bool) {
-        if sent
-            && let Some(w) = self
-                .waker
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_ref()
-        {
-            w();
         }
     }
 }
@@ -200,8 +142,6 @@ pub struct Workbench {
     pub workspace_opened_empty: bool,
     /// Instance identity of `workspace`, shared with scheduler registration.
     pub workspace_key: Option<WorkspaceKey>,
-    /// Identity evidence errors already surfaced for this shell, by path/error.
-    identity_disclosures: BTreeSet<String>,
     /// Recently opened workspaces, newest first (palette entries).
     pub recent: Vec<PathBuf>,
     /// Pending requests for the windowing layer; drained by its poll.
@@ -216,14 +156,7 @@ pub struct Workbench {
     pub(crate) create_status_operation: Option<StatusOperation>,
     notice_tx: Sender<ShellNotice>,
     notice_rx: Receiver<ShellNotice>,
-    outcome_tx: Sender<(u64, WorkspaceKey, Envelope)>,
-    outcome_rx: Receiver<(u64, WorkspaceKey, Envelope)>,
-    outcome_send_lock: Arc<Mutex<()>>,
-    /// Outcomes whose owning workspace is not currently open; retained so a
-    /// foreign workspace never receives them as unattributed facts. Retention
-    /// is bounded (64 outcomes and about 1 MiB serialized); oldest foreign
-    /// outcomes are evicted with a status disclosure when either bound is hit.
-    pending_outcomes: Vec<(u64, WorkspaceKey, Envelope)>,
+    outcomes: OutcomeRouter,
     /// `(event_id, envelope digest)` — the contract's idempotency key.
     seen: BTreeSet<(String, u64)>,
     /// Applied but not yet journaled (store write failed); retried on replay.
@@ -257,7 +190,6 @@ fn mint_local_session() -> SessionId {
 impl Workbench {
     pub fn new(registry: Registry) -> Self {
         let (notice_tx, notice_rx) = channel();
-        let (outcome_tx, outcome_rx) = channel();
         let nav = registry
             .iter()
             .map(|m| m.nav().items.first().map(|i| i.key.clone()))
@@ -288,7 +220,6 @@ impl Workbench {
             workspace: None,
             workspace_opened_empty: false,
             workspace_key: None,
-            identity_disclosures: BTreeSet::new(),
             recent: Vec::new(),
             requests: Vec::new(),
             archetypes: Err(new_workspace::LOCATING.into()),
@@ -297,10 +228,7 @@ impl Workbench {
             create_status_operation: None,
             notice_tx,
             notice_rx,
-            outcome_tx,
-            outcome_rx,
-            outcome_send_lock: Arc::new(Mutex::new(())),
-            pending_outcomes: Vec::new(),
+            outcomes: OutcomeRouter::new(),
             seen: BTreeSet::new(),
             unjournaled: BTreeSet::new(),
             journal_pending: BTreeSet::new(),
@@ -393,12 +321,8 @@ impl Workbench {
 
     /// Generation-spanning terminal outcome queue for workspace-stable workers.
     pub fn outcome_sink(&self) -> OutcomeSink {
-        OutcomeSink {
-            tx: self.outcome_tx.clone(),
-            waker: self.events.waker(),
-            causal: self.events.causal(),
-            send_lock: self.outcome_send_lock.clone(),
-        }
+        self.outcomes
+            .sink(self.events.waker(), self.events.causal())
     }
 
     pub fn inbox(&self) -> Inbox {
@@ -455,7 +379,7 @@ impl Workbench {
         // Degraded identity evidence belongs to the workspace, not one
         // module generation; disclose it afresh after each rebuild so the
         // persistent degraded channel in the new AppState represents it.
-        self.identity_disclosures.clear();
+        self.outcomes.reset_workspace_evidence();
         // Their askers were just replaced.
         self.dialogs.clear();
         self.bump_list_revision();
@@ -479,49 +403,28 @@ impl Workbench {
         // queue-first/live-first policy: either side may be causally first,
         // and the sequence is the data that says which. Foreign outcomes
         // stay held for their owning workspace instead of entering the merge.
-        let mut pending = std::mem::take(&mut self.pending_outcomes);
-        while let Ok(env) = self.outcome_rx.try_recv() {
-            pending.push(env);
-        }
-        dedupe_outcome_copies(&mut pending);
-        let mut keep = Vec::new();
+        let routed = self.outcomes.route(self.workspace_key.as_ref());
         let mut ordered: Vec<(u64, Item)> = Vec::new();
-        for (seq, key, env) in pending {
-            let current_key = self.workspace_key.clone();
-            let current = current_key
-                .as_ref()
-                .is_some_and(|current| current.same_instance(&key));
-            if current {
-                ordered.push((seq, Item::Outcome(env)));
-            } else {
-                keep.push((seq, key, env));
-            }
+        for (seq, env) in routed.ready {
+            ordered.push((seq, Item::Outcome(env)));
         }
-        let evicted = enforce_outcome_retention(&mut keep);
         let mut disclosures = Vec::new();
-        let identity_error = self.workspace_key.as_ref().and_then(|key| {
-            key.instance_error()
-                .map(|error| (key.path().display().to_string(), error.to_string()))
-        });
         let mut identity_degraded = None;
-        if let Some((path, error)) = identity_error {
-            let disclosure_key = format!("{path}::{error}");
-            if self.identity_disclosures.insert(disclosure_key) {
-                disclosures.push(format!(
-                    "workspace instance evidence for {path} is unusable; held outcomes stay unowned: {error}"
-                ));
-                let seq = self.events.mint();
-                identity_degraded = self
-                    .degraded_envelope(DegradedReason::StoreCorrupt)
-                    .map(|env| (seq, env));
-            }
+        if let Some((path, error)) = routed.identity_degraded {
+            disclosures.push(format!(
+                "workspace instance evidence for {path} is unusable; held outcomes stay unowned: {error}"
+            ));
+            let seq = self.events.mint();
+            identity_degraded = self
+                .degraded_envelope(DegradedReason::StoreCorrupt)
+                .map(|env| (seq, env));
         }
-        if evicted > 0 {
+        if routed.evicted > 0 {
+            let evicted = routed.evicted;
             disclosures.push(format!(
                 "discarded {evicted} held outcome(s): retention is bounded to {MAX_PENDING_OUTCOMES} outcomes or {MAX_PENDING_OUTCOME_BYTES} bytes"
             ));
         }
-        self.pending_outcomes = keep;
         // A store that answers its reply synchronously (StubStore,
         // EphemeralStore) enqueues JournalOutcome mid-drain; collect until
         // the queue is actually empty so one drain settles the whole
