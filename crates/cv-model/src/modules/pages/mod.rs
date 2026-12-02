@@ -94,6 +94,12 @@ pub struct PagesModule {
     build: Option<String>,
     /// Invalidated by `load` and `ingest`, the only mutators.
     nav_cache: NavCache,
+    /// Bumped in `rebuild`, the one structural mutation point for pages.
+    pages_revision: u64,
+    /// The (pages revision, cited diagnostic paths) `issues` was built
+    /// from: a rebuild burst re-reporting the same diagnostics skips the
+    /// O(pages) rescan when neither input moved.
+    issues_basis: Option<(u64, Vec<Option<String>>)>,
     focus: Option<String>,
     /// Workspace-relative content input (`content`, or another profile input).
     content_dir: String,
@@ -142,6 +148,7 @@ impl PagesModule {
     }
 
     fn rebuild(&mut self) {
+        self.pages_revision += 1;
         self.by_path.clear();
         self.by_id.clear();
         self.children.clear();
@@ -210,9 +217,25 @@ impl PagesModule {
         }
     }
 
-    /// O(pages + diagnostics): runs on every build event, so a rebuild
-    /// burst over a large project must not pay pages × diagnostics.
+    /// O(diagnostics) when a burst re-reports the same citations against
+    /// unchanged pages, else O(pages + diagnostics). Runs on every build
+    /// event, so a rebuild burst over a large project must not pay
+    /// pages × diagnostics — or pages × envelopes.
     fn reindex_issues(&mut self) {
+        let mut basis: Vec<Option<String>> = self
+            .diagnostics
+            .iter()
+            .map(|d| d.span.as_ref().map(|s| s.path.clone()))
+            .collect();
+        basis.sort();
+        basis.dedup();
+        if self
+            .issues_basis
+            .as_ref()
+            .is_some_and(|(rev, cited)| *rev == self.pages_revision && *cited == basis)
+        {
+            return;
+        }
         let cited: std::collections::BTreeSet<&str> = self
             .diagnostics
             .iter()
@@ -231,6 +254,7 @@ impl PagesModule {
                 }
             })
             .collect();
+        self.issues_basis = Some((self.pages_revision, basis));
     }
 
     fn build_nav(&self) -> NavModel {
@@ -327,6 +351,8 @@ impl PagesModule {
             diagnostics: Vec::new(),
             build: None,
             nav_cache: NavCache::default(),
+            pages_revision: 0,
+            issues_basis: None,
             focus: None,
             content_dir: "content".into(),
             port,
