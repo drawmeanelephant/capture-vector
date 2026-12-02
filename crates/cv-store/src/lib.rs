@@ -7,7 +7,9 @@
 //!
 //! [`sidecar`] owns the per-namespace `.cv/<ns>/schema.json` stamps and
 //! their forward migrations; every namespace writer calls
-//! [`sidecar::ensure`] before opening its files.
+//! [`sidecar::ensure`] before opening its files. [`sqlite_projection`]
+//! owns the shared probe/replacement lifecycle of those rebuildable SQLite
+//! indexes; lane crates keep their schemas, replay, and queries.
 
 pub mod audit;
 pub mod docs;
@@ -17,5 +19,6 @@ pub mod lock;
 pub(crate) mod open;
 pub mod paths;
 pub mod sidecar;
+pub mod sqlite_projection;
 pub mod workspace_instance;
 pub mod workspace_mutation;

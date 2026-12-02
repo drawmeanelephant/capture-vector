@@ -68,7 +68,7 @@ impl LedgerIndex {
     }
 
     /// Column names of `table` in order; empty when the table is absent.
-    fn table_columns(conn: &Connection, table: &str) -> Result<Vec<String>> {
+    fn table_columns(conn: &Connection, table: &str) -> rusqlite::Result<Vec<String>> {
         let mut st = conn.prepare(&format!("PRAGMA table_info({table})"))?;
         let cols = st
             .query_map([], |r| r.get::<_, String>(1))?
@@ -81,7 +81,7 @@ impl LedgerIndex {
     /// columns and nothing else. Foreign debris or wrong columns mean
     /// the file cannot be trusted however fresh its metadata counters
     /// look.
-    fn owned_schema_valid(conn: &Connection) -> Result<bool> {
+    fn owned_schema_valid(conn: &Connection) -> rusqlite::Result<bool> {
         // Every object must be an owned table: foreign views, triggers
         // or indexes are debris however valid the tables look.
         let mut st = conn.prepare(
@@ -112,18 +112,17 @@ impl LedgerIndex {
     /// file immediately afterwards (a rename over it would otherwise
     /// trip Windows sharing discipline).
     fn needs_rebuild(path: &Path, records: &[Record]) -> bool {
-        if !path.is_file() {
-            return true;
-        }
-        (|| -> Result<bool> {
-            let idx = Self::connect(path)?;
-            let stale = idx.schema_version()? != Some(INDEX_SCHEMA_VERSION)
-                || idx.indexed_len()? != Some(records.len() as u64)
-                || !Self::owned_schema_valid(&idx.conn)?;
-            idx.close()?;
-            Ok(stale)
-        })()
-        .unwrap_or(true)
+        cv_store::sqlite_projection::probe_needs_rebuild(path, SCHEMA, |conn| {
+            Ok(
+                Self::meta_u64(conn, "index_schema")? != Some(INDEX_SCHEMA_VERSION)
+                    || Self::meta_u64(conn, "journal_len")? != Some(records.len() as u64)
+                    || !Self::owned_schema_valid(conn)?,
+            )
+        })
+    }
+
+    fn meta_u64(conn: &Connection, key: &str) -> rusqlite::Result<Option<u64>> {
+        Ok(cv_store::sqlite_projection::meta_value::<i64>(conn, key)?.map(|v| v as u64))
     }
 
     /// Build a complete replacement index beside `path` and install it
@@ -131,30 +130,9 @@ impl LedgerIndex {
     /// after the swap. The old index remains readable until the
     /// replacement is complete.
     fn replace_with_rebuild(path: &Path, records: &[Record]) -> Result<()> {
-        let dir = path.parent().ok_or_else(|| {
-            std::io::Error::new(std::io::ErrorKind::InvalidInput, "index path has no parent")
-        })?;
-        let tmp = tempfile::Builder::new()
-            .prefix("index-rebuild-")
-            .suffix(".sqlite")
-            .tempfile_in(dir)?;
-        let tmp = tmp.into_temp_path();
-        let tmp_path: &Path = tmp.as_ref();
-        let result = (|| {
-            let mut idx = Self::connect(tmp_path)?;
-            idx.rebuild(records)?;
-            idx.close()?;
-            // The replacement rename covers only the database file: a
-            // WAL or hot journal the old index left behind would replay
-            // into the replacement on next open, restoring the stale
-            // shape while the rebuild reports success.
-            cv_store::paths::remove_sqlite_sidecars(path)?;
-            cv_store::paths::replace_file(tmp_path, path)?;
-            cv_store::paths::remove_sqlite_sidecars(path)?;
-            Ok(())
-        })();
-        let _ = cv_store::paths::remove_sqlite_sidecars(tmp_path);
-        result
+        cv_store::sqlite_projection::replace_with_rebuild(path, SCHEMA, |conn| {
+            Self::rebuild_connection(conn, records)
+        })
     }
 
     /// Close the journal writer shape around a full index reset: acquire
@@ -172,42 +150,17 @@ impl LedgerIndex {
         Ok(records.len() as u64)
     }
 
-    fn close(self) -> Result<()> {
-        self.conn.close().map_err(|(_, e)| e.into())
-    }
-
     fn connect(path: &Path) -> Result<Self> {
-        let conn = Connection::open(path)?;
-        conn.execute_batch(SCHEMA)?;
+        let conn = cv_store::sqlite_projection::connect_with_ddl(path, SCHEMA)?;
         Ok(Self {
             conn,
             path: path.to_path_buf(),
         })
     }
 
-    fn schema_version(&self) -> Result<Option<u64>> {
-        Ok(self
-            .conn
-            .query_row("SELECT v FROM meta WHERE k = 'index_schema'", [], |r| {
-                r.get::<_, i64>(0)
-            })
-            .optional()?
-            .map(|v| v as u64))
-    }
-
-    fn indexed_len(&self) -> Result<Option<u64>> {
-        Ok(self
-            .conn
-            .query_row("SELECT v FROM meta WHERE k = 'journal_len'", [], |r| {
-                r.get::<_, i64>(0)
-            })
-            .optional()?
-            .map(|v| v as u64))
-    }
-
-    /// Drop everything and replay the journal.
-    pub fn rebuild(&mut self, records: &[Record]) -> Result<()> {
-        let tx = self.conn.transaction()?;
+    /// Replay the journal into an already open connection.
+    fn rebuild_connection(conn: &mut Connection, records: &[Record]) -> Result<()> {
+        let tx = conn.transaction()?;
         tx.execute_batch("DELETE FROM nouns; DELETE FROM runs; DELETE FROM meta;")?;
         for r in records {
             let (k, id, run, target, json) = match &r.entry {
@@ -252,12 +205,19 @@ impl LedgerIndex {
                 params![id.0, v.target, v.phase().as_str()],
             )?;
         }
-        tx.execute(
-            "INSERT INTO meta (k, v) VALUES ('journal_len', ?1), ('index_schema', ?2)",
-            params![records.len() as i64, INDEX_SCHEMA_VERSION as i64],
+        cv_store::sqlite_projection::upsert_meta_value(&tx, "journal_len", records.len() as i64)?;
+        cv_store::sqlite_projection::upsert_meta_value(
+            &tx,
+            "index_schema",
+            INDEX_SCHEMA_VERSION as i64,
         )?;
         tx.commit()?;
         Ok(())
+    }
+
+    /// Drop everything and replay the journal.
+    pub fn rebuild(&mut self, records: &[Record]) -> Result<()> {
+        Self::rebuild_connection(&mut self.conn, records)
     }
 
     /// `(id, json)` of every noun of `kind` in a run, ordered by id.
