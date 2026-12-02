@@ -235,12 +235,11 @@ impl ActivityModule {
         if cache.get(&key).is_none_or(|(v, _)| *v != version) {
             let mut order = self.view(nav).to_vec();
             order.sort_by_key(|&i| {
-                let causal = self.entries[i]
-                    .occurrences
-                    .iter()
-                    .map(|o| o.causal)
-                    .max()
-                    .unwrap_or(0);
+                // Occurrences are inserted in causal order
+                // (`insert_occurrence` partition-point), so the latest is
+                // the last: the sort key is O(1), not a scan that grows
+                // with every folded rebuild burst.
+                let causal = self.entries[i].occurrences.last().map_or(0, |o| o.causal);
                 (causal, i)
             });
             cache.insert(key.clone(), (version, order));
