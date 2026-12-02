@@ -458,9 +458,9 @@ fn r13_retention_disclosure_survives_batched_status_high_reps() {
             )));
         wb.drain();
         assert!(
-            wb.status.contains("discarded 1 held outcome(s)"),
+            wb.chrome.status.contains("discarded 1 held outcome(s)"),
             "rep {rep}: disclosure overwritten; final status {:?}",
-            wb.status
+            wb.chrome.status
         );
     }
     println!(
@@ -488,7 +488,7 @@ fn r13_retention_replayed_duplicates_must_not_consume_unique_outcome_budget() {
         sink.send_stamped_for(seq, key("owner", 1), env);
     }
     wb.drain();
-    let held_status = wb.status.clone();
+    let held_status = wb.chrome.status.clone();
     install_key(&mut wb, "owner", 1);
     wb.drain();
     let got = count_titles(&wb, "validate finished");

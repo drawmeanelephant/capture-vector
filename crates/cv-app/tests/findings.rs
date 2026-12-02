@@ -85,9 +85,9 @@ fn build_finished_findings_snooze_redraw() {
 
     h.script(&[&format!("click:{row}"), "cmd:audit.snooze"]);
     assert!(
-        h.state().status.ends_with("snoozed"),
+        h.state().chrome.status.ends_with("snoozed"),
         "{}",
-        h.state().status
+        h.state().chrome.status
     );
     assert_eq!(
         text_of(&h, "rail-audit-badge"),

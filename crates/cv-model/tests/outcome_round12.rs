@@ -107,15 +107,15 @@ fn r12_retention_exactly_64_keeps_all_and_65_evicts_one_with_disclosure() {
             );
         }
         wb.drain();
-        println!("R12-RETENTION-COUNT n={n} status={:?}", wb.status);
+        println!("R12-RETENTION-COUNT n={n} status={:?}", wb.chrome.status);
         if n == 64 {
             assert_ne!(
-                wb.status,
+                wb.chrome.status,
                 "discarded 1 held outcome(s): retention is bounded to 64 outcomes or 1048576 bytes"
             );
         } else {
             assert_eq!(
-                wb.status,
+                wb.chrome.status,
                 "discarded 1 held outcome(s): retention is bounded to 64 outcomes or 1048576 bytes"
             );
         }
@@ -147,11 +147,11 @@ fn r12_retention_exactly_one_mib_is_kept_and_one_byte_over_evicts() {
     install_key(&mut wb, "foreign-current", 99);
     wb.outcome_sink().send_for(owner.clone(), exact.clone());
     wb.drain();
-    println!("R12-RETENTION-BYTES exact_status={:?}", wb.status);
+    println!("R12-RETENTION-BYTES exact_status={:?}", wb.chrome.status);
     assert!(
-        wb.status.is_empty(),
+        wb.chrome.status.is_empty(),
         "exactly 1 MiB must not evict: {:?}",
-        wb.status
+        wb.chrome.status
     );
     install_key(&mut wb, "owner", 1);
     wb.drain();
@@ -165,9 +165,9 @@ fn r12_retention_exactly_one_mib_is_kept_and_one_byte_over_evicts() {
     sink.send_for(owner.clone(), over);
     sink.send_for(owner.clone(), tiny);
     wb.drain();
-    println!("R12-RETENTION-BYTES over_status={:?}", wb.status);
+    println!("R12-RETENTION-BYTES over_status={:?}", wb.chrome.status);
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "discarded 1 held outcome(s): retention is bounded to 64 outcomes or 1048576 bytes"
     );
     install_key(&mut wb, "owner", 1);
@@ -241,11 +241,14 @@ fn r12_retention_disclosure_survives_a_batched_boot_status() {
             "engine ready",
         )));
     wb.drain();
-    println!("R12-RETENTION-DISCLOSURE final_status={:?}", wb.status);
+    println!(
+        "R12-RETENTION-DISCLOSURE final_status={:?}",
+        wb.chrome.status
+    );
     assert!(
-        wb.status.contains("discarded 1 held outcome(s)"),
+        wb.chrome.status.contains("discarded 1 held outcome(s)"),
         "retention disclosure was overwritten before redraw; final status: {:?}",
-        wb.status
+        wb.chrome.status
     );
 }
 

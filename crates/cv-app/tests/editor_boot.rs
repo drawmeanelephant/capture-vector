@@ -53,7 +53,7 @@ fn boot_time_editor_uses_the_project_flag_root_not_the_working_directory() {
     assert!(
         companion,
         "no editor companion for {PAGE}; status={}",
-        wb.status
+        wb.chrome.status
     );
     assert_eq!(
         text.as_deref(),

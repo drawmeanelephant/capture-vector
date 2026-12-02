@@ -283,7 +283,7 @@ fn healthy(wb: &Workbench, ws: &Path) -> (bool, String) {
         wb.app.watch_live,
         wb.app.degraded,
         wb.dialogs.open().map(|d| d.spec.id.clone()),
-        wb.status,
+        wb.chrome.status,
     );
     (
         sched.watch_session().is_some() && wb.app.watch_live && wb.app.degraded.is_none(),
@@ -903,7 +903,7 @@ fn r12_pre_reset_validate_replay_precesses_after_causally_later_watch_build() {
     let ia = rows.iter().position(|(_, t, _)| t == "build finished");
     println!(
         "R12-PRECESSION validate_index={iv:?} replacement_truth_index={idg:?} adoption_build_index={ia:?} status={:?}",
-        wb.status
+        wb.chrome.status
     );
     assert!(iv.is_some(), "validate terminal missing after replay");
     assert!(idg.is_some(), "replacement-generation shell truth missing");
@@ -985,7 +985,7 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
     );
     wait_applied(&mut wb, "old-path replacement open");
     settle(&mut wb, Duration::from_millis(350));
-    let status_at_replacement = wb.status.clone();
+    let status_at_replacement = wb.chrome.status.clone();
     let rows_at_replacement = print_rows("R12-MOVE-REUSED-PATH", &wb);
     println!("R12-MOVE replacement_status={status_at_replacement:?} rows={rows_at_replacement:?}");
 
@@ -1000,7 +1000,7 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
     let got = validate_rows(&wb).len();
     println!(
         "R12-MOVE original={original:?} moved={moved:?} validate_rows_at_moved_owner={got} final_status={:?}",
-        wb.status
+        wb.chrome.status
     );
     assert_eq!(
         got, 1,

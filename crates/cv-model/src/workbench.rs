@@ -11,9 +11,7 @@ use crate::dialog::{Dialogs, PickPurpose, SecretPort};
 use crate::module::{Link, ProjectSnapshot, Registry};
 use crate::new_workspace::{self, Archetypes, Notices, ShellNotice};
 use crate::panes::{PaneLayout, PaneMetrics};
-use crate::status::{
-    STATUS_TOAST_SECS, StatusKind, StatusNotice, StatusOperation, StatusOperationScope,
-};
+use crate::status::{StatusKind, StatusNotice, StatusOperation, StatusOperationScope};
 use crate::theme::{Mode, Theme};
 use crate::windows::{CloseOutcome, PRIMARY, WindowId, Windows};
 mod commands;
@@ -24,6 +22,7 @@ mod input;
 mod navigation;
 mod outcome_retention;
 mod outcome_router;
+mod shell_chrome;
 mod status_ops;
 mod viewport;
 mod workspace_session;
@@ -41,7 +40,8 @@ pub use input::{KeyInput, KeyPress, Modifiers, PrimaryKey, ShellRequest};
 use outcome_retention::{MAX_PENDING_OUTCOME_BYTES, MAX_PENDING_OUTCOMES};
 use outcome_router::OutcomeRouter;
 pub use outcome_router::OutcomeSink;
-use std::collections::{BTreeMap, BTreeSet};
+use shell_chrome::ShellChromeState;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
@@ -77,22 +77,6 @@ impl<F: FnOnce(&mut Workbench) + Send> ShellEffect for FnEffect<F> {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StatusOperationIdentity {
-    /// A causally tagged operation minted by product code.
-    Explicit,
-    /// Compatibility operation for untagged progress. Only an untagged
-    /// outcome may close it; it can never claim an explicit operation.
-    Legacy,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct StatusOperationState {
-    scope: StatusOperationScope,
-    identity: StatusOperationIdentity,
-    live: bool,
-}
-
 pub struct Workbench {
     pub app: AppState,
     pub theme: Theme,
@@ -121,21 +105,8 @@ pub struct Workbench {
     /// Shows the window bookkeeping (dirty state per window) in the
     /// inspector; a debugging aid, off by default.
     pub debug_windows: bool,
-    pub status: String,
-    /// Classification of `status`, used to keep ambient refresh/engine
-    /// notices from overwriting foreground operation outcomes and progress.
-    status_kind: Option<StatusKind>,
-    /// Live and closed causal operations known to this shell. Closing never
-    /// revives a token; workspace-generation operations are retired on reset.
-    status_operations: BTreeMap<StatusOperation, StatusOperationState>,
-    /// The operation whose notice is currently presented, even if that notice
-    /// has since completed the operation. `None` is an immediate or ambient notice.
-    visible_status_operation: Option<StatusOperation>,
-    /// Frame-clock stamp of the presented status text, set by
-    /// `tick_status` when a transient status is first seen. A status
-    /// owned by a live operation carries no clock: progress does not
-    /// expire.
-    status_clock: Option<(f64, String)>,
+    /// Status text, toast lifetime, and causal operation chrome.
+    pub chrome: ShellChromeState,
     /// Open workspace identity and owned live resources.
     pub session: WorkspaceSession,
     /// Pending requests for the windowing layer; drained by its poll.
@@ -180,11 +151,7 @@ impl Workbench {
             sections_flipped: BTreeSet::new(),
             values_expanded: BTreeSet::new(),
             debug_windows: false,
-            status: String::new(),
-            status_kind: None,
-            status_operations: BTreeMap::new(),
-            visible_status_operation: None,
-            status_clock: None,
+            chrome: ShellChromeState::new(),
             session: WorkspaceSession::new(),
             requests: Vec::new(),
             archetypes: Err(new_workspace::LOCATING.into()),
@@ -282,7 +249,7 @@ impl Workbench {
 
     /// Classification of the current status line.
     pub fn status_kind(&self) -> Option<StatusKind> {
-        self.status_kind
+        self.chrome.status_kind()
     }
 
     /// The open workspace's display name for shell chrome (status bar,
@@ -300,12 +267,7 @@ impl Workbench {
         self.stop_watch();
         // Workspace-generation operations cannot complete into the replacement
         // generation. Shell-scoped operations (creation/adoption) remain causal.
-        for state in self.status_operations.values_mut() {
-            if state.scope == StatusOperationScope::Workspace {
-                state.live = false;
-            }
-        }
-        self.bound_status_tombstones();
+        self.chrome.retire_workspace_operations();
         self.events.reset();
         self.nav = registry
             .iter()
@@ -544,7 +506,7 @@ impl Workbench {
             Ok(env) => Some(env),
             Err(()) => {
                 self.app.degraded = Some(DegradedReason::StoreCorrupt);
-                self.status = "local shell event sequence is exhausted; reopen the workspace to start a fresh session without reusing event keys".into();
+                self.chrome.status = "local shell event sequence is exhausted; reopen the workspace to start a fresh session without reusing event keys".into();
                 None
             }
         }

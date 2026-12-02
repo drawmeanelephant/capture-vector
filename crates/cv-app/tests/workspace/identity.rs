@@ -33,7 +33,7 @@ fn the_status_bar_and_window_title_follow_the_open_workspace() {
 
     // A click puts the full path on the clipboard and says so.
     h.script(&["click:status-workspace"]);
-    assert_eq!(h.state().status, "Workspace path copied");
+    assert_eq!(h.state().chrome.status, "Workspace path copied");
     let copies: Vec<&str> = h
         .state()
         .requests

@@ -1029,12 +1029,12 @@ fn toast_region_pin(t: &Theme) -> (f32, f32) {
 /// clear of bottom-pinned module controls. `tick_status` expires them;
 /// persistent diagnostics disclose through the degraded banner instead.
 fn toasts(s: &Workbench) -> Option<El> {
-    if s.status.is_empty() {
+    if s.chrome.status.is_empty() {
         return None;
     }
     let t = &s.theme;
     let k = theme::kit(t);
-    let (title, body) = toast_copy(&s.status);
+    let (title, body) = toast_copy(&s.chrome.status);
     let mut toast = Toast::new("status-msg", title);
     if let Some(b) = body {
         toast = toast.description(b);
@@ -1045,7 +1045,12 @@ fn toasts(s: &Workbench) -> Option<El> {
     // Long notices title the toast "Status" and its content subtree is
     // a11y-hidden, so the accessible name must carry the status text
     // itself: what a sighted user reads is what the tree announces.
-    let name = s.status.split_whitespace().collect::<Vec<_>>().join(" ");
+    let name = s
+        .chrome
+        .status
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     let (right, bottom) = toast_region_pin(t);
     Some(
         ToastRegion::new()

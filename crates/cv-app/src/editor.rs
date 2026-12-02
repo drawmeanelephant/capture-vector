@@ -318,7 +318,7 @@ mod tests {
         wb.session.workspace = Some(root.clone());
         open_for_editing(&mut wb, &root, "../secret.md");
         assert_eq!(
-            wb.status,
+            wb.chrome.status,
             "cannot open ../secret.md for editing: not a confined project-relative path"
         );
         assert!(wb.windows.companions.is_empty());

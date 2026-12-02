@@ -100,7 +100,7 @@ fn without_an_engine_every_verb_is_listed_disabled_with_the_reason() {
     );
     wb.run_command("engine.build");
     assert!(!wb.dialogs.is_open());
-    assert!(wb.status.contains(NO_ENGINE), "{}", wb.status);
+    assert!(wb.chrome.status.contains(NO_ENGINE), "{}", wb.chrome.status);
 }
 
 #[test]
@@ -109,13 +109,13 @@ fn build_holds_a_progress_dialog_until_its_run_lands_in_activity() {
     wb.run_command("engine.build");
     assert_eq!(held.0.borrow()[0].verb, Verb::Build);
     assert_eq!(wb.dialogs.open().map(|d| d.spec.id.as_str()), Some(RUNNING));
-    assert_eq!(wb.status, "Building the site…");
+    assert_eq!(wb.chrome.status, "Building the site…");
 
     answer(&mut wb, &held, "happy");
     assert!(!wb.dialogs.is_open());
-    assert_eq!(wb.status, "Site build finished");
+    assert_eq!(wb.chrome.status, "Site build finished");
     assert!(
-        !wb.status.contains("exit 0"),
+        !wb.chrome.status.contains("exit 0"),
         "machinery stays out of the outcome"
     );
     assert!(activity_titles(&wb).contains(&"build finished".to_string()));
@@ -149,7 +149,11 @@ fn a_second_long_verb_waits_for_the_first() {
     wb.run_command("engine.build");
     wb.run_command("engine.export.rag");
     assert_eq!(held.0.borrow().len(), 1);
-    assert!(wb.status.contains("still running"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("still running"),
+        "{}",
+        wb.chrome.status
+    );
 }
 
 #[test]
@@ -159,7 +163,7 @@ fn cancelling_progress_cancels_the_run_token() {
     wb.dialog_cancel();
     let run = held.0.borrow()[0].clone();
     assert!(run.cancel.is_cancelled());
-    assert_eq!(wb.status, "Cancelling llms.txt export…");
+    assert_eq!(wb.chrome.status, "Cancelling llms.txt export…");
 }
 
 #[test]
@@ -168,7 +172,7 @@ fn short_verbs_report_on_the_status_line_without_a_dialog() {
     wb.run_command("engine.validate");
     assert!(!wb.dialogs.is_open());
     answer(&mut wb, &held, "happy");
-    assert_eq!(wb.status, "Validation passed");
+    assert_eq!(wb.chrome.status, "Validation passed");
 }
 
 #[test]
@@ -177,7 +181,7 @@ fn a_usage_error_points_at_activity_errors() {
     wb.run_command("engine.export.rss");
     answer(&mut wb, &held, "happy");
     assert!(!wb.dialogs.is_open());
-    assert_eq!(wb.status, "RSS feed export failed · see Activity");
+    assert_eq!(wb.chrome.status, "RSS feed export failed · see Activity");
 }
 
 #[test]
@@ -215,9 +219,9 @@ fn impact_needs_a_selected_page() {
     wb.run_command("engine.impact");
     assert!(held.0.borrow().is_empty());
     assert!(
-        wb.status.starts_with("Select a page in Pages"),
+        wb.chrome.status.starts_with("Select a page in Pages"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
 }
 
@@ -251,7 +255,7 @@ fn an_untagged_same_name_report_cannot_complete_the_palettes_run() {
     let (mut wb, held) = wb("happy");
     wb.run_command("engine.validate");
     assert_eq!(held.0.borrow().len(), 1);
-    assert_eq!(wb.status, "Validating the site…");
+    assert_eq!(wb.chrome.status, "Validating the site…");
 
     // An internal validate — the adoption gate runs `boris validate`
     // through the same shared event path with no shell run identity.
@@ -259,7 +263,7 @@ fn an_untagged_same_name_report_cannot_complete_the_palettes_run() {
     let _ = StubEngine::new("happy").run_reported(&Verb::Validate, wb.sink(), &CancelToken::new());
     wb.drain();
     assert_eq!(
-        wb.status, "Validating the site…",
+        wb.chrome.status, "Validating the site…",
         "an untagged internal report stole the palette run's completion"
     );
     assert!(
@@ -268,7 +272,7 @@ fn an_untagged_same_name_report_cannot_complete_the_palettes_run() {
     );
 
     answer(&mut wb, &held, "happy");
-    assert_eq!(wb.status, "Validation passed");
+    assert_eq!(wb.chrome.status, "Validation passed");
 }
 
 #[test]
@@ -292,7 +296,7 @@ fn two_impact_reads_for_different_pages_run_concurrently() {
         &second.cancel,
     );
     wb.drain();
-    assert_eq!(wb.status, "Impact review finished");
+    assert_eq!(wb.chrome.status, "Impact review finished");
 
     let first = held.0.borrow_mut().remove(0);
     let _ = StubEngine::new("happy").run_reported(
@@ -301,7 +305,7 @@ fn two_impact_reads_for_different_pages_run_concurrently() {
         &first.cancel,
     );
     wb.drain();
-    assert_eq!(wb.status, "Impact review finished");
+    assert_eq!(wb.chrome.status, "Impact review finished");
     let engine = wb.registry.index_of(ID).unwrap();
     assert_eq!(
         wb.registry.get(engine).unwrap().list_len(None),
@@ -316,7 +320,7 @@ fn an_unknown_impact_target_is_an_error_run_not_a_reading() {
     select_page(&mut wb, "missing.md");
     wb.run_command("engine.impact");
     answer(&mut wb, &held, "happy");
-    assert_eq!(wb.status, "Impact review failed · see Activity");
+    assert_eq!(wb.chrome.status, "Impact review failed · see Activity");
     let engine = wb.registry.index_of(ID).unwrap();
     assert_eq!(wb.registry.get(engine).unwrap().list_len(None), 0);
 }

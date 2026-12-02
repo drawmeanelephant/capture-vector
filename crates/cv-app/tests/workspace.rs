@@ -321,9 +321,9 @@ fn reopening_workspace_releases_and_reloads_the_findings_journal() {
     for n in 0..2 {
         open(&mut wb, project.path(), &env);
         assert!(
-            !wb.status.contains("finding snoozes not persisted"),
+            !wb.chrome.status.contains("finding snoozes not persisted"),
             "{}",
-            wb.status
+            wb.chrome.status
         );
         cv_app::open_corpus(&mut wb, cv_app::CANARY_CORPUS);
         wb.drain();
@@ -333,7 +333,11 @@ fn reopening_workspace_releases_and_reloads_the_findings_journal() {
             wb.active = audit;
             wb.select_row(0);
             wb.run_command("audit.snooze");
-            assert!(wb.status.ends_with("snoozed"), "{}", wb.status);
+            assert!(
+                wb.chrome.status.ends_with("snoozed"),
+                "{}",
+                wb.chrome.status
+            );
         } else {
             assert_eq!(module.list_len(Some("snoozed")), 1);
             let row = module.row(Some("snoozed"), 0);
@@ -528,7 +532,7 @@ fn wait_for(wb: &mut Workbench, what: &str, mut f: impl FnMut(&Workbench) -> boo
         assert!(
             Instant::now() < deadline,
             "timed out waiting for {what}; status {:?}, degraded {:?}",
-            wb.status,
+            wb.chrome.status,
             wb.app.degraded
         );
         std::thread::sleep(Duration::from_millis(20));
@@ -544,7 +548,11 @@ fn engine_absent_is_disclosed_and_the_workspace_stays_browsable() {
     assert_eq!(wb.app.degraded, Some(DegradedReason::EngineAbsent));
     assert!(wb.session.workspace.is_some());
     assert!(module_len(&wb, "pages", None) > 0, "pages read from disk");
-    assert!(wb.status.contains("boris not found"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("boris not found"),
+        "{}",
+        wb.chrome.status
+    );
     assert_eq!(
         doctor_row(&wb, "engine", "engine.status").title,
         "Boris not found"
@@ -600,7 +608,11 @@ fn gated_engine_drives_activity_from_the_live_watch() {
         wb.app.degraded
     );
     assert!(module_len(&wb, "pages", None) > 0);
-    assert!(wb.status.contains("boris/0.9.0"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("boris/0.9.0"),
+        "{}",
+        wb.chrome.status
+    );
     let status = doctor_row(&wb, "engine", "engine.status");
     assert_eq!(status.title, "boris/0.9.0", "{status:?}");
     assert!(module_len(&wb, "doctor", Some("probe")) > 1, "probe facts");
@@ -625,7 +637,7 @@ fn failed_diagnostic_build_stops_retries_and_discloses_the_failure() {
         open(&mut wb, ws.path(), &fake.env(cfg.path()));
         wait_for(&mut wb, "failed diagnostic build disclosure", |wb| {
             wb.app.degraded == Some(DegradedReason::EngineBuildFailing)
-                && wb.status.contains("reopen workspace")
+                && wb.chrome.status.contains("reopen workspace")
         });
         let argv = std::fs::read_to_string(fake.dir.path().join("argv.log")).unwrap();
         assert_eq!(
@@ -651,10 +663,10 @@ fn successful_diagnostic_build_does_not_report_the_watcher_as_live() {
     let mut wb = init();
     open(&mut wb, ws.path(), &fake.env(cfg.path()));
     wait_for(&mut wb, "successful diagnostic build disclosure", |wb| {
-        wb.status.contains("one-shot build succeeded")
+        wb.chrome.status.contains("one-shot build succeeded")
     });
     assert_eq!(wb.app.degraded, Some(DegradedReason::WatchDead));
-    assert!(wb.status.contains("reopen workspace"));
+    assert!(wb.chrome.status.contains("reopen workspace"));
 }
 
 #[test]
@@ -667,7 +679,11 @@ fn polling_fallback_rebuilds_on_edits_without_an_automatic_retry() {
     fake.set("verbs/build/exit-code.txt", b"3\n");
     let mut wb = init();
     open(&mut wb, ws.path(), &fake.env(cfg.path()));
-    assert!(wb.status.contains("one-shot rebuilds"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("one-shot rebuilds"),
+        "{}",
+        wb.chrome.status
+    );
     wait_for(&mut wb, "initial polling build", |wb| {
         module_len(wb, "activity", Some("builds")) == 1
     });
@@ -675,7 +691,11 @@ fn polling_fallback_rebuilds_on_edits_without_an_automatic_retry() {
     wait_for(&mut wb, "polling build after an edit", |wb| {
         module_len(wb, "activity", Some("builds")) == 2
     });
-    assert!(wb.status.contains("one-shot rebuilds"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("one-shot rebuilds"),
+        "{}",
+        wb.chrome.status
+    );
     wb.stop_watch();
     let argv = std::fs::read_to_string(fake.dir.path().join("argv.log")).unwrap();
     assert_eq!(
@@ -693,7 +713,7 @@ fn capture(wb: &mut Workbench, text: &str) {
         wb.key(&KeyPress::new(KeyInput::Char(c)));
     }
     wb.key(&KeyPress::new(KeyInput::Enter));
-    assert!(!wb.dialogs.is_open(), "{}", wb.status);
+    assert!(!wb.dialogs.is_open(), "{}", wb.chrome.status);
 }
 
 #[test]
@@ -712,18 +732,24 @@ fn research_notes_are_exclusive_and_persist_across_reopen() {
     let mut again = init();
     open(&mut again, ws.path(), &env);
     assert!(
-        again.status.contains("research notes not persisted:"),
+        again
+            .chrome
+            .status
+            .contains("research notes not persisted:"),
         "{}",
-        again.status
+        again.chrome.status
     );
     assert_eq!(module_len(&again, "research", Some("all")), 0);
 
     drop(wb);
     open(&mut again, ws.path(), &env);
     assert!(
-        !again.status.contains("research notes not persisted:"),
+        !again
+            .chrome
+            .status
+            .contains("research notes not persisted:"),
         "{}",
-        again.status
+        again.chrome.status
     );
     assert_eq!(module_len(&again, "research", Some("all")), 2);
     // A promotion without a gated engine refuses rather than writing.
@@ -750,9 +776,9 @@ fn publish_ledger_loads_read_only_on_open_and_a_corrupt_one_is_disclosed() {
     open(&mut again, ws.path(), &env);
     assert_eq!(again.app.degraded, Some(DegradedReason::StoreCorrupt));
     assert!(
-        again.status.contains("publish ledger unreadable"),
+        again.chrome.status.contains("publish ledger unreadable"),
         "{}",
-        again.status
+        again.chrome.status
     );
     // Nothing guessed from a journal that cannot be trusted; it stays as found.
     assert_eq!(module_len(&again, "publish", Some("runs")), 1);
@@ -791,7 +817,7 @@ fn open_and_recent_commands_queue_requests() {
             .any(|c| c.id == "shell.workspace.recent.1")
     );
     assert!(open_workspace(&mut wb, a.path().join("missing"), &env).is_none());
-    assert!(wb.status.contains("not a folder"));
+    assert!(wb.chrome.status.contains("not a folder"));
 }
 
 /// Live smoke against a REAL pinned boris; ignored in CI. Run with
@@ -843,7 +869,7 @@ fn promotion_writes_under_the_profile_input() {
     assert!(
         ws.path().join("docs/notes/idea-1.md").is_file(),
         "{}",
-        wb.status
+        wb.chrome.status
     );
     assert!(!ws.path().join("content").exists());
 }
@@ -871,7 +897,11 @@ fn undecodable_journal_lines_open_as_a_disclosed_degradation() {
     let mut again = init();
     open(&mut again, ws.path(), &env);
     assert_eq!(again.app.degraded, Some(DegradedReason::StoreCorrupt));
-    assert!(again.status.contains("undecodable"), "{}", again.status);
+    assert!(
+        again.chrome.status.contains("undecodable"),
+        "{}",
+        again.chrome.status
+    );
     // The good lines still loaded — degradation, not data loss.
     assert_eq!(module_len(&again, "research", Some("all")), 1);
 }
@@ -886,9 +916,9 @@ fn audit_lock_held_by_another_writer_is_typed_and_shown_in_doctor() {
     let row = doctor_row(&wb, "store", "store.lock.audit");
     assert_eq!(row.detail, "another process", "{row:?}");
     assert!(
-        wb.status.contains("finding snoozes not persisted"),
+        wb.chrome.status.contains("finding snoozes not persisted"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
 }
 
@@ -926,9 +956,9 @@ fn doctor_rebuild_index_reopens_the_workspace_and_reports_success() {
     );
     open(&mut wb, ws.path(), &env);
     assert!(
-        wb.status.contains("indexes rebuilt from .cv JSONL"),
+        wb.chrome.status.contains("indexes rebuilt from .cv JSONL"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
 }
 
@@ -949,8 +979,12 @@ fn doctor_rebuild_index_reports_a_locked_ledger_failure() {
         )]
     );
     open(&mut wb, ws.path(), &env);
-    assert!(wb.status.contains("index rebuild failed"), "{}", wb.status);
-    assert!(wb.status.contains("ledger:"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("index rebuild failed"),
+        "{}",
+        wb.chrome.status
+    );
+    assert!(wb.chrome.status.contains("ledger:"), "{}", wb.chrome.status);
 }
 
 #[test]
@@ -963,11 +997,15 @@ fn research_storage_failure_survives_the_engine_outcome() {
     open(&mut wb, ws.path(), &absent_env(cfg.path()));
     assert_eq!(wb.app.degraded, Some(DegradedReason::StoreCorrupt));
     assert!(
-        wb.status.contains("research notes not persisted"),
+        wb.chrome.status.contains("research notes not persisted"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
-    assert!(wb.status.contains("boris not found"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("boris not found"),
+        "{}",
+        wb.chrome.status
+    );
 }
 
 #[test]
@@ -980,7 +1018,11 @@ fn open_editors_block_a_workspace_switch() {
     open(&mut wb, a.path(), &env);
     cv_app::editor::open_page(&mut wb, a.path(), "content/index.md").unwrap();
     assert!(open_workspace(&mut wb, b.path().to_path_buf(), &env).is_none());
-    assert!(wb.status.contains("editor window"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("editor window"),
+        "{}",
+        wb.chrome.status
+    );
     assert!(
         wb.session
             .workspace
@@ -1012,7 +1054,11 @@ fn symlinked_input_outside_the_workspace_gets_no_promotion_writer() {
     wb.set_nav("all");
     wb.select_key("note-0001");
     wb.run_command("research.promote");
-    assert!(!outside.path().join("notes").exists(), "{}", wb.status);
+    assert!(
+        !outside.path().join("notes").exists(),
+        "{}",
+        wb.chrome.status
+    );
 }
 
 #[test]
@@ -1020,8 +1066,16 @@ fn installed_package_without_fixtures_boots_empty() {
     let mut wb = init();
     cv_app::boot_without_workspace(&mut wb, false);
     assert_eq!(wb.app.snapshot_epoch, 0);
-    assert!(wb.status.contains("Open workspace"), "{}", wb.status);
-    assert!(!wb.status.contains("fixture demo"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Open workspace"),
+        "{}",
+        wb.chrome.status
+    );
+    assert!(
+        !wb.chrome.status.contains("fixture demo"),
+        "{}",
+        wb.chrome.status
+    );
 
     let mut wb = init();
     cv_app::boot_without_workspace(&mut wb, cv_app::demo_available());
@@ -1074,7 +1128,7 @@ fn only_the_fixture_demo_registers_the_demo_module() {
 #[test]
 fn real_workspace_launch_golden() {
     let (_ws, _cfg, mut wb) = happy_workspace();
-    wb.status.clear();
+    wb.chrome.status.clear();
     wb.session.workspace = Some(PathBuf::from("/workspace/happy"));
     let h = Harness::new(wb);
     assert!(h.has("rail-pages") && !h.has("rail-demo"));

@@ -816,9 +816,9 @@ fn copy_bundle_puts_the_bundle_on_the_clipboard() {
     };
     assert!(text.contains(bundle::FORMAT));
     assert!(
-        wb.status.starts_with("Support bundle copied"),
+        wb.chrome.status.starts_with("Support bundle copied"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
 }
 
