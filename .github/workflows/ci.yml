@@ -112,6 +112,8 @@ jobs:
         run: ./scripts/check-unused-deps.sh
       - name: repo hygiene
         run: ./scripts/check-hygiene.sh
+      - name: crate layer boundaries
+        run: python3 scripts/check-crate-boundaries.py
       - name: rune firewall — only cv-widgets imports rune
         run: |
           offenders=$(grep -rln --include='Cargo.toml' -E '^(rune|rune-kit) *\=' crates | grep -v 'crates/cv-widgets/' || true)

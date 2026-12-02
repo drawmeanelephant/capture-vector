@@ -68,9 +68,9 @@ Local quality hooks:
 - The hook runs fmt, secret/large-file/TODO/doc-link scans, and the
   version-drift check. `CV_HOOK_SLOW=1 git commit …` also runs
   `./scripts/lint.sh`.
-- `./scripts/lint.sh` is the full local gate: fmt, clippy, hygiene, and
-  the unused-dependency scan, plus cargo-deny when installed. CI adds
-  platform- and pull-request-specific gates.
+- `./scripts/lint.sh` is the full local gate: fmt, clippy, crate-layer
+  boundaries, hygiene, and the unused-dependency scan, plus cargo-deny
+  when installed. CI adds platform- and pull-request-specific gates.
 
 Dependency policy:
 - All versions live in `[workspace.dependencies]`; members use
