@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./scripts/check-toolchain.sh
+./scripts/check-rune-pin.sh
 
 # Check tracked workspace Rust only. `cargo fmt --all` would walk the
 # vendored rune tree and spike/, and would pick up local scratch files that

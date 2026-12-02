@@ -55,9 +55,9 @@ Still ahead: signed installers and Windows proof. The user-facing guide is
 
 `scripts/demo.sh` copies `fixtures/corpus-src/happy` to a throwaway
 directory and launches `cv-app` against it. `scripts/dev.sh` vendors rune
-at the pinned rev when `vendor/rune` is missing, then runs the app. The
-first run fetches rune and compiles the workspace; later runs are
-incremental.
+at the pinned rev in `rune-pin.toml` when `vendor/rune` is missing, verifies
+the pin before building, then runs the app. The first run fetches rune and
+compiles the workspace; later runs are incremental.
 
 ## Build
 
@@ -65,6 +65,11 @@ incremental.
 ./scripts/fetch-rune.sh     # once per clone; vendor/ is gitignored
 cargo build --workspace
 ```
+
+`rune-pin.toml` is the canonical rune revision. `scripts/check-rune-pin.sh`
+fails before Cargo dependency resolution when `vendor/rune` is at another
+revision; rerun `./scripts/fetch-rune.sh`. Preserve deliberate vendor-local
+edits first, or pass `--force` to discard tracked vendor changes.
 
 ## Run
 

@@ -56,6 +56,10 @@ case "$(uname -s)" in
 esac
 ROOT=$(pwd)
 if [ ! -d "$ROOT/crates/cv-app" ]; then echo "run this from the capture-vector repo root" >&2; exit 2; fi
+case "${1:-headless}" in
+  pack) ;;
+  *) if ! scripts/check-rune-pin.sh; then exit 1; fi ;;
+esac
 OUT="$ROOT/target/ui-explore/$OS"
 # Debug on purpose: release builds of cv-app leave out Rune's capture flags.
 BIN="${CARGO_TARGET_DIR:-$ROOT/target}/debug/cv-app"

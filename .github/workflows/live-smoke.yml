@@ -99,7 +99,9 @@ jobs:
 
       - name: fetch rune
         shell: bash
-        run: ./scripts/fetch-rune.sh
+        run: |
+          ./scripts/fetch-rune.sh
+          ./scripts/check-rune-pin.sh
 
       - name: rust toolchain
         uses: dtolnay/rust-toolchain@master
