@@ -38,13 +38,13 @@ fn blog_starter_opens_builds_and_validates_from_the_palette() {
     });
 
     wb.run_command("engine.validate");
-    wait_for(&mut wb, |wb| wb.status == "Validation passed");
+    wait_for(&mut wb, |wb| wb.chrome.status == "Validation passed");
 
     // Require new output after the palette command takes the watch seat.
     std::fs::remove_file(&output).unwrap();
     wb.run_command("engine.build");
     wait_for(&mut wb, |wb| {
-        wb.status == "Site build finished" && output.is_file()
+        wb.chrome.status == "Site build finished" && output.is_file()
     });
 }
 
@@ -55,7 +55,7 @@ fn wait_for(wb: &mut Workbench, ready: impl Fn(&Workbench) -> bool) {
         if ready(wb) {
             return;
         }
-        assert!(Instant::now() < deadline, "{}", wb.status);
+        assert!(Instant::now() < deadline, "{}", wb.chrome.status);
         std::thread::sleep(Duration::from_millis(10));
     }
 }

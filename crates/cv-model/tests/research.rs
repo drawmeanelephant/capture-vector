@@ -32,7 +32,7 @@ fn archived_note_leaves_the_selection() {
     assert!(wb.dialogs.is_open(), "archive asks first");
     assert_eq!(wb.list_len(), 2);
     wb.key(&KeyPress::new(KeyInput::Enter));
-    assert_eq!(wb.status, format!("archived {key}"));
+    assert_eq!(wb.chrome.status, format!("archived {key}"));
     assert_eq!(wb.list_len(), 1);
     assert_eq!(wb.selected_key(), None);
 }
@@ -51,7 +51,7 @@ fn moved_selection_follows_its_key_and_clearing_retargets_nothing() {
     );
     wb.clear_selection();
     wb.run_command("research.triage.archive");
-    assert_eq!(wb.status, "research: no note selected");
+    assert_eq!(wb.chrome.status, "research: no note selected");
 }
 
 #[test]

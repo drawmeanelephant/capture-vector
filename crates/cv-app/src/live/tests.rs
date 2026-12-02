@@ -353,13 +353,13 @@ fn run_native_recovery(exit: Option<i32>) -> Workbench {
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         wb.drain();
-        if wb.status.contains("reopen workspace") {
+        if wb.chrome.status.contains("reopen workspace") {
             break;
         }
         assert!(
             Instant::now() < deadline,
             "no recovery after watch failure: {}",
-            wb.status
+            wb.chrome.status
         );
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -419,7 +419,8 @@ esac
 fn failed_diagnostic_build_stops_once_and_discloses_the_failure() {
     let wb = run_native_recovery(Some(3));
     assert!(
-        wb.status
+        wb.chrome
+            .status
             .contains("Boris one-shot build failed (IoFailure)")
     );
     assert_eq!(wb.app.degraded, Some(DegradedReason::EngineBuildFailing));
@@ -446,7 +447,7 @@ fn failed_diagnostic_build_stops_once_and_discloses_the_failure() {
 #[test]
 fn successful_diagnostic_build_updates_activity_without_claiming_watch_is_live() {
     let wb = run_native_recovery(Some(0));
-    assert!(wb.status.contains("Boris one-shot build succeeded"));
+    assert!(wb.chrome.status.contains("Boris one-shot build succeeded"));
     assert_eq!(wb.app.degraded, Some(DegradedReason::WatchDead));
     let activity = wb
         .registry
@@ -462,7 +463,7 @@ fn successful_diagnostic_build_updates_activity_without_claiming_watch_is_live()
 #[test]
 fn diagnostic_build_error_is_disclosed_even_without_a_build_envelope() {
     let wb = run_native_recovery(None);
-    assert!(wb.status.contains("Boris one-shot build failed:"));
+    assert!(wb.chrome.status.contains("Boris one-shot build failed:"));
     assert_eq!(wb.app.degraded, Some(DegradedReason::EngineBuildFailing));
 }
 
@@ -497,7 +498,7 @@ fn fatal_initial_build_with_a_diagnostic_is_disclosed_without_a_recovery_build()
         assert!(
             Instant::now() < deadline,
             "watch never ended: {}",
-            wb.status
+            wb.chrome.status
         );
         std::thread::sleep(Duration::from_millis(5));
         wb.drain();
@@ -827,12 +828,13 @@ fn boot_thread_failure_is_disclosed_as_engine_absent() {
     wb.drain();
     assert_eq!(wb.app.degraded, Some(DegradedReason::EngineAbsent));
     assert!(
-        wb.status.contains("indexes rebuilt")
+        wb.chrome.status.contains("indexes rebuilt")
             && wb
+                .chrome
                 .status
                 .contains("engine boot thread failed to start: no threads left"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
 }
 

@@ -1,0 +1,4 @@
+# Canonical vendored rune pin. scripts/fetch-rune.sh writes this revision
+# and scripts/check-rune-pin.sh verifies it before local builds and QA.
+repository = "https://github.com/anomalyco/rune"
+revision = "2079bb52c669573d2c473dbc729fda336945481b"

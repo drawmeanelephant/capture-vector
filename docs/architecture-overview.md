@@ -43,6 +43,13 @@ vocabulary and ports, never the reverse. `cv-core` and `cv-contracts` stay
 in-workspace-dependency-free so every lane can compile against them without
 inheriting UI, storage, or process machinery.
 
+One refinement is not obvious from the layering diagram: `cv-engine` may
+depend on `cv-store` for confined paths and workspace-mutation locks. The
+lock is `.cv` evidence state, and confined resolution is the shared write
+discipline for workspace evidence and content, so `cv-store` owns those
+primitives rather than a speculative shared filesystem crate. The edge is
+one-way; `cv-store` never depends on the process-owning engine.
+
 ## Boundary rules that matter day to day
 
 1. **Boris is a subprocess.** `cv-engine` is the only crate allowed to
@@ -69,6 +76,10 @@ inheriting UI, storage, or process machinery.
    watch dead, and corrupt store must render honestly and appear in tests.
 8. **Fixtures are captured, not imagined.** Hand-authored Boris JSON is
    banned because it teaches the decoders a fiction.
+9. **Crate edges are machine-checked.** `scripts/check-crate-boundaries.py`
+   compares the ratified dependency table in `spec/architecture.md` with
+   `cargo metadata --no-deps` and scans `cv-core`/`cv-contracts` for
+   filesystem, process, thread, network, UI, async, and platform-system APIs.
 
 ## Current crate map
 
@@ -78,7 +89,7 @@ inheriting UI, storage, or process machinery.
 | `cv-contracts` | Serde mirrors of pinned Boris JSON contracts |
 | `cv-fixtures` | Captured corpora plus stub implementations for tests and fixture-backed scenes. `StubStore` is the in-memory Store test oracle |
 | `cv-engine` | Boris discovery, subprocess execution, watch sessions |
-| `cv-store` | Production `Store` implementation (`docs::DiskStore`), sidecar schema and migrations, `.cv/` JSONL helpers, confined paths, and rebuildable app-data indexes. `cv-ledger` and `cv-notes` own their lane indexes |
+| `cv-store` | Production `Store` implementation (`docs::DiskStore`), sidecar schema and migrations, `.cv/` JSONL helpers, confined paths, workspace-mutation locks, and rebuildable app-data indexes. `cv-ledger` and `cv-notes` own their lane indexes |
 | `cv-rules` | Deterministic audit rule evaluation |
 | `cv-ledger` | Artifact/check/claim/delivery evidence model |
 | `cv-publish` | Publish planning, preflight, target adapters |

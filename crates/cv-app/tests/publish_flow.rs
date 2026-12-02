@@ -67,7 +67,7 @@ fn preflight_approve_dispatch_copies_the_sealed_files_to_the_folder() {
     let mut wb = workbench(d.path());
     wb.run_command(PREFLIGHT);
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "Publish preflight sealed run-000000-0; approve it to publish"
     );
     assert!(reading(&wb).contains("state: granted"));
@@ -89,7 +89,7 @@ fn preflight_approve_dispatch_copies_the_sealed_files_to_the_folder() {
     assert!(!d.path().join("publish/static-dist").exists());
 
     wb.run_command("publish.dispatch");
-    assert_eq!(wb.status, "dispatched run-000000-0: complete");
+    assert_eq!(wb.chrome.status, "dispatched run-000000-0: complete");
     assert!(reading(&wb).contains("state: complete"));
     let shipped = std::fs::read(d.path().join("publish/static-dist/index.html")).unwrap();
     assert_eq!(
@@ -126,10 +126,11 @@ fn a_page_changed_after_preflight_is_refused_and_the_refusal_is_shown() {
     scene::tamper(d.path());
     wb.run_command("publish.dispatch");
     assert!(
-        wb.status
+        wb.chrome
+            .status
             .starts_with("dispatch to Static dist refused: seal broken"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
     let r = reading(&wb);
     assert!(r.contains("state: approved"), "{r}");
@@ -153,7 +154,11 @@ fn an_unknown_run_reconciles_by_probe_to_a_terminal_state() {
     assert!(reading(&wb).contains("state: unknown"));
     wb.run_command("publish.reconcile");
     choose(&mut wb, "probe");
-    assert!(wb.status.contains("by probe: failed"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("by probe: failed"),
+        "{}",
+        wb.chrome.status
+    );
     let r = reading(&wb);
     assert!(r.contains("state: failed"), "{r}");
     assert!(!r.contains("next: reconcile"), "{r}");
@@ -168,7 +173,11 @@ fn an_unknown_run_reconciles_from_what_the_user_observed() {
     wb.select_row(0);
     wb.run_command("publish.reconcile");
     choose(&mut wb, "complete");
-    assert!(wb.status.contains("by local: complete"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("by local: complete"),
+        "{}",
+        wb.chrome.status
+    );
     assert!(reading(&wb).contains("state: complete"));
 }
 
@@ -178,7 +187,11 @@ fn a_dispatched_run_is_never_dispatched_again() {
     let mut wb = approved(d.path());
     wb.run_command("publish.dispatch");
     wb.run_command("publish.dispatch");
-    assert!(wb.status.contains("only an approved run"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("only an approved run"),
+        "{}",
+        wb.chrome.status
+    );
     let deliveries = entries(d.path())
         .iter()
         .filter(|e| matches!(e, Entry::Delivery(_)))

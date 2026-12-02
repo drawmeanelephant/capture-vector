@@ -745,7 +745,7 @@ fn rebuild_index_is_a_workspace_command_and_requests_reopen_for_maintenance() {
     assert_eq!(intents[1], Intent::RebuildIndexes);
 
     let mut wb = Workbench::new(Registry::default());
-    wb.workspace = Some(std::path::PathBuf::from("/workspace"));
+    wb.session.workspace = Some(std::path::PathBuf::from("/workspace"));
     wb.apply(intents[1].clone());
     assert_eq!(
         wb.requests,
@@ -816,9 +816,9 @@ fn copy_bundle_puts_the_bundle_on_the_clipboard() {
     };
     assert!(text.contains(bundle::FORMAT));
     assert!(
-        wb.status.starts_with("Support bundle copied"),
+        wb.chrome.status.starts_with("Support bundle copied"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
 }
 

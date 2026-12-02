@@ -26,6 +26,10 @@ pub const PROVENANCE: &str = "provenance.jsonl";
 pub const INDEX: &str = "index.sqlite";
 pub const WRITER_LOCK: &str = ".cv/research.writer.lock";
 const INDEX_SCHEMA: i64 = 1;
+const INDEX_DDL: &str = "CREATE TABLE IF NOT EXISTS cv_index_meta(
+     namespace TEXT PRIMARY KEY, schema INTEGER NOT NULL, journal_lines INTEGER NOT NULL);
+ CREATE VIRTUAL TABLE IF NOT EXISTS research_notes_fts
+     USING fts5(note UNINDEXED, title, body, tags);";
 
 /// `.cv/research/` sidecar schema. v1 = `notes.jsonl` + `provenance.jsonl`
 /// as [`Record`]/[`Provenance`] lines; v0 is the same shape, unstamped.
@@ -144,22 +148,16 @@ pub struct FtsIndex {
 
 impl FtsIndex {
     fn open(path: &Path) -> Result<Self, DiskError> {
-        let conn = Connection::open(path)?;
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS cv_index_meta(
-                 namespace TEXT PRIMARY KEY, schema INTEGER NOT NULL, journal_lines INTEGER NOT NULL);
-             CREATE VIRTUAL TABLE IF NOT EXISTS research_notes_fts
-                 USING fts5(note UNINDEXED, title, body, tags);",
-        )?;
+        let conn = cv_store::sqlite_projection::connect_with_ddl(path, INDEX_DDL)?;
         Ok(Self { conn })
     }
 
     /// Column names of `table` in order; empty when the table is absent.
-    fn table_columns(conn: &Connection, table: &str) -> Result<Vec<String>, DiskError> {
+    fn table_columns(conn: &Connection, table: &str) -> rusqlite::Result<Vec<String>> {
         let mut st = conn.prepare(&format!("PRAGMA table_info({table})"))?;
         let cols = st
             .query_map([], |r| r.get::<_, String>(1))?
-            .collect::<Result<Vec<_>, _>>()?;
+            .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(cols)
     }
 
@@ -169,7 +167,7 @@ impl FtsIndex {
     /// shape (an ordinary table shadowing the FTS name, wrong columns)
     /// means the file cannot be trusted however fresh its metadata
     /// counters look.
-    fn owned_schema_valid(conn: &Connection) -> Result<bool, DiskError> {
+    fn owned_schema_valid(conn: &Connection) -> rusqlite::Result<bool> {
         const OWNED: &[&str] = &[
             "cv_index_meta",
             "research_notes_fts",
@@ -192,7 +190,7 @@ impl FtsIndex {
         )?;
         let mut tables: Vec<String> = st
             .query_map([], |r| r.get::<_, String>(0))?
-            .collect::<Result<Vec<_>, _>>()?;
+            .collect::<rusqlite::Result<Vec<_>>>()?;
         tables.sort();
         let mut owned: Vec<&str> = OWNED.to_vec();
         owned.sort();
@@ -227,23 +225,14 @@ impl FtsIndex {
     /// so the caller may replace the file immediately afterwards (a
     /// rename over it would otherwise trip Windows sharing discipline).
     fn needs_rebuild(path: &Path, lines: u64) -> bool {
-        if !path.is_file() {
-            return true;
-        }
-        (|| -> Result<bool, DiskError> {
-            let idx = Self::open(path)?;
-            let stale =
-                idx.journal_lines()? != Some(lines) || !Self::owned_schema_valid(&idx.conn)?;
-            idx.close()?;
-            Ok(stale)
-        })()
-        .unwrap_or(true)
+        cv_store::sqlite_projection::probe_needs_rebuild(path, INDEX_DDL, |conn| {
+            Ok(Self::journal_lines(conn)? != Some(lines) || !Self::owned_schema_valid(conn)?)
+        })
     }
 
-    fn journal_lines(&self) -> Result<Option<u64>, DiskError> {
-        let mut st = self
-            .conn
-            .prepare("SELECT schema, journal_lines FROM cv_index_meta WHERE namespace = ?1")?;
+    fn journal_lines(conn: &Connection) -> rusqlite::Result<Option<u64>> {
+        let mut st =
+            conn.prepare("SELECT schema, journal_lines FROM cv_index_meta WHERE namespace = ?1")?;
         let mut rows = st.query(params![crate::NAMESPACE])?;
         Ok(match rows.next()? {
             Some(r) if r.get::<_, i64>(0)? == INDEX_SCHEMA => Some(r.get::<_, i64>(1)? as u64),
@@ -251,8 +240,8 @@ impl FtsIndex {
         })
     }
 
-    fn set_lines(&self, lines: u64) -> Result<(), DiskError> {
-        self.conn.execute(
+    fn set_lines(conn: &Connection, lines: u64) -> Result<(), DiskError> {
+        conn.execute(
             "INSERT INTO cv_index_meta(namespace, schema, journal_lines) VALUES (?1, ?2, ?3)
              ON CONFLICT(namespace) DO UPDATE SET schema = ?2, journal_lines = ?3",
             params![crate::NAMESPACE, INDEX_SCHEMA, lines as i64],
@@ -260,8 +249,12 @@ impl FtsIndex {
         Ok(())
     }
 
-    pub fn rebuild(&mut self, nb: &Notebook, lines: u64) -> Result<(), DiskError> {
-        let tx = self.conn.transaction()?;
+    fn rebuild_connection(
+        conn: &mut Connection,
+        nb: &Notebook,
+        lines: u64,
+    ) -> Result<(), DiskError> {
+        let tx = conn.transaction()?;
         tx.execute("DELETE FROM research_notes_fts", [])?;
         for n in nb.notes() {
             let tags: Vec<&str> = n.tags.iter().map(String::as_str).collect();
@@ -271,43 +264,20 @@ impl FtsIndex {
             )?;
         }
         tx.commit()?;
-        self.set_lines(lines)
+        Self::set_lines(conn, lines)
     }
 
-    fn close(self) -> Result<(), DiskError> {
-        self.conn.close().map_err(|(_, e)| DiskError::Sql(e))
+    pub fn rebuild(&mut self, nb: &Notebook, lines: u64) -> Result<(), DiskError> {
+        Self::rebuild_connection(&mut self.conn, nb, lines)
     }
 
     /// Build a complete replacement beside `path`, then install it with a
     /// same-directory rename. The old index remains readable until the
     /// replacement is complete.
     fn rebuild_atomic(path: &Path, nb: &Notebook, lines: u64) -> Result<(), DiskError> {
-        let dir = path.parent().ok_or_else(|| {
-            std::io::Error::new(std::io::ErrorKind::InvalidInput, "index path has no parent")
-        })?;
-        let tmp = tempfile::Builder::new()
-            .prefix("index-rebuild-")
-            .suffix(".sqlite")
-            .tempfile_in(dir)?;
-        let tmp = tmp.into_temp_path();
-        let tmp_path: &Path = tmp.as_ref();
-        let result = (|| {
-            let mut idx = Self::open(tmp_path)?;
-            idx.rebuild(nb, lines)?;
-            idx.close()?;
-            // The replacement rename covers only the database file: a
-            // WAL or hot journal the old index left behind would replay
-            // into the replacement on next open, restoring the stale
-            // shape while the rebuild reports success. Connections are
-            // quiesced (the writer lock is ours, the old index handle
-            // dropped), so sidecars here are always stale.
-            cv_store::paths::remove_sqlite_sidecars(path)?;
-            cv_store::paths::replace_file(tmp_path, path)?;
-            cv_store::paths::remove_sqlite_sidecars(path)?;
-            Ok(())
-        })();
-        let _ = cv_store::paths::remove_sqlite_sidecars(tmp_path);
-        result
+        cv_store::sqlite_projection::replace_with_rebuild(path, INDEX_DDL, |conn| {
+            Self::rebuild_connection(conn, nb, lines)
+        })
     }
 
     fn apply(&self, rec: &Record, lines: u64) -> Result<(), DiskError> {
@@ -345,7 +315,7 @@ impl FtsIndex {
             }
             _ => {}
         }
-        self.set_lines(lines)
+        Self::set_lines(&self.conn, lines)
     }
 
     /// Every whitespace token becomes a quoted FTS5 phrase, ANDed — user

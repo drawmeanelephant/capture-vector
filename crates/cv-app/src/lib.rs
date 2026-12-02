@@ -221,7 +221,7 @@ pub fn open_workspace(
         ));
         return None;
     }
-    if let Some(previous) = wb.workspace.as_ref() {
+    if let Some(previous) = wb.session.workspace.as_ref() {
         if let Some(slot) = slots::slot_for(previous) {
             slot.retire_verbs();
         }
@@ -237,7 +237,7 @@ pub fn open_workspace(
     // workspace-stable outcomes arriving during the window held for their
     // owner; the apply effect installs the new key before they re-merge.
     wb.registry = Registry::default();
-    wb.workspace_key = None;
+    wb.session.workspace_key = None;
     // Unbind the previous store now, on the caller's thread: dropping its
     // channel marks the store actor closing so a same-root reopen can
     // serialize the writer-lock handoff on the open worker below instead
@@ -457,10 +457,10 @@ pub fn open_workspace(
                 }
                 cv_model::modules::migrate::install(Box::new(prepared.migrate));
                 wb.reset_project(workspace_registry());
-                wb.workspace_opened_empty = opened_empty;
+                wb.session.workspace_opened_empty = opened_empty;
                 let status_operation = wb.begin_status_operation();
-                wb.workspace_key = Some(slots::workspace_key(&effect_root));
-                wb.workspace = Some(effect_root.clone());
+                wb.session.workspace_key = Some(slots::workspace_key(&effect_root));
+                wb.session.workspace = Some(effect_root.clone());
                 show(wb, "pages");
                 if let Some(w) = &warning {
                     wb.disclose(DegradedReason::StoreCorrupt);
@@ -477,7 +477,7 @@ pub fn open_workspace(
                         format!("Opening workspace {}…", effect_root.display()),
                     ));
                 }
-                wb.recent = recent_entries;
+                wb.session.recent = recent_entries;
                 let _engine_boot = live::spawn(live::EngineBoot {
                     cfg,
                     slot,
@@ -509,7 +509,7 @@ pub fn native_boot_from(wb: &mut Workbench, args: impl IntoIterator<Item = Strin
         let env = WorkspaceEnv::native();
         let _inventory = new_workspace::probe_archetypes(wb, &env);
         let recent = env.recent();
-        wb.recent = recent.entries.clone();
+        wb.session.recent = recent.entries.clone();
         wb.new_parent = recent
             .entries
             .iter()
@@ -551,7 +551,7 @@ pub fn boot_without_workspace(wb: &mut Workbench, demo: bool) {
         ));
     } else {
         cv_model::modules::engine::detach();
-        wb.workspace_key = None;
+        wb.session.workspace_key = None;
         wb.reset_project(workspace_registry());
         wb.bookkeeping_status(format!("No workspace open. {how}"));
     }

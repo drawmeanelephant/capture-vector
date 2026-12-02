@@ -227,7 +227,7 @@ fn page_selected(workspace: Option<&str>) -> Workbench {
         }],
         ..Default::default()
     });
-    wb.workspace = workspace.map(PathBuf::from);
+    wb.session.workspace = workspace.map(PathBuf::from);
     wb.activate(wb.registry.index_of("pages").expect("pages registered"));
     wb.select_key("guides/a.md");
     wb

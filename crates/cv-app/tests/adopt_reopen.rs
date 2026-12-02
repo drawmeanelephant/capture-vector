@@ -572,7 +572,7 @@ fn adoption_outcomes_wait_for_their_owning_workspace_across_a_foreign_switch() {
         std::fs::remove_file(boris_a_dir.path().join("verbs/validate/hold")).unwrap();
         join_with_timeout(worker, Duration::from_secs(8), "adoption worker");
         settle(&mut wb, Duration::from_millis(400));
-        assert_eq!(wb.workspace.as_ref(), Some(&ws_b));
+        assert_eq!(wb.session.workspace.as_ref(), Some(&ws_b));
         assert_eq!(
             (
                 activity_title_count(&wb, "validate"),
@@ -777,6 +777,7 @@ B
         let mut wb = cv_app::init();
         open_apply(&mut wb, ws_a.clone(), &env_a, "first boot starts");
         wait_boot(&mut wb, &ws_a, "first boot");
+        wait_for_watch(&mut wb, &ws_a, "first watch");
         write(&boris_dir.path().join("verbs/validate/hold"), b"");
         let worker = cv_app::migrate::adopt::adopt(
             &mut wb,

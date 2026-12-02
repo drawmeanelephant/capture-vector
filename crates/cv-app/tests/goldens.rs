@@ -341,7 +341,7 @@ fn transient_status_shows_as_a_closable_toast() {
     assert!(h.has("close"), "toast has a close button");
     h.script(&["click:close"]);
     assert!(!h.has("status-msg"));
-    assert!(h.state().status.is_empty());
+    assert!(h.state().chrome.status.is_empty());
 }
 
 #[test]
@@ -362,7 +362,7 @@ fn engine_absent_toast_summarizes_the_search() {
 #[test]
 fn a_huge_status_keeps_the_toast_short_and_closable() {
     let mut h = scene("engine-absent-toast");
-    h.state_mut().status = "/very/long/searched/path/boris ".repeat(400);
+    h.state_mut().chrome.status = "/very/long/searched/path/boris ".repeat(400);
     h.settle();
     let els = h.rt.elements();
     let rect = |k: &str| {
@@ -387,7 +387,7 @@ fn transient_toast_expires_on_the_frame_clock() {
     h.rt.frame(cv_model::status::STATUS_TOAST_SECS + 1.0);
     h.settle();
     assert!(!h.has("status-msg"), "the toast dismissed itself");
-    assert!(h.state().status.is_empty());
+    assert!(h.state().chrome.status.is_empty());
 }
 
 #[test]
@@ -435,6 +435,7 @@ fn the_toast_exposes_its_status_text_to_assistive_tech() {
     let h = scene("engine-absent-toast");
     let flat = h
         .state()
+        .chrome
         .status
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -659,14 +660,14 @@ fn held_buttons_shrink_until_the_motion_toggle_reduces_motion() {
 #[test]
 fn watch_dead_banner_offers_a_restart_that_reports_when_nothing_is_open() {
     let mut h = scene("watch-dead");
-    assert!(h.state().workspace.is_none());
+    assert!(h.state().session.workspace.is_none());
     assert!(h.has("banner-restart"));
     h.script(&["click:banner-restart"]);
     assert!(h.state().requests.is_empty());
     assert!(
-        h.state().status.contains("no workspace is open"),
+        h.state().chrome.status.contains("no workspace is open"),
         "{}",
-        h.state().status
+        h.state().chrome.status
     );
     assert!(h.has("banner"), "restart does not dismiss the banner");
     assert!(
@@ -702,7 +703,7 @@ fn content_only_banner_names_the_initial_build_failure_and_reveals_it() {
     );
 
     h.script(&["click:banner-reopen"]);
-    assert!(h.state().status.contains("no workspace is open"));
+    assert!(h.state().chrome.status.contains("no workspace is open"));
     assert!(
         h.has("banner"),
         "reopening without a workspace keeps the cause up"

@@ -68,9 +68,9 @@ Local quality hooks:
 - The hook runs fmt, secret/large-file/TODO/doc-link scans, and the
   version-drift check. `CV_HOOK_SLOW=1 git commit …` also runs
   `./scripts/lint.sh`.
-- `./scripts/lint.sh` is the full local gate: fmt, clippy, hygiene, and
-  the unused-dependency scan, plus cargo-deny when installed. CI adds
-  platform- and pull-request-specific gates.
+- `./scripts/lint.sh` is the full local gate: fmt, clippy, crate-layer
+  boundaries, hygiene, and the unused-dependency scan, plus cargo-deny
+  when installed. CI adds platform- and pull-request-specific gates.
 
 Dependency policy:
 - All versions live in `[workspace.dependencies]`; members use
@@ -106,7 +106,7 @@ Tech-debt ledger: `docs/tech-debt.md`.
 | Component | Pin |
 |---|---|
 | Rust | 1.99.1 — pinned by `rust-toolchain.toml` |
-| rune | `dev` @ `2079bb52c669573d2c473dbc729fda336945481b`, vendored |
+| rune | `dev` revision pinned by `rune-pin.toml`, vendored |
 | boris | **0.9.0** (vcs `66efcfb`) — built w/ zig 0.17.x; 0.8.2 lacks native Windows support |
 | oliver | 1.3.0 (`967bfdf`) |
 | PNG goldens | Lavapipe software rasterizer on Linux CI = canonical config |

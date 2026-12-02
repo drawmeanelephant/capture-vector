@@ -37,24 +37,24 @@ esac
     cv_model::modules::engine::install(Box::new(SlotVerbs(slot.clone())));
 
     wb.run_command("engine.build");
-    assert_eq!(wb.status, "Building the site…");
+    assert_eq!(wb.chrome.status, "Building the site…");
     assert!(wb.dialogs.is_open());
     wb.dialog_cancel();
-    assert_eq!(wb.status, "Cancelling site build…");
+    assert_eq!(wb.chrome.status, "Cancelling site build…");
 
     let deadline = std::time::Instant::now() + Duration::from_secs(4);
-    while wb.status == "Cancelling site build…" {
+    while wb.chrome.status == "Cancelling site build…" {
         wb.drain();
         assert!(
             std::time::Instant::now() < deadline,
             "cancelled verb did not finish; status {:?}",
-            wb.status
+            wb.chrome.status
         );
         std::thread::sleep(Duration::from_millis(10));
     }
     wb.drain();
 
-    assert_eq!(wb.status, "Site build cancelled");
+    assert_eq!(wb.chrome.status, "Site build cancelled");
     let activity = wb
         .registry
         .get(

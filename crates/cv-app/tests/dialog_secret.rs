@@ -57,7 +57,7 @@ fn a_typed_secret_reaches_only_the_secret_port() {
         )]
     );
     leaks("the tree after storing", h.tree().to_string());
-    leaks("the status", h.state().status.clone());
+    leaks("the status", h.state().chrome.status.clone());
     leaks(
         "the debug output after storing",
         format!("{:?}", h.state().dialogs),
@@ -65,7 +65,7 @@ fn a_typed_secret_reaches_only_the_secret_port() {
 
     logging::info(
         "dialog_secret_probe",
-        &[("status", h.state().status.clone().into())],
+        &[("status", h.state().chrome.status.clone().into())],
     );
     let written = std::fs::read_to_string(log.path()).unwrap();
     assert!(written.contains("dialog_secret_probe"), "the log is live");

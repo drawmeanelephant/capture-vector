@@ -171,7 +171,7 @@ fn wait_for(wb: &mut Workbench, what: &str, mut f: impl FnMut(&Workbench) -> boo
         assert!(
             std::time::Instant::now() < deadline,
             "timed out waiting for {what}; status {:?}",
-            wb.status
+            wb.chrome.status
         );
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
@@ -236,7 +236,11 @@ fn snooze_getting_started_canonical(wb: &mut Workbench) -> String {
     };
     wb.select_key(&key);
     wb.run_command("audit.snooze");
-    assert!(wb.status.ends_with("snoozed"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.ends_with("snoozed"),
+        "{}",
+        wb.chrome.status
+    );
     key
 }
 
@@ -252,7 +256,11 @@ fn new_page_form_writes_source_and_reports_activity() {
     assert!(text.contains("id: \"guides/lifecycle\""));
     assert!(text.contains("title: \"Lifecycle Notes\""));
     assert!(text.contains("parent: \"index\""));
-    assert!(wb.status.contains("Page created"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Page created"),
+        "{}",
+        wb.chrome.status
+    );
     assert!(activity_has(&wb, "Page created"));
 
     wb.run_command("pages.new");
@@ -284,9 +292,9 @@ fn degraded_research_storage_does_not_remove_page_lifecycle_writes() {
     std::fs::write(ws.path().join(".cv/research"), b"not a dir").unwrap();
     let (ws, _bin, _recent, mut wb) = boot_workspace(ws, false);
     assert!(
-        wb.status.contains("research notes not persisted"),
+        wb.chrome.status.contains("research notes not persisted"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
 
     wb.run_command("pages.new");
@@ -299,7 +307,11 @@ fn degraded_research_storage_does_not_remove_page_lifecycle_writes() {
             .join("content/guides/degraded-research.md")
             .is_file()
     );
-    assert!(wb.status.contains("Page created"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Page created"),
+        "{}",
+        wb.chrome.status
+    );
 }
 
 #[test]
@@ -319,7 +331,11 @@ fn rename_move_pins_stable_id_keeps_selection_and_invalidates_a_clean_editor() {
     assert!(moved.contains("id: \"guides/getting-started\""), "{moved}");
     assert_eq!(wb.selected_key(), Some(new));
     assert_eq!(wb.windows.primary.selection.noun, Some(before));
-    assert!(wb.status.contains("Page moved"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Page moved"),
+        "{}",
+        wb.chrome.status
+    );
     assert!(activity_has(&wb, "Page moved"));
     let ses = cv_widgets::editor::host::session();
     assert!(
@@ -343,7 +359,11 @@ fn rename_preserves_a_snooze_through_the_pinned_stable_id() {
     wb.run_command("pages.rename");
     set_text(&mut wb, 0, "guides/renamed.md");
     wb.dialog_act("move");
-    assert!(wb.status.contains("Page moved"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Page moved"),
+        "{}",
+        wb.chrome.status
+    );
 
     // Real Boris writes the next HTML at the pinned stable entity id
     // (`guides/getting-started.html`), not at the renamed source path. The
@@ -520,7 +540,11 @@ fn reparent_choose_edits_only_the_parent_line() {
     let after = std::fs::read_to_string(&path).unwrap();
     assert!(!after.contains("parent:"), "{after}");
     assert_eq!(after, before.replacen("parent: index\n", "", 1));
-    assert!(wb.status.contains("Page reparented"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Page reparented"),
+        "{}",
+        wb.chrome.status
+    );
     assert!(activity_has(&wb, "Page reparented"));
 }
 
@@ -553,7 +577,11 @@ fn delete_confirm_lists_impact_and_removes_the_source() {
     assert!(body.contains("Inbound [[links]]"), "{body}");
     wb.dialog_act("delete");
     assert!(!ws.path().join("content/guides/getting-started.md").exists());
-    assert!(wb.status.contains("Page deleted"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Page deleted"),
+        "{}",
+        wb.chrome.status
+    );
     assert!(activity_has(&wb, "Page deleted"));
 }
 
@@ -650,9 +678,9 @@ fn a_dirty_editor_refuses_rename_without_touching_disk() {
     assert_eq!(std::fs::read(&path).unwrap(), before);
     assert!(!ws.path().join("content/guides/dirty-rename.md").exists());
     assert!(
-        wb.status.contains("save or close the editor"),
+        wb.chrome.status.contains("save or close the editor"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
     assert!(activity_has(&wb, "Page rename failed"));
 }
@@ -688,9 +716,9 @@ fn dirty_editor_case_variant_refuses_rename_where_the_filesystem_aliases_case() 
     wb.dialog_act("move");
 
     assert!(
-        wb.status.contains("save or close the editor"),
+        wb.chrome.status.contains("save or close the editor"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
     assert_eq!(std::fs::read(&path).unwrap(), before);
     assert!(
@@ -711,7 +739,11 @@ fn clean_editor_case_variant_is_invalidated_by_rename_where_case_aliases() {
     wb.run_command("pages.rename");
     set_text(&mut wb, 0, "guides/case-clean-rename.md");
     wb.dialog_act("move");
-    assert!(wb.status.contains("Page moved"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Page moved"),
+        "{}",
+        wb.chrome.status
+    );
     let ses = cv_widgets::editor::host::session();
     assert!(
         ses.borrow()
@@ -730,7 +762,11 @@ fn clean_editor_case_variant_reloads_after_reparent_where_case_aliases() {
     wb.select_key("guides/publishing.md");
     wb.run_command("pages.reparent");
     wb.dialog_choose(0);
-    assert!(wb.status.contains("Page reparented"), "{}", wb.status);
+    assert!(
+        wb.chrome.status.contains("Page reparented"),
+        "{}",
+        wb.chrome.status
+    );
     let ses = cv_widgets::editor::host::session();
     let id = ses.borrow().find("Content/guides/publishing.md").unwrap();
     let text = ses.borrow().get(id).unwrap().buffer.text();
@@ -781,9 +817,9 @@ fn a_dirty_editor_refuses_delete_without_touching_disk() {
 
     assert_eq!(std::fs::read(&path).unwrap(), before);
     assert!(
-        wb.status.contains("save or close the editor"),
+        wb.chrome.status.contains("save or close the editor"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
     assert!(activity_has(&wb, "Page delete failed"));
 }
@@ -810,9 +846,9 @@ fn a_dirty_editor_refuses_reparent_without_touching_disk() {
 
     assert_eq!(std::fs::read(&path).unwrap(), before);
     assert!(
-        wb.status.contains("save or close the editor"),
+        wb.chrome.status.contains("save or close the editor"),
         "{}",
-        wb.status
+        wb.chrome.status
     );
     assert!(activity_has(&wb, "Page reparent failed"));
 }

@@ -29,7 +29,7 @@ fn harness(root: &Path) -> Harness {
         },
     )));
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(root.to_path_buf());
+    wb.session.workspace = Some(root.to_path_buf());
     let i = wb.registry.index_of(migrate_module::ID).unwrap();
     wb.activate(i);
     Harness::new(wb)
@@ -143,7 +143,7 @@ fn wordpress_wxr_file_picker_emits_into_runs_without_copying_the_input() {
             .exists(),
         "the WXR input itself is never copied into the staged output"
     );
-    assert!(h.state().status.contains("Import finished"));
+    assert!(h.state().chrome.status.contains("Import finished"));
 }
 
 #[test]
@@ -178,7 +178,7 @@ fn hugo_folder_picker_inventories_first_then_emits_into_runs() {
     finish_stub(&mut h, &inventory);
 
     assert!(h.has("dialog-dialog"), "inventory review gate opens");
-    assert!(h.state().status.contains("Inventory finished"));
+    assert!(h.state().chrome.status.contains("Inventory finished"));
     h.script(&["key:enter"]);
 
     assert!(h.has("dialog-progress"));
@@ -330,7 +330,7 @@ fn jekyll_folder_picker_inventories_first_then_emits_into_runs() {
             .exists(),
         "the source tree is not copied wholesale into the run"
     );
-    assert!(h.state().status.contains("Import finished"));
+    assert!(h.state().chrome.status.contains("Import finished"));
 }
 
 #[test]
@@ -365,14 +365,14 @@ fn jekyll_zero_exit_without_authoritative_report_is_not_called_finished() {
     h.settle();
 
     assert!(
-        h.state().status.contains("could not be verified"),
+        h.state().chrome.status.contains("could not be verified"),
         "zero exit without report.json is disclosed as unverified: {}",
-        h.state().status
+        h.state().chrome.status
     );
     assert!(
-        !h.state().status.contains("Import finished"),
+        !h.state().chrome.status.contains("Import finished"),
         "strict completion evidence never becomes a finish: {}",
-        h.state().status
+        h.state().chrome.status
     );
     assert_eq!(
         h.state().selected_key(),
@@ -414,7 +414,7 @@ fn inventory_first_folder_picker_emits_into_runs(mode: &str, source_file: &str) 
         !out.join(source_file).exists(),
         "the source tree is not copied wholesale into the run"
     );
-    assert!(h.state().status.contains("Import finished"));
+    assert!(h.state().chrome.status.contains("Import finished"));
 }
 
 #[test]
@@ -479,7 +479,7 @@ fn obsidian_vault_picker_emits_directly_into_runs_without_copying_the_vault() {
         !out.join("Notes/Secret.md").exists(),
         "the source vault is not copied wholesale into the run"
     );
-    assert!(h.state().status.contains("Import finished"));
+    assert!(h.state().chrome.status.contains("Import finished"));
 }
 
 fn start_emit_after_wizard(
@@ -529,14 +529,14 @@ fn zero_exit_without_authoritative_report_is_not_called_finished(
     h.settle();
 
     assert!(
-        h.state().status.contains("could not be verified"),
+        h.state().chrome.status.contains("could not be verified"),
         "zero exit without report.json is disclosed as unverified: {}",
-        h.state().status
+        h.state().chrome.status
     );
     assert!(
-        !h.state().status.contains("Import finished"),
+        !h.state().chrome.status.contains("Import finished"),
         "strict completion evidence never becomes a finish: {}",
-        h.state().status
+        h.state().chrome.status
     );
     assert_eq!(
         h.state().selected_key(),
@@ -607,7 +607,7 @@ fn cancelling_import_records_cancelled(mode: &str, expected_job_mode: &str) {
         h.state().selected_key(),
         Some(format!("run:{}", job.run_id).as_str())
     );
-    assert!(h.state().status.contains("cancelled"));
+    assert!(h.state().chrome.status.contains("cancelled"));
 }
 
 #[cfg(unix)]
@@ -882,9 +882,9 @@ fn stale_completion_after_reopen_does_not_complete_the_wrong_wizard() {
         "a stale completion must leave the running wizard's cancellation control open"
     );
     assert!(
-        !h.state().status.contains("ended before"),
+        !h.state().chrome.status.contains("ended before"),
         "B's wizard must not be reset by A's completion: {}",
-        h.state().status
+        h.state().chrome.status
     );
 }
 
@@ -972,13 +972,13 @@ fn collision_retarget_for_a_different_operation_does_not_rebind_the_wizard() {
     });
     h.settle();
     assert!(
-        !h.state().status.contains("ended before"),
+        !h.state().chrome.status.contains("ended before"),
         "B's completion must read B's own run record, not A's collided id: {}",
-        h.state().status
+        h.state().chrome.status
     );
     assert!(
-        h.state().status.contains("did not complete"),
+        h.state().chrome.status.contains("did not complete"),
         "the recorded outcome is what the wizard reports: {}",
-        h.state().status
+        h.state().chrome.status
     );
 }
