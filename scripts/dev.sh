@@ -9,9 +9,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ./scripts/check-toolchain.sh
 
-if [ ! -d vendor/rune/.git ]; then
+if [ ! -e vendor/rune/.git ]; then
   echo "dev: vendor/rune missing; fetching the pinned rune rev" >&2
   ./scripts/fetch-rune.sh
 fi
+./scripts/check-rune-pin.sh
 
 exec cargo run -p cv-app -- "$@"

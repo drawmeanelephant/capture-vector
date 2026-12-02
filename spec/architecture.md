@@ -31,7 +31,8 @@ cv-fixtures   captured corpora + lab runs, StubEngine + StubStore + StubLab.
               fixture-backed scenes; the Store implementation is cv_store::docs.
 cv-engine     the ONLY Command owner: RawSubprocess + EngineScheduler.
 cv-store      JSONL evidence trail + per-namespace migration tracks + app-data
-              index paths. Owns the production Store implementation
+              index paths. Owns confined-path and workspace-mutation
+              primitives, the production Store implementation
               (`docs::DiskStore`) and its rebuildable rusqlite index.
               cv-ledger and cv-notes own their lane indexes.
 cv-rules      SEO/AEO: pure fn(ArtifactSet, Ruleset) -> Report.
@@ -48,10 +49,71 @@ xtask         fetch-engines, fixtures refresh, codegen, parity checks, release.
 
 DAG: `cv-app` → `cv-model`/`cv-widgets`/lane services → `cv-engine`/
 `cv-store` → `cv-core`/`cv-contracts`. `cv-core` and `cv-contracts`
-depend on nothing in-workspace. One `cv-ui` crate was explicitly
-rejected — it creates a `cv-app`↔`cv-ui` cycle, defeats `cargo-deny`
-(it can't see intra-crate module boundaries), and forces every lane's
-tests to link the editor/GPU stack.
+depend on nothing in-workspace. The engine/store row has one ratified
+refinement: `cv-engine` may depend on `cv-store` for confined paths and
+workspace-mutation locks: the lock is `.cv` evidence state, and confined
+resolution is the shared workspace write discipline owned by `cv-store`;
+`cv-store` never depends on `cv-engine`. One `cv-ui` crate was explicitly
+rejected — it creates a
+`cv-app`↔`cv-ui` cycle, defeats `cargo-deny` (it can't see intra-crate
+module boundaries), and forces every lane's tests to link the editor/GPU
+stack.
+
+<!-- crate-boundaries:begin -->
+### Machine-checked dependency edges
+
+`scripts/check-crate-boundaries.py` compares this table with `cargo
+metadata --no-deps`; change the table, the checker, and the manifests
+together. `cv-store` owns the confined-path and workspace-mutation
+primitives: the mutation lock is `.cv` evidence state, and confined
+resolution is the shared write discipline for workspace evidence and
+content. `cv-engine` depending on `cv-store` for those primitives is
+therefore a ratified edge; it does not weaken the rule that only
+`cv-engine` spawns processes. Do not extract a shared filesystem crate
+while consumers need only these workspace-confined content/evidence
+operations; revisit if non-workspace filesystem consumers appear.
+
+Production in-workspace edges (normal dependencies, optional included):
+
+| Crate | Allowed in-workspace dependencies |
+|---|---|
+| `cv-core` | none |
+| `cv-contracts` | none |
+| `cv-fixtures` | `cv-contracts`, `cv-core` |
+| `cv-engine` | `cv-contracts`, `cv-core`, `cv-store` |
+| `cv-store` | `cv-core` |
+| `cv-rules` | `cv-core` |
+| `cv-ledger` | `cv-contracts`, `cv-core`, `cv-store` |
+| `cv-publish` | `cv-core`, `cv-ledger`, `cv-store` |
+| `cv-notes` | `cv-contracts`, `cv-core`, `cv-store` |
+| `cv-model` | `cv-contracts`, `cv-core`, `cv-notes`, `cv-rules` |
+| `cv-widgets` | `cv-core`, `cv-model`, `cv-ui-editor` |
+| `cv-ui-editor` | `cv-core`, `cv-store` |
+| `cv-app` | `cv-contracts`, `cv-core`, `cv-engine`, `cv-fixtures`, `cv-ledger`, `cv-model`, `cv-notes`, `cv-publish`, `cv-rules`, `cv-store`, `cv-ui-editor`, `cv-widgets` |
+| `xtask` | `cv-core`, `cv-engine` |
+
+Development-only in-workspace edges (`dev-dependencies`; an edge already
+allowed in production is not repeated, and rows not listed have none):
+
+| Crate | Additional development dependencies |
+|---|---|
+| `cv-engine` | `cv-fixtures` |
+| `cv-store` | `cv-fixtures` |
+| `cv-ledger` | `cv-fixtures` |
+| `cv-publish` | `cv-fixtures`, `cv-rules` |
+| `cv-notes` | `cv-engine`, `cv-fixtures` |
+| `cv-model` | `cv-fixtures` |
+| `cv-widgets` | `cv-fixtures` |
+| `cv-ui-editor` | `cv-fixtures` |
+
+`cv-core` may use only `serde`, `serde_json`, and `thiserror` as external
+production dependencies; `cv-contracts` may use only `serde` and
+`serde_json`. Neither crate may use filesystem, process, thread, network,
+UI, async, or platform-system APIs in `src/`; integration tests outside
+`src/` may read captured fixtures. `rune` and `rune-kit` remain
+`cv-widgets`-only, and no workspace crate may declare `tokio` or
+`async-std`.
+<!-- crate-boundaries:end -->
 
 ## Engine boundary — RawSubprocess only, capability-honest
 

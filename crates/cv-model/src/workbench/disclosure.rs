@@ -52,7 +52,7 @@ impl Workbench {
     /// row does have a noun, its account/kind/stable id is included too,
     /// so colliding row keys cannot share expansion state.
     pub fn expansion_key(&self, row: &str, element: &str) -> ValueExpansionKey {
-        let workspace = match (&self.workspace_key, &self.workspace) {
+        let workspace = match (&self.session.workspace_key, &self.session.workspace) {
             (Some(key), _) => WorkspaceScope {
                 instance_token: key.instance_token().map(str::to_string),
                 instance_error: key.instance_error().map(str::to_string),
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn expansion_keys_include_workspace_record_and_stable_noun_identity() {
         let mut wb = Workbench::new(crate::module::Registry::default());
-        wb.workspace_key = Some(WorkspaceKey::with_instance(
+        wb.session.workspace_key = Some(WorkspaceKey::with_instance(
             PathBuf::from("/tmp/workspace-a"),
             Some((7, 42)),
             "instance-a".into(),
@@ -136,14 +136,14 @@ mod tests {
         });
         let base = wb.expansion_key("same-row", "field-argv");
 
-        wb.workspace_key = Some(WorkspaceKey::with_instance(
+        wb.session.workspace_key = Some(WorkspaceKey::with_instance(
             PathBuf::from("/tmp/workspace-a"),
             Some((7, 42)),
             "instance-b".into(),
         ));
         assert_ne!(base, wb.expansion_key("same-row", "field-argv"));
 
-        wb.workspace_key = Some(WorkspaceKey::with_instance(
+        wb.session.workspace_key = Some(WorkspaceKey::with_instance(
             PathBuf::from("/tmp/workspace-a"),
             Some((7, 42)),
             "instance-a".into(),

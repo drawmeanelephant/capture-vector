@@ -11,40 +11,42 @@ use crate::dialog::{Dialogs, PickPurpose, SecretPort};
 use crate::module::{Link, ProjectSnapshot, Registry};
 use crate::new_workspace::{self, Archetypes, Notices, ShellNotice};
 use crate::panes::{PaneLayout, PaneMetrics};
-use crate::status::{
-    STATUS_TOAST_SECS, StatusKind, StatusNotice, StatusOperation, StatusOperationScope,
-};
+use crate::status::{StatusKind, StatusNotice, StatusOperation, StatusOperationScope};
 use crate::theme::{Mode, Theme};
 use crate::windows::{CloseOutcome, PRIMARY, WindowId, Windows};
-use crate::workspace_key::WorkspaceKey;
 mod commands;
+mod delivery;
 mod disclosure;
+mod event_journal;
 mod input;
 mod navigation;
 mod outcome_retention;
+mod outcome_router;
+mod shell_chrome;
 mod status_ops;
 mod viewport;
+mod workspace_session;
 use cv_core::engine::{CancelToken, EventSink, WatchHandle};
+use cv_core::events::AppEvent;
 use cv_core::events::Envelope;
 use cv_core::events::shell::{DegradedReason, ShellEvent};
-use cv_core::events::{AppEvent, Cursor, EventId, SessionId, SnapshotEpoch};
-use cv_core::id::{StableId, WorkspaceId};
-use cv_core::store::{Namespace, Store};
+use cv_core::store::Store;
+use delivery::{EventQueue, Queued};
+pub use delivery::{Inbound, Inbox, Waker};
 pub use disclosure::ValueExpansionKey;
+use event_journal::{CommitKind, EventJournal, JournalOutcomeState};
 use input::PrimaryHold;
 pub use input::{KeyInput, KeyPress, Modifiers, PrimaryKey, ShellRequest};
-use outcome_retention::{
-    MAX_PENDING_OUTCOME_BYTES, MAX_PENDING_OUTCOMES, dedupe_outcome_copies, digest,
-    enforce_outcome_retention,
-};
-use std::collections::{BTreeMap, BTreeSet};
+use outcome_retention::{MAX_PENDING_OUTCOME_BYTES, MAX_PENDING_OUTCOMES};
+use outcome_router::OutcomeRouter;
+pub use outcome_router::OutcomeSink;
+use shell_chrome::ShellChromeState;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::sync::atomic::AtomicU64;
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex};
-
-/// Same shape as `rune::Waker`, without importing rune.
-pub type Waker = Arc<dyn Fn() + Send + Sync>;
+use workspace_session::WorkspaceSession;
 
 pub const JOURNAL: &str = "shell.journal";
 
@@ -75,209 +77,6 @@ impl<F: FnOnce(&mut Workbench) + Send> ShellEffect for FnEffect<F> {
     }
 }
 
-/// Something a background thread (engine boot, watch pump) hands the UI
-/// loop. One queue so a resync snapshot lands before the envelope that
-/// triggered it. Snapshots not yet drained coalesce to the latest: see
-/// `Inbox::send`.
-pub enum Inbound {
-    Envelope(Envelope),
-    Snapshot(ProjectSnapshot),
-    Watch(Box<dyn WatchHandle>),
-    /// The engine worker stopped this watch and released its writer seat.
-    WatchStopped(SessionId),
-    Degraded(DegradedReason),
-    Status(StatusNotice),
-    /// Durable outcome of one journaled envelope, reported by the store's
-    /// commit worker rather than waited for inside `commit`.
-    JournalOutcome {
-        store_generation: u64,
-        event_id: String,
-        result: Result<(), String>,
-    },
-    /// Apply a composition-root prepared state transition.
-    Effect(Box<dyn ShellEffect>),
-}
-
-/// What the queue carries. A snapshot waits in the `SnapshotSlot`; the
-/// queue holds a marker where the first undrained one was sent.
-#[allow(clippy::large_enum_variant)] // every message was an unboxed `Inbound` before the marker existed
-enum Queued {
-    Msg { seq: u64, msg: Inbound },
-    Snapshot { seq: u64 },
-}
-
-/// The latest snapshot not yet drained.
-#[derive(Default)]
-struct SnapshotSlot {
-    latest: Option<ProjectSnapshot>,
-    /// Set when the workbench resets or drops this queue.
-    closed: bool,
-}
-
-type Slot = Arc<Mutex<SnapshotSlot>>;
-
-fn lock(slot: &Slot) -> std::sync::MutexGuard<'_, SnapshotSlot> {
-    slot.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-fn close(slot: &Slot) {
-    let mut s = lock(slot);
-    s.closed = true;
-    s.latest = None;
-}
-
-/// `Send` handle onto the workbench queue: enqueue + wake the UI loop.
-/// Sends after `reset_project` land nowhere (the old queue is dropped).
-#[derive(Clone)]
-pub struct Inbox {
-    tx: Sender<Queued>,
-    snapshot: Slot,
-    waker: Arc<Mutex<Option<Waker>>>,
-    causal: Arc<AtomicU64>,
-}
-
-impl Inbox {
-    /// False once the workbench moved on (reset or dropped).
-    ///
-    /// A snapshot sent while an earlier one is still undrained replaces it
-    /// and takes its place in the queue. Every other message is queued
-    /// FIFO as sent, so their relative order is untouched, and whatever
-    /// was sent after a snapshot drains after one at least that new.
-    pub fn send(&self, m: Inbound) -> bool {
-        self.try_send(m).is_ok()
-    }
-
-    /// Send like [`Inbox::send`], but return the message on failure. This
-    /// is load-bearing for values whose drop performs cleanup: the caller
-    /// can move that drop outside whatever lock it was publishing under.
-    pub fn try_send(&self, m: Inbound) -> Result<(), Box<Inbound>> {
-        let ok = match m {
-            Inbound::Snapshot(snap) => {
-                let mut slot = lock(&self.snapshot);
-                if slot.closed {
-                    return Err(Box::new(Inbound::Snapshot(snap)));
-                }
-                if slot.latest.replace(snap).is_some() {
-                    // The pending marker is queued and its wake delivered.
-                    return Ok(());
-                }
-                // Queued under the slot lock, so no other sender can fill
-                // the slot and queue messages ahead of this marker.
-                let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-                match self.tx.send(Queued::Snapshot { seq }) {
-                    Ok(()) => true,
-                    Err(_) => {
-                        let snap = slot.latest.take().expect("stored above");
-                        return Err(Box::new(Inbound::Snapshot(snap)));
-                    }
-                }
-            }
-            m => {
-                let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-                match self.tx.send(Queued::Msg { seq, msg: m }) {
-                    Ok(()) => true,
-                    Err(e) => {
-                        let Queued::Msg { msg, .. } = e.0 else {
-                            unreachable!("watch messages are never snapshot markers")
-                        };
-                        return Err(Box::new(msg));
-                    }
-                }
-            }
-        };
-        if ok
-            && let Some(w) = self
-                .waker
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_ref()
-        {
-            w();
-        }
-        Ok(())
-    }
-    pub fn sink(&self) -> EventSink {
-        let me = self.clone();
-        Box::new(move |env| {
-            me.send(Inbound::Envelope(env));
-        })
-    }
-}
-
-/// Generation-independent terminal engine outcomes. Unlike [`Inbox`], this
-/// queue deliberately survives `reset_project`: workspace-stable operations
-/// such as migration adoption can finish while the shell is between
-/// generations, and their outcomes are committed by whichever generation of
-/// the owning workspace instance the user ends in. The sequence is causal
-/// data shared with live delivery, not a drain-order policy; replays reuse
-/// the first minted sequence. Delivery of the same envelope through a live
-/// inbox is deduplicated by the normal commit idempotency key.
-#[derive(Clone)]
-pub struct OutcomeSink {
-    tx: Sender<(u64, WorkspaceKey, Envelope)>,
-    waker: Arc<Mutex<Option<Waker>>>,
-    causal: Arc<AtomicU64>,
-    send_lock: Arc<Mutex<()>>,
-}
-
-impl OutcomeSink {
-    /// Send an outcome and return its causal sequence. Journal replays must
-    /// reuse that returned stamp with [`OutcomeSink::send_stamped_for`]:
-    /// replay time is not the event's causal time.
-    pub fn send_for(&self, workspace: WorkspaceKey, env: Envelope) -> u64 {
-        let (seq, sent) = {
-            let _send = self.send_lock.lock().unwrap_or_else(|e| e.into_inner());
-            let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-            (seq, self.publish(seq, workspace, env))
-        };
-        self.wake(sent);
-        seq
-    }
-
-    /// Republish an outcome with the causal sequence minted when its terminal
-    /// fact first occurred. This is for journal replay only; fresh outcomes
-    /// must use [`OutcomeSink::send_for`].
-    pub fn send_stamped_for(&self, seq: u64, workspace: WorkspaceKey, env: Envelope) {
-        let sent = {
-            let _send = self.send_lock.lock().unwrap_or_else(|e| e.into_inner());
-            self.publish(seq, workspace, env)
-        };
-        self.wake(sent);
-    }
-
-    fn publish(&self, seq: u64, workspace: WorkspaceKey, env: Envelope) -> bool {
-        self.tx.send((seq, workspace, env)).is_ok()
-    }
-
-    fn wake(&self, sent: bool) {
-        if sent
-            && let Some(w) = self
-                .waker
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_ref()
-        {
-            w();
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StatusOperationIdentity {
-    /// A causally tagged operation minted by product code.
-    Explicit,
-    /// Compatibility operation for untagged progress. Only an untagged
-    /// outcome may close it; it can never claim an explicit operation.
-    Legacy,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct StatusOperationState {
-    scope: StatusOperationScope,
-    identity: StatusOperationIdentity,
-    live: bool,
-}
-
 pub struct Workbench {
     pub app: AppState,
     pub theme: Theme,
@@ -306,33 +105,10 @@ pub struct Workbench {
     /// Shows the window bookkeeping (dirty state per window) in the
     /// inspector; a debugging aid, off by default.
     pub debug_windows: bool,
-    pub status: String,
-    /// Classification of `status`, used to keep ambient refresh/engine
-    /// notices from overwriting foreground operation outcomes and progress.
-    status_kind: Option<StatusKind>,
-    /// Live and closed causal operations known to this shell. Closing never
-    /// revives a token; workspace-generation operations are retired on reset.
-    status_operations: BTreeMap<StatusOperation, StatusOperationState>,
-    /// The operation whose notice is currently presented, even if that notice
-    /// has since completed the operation. `None` is an immediate or ambient notice.
-    visible_status_operation: Option<StatusOperation>,
-    /// Frame-clock stamp of the presented status text, set by
-    /// `tick_status` when a transient status is first seen. A status
-    /// owned by a live operation carries no clock: progress does not
-    /// expire.
-    status_clock: Option<(f64, String)>,
-    /// Root of the open workspace, if any.
-    pub workspace: Option<PathBuf>,
-    /// Whether `workspace` had no user entries when its open worker first
-    /// looked. Capture Vector's own `.cv` sidecar does not count; without
-    /// that, reopening the still-empty folder would hide its recovery path.
-    pub workspace_opened_empty: bool,
-    /// Instance identity of `workspace`, shared with scheduler registration.
-    pub workspace_key: Option<WorkspaceKey>,
-    /// Identity evidence errors already surfaced for this shell, by path/error.
-    identity_disclosures: BTreeSet<String>,
-    /// Recently opened workspaces, newest first (palette entries).
-    pub recent: Vec<PathBuf>,
+    /// Status text, toast lifetime, and causal operation chrome.
+    pub chrome: ShellChromeState,
+    /// Open workspace identity and owned live resources.
+    pub session: WorkspaceSession,
     /// Pending requests for the windowing layer; drained by its poll.
     pub requests: Vec<ShellRequest>,
     /// What New workspace offers, or why it is unavailable.
@@ -345,54 +121,14 @@ pub struct Workbench {
     pub(crate) create_status_operation: Option<StatusOperation>,
     notice_tx: Sender<ShellNotice>,
     notice_rx: Receiver<ShellNotice>,
-    outcome_tx: Sender<(u64, WorkspaceKey, Envelope)>,
-    outcome_rx: Receiver<(u64, WorkspaceKey, Envelope)>,
-    outcome_send_lock: Arc<Mutex<()>>,
-    /// Outcomes whose owning workspace is not currently open; retained so a
-    /// foreign workspace never receives them as unattributed facts. Retention
-    /// is bounded (64 outcomes and about 1 MiB serialized); oldest foreign
-    /// outcomes are evicted with a status disclosure when either bound is hit.
-    pending_outcomes: Vec<(u64, WorkspaceKey, Envelope)>,
-    /// `(event_id, envelope digest)` — the contract's idempotency key.
-    seen: BTreeSet<(String, u64)>,
-    /// Applied but not yet journaled (store write failed); retried on replay.
-    unjournaled: BTreeSet<String>,
-    /// Journal writes accepted by the store whose durable outcomes are
-    /// still in flight. Replays do not enqueue a second copy of these.
-    journal_pending: BTreeSet<String>,
-    tx: Sender<Queued>,
-    rx: Receiver<Queued>,
-    causal: Arc<AtomicU64>,
-    snapshot: Slot,
-    waker: Arc<Mutex<Option<Waker>>>,
-    store: Option<Box<dyn Store>>,
-    pub(crate) secrets: Option<Box<dyn SecretPort>>,
-    watch: Option<Box<dyn WatchHandle>>,
-    index_rebuild_requested: bool,
-    local_seq: u64,
-    local_session: SessionId,
-    store_generation: u64,
-    /// Latest `open_workspace` request on this shell. Preparation workers
-    /// and parked prepared state read it to detect supersession; only the
-    /// UI thread mints new values.
-    open_gen: Arc<AtomicU64>,
-}
-
-fn mint_local_session() -> SessionId {
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    let n = COUNTER.fetch_add(1, Ordering::SeqCst) + 1;
-    SessionId(format!("shell-{:x}-{:x}-{n:x}", std::process::id(), nanos))
+    outcomes: OutcomeRouter,
+    journal: EventJournal,
+    events: EventQueue,
 }
 
 impl Workbench {
     pub fn new(registry: Registry) -> Self {
-        let (tx, rx) = channel();
         let (notice_tx, notice_rx) = channel();
-        let (outcome_tx, outcome_rx) = channel();
-        let causal = Arc::new(AtomicU64::new(1));
         let nav = registry
             .iter()
             .map(|m| m.nav().items.first().map(|i| i.key.clone()))
@@ -415,16 +151,8 @@ impl Workbench {
             sections_flipped: BTreeSet::new(),
             values_expanded: BTreeSet::new(),
             debug_windows: false,
-            status: String::new(),
-            status_kind: None,
-            status_operations: BTreeMap::new(),
-            visible_status_operation: None,
-            status_clock: None,
-            workspace: None,
-            workspace_opened_empty: false,
-            workspace_key: None,
-            identity_disclosures: BTreeSet::new(),
-            recent: Vec::new(),
+            chrome: ShellChromeState::new(),
+            session: WorkspaceSession::new(),
             requests: Vec::new(),
             archetypes: Err(new_workspace::LOCATING.into()),
             new_parent: None,
@@ -432,26 +160,9 @@ impl Workbench {
             create_status_operation: None,
             notice_tx,
             notice_rx,
-            outcome_tx,
-            outcome_rx,
-            outcome_send_lock: Arc::new(Mutex::new(())),
-            pending_outcomes: Vec::new(),
-            seen: BTreeSet::new(),
-            unjournaled: BTreeSet::new(),
-            journal_pending: BTreeSet::new(),
-            tx,
-            rx,
-            causal,
-            snapshot: Slot::default(),
-            waker: Arc::new(Mutex::new(None)),
-            store: None,
-            secrets: None,
-            watch: None,
-            index_rebuild_requested: false,
-            local_seq: 0,
-            local_session: mint_local_session(),
-            store_generation: 0,
-            open_gen: Arc::new(AtomicU64::new(0)),
+            outcomes: OutcomeRouter::new(),
+            journal: EventJournal::new(),
+            events: EventQueue::new(),
         }
     }
 
@@ -459,18 +170,18 @@ impl Workbench {
     /// it before spawning the preparation worker; a prepared-but-unapplied
     /// older generation drops rather than overwriting a newer open.
     pub fn next_open_gen(&self) -> u64 {
-        self.open_gen.fetch_add(1, Ordering::SeqCst) + 1
+        self.session.next_open_gen()
     }
 
     /// Whether `generation` is still the newest open request on this shell.
     pub fn open_current(&self, generation: u64) -> bool {
-        self.open_gen.load(Ordering::SeqCst) == generation
+        self.session.open_current(generation)
     }
 
     /// The counter a preparation worker or parked-state staleness check
     /// reads; `open_current` is the same predicate on the shell side.
     pub fn open_gen_shared(&self) -> Arc<AtomicU64> {
-        self.open_gen.clone()
+        self.session.open_gen_shared()
     }
 
     pub fn with_store(mut self, store: Box<dyn Store>) -> Self {
@@ -491,30 +202,26 @@ impl Workbench {
     /// installing a store is pure ownership transfer. Late outcomes from
     /// the previous generation are ignored.
     fn install_store(&mut self, store: Box<dyn Store>) {
-        self.store_generation += 1;
-        self.journal_pending.clear();
-        self.unjournaled.clear();
-        self.store = Some(store);
+        self.journal.install_store();
+        self.session.install_store(store);
     }
 
     /// Where `Secret` dialogs store what was typed.
     pub fn with_secrets(mut self, secrets: Box<dyn SecretPort>) -> Self {
-        self.secrets = Some(secrets);
+        self.session.secrets = Some(secrets);
         self
     }
 
     pub fn set_waker(&mut self, w: Waker) {
-        *self.waker.lock().unwrap_or_else(|e| e.into_inner()) = Some(w);
+        self.events.set_waker(w);
     }
 
     pub fn attach_watch(&mut self, h: Box<dyn WatchHandle>) {
-        self.watch = Some(h);
+        self.session.attach_watch(h);
     }
 
     pub fn stop_watch(&mut self) {
-        if let Some(mut h) = self.watch.take() {
-            h.stop();
-        }
+        self.session.stop_watch();
     }
 
     /// An `EventSink` for the engine port: enqueue + wake the UI loop.
@@ -526,32 +233,23 @@ impl Workbench {
     pub fn notices(&self) -> Notices {
         Notices {
             tx: self.notice_tx.clone(),
-            waker: self.waker.clone(),
+            waker: self.events.waker(),
         }
     }
 
     /// Generation-spanning terminal outcome queue for workspace-stable workers.
     pub fn outcome_sink(&self) -> OutcomeSink {
-        OutcomeSink {
-            tx: self.outcome_tx.clone(),
-            waker: self.waker.clone(),
-            causal: self.causal.clone(),
-            send_lock: self.outcome_send_lock.clone(),
-        }
+        self.outcomes
+            .sink(self.events.waker(), self.events.causal())
     }
 
     pub fn inbox(&self) -> Inbox {
-        Inbox {
-            tx: self.tx.clone(),
-            snapshot: self.snapshot.clone(),
-            waker: self.waker.clone(),
-            causal: self.causal.clone(),
-        }
+        self.events.inbox()
     }
 
     /// Classification of the current status line.
     pub fn status_kind(&self) -> Option<StatusKind> {
-        self.status_kind
+        self.chrome.status_kind()
     }
 
     /// The open workspace's display name for shell chrome (status bar,
@@ -559,13 +257,7 @@ impl Workbench {
     /// for roots with no file-name component (`/`, `C:\`). `None` while
     /// no workspace is open.
     pub fn workspace_name(&self) -> Option<String> {
-        let root = self.workspace.as_ref()?;
-        Some(
-            root.file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .filter(|n| !n.is_empty())
-                .unwrap_or_else(|| root.display().to_string()),
-        )
+        self.session.workspace_name()
     }
 
     /// Swap in a fresh project: stop the watch, drop the old queue (late
@@ -575,17 +267,8 @@ impl Workbench {
         self.stop_watch();
         // Workspace-generation operations cannot complete into the replacement
         // generation. Shell-scoped operations (creation/adoption) remain causal.
-        for state in self.status_operations.values_mut() {
-            if state.scope == StatusOperationScope::Workspace {
-                state.live = false;
-            }
-        }
-        self.bound_status_tombstones();
-        let (tx, rx) = channel();
-        self.tx = tx;
-        self.rx = rx;
-        close(&self.snapshot);
-        self.snapshot = Slot::default();
+        self.chrome.retire_workspace_operations();
+        self.events.reset();
         self.nav = registry
             .iter()
             .map(|m| m.nav().items.first().map(|i| i.key.clone()))
@@ -593,17 +276,15 @@ impl Workbench {
         self.registry = registry;
         self.active = 0;
         self.app = AppState::default();
-        self.workspace_opened_empty = false;
-        self.seen.clear();
-        self.unjournaled.clear();
-        self.journal_pending.clear();
+        self.session.workspace_opened_empty = false;
+        self.journal.reset();
         self.sections_flipped.clear();
         self.values_expanded.clear();
         self.palette = Palette::default();
         // Degraded identity evidence belongs to the workspace, not one
         // module generation; disclose it afresh after each rebuild so the
         // persistent degraded channel in the new AppState represents it.
-        self.identity_disclosures.clear();
+        self.outcomes.reset_workspace_evidence();
         // Their askers were just replaced.
         self.dialogs.clear();
         self.bump_list_revision();
@@ -614,12 +295,6 @@ impl Workbench {
         enum Item {
             Inbox(Queued),
             Outcome(Envelope),
-        }
-
-        fn queued_seq(q: &Queued) -> u64 {
-            match q {
-                Queued::Msg { seq, .. } | Queued::Snapshot { seq } => *seq,
-            }
         }
 
         let mut changed = false;
@@ -633,56 +308,35 @@ impl Workbench {
         // queue-first/live-first policy: either side may be causally first,
         // and the sequence is the data that says which. Foreign outcomes
         // stay held for their owning workspace instead of entering the merge.
-        let mut pending = std::mem::take(&mut self.pending_outcomes);
-        while let Ok(env) = self.outcome_rx.try_recv() {
-            pending.push(env);
-        }
-        dedupe_outcome_copies(&mut pending);
-        let mut keep = Vec::new();
+        let routed = self.outcomes.route(self.session.workspace_key.as_ref());
         let mut ordered: Vec<(u64, Item)> = Vec::new();
-        for (seq, key, env) in pending {
-            let current_key = self.workspace_key.clone();
-            let current = current_key
-                .as_ref()
-                .is_some_and(|current| current.same_instance(&key));
-            if current {
-                ordered.push((seq, Item::Outcome(env)));
-            } else {
-                keep.push((seq, key, env));
-            }
+        for (seq, env) in routed.ready {
+            ordered.push((seq, Item::Outcome(env)));
         }
-        let evicted = enforce_outcome_retention(&mut keep);
         let mut disclosures = Vec::new();
-        let identity_error = self.workspace_key.as_ref().and_then(|key| {
-            key.instance_error()
-                .map(|error| (key.path().display().to_string(), error.to_string()))
-        });
         let mut identity_degraded = None;
-        if let Some((path, error)) = identity_error {
-            let disclosure_key = format!("{path}::{error}");
-            if self.identity_disclosures.insert(disclosure_key) {
-                disclosures.push(format!(
-                    "workspace instance evidence for {path} is unusable; held outcomes stay unowned: {error}"
-                ));
-                let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-                identity_degraded = self
-                    .degraded_envelope(DegradedReason::StoreCorrupt)
-                    .map(|env| (seq, env));
-            }
+        if let Some((path, error)) = routed.identity_degraded {
+            disclosures.push(format!(
+                "workspace instance evidence for {path} is unusable; held outcomes stay unowned: {error}"
+            ));
+            let seq = self.events.mint();
+            identity_degraded = self
+                .degraded_envelope(DegradedReason::StoreCorrupt)
+                .map(|env| (seq, env));
         }
-        if evicted > 0 {
+        if routed.evicted > 0 {
+            let evicted = routed.evicted;
             disclosures.push(format!(
                 "discarded {evicted} held outcome(s): retention is bounded to {MAX_PENDING_OUTCOMES} outcomes or {MAX_PENDING_OUTCOME_BYTES} bytes"
             ));
         }
-        self.pending_outcomes = keep;
         // A store that answers its reply synchronously (StubStore,
         // EphemeralStore) enqueues JournalOutcome mid-drain; collect until
         // the queue is actually empty so one drain settles the whole
         // causal chain. Later-arriving outcomes simply drain next wake.
         loop {
-            while let Ok(q) = self.rx.try_recv() {
-                ordered.push((queued_seq(&q), Item::Inbox(q)));
+            while let Ok(q) = self.events.try_recv() {
+                ordered.push((q.seq(), Item::Inbox(q)));
             }
             if ordered.is_empty() {
                 break;
@@ -695,7 +349,7 @@ impl Workbench {
                     Item::Inbox(q) => {
                         let m = match q {
                             Queued::Msg { msg, .. } => msg,
-                            Queued::Snapshot { .. } => match lock(&self.snapshot).latest.take() {
+                            Queued::Snapshot { .. } => match self.events.take_snapshot() {
                                 Some(snap) => Inbound::Snapshot(snap),
                                 None => continue,
                             },
@@ -705,13 +359,11 @@ impl Workbench {
                             Inbound::Snapshot(snap) => self.load_snapshot(&snap),
                             Inbound::Watch(h) => {
                                 self.stop_watch();
-                                self.watch = Some(h);
+                                self.session.replace_watch(h);
                                 false
                             }
                             Inbound::WatchStopped(session) => {
-                                if self.watch.as_ref().is_some_and(|h| *h.session() == session) {
-                                    self.watch = None;
-                                }
+                                self.session.clear_watch_if(&session);
                                 false
                             }
                             Inbound::Degraded(reason) => match self.degraded_envelope(reason) {
@@ -745,28 +397,11 @@ impl Workbench {
     }
 
     fn journal(&mut self, env: &Envelope) {
-        let Some(store) = &self.store else { return };
-        let id = env.event_id.0.clone();
-        if self.journal_pending.contains(&id) {
+        let Some(store) = self.session.store() else {
             return;
-        }
-        let doc = serde_json::to_value(env).unwrap_or(serde_json::Value::Null);
-        let generation = self.store_generation;
+        };
         let outcome_inbox = self.inbox();
-        let outcome_id = id.clone();
-        self.journal_pending.insert(id.clone());
-        store.put(
-            &Namespace(JOURNAL.into()),
-            &StableId(id),
-            &doc,
-            Box::new(move |result| {
-                outcome_inbox.send(Inbound::JournalOutcome {
-                    store_generation: generation,
-                    event_id: outcome_id,
-                    result: result.map_err(|e| e.to_string()),
-                });
-            }),
-        );
+        self.journal.write(env, store, outcome_inbox);
     }
 
     fn journal_outcome(
@@ -775,36 +410,33 @@ impl Workbench {
         event_id: String,
         result: Result<(), String>,
     ) -> bool {
-        if store_generation != self.store_generation || !self.journal_pending.remove(&event_id) {
-            return false;
-        }
-        match result {
-            Ok(()) => {
-                self.unjournaled.remove(&event_id);
-            }
-            Err(_) => {
-                self.unjournaled.insert(event_id);
+        match self.journal.finish(store_generation, &event_id, result) {
+            JournalOutcomeState::Ignored => false,
+            JournalOutcomeState::Durable => true,
+            JournalOutcomeState::Failed => {
                 self.app.degraded = Some(DegradedReason::StoreCorrupt);
+                true
             }
         }
-        true
     }
 
     /// Durable journal writes whose outcomes have not reached the shell.
     /// Tests and Doctor evidence use this as a quiescence signal; production
     /// rendering must not wait for it to become zero.
     pub fn journal_pending(&self) -> usize {
-        self.journal_pending.len()
+        self.journal.pending_len()
     }
 
     fn commit(&mut self, env: &Envelope, causal: u64) -> bool {
-        if !self.seen.insert((env.event_id.0.clone(), digest(env))) {
-            if self.unjournaled.contains(&env.event_id.0) {
-                self.journal(env);
+        match self.journal.classify(env) {
+            CommitKind::Duplicate { retry_journal } => {
+                if retry_journal {
+                    self.journal(env);
+                }
+                return false;
             }
-            return false;
+            CommitKind::New => self.journal(env),
         }
-        self.journal(env);
         let mut changed = cascade::dispatch(&mut self.app, env);
         for m in self.registry.iter_mut() {
             changed |= m.ingest_stamped(env, causal);
@@ -861,33 +493,23 @@ impl Workbench {
         let Some(env) = self.degraded_envelope(reason) else {
             return;
         };
-        let seq = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
-        let _ = self.tx.send(Queued::Msg {
-            seq,
-            msg: Inbound::Envelope(env),
-        });
+        let seq = self.events.mint();
+        let _ = self.events.send_stamped(seq, Inbound::Envelope(env));
         self.drain();
     }
 
     fn local_envelope(&mut self, payload: AppEvent) -> Option<Envelope> {
-        let Some(seq) = self.local_seq.checked_add(1) else {
-            self.app.degraded = Some(DegradedReason::StoreCorrupt);
-            self.status = "local shell event sequence is exhausted; reopen the workspace to start a fresh session without reusing event keys".into();
-            return None;
-        };
-        self.local_seq = seq;
-        Some(Envelope {
-            cause: None,
-            workspace: WorkspaceId("local".into()),
-            snapshot_epoch: SnapshotEpoch(self.app.snapshot_epoch),
-            build_id: None,
-            cursor: Cursor {
-                session: self.local_session.clone(),
-                seq,
-            },
-            event_id: EventId(format!("{}-{seq}", self.local_session.0)),
-            payload,
-        })
+        match self
+            .journal
+            .local_envelope(self.app.snapshot_epoch, payload)
+        {
+            Ok(env) => Some(env),
+            Err(()) => {
+                self.app.degraded = Some(DegradedReason::StoreCorrupt);
+                self.chrome.status = "local shell event sequence is exhausted; reopen the workspace to start a fresh session without reusing event keys".into();
+                None
+            }
+        }
     }
 
     fn degraded_envelope(&mut self, reason: DegradedReason) -> Option<Envelope> {
@@ -920,7 +542,7 @@ impl Workbench {
             Intent::Degrade(reason) => self.disclose(reason),
             Intent::Pages(ev) => {
                 if let Some(env) = self.local_envelope(AppEvent::Pages(ev)) {
-                    let causal = self.causal.fetch_add(1, Ordering::SeqCst) + 1;
+                    let causal = self.events.mint();
                     self.commit(&env, causal);
                 }
             }
@@ -943,9 +565,9 @@ impl Workbench {
             Intent::Status(notice) => {
                 self.set_status_notice(notice);
             }
-            Intent::RebuildIndexes => match self.workspace.clone() {
+            Intent::RebuildIndexes => match self.session.workspace.clone() {
                 Some(root) => {
-                    self.index_rebuild_requested = true;
+                    self.session.index_rebuild_requested = true;
                     self.requests.push(ShellRequest::OpenWorkspace(root));
                 }
                 None => {
@@ -960,7 +582,7 @@ impl Workbench {
                 };
                 // Only a workspace's pages are edited: the fixture demo
                 // reads the checkout's own corpora.
-                if let Some(page) = m.source(&key).filter(|_| self.workspace.is_some()) {
+                if let Some(page) = m.source(&key).filter(|_| self.session.workspace.is_some()) {
                     self.requests.push(ShellRequest::EditPage(page));
                     return;
                 }
@@ -1002,7 +624,7 @@ impl Workbench {
                 run_id,
                 suggested_archetype,
             } => self.adopt_new_workspace(&run_id, suggested_archetype.as_deref()),
-            Intent::AdoptRun(request) => match self.workspace.clone() {
+            Intent::AdoptRun(request) => match self.session.workspace.clone() {
                 Some(source_root) => {
                     let (cancel, operation) = match &request.target {
                         crate::adoption::AdoptionTarget::NewWorkspace(creation) => {
@@ -1027,7 +649,7 @@ impl Workbench {
             },
             Intent::RunImport(mut job) => {
                 if job.workspace.as_os_str().is_empty() {
-                    let Some(root) = self.workspace.clone() else {
+                    let Some(root) = self.session.workspace.clone() else {
                         self.outcome_status("no workspace open; the import cannot start");
                         return;
                     };
@@ -1066,7 +688,7 @@ impl Workbench {
 
 impl Drop for Workbench {
     fn drop(&mut self) {
-        close(&self.snapshot);
+        self.events.close();
         self.stop_watch();
     }
 }

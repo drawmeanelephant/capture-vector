@@ -28,8 +28,8 @@ fn key(path: &str, file: u64) -> WorkspaceKey {
 }
 
 fn install_key(wb: &mut Workbench, path: &str, file: u64) {
-    wb.workspace_key = Some(key(path, file));
-    wb.workspace = Some(std::path::PathBuf::from(path));
+    wb.session.workspace_key = Some(key(path, file));
+    wb.session.workspace = Some(std::path::PathBuf::from(path));
 }
 
 fn envelope(id: &str, seq: u64, payload: AppEvent) -> Envelope {
@@ -458,9 +458,9 @@ fn r13_retention_disclosure_survives_batched_status_high_reps() {
             )));
         wb.drain();
         assert!(
-            wb.status.contains("discarded 1 held outcome(s)"),
+            wb.chrome.status.contains("discarded 1 held outcome(s)"),
             "rep {rep}: disclosure overwritten; final status {:?}",
-            wb.status
+            wb.chrome.status
         );
     }
     println!(
@@ -488,7 +488,7 @@ fn r13_retention_replayed_duplicates_must_not_consume_unique_outcome_budget() {
         sink.send_stamped_for(seq, key("owner", 1), env);
     }
     wb.drain();
-    let held_status = wb.status.clone();
+    let held_status = wb.chrome.status.clone();
     install_key(&mut wb, "owner", 1);
     wb.drain();
     let got = count_titles(&wb, "validate finished");
@@ -553,12 +553,12 @@ fn r13_recycled_device_inode_with_distinct_instance_evidence_does_not_inherit() 
     );
     wb.drain();
     assert_eq!(count_titles(&wb, "validate finished"), 0);
-    wb.workspace_key = Some(key_with_instance(
+    wb.session.workspace_key = Some(key_with_instance(
         "brand-new-workspace",
         7001,
         "brand-new-instance",
     ));
-    wb.workspace = Some(std::path::PathBuf::from("brand-new-workspace"));
+    wb.session.workspace = Some(std::path::PathBuf::from("brand-new-workspace"));
     wb.drain();
     let got = count_titles(&wb, "validate finished");
     println!("R13-INODE-RECYCLING same_dev_inode_new_workspace_drained_rows={got}");

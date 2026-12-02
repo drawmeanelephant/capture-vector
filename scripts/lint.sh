@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # lint.sh — local Rust quality gate. CI is not identical: it adds effects
-# clippy, firewall scans, PNG goldens, and PR claims, and it makes
-# cargo-deny mandatory.
+# clippy, the process-spawn source scan, PNG goldens, and PR claims, and it
+# makes cargo-deny mandatory.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./scripts/check-toolchain.sh
+./scripts/check-rune-pin.sh
+python3 scripts/check-crate-boundaries.py
 
 # Check tracked workspace Rust only. `cargo fmt --all` would walk the
 # vendored rune tree and spike/, and would pick up local scratch files that

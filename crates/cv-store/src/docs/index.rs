@@ -15,9 +15,7 @@ CREATE TABLE IF NOT EXISTS docs (
 ";
 
 pub(super) fn connect_index(path: &Path) -> Result<Connection, Error> {
-    let conn = Connection::open(path)?;
-    conn.execute_batch(INDEX_DDL)?;
-    Ok(conn)
+    Ok(crate::sqlite_projection::connect_with_ddl(path, INDEX_DDL)?)
 }
 
 /// Whitespace/case-normalized DDL for contract comparison.
@@ -36,7 +34,7 @@ struct Column {
     pk: u8,
 }
 
-fn table_columns(conn: &Connection, table: &str) -> Result<Vec<Column>, Error> {
+fn table_columns(conn: &Connection, table: &str) -> rusqlite::Result<Vec<Column>> {
     let mut st = conn.prepare(&format!("PRAGMA table_info({table})"))?;
     let cols = st
         .query_map([], |r| {
@@ -63,7 +61,7 @@ fn col(name: &str, ty: &str, not_null: bool, pk: u8) -> Column {
 /// Whether the opened database is exactly the owned projection. Column
 /// names alone are not evidence: types, nullability, primary-key order,
 /// the table set, foreign objects, and canonical DDL all have to match.
-fn owned_schema_valid(conn: &Connection) -> Result<bool, Error> {
+fn owned_schema_valid(conn: &Connection) -> rusqlite::Result<bool> {
     let mut st = conn.prepare(
         "SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND type != 'table'",
     )?;
@@ -103,31 +101,22 @@ fn owned_schema_valid(conn: &Connection) -> Result<bool, Error> {
     )
 }
 
-fn meta_value(conn: &Connection, k: &str) -> Result<Option<String>, Error> {
-    Ok(conn
-        .query_row("SELECT v FROM meta WHERE k = ?1", params![k], |r| {
-            r.get::<_, String>(0)
-        })
-        .optional()?)
+fn meta_value(conn: &Connection, k: &str) -> rusqlite::Result<Option<String>> {
+    crate::sqlite_projection::meta_value(conn, k)
 }
 
 /// Whether the index at `path` cannot stand in for a replay of this exact
 /// journal. The probe connection is always closed before returning.
 pub(super) fn needs_rebuild(path: &Path, lines: u64, journal_hash: &str) -> bool {
-    if !path.is_file() {
-        return true;
-    }
-    (|| -> Result<bool, Error> {
-        let conn = connect_index(path)?;
+    crate::sqlite_projection::probe_needs_rebuild(path, INDEX_DDL, |conn| {
         let lines = lines.to_string();
-        let stale = meta_value(&conn, "index_schema")?.as_deref() != Some(INDEX_SCHEMA)
-            || meta_value(&conn, "journal_len")?.as_deref() != Some(lines.as_str())
-            || meta_value(&conn, "journal_hash")?.as_deref() != Some(journal_hash)
-            || !owned_schema_valid(&conn)?;
-        conn.close().map_err(|(_, e)| Error::Sql(e))?;
-        Ok(stale)
-    })()
-    .unwrap_or(true)
+        Ok(
+            meta_value(conn, "index_schema")?.as_deref() != Some(INDEX_SCHEMA)
+                || meta_value(conn, "journal_len")?.as_deref() != Some(lines.as_str())
+                || meta_value(conn, "journal_hash")?.as_deref() != Some(journal_hash)
+                || !owned_schema_valid(conn)?,
+        )
+    })
 }
 
 /// Build a complete replacement index beside `path`, streaming the
@@ -139,42 +128,22 @@ pub(super) fn rebuild_index_from_journal(
     lines: u64,
     journal_hash: &str,
 ) -> Result<(), Error> {
-    let dir = path.parent().ok_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::InvalidInput, "index path has no parent")
-    })?;
-    let tmp = tempfile::Builder::new()
-        .prefix("index-rebuild-")
-        .suffix(".sqlite")
-        .tempfile_in(dir)?;
-    let tmp = tmp.into_temp_path();
-    let tmp_path: &Path = tmp.as_ref();
-    let result = (|| {
-        let mut conn = connect_index(tmp_path)?;
-        {
-            let tx = conn.transaction()?;
-            let mut insert =
-                tx.prepare("INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)")?;
-            scan_journal_file(journal, |r| {
-                if let Ok(json) = serde_json::to_string(&r.doc) {
-                    let _ = insert.execute(params![r.ns, r.key, json]);
-                }
-            })?;
-            drop(insert);
-            tx.execute(
-                "INSERT INTO meta (k, v) VALUES
-                 ('index_schema', ?1), ('journal_len', ?2), ('journal_hash', ?3)",
-                params![INDEX_SCHEMA, lines.to_string(), journal_hash],
-            )?;
-            tx.commit()?;
-        }
-        conn.close().map_err(|(_, e)| Error::Sql(e))?;
-        crate::paths::remove_sqlite_sidecars(path)?;
-        crate::paths::replace_file(tmp_path, path)?;
-        crate::paths::remove_sqlite_sidecars(path)?;
+    crate::sqlite_projection::replace_with_rebuild(path, INDEX_DDL, |conn| {
+        let tx = conn.transaction()?;
+        let mut insert =
+            tx.prepare("INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)")?;
+        scan_journal_file(journal, |r| {
+            if let Ok(json) = serde_json::to_string(&r.doc) {
+                let _ = insert.execute(params![r.ns, r.key, json]);
+            }
+        })?;
+        drop(insert);
+        crate::sqlite_projection::upsert_meta_value(&tx, "index_schema", INDEX_SCHEMA)?;
+        crate::sqlite_projection::upsert_meta_value(&tx, "journal_len", lines.to_string())?;
+        crate::sqlite_projection::upsert_meta_value(&tx, "journal_hash", journal_hash)?;
+        tx.commit()?;
         Ok(())
-    })();
-    let _ = crate::paths::remove_sqlite_sidecars(tmp_path);
-    result
+    })
 }
 
 fn close_index(conn: Connection) {
@@ -198,11 +167,8 @@ pub(super) fn index_put(
         "INSERT OR REPLACE INTO docs (ns, key, json) VALUES (?1, ?2, ?3)",
         params![ns.0, key.0, json],
     )?;
-    tx.execute(
-        "INSERT INTO meta (k, v) VALUES ('journal_len', ?1), ('journal_hash', ?2)
-         ON CONFLICT(k) DO UPDATE SET v = excluded.v",
-        params![lines.to_string(), journal_hash],
-    )?;
+    crate::sqlite_projection::upsert_meta_value(&tx, "journal_len", lines.to_string())?;
+    crate::sqlite_projection::upsert_meta_value(&tx, "journal_hash", journal_hash)?;
     tx.commit()?;
     Ok(())
 }

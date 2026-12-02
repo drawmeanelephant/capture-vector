@@ -60,8 +60,8 @@ fn validate_rows(wb: &Workbench) -> usize {
 }
 
 fn install_key(wb: &mut Workbench, root: &Path, key: WorkspaceKey) {
-    wb.workspace = Some(root.to_path_buf());
-    wb.workspace_key = Some(key);
+    wb.session.workspace = Some(root.to_path_buf());
+    wb.session.workspace_key = Some(key);
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn r14_deleted_instance_remint_strands_old_outcomes_conservatively() {
         "R14-DELETE-REMINT first_token={} reminted_token={} rows_at_reminted_owner={rows} status={:?}",
         first_token.trim(),
         reminted_token.trim(),
-        wb.status
+        wb.chrome.status
     );
     assert_ne!(
         first_token, reminted_token,
@@ -239,12 +239,12 @@ fn r14_malformed_instance_must_not_silently_downgrade_identity_or_strand_outcome
     let rows = validate_rows(&wb);
     println!(
         "R14-MALFORMED-DOWNGRADE fell_back_to_inode={fell_back_to_inode} rows_at_owner={rows} status={:?}",
-        wb.status
+        wb.chrome.status
     );
-    if fell_back_to_inode || rows != 0 || wb.status.is_empty() {
+    if fell_back_to_inode || rows != 0 || wb.chrome.status.is_empty() {
         panic!(
             "malformed instance evidence silently downgraded identity: fallback={fell_back_to_inode}, rows={rows}, status={:?}",
-            wb.status
+            wb.chrome.status
         );
     }
     assert_eq!(

@@ -161,7 +161,7 @@ fn wait_boot(wb: &mut Workbench, root: &Path, what: &str) {
         wb.drain();
         // The caller-side reset empties the registry; only the queued open
         // effect reinstalls the workspace modules, so activity presence is
-        // the "prepared state applied" gate — `wb.workspace` cannot say it
+        // the "prepared state applied" gate — `wb.session.workspace` cannot say it
         // on a same-root reopen.
         let applied = wb.registry.index_of("activity").is_some();
         let booted =
@@ -283,7 +283,7 @@ fn healthy(wb: &Workbench, ws: &Path) -> (bool, String) {
         wb.app.watch_live,
         wb.app.degraded,
         wb.dialogs.open().map(|d| d.spec.id.clone()),
-        wb.status,
+        wb.chrome.status,
     );
     (
         sched.watch_session().is_some() && wb.app.watch_live && wb.app.degraded.is_none(),
@@ -444,9 +444,9 @@ fn r11_non_utf8_lossy_identity_collision_must_not_pollute_foreign_workspace() {
         ws_b,
         ws_a.to_string_lossy(),
         ws_b.to_string_lossy(),
-        wb.workspace
+        wb.session.workspace
     );
-    assert_eq!(wb.workspace.as_ref(), Some(&ws_b));
+    assert_eq!(wb.session.workspace.as_ref(), Some(&ws_b));
     assert_eq!(
         v, 0,
         "workspace A outcome committed in foreign workspace B through a lossy identity collision: {rows:?}"
@@ -590,9 +590,9 @@ fn r11_symlink_spelling_of_owning_workspace_drains_held_outcome() {
     let v = validate_rows(&wb).len();
     println!(
         "R11-SYMLINK link={link:?} canonical_current={:?} validate_rows={v}",
-        wb.workspace
+        wb.session.workspace
     );
-    assert_eq!(wb.workspace.as_ref(), Some(&ws_a));
+    assert_eq!(wb.session.workspace.as_ref(), Some(&ws_a));
     assert_eq!(
         v, 1,
         "symlink spelling of the owner did not drain exactly once"
@@ -903,7 +903,7 @@ fn r12_pre_reset_validate_replay_precesses_after_causally_later_watch_build() {
     let ia = rows.iter().position(|(_, t, _)| t == "build finished");
     println!(
         "R12-PRECESSION validate_index={iv:?} replacement_truth_index={idg:?} adoption_build_index={ia:?} status={:?}",
-        wb.status
+        wb.chrome.status
     );
     assert!(iv.is_some(), "validate terminal missing after replay");
     assert!(idg.is_some(), "replacement-generation shell truth missing");
@@ -985,7 +985,7 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
     );
     wait_applied(&mut wb, "old-path replacement open");
     settle(&mut wb, Duration::from_millis(350));
-    let status_at_replacement = wb.status.clone();
+    let status_at_replacement = wb.chrome.status.clone();
     let rows_at_replacement = print_rows("R12-MOVE-REUSED-PATH", &wb);
     println!("R12-MOVE replacement_status={status_at_replacement:?} rows={rows_at_replacement:?}");
 
@@ -1000,7 +1000,7 @@ fn r12_moved_workspace_outcome_must_survive_old_path_reuse() {
     let got = validate_rows(&wb).len();
     println!(
         "R12-MOVE original={original:?} moved={moved:?} validate_rows_at_moved_owner={got} final_status={:?}",
-        wb.status
+        wb.chrome.status
     );
     assert_eq!(
         got, 1,

@@ -743,12 +743,12 @@ fn list(s: &Workbench, width: f32) -> El {
         .fill(color(t.colors.bg))
         .border_sides([0.0, 0.5, 0.0, 0.5], color(t.colors.border));
     if empty {
-        let hint = match (&s.workspace, crate::keys::keycaps("mod+shift+o")) {
+        let hint = match (&s.session.workspace, crate::keys::keycaps("mod+shift+o")) {
             (None, Some(caps)) => format!("Open a workspace with {}", caps.concat()),
             _ => "Items appear here as Boris reports them".into(),
         };
         let mut state = empty_state(t, "list-empty", &icons::INBOX, "Nothing here yet", hint);
-        if s.workspace.is_none() {
+        if s.session.workspace.is_none() {
             state = state.child(workspace_actions(s));
         } else if s.empty_workspace_recovery_available() {
             state = state.child(empty_workspace_recovery(s));
@@ -871,7 +871,7 @@ fn engine_tone(s: &Workbench) -> Tone {
 /// the chip is absent — the empty state and toasts already say so.
 fn workspace_chip(s: &Workbench) -> Option<El> {
     let t = &s.theme;
-    let root = s.workspace.as_ref()?;
+    let root = s.session.workspace.as_ref()?;
     let name = s.workspace_name()?;
     let path = root.display().to_string();
     Some(
@@ -1029,12 +1029,12 @@ fn toast_region_pin(t: &Theme) -> (f32, f32) {
 /// clear of bottom-pinned module controls. `tick_status` expires them;
 /// persistent diagnostics disclose through the degraded banner instead.
 fn toasts(s: &Workbench) -> Option<El> {
-    if s.status.is_empty() {
+    if s.chrome.status.is_empty() {
         return None;
     }
     let t = &s.theme;
     let k = theme::kit(t);
-    let (title, body) = toast_copy(&s.status);
+    let (title, body) = toast_copy(&s.chrome.status);
     let mut toast = Toast::new("status-msg", title);
     if let Some(b) = body {
         toast = toast.description(b);
@@ -1045,7 +1045,12 @@ fn toasts(s: &Workbench) -> Option<El> {
     // Long notices title the toast "Status" and its content subtree is
     // a11y-hidden, so the accessible name must carry the status text
     // itself: what a sighted user reads is what the tree announces.
-    let name = s.status.split_whitespace().collect::<Vec<_>>().join(" ");
+    let name = s
+        .chrome
+        .status
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     let (right, bottom) = toast_region_pin(t);
     Some(
         ToastRegion::new()

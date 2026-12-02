@@ -105,7 +105,7 @@ fn dismissing_progress_cancels_init_and_success_cannot_force_open() {
 
     wb.dialog_cancel();
     assert!(creation.cancel.is_cancelled());
-    assert_eq!(wb.status, "Cancelling workspace creation…");
+    assert_eq!(wb.chrome.status, "Cancelling workspace creation…");
 
     wb.notice(ShellNotice::Created {
         creation,
@@ -119,7 +119,7 @@ fn dismissing_progress_cancels_init_and_success_cannot_force_open() {
         wb.requests
     );
     assert!(!wb.dialogs.is_open());
-    assert_eq!(wb.status, "Workspace creation cancelled.");
+    assert_eq!(wb.chrome.status, "Workspace creation cancelled.");
     assert!(wb.create_cancel.is_none());
 }
 
@@ -216,7 +216,10 @@ fn without_an_engine_the_command_is_disabled_and_says_why() {
     assert_eq!(cmd.disabled.as_deref(), Some("boris not found"));
     wb.run_command(NEW);
     assert!(!wb.dialogs.is_open());
-    assert_eq!(wb.status, "New workspace is unavailable: boris not found");
+    assert_eq!(
+        wb.chrome.status,
+        "New workspace is unavailable: boris not found"
+    );
 }
 
 #[test]
@@ -279,7 +282,7 @@ fn a_foreign_adoption_success_cannot_close_an_unrelated_creation() {
     assert!(wb.create_cancel.as_ref().is_some_and(|c| *c == token));
     assert!(wb.dialogs.open().is_some_and(|d| d.spec.id == CREATING));
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "adopted 2 pages and 1 asset from unrelated-existing-adoption into content/imported/site"
     );
 }
@@ -381,7 +384,7 @@ fn a_matching_adoption_failure_completes_its_own_creation_progress() {
     assert!(wb.create_cancel.is_none());
     assert!(!wb.dialogs.is_open());
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "adoption of matching-adoption refused: adoption collision"
     );
 }
@@ -403,10 +406,10 @@ fn a_cancelled_adoption_reports_cancellation_not_refusal() {
     });
 
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "adoption of import-1-hugo cancelled after the content converged; the workspace is adopted but was not opened"
     );
-    assert!(!wb.status.contains("refused"));
+    assert!(!wb.chrome.status.contains("refused"));
 }
 
 #[test]
@@ -421,7 +424,7 @@ fn a_refused_adoption_still_reports_refusal() {
         result: Err("target directory is not empty".into()),
     });
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "adoption of import-1-hugo refused: target directory is not empty"
     );
 }
@@ -443,7 +446,7 @@ fn a_later_cancel_does_not_rewrite_an_adoption_refusal() {
         result: Err("target directory is not empty".into()),
     });
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "adoption of import-1-hugo refused: target directory is not empty"
     );
 }
@@ -460,7 +463,7 @@ fn an_engine_cancellation_reports_adoption_cancellation_not_refusal() {
         result: Err("cancelled; child process group killed".into()),
     });
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "adoption of import-1-hugo cancelled; child process group killed"
     );
 }
@@ -480,7 +483,7 @@ fn a_validation_cancellation_reports_adoption_cancellation_not_refusal() {
         ),
     });
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "adoption of import-1-hugo cancelled during validation; the workspace is adopted but was not opened"
     );
 }
@@ -500,7 +503,7 @@ fn a_retargeted_untracked_completion_uses_the_actual_run_id() {
         records: Vec::new(),
     }));
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(PathBuf::from("/current"));
+    wb.session.workspace = Some(PathBuf::from("/current"));
     let operation = crate::status::StatusOperation::mint();
     wb.register_status_operation(operation, crate::status::StatusOperationScope::Workspace);
     wb.notice(ShellNotice::ImportFinished {
@@ -518,7 +521,7 @@ fn a_retargeted_untracked_completion_uses_the_actual_run_id() {
         result: Ok(()),
     });
 
-    assert_eq!(wb.status, "Import finished; the run is in Runs");
+    assert_eq!(wb.chrome.status, "Import finished; the run is in Runs");
 }
 
 #[test]
@@ -534,7 +537,7 @@ fn a_recording_failure_still_discloses_the_workers_error_after_the_module_finish
         records: Vec::new(),
     }));
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(PathBuf::from("/current"));
+    wb.session.workspace = Some(PathBuf::from("/current"));
     let operation = crate::status::StatusOperation::mint();
     wb.register_status_operation(operation, crate::status::StatusOperationScope::Workspace);
     wb.notice(ShellNotice::ImportFinished {
@@ -554,13 +557,16 @@ fn a_recording_failure_still_discloses_the_workers_error_after_the_module_finish
 
     // The module's own terminal outcome closed the operation first;
     // the worker's exact error must still land, not die with the token.
-    assert_eq!(wb.status, "import could not be recorded: review log locked");
+    assert_eq!(
+        wb.chrome.status,
+        "import could not be recorded: review log locked"
+    );
 }
 
 #[test]
 fn a_foreign_import_completion_never_consumes_the_opening_operation() {
     let mut wb = wb();
-    wb.workspace = Some(PathBuf::from("/current"));
+    wb.session.workspace = Some(PathBuf::from("/current"));
     let opening = wb.begin_status_operation();
     assert!(wb.set_status_notice(StatusNotice::operation_progress(
         opening,
@@ -583,14 +589,14 @@ fn a_foreign_import_completion_never_consumes_the_opening_operation() {
         result: Ok(()),
     });
 
-    assert_eq!(wb.status, "Opening workspace /current…");
+    assert_eq!(wb.chrome.status, "Opening workspace /current…");
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
             opening,
             "/current · boris/0.9.0 (Path) · watch"
         ))
     );
-    assert_eq!(wb.status, "/current · boris/0.9.0 (Path) · watch");
+    assert_eq!(wb.chrome.status, "/current · boris/0.9.0 (Path) · watch");
 }
 
 #[test]

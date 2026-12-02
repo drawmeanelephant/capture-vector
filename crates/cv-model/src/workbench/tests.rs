@@ -1,6 +1,7 @@
 use super::*;
 use crate::modules::audit::{self, LinkAuditEvidence};
 use crate::modules::migrate::{self, ImportRun, Imports, MemoryPort, RunStatus};
+use cv_core::events::SessionId;
 
 #[test]
 fn palette_enablement_tracks_row_selection_before_any_command_runs() {
@@ -45,7 +46,7 @@ fn shell_effects_invalidate_list_rows_centrally() {
 fn link_audit_notices_reclamp_selection_and_clear_rows_that_leave_open() {
     audit::install(Box::new(audit::MemoryPort::default()));
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(PathBuf::from("/ws"));
+    wb.session.workspace = Some(PathBuf::from("/ws"));
     let audit_index = wb.registry.index_of(audit::ID).unwrap();
     wb.activate(audit_index);
     assert_eq!(wb.active_nav(), Some("open"));
@@ -97,7 +98,7 @@ fn bookkeeping_never_overwrites_an_operation_outcome() {
     wb.run_command(migrate::REFRESH);
 
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "adopted 2 pages and 1 asset from run-1 into content/imported/site"
     );
     assert_eq!(wb.status_kind(), Some(crate::status::StatusKind::Outcome));
@@ -109,15 +110,15 @@ fn progress_for_a_new_operation_replaces_an_old_outcome_and_holds_against_ambien
     wb.outcome_status("Import finished; the run is in Runs");
 
     assert!(wb.progress_status("Building the site…"));
-    assert_eq!(wb.status, "Building the site…");
+    assert_eq!(wb.chrome.status, "Building the site…");
     assert_eq!(wb.status_kind(), Some(crate::status::StatusKind::Progress));
 
     assert!(!wb.bookkeeping_status("3 import run(s) loaded"));
     assert!(!wb.evidence_status("boris build finished (exit 0, 12 ms)"));
-    assert_eq!(wb.status, "Building the site…");
+    assert_eq!(wb.chrome.status, "Building the site…");
 
     assert!(wb.outcome_status("Site build finished"));
-    assert_eq!(wb.status, "Site build finished");
+    assert_eq!(wb.chrome.status, "Site build finished");
     assert_eq!(wb.status_kind(), Some(crate::status::StatusKind::Outcome));
 }
 
@@ -132,7 +133,7 @@ fn engine_evidence_for_a_new_operation_can_replace_an_old_outcome() {
         "Boris watch stopped · running one build for diagnostics…"
     )));
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "Boris watch stopped · running one build for diagnostics…"
     );
     assert_eq!(
@@ -152,7 +153,7 @@ fn terminal_operation_evidence_completes_opening_progress_while_ambient_evidence
         "Opening workspace /site…"
     )));
     assert!(!wb.evidence_status("boris build finished (exit 0, 12 ms)"));
-    assert_eq!(wb.status, "Opening workspace /site…");
+    assert_eq!(wb.chrome.status, "Opening workspace /site…");
 
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
@@ -160,7 +161,7 @@ fn terminal_operation_evidence_completes_opening_progress_while_ambient_evidence
             "/site · boris/0.9.0 (Path) · watch"
         ))
     );
-    assert_eq!(wb.status, "/site · boris/0.9.0 (Path) · watch");
+    assert_eq!(wb.chrome.status, "/site · boris/0.9.0 (Path) · watch");
     assert_eq!(
         wb.status_kind(),
         Some(crate::status::StatusKind::EngineEvidence)
@@ -174,7 +175,7 @@ fn terminal_operation_evidence_completes_opening_progress_while_ambient_evidence
     );
     assert!(wb.evidence_status("Boris one-shot build succeeded · reopen workspace"));
     assert_eq!(
-        wb.status, "Boris one-shot build succeeded · reopen workspace",
+        wb.chrome.status, "Boris one-shot build succeeded · reopen workspace",
         "terminal evidence must close the opening operation so later engine truth can land"
     );
 }
@@ -189,7 +190,7 @@ fn intermediate_operation_evidence_does_not_close_the_operation_boundary() {
         operation,
         "research notes not persisted: locked"
     )));
-    assert_eq!(wb.status, "research notes not persisted: locked");
+    assert_eq!(wb.chrome.status, "research notes not persisted: locked");
 
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
@@ -198,7 +199,7 @@ fn intermediate_operation_evidence_does_not_close_the_operation_boundary() {
         ))
     );
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "research notes not persisted: locked · /site: boris not found"
     );
 }
@@ -209,7 +210,7 @@ fn ambient_engine_evidence_does_not_overwrite_a_fresh_outcome() {
     wb.outcome_status("Import finished; the run is in Runs");
 
     assert!(!wb.evidence_status("boris build finished (exit 0, 12 ms)"));
-    assert_eq!(wb.status, "Import finished; the run is in Runs");
+    assert_eq!(wb.chrome.status, "Import finished; the run is in Runs");
 }
 
 #[test]
@@ -218,9 +219,9 @@ fn ambient_notices_replace_one_another_when_no_foreground_status_is_live() {
 
     assert!(wb.bookkeeping_status("3 import run(s) loaded"));
     assert!(wb.evidence_status("boris build finished (exit 0, 12 ms)"));
-    assert_eq!(wb.status, "boris build finished (exit 0, 12 ms)");
+    assert_eq!(wb.chrome.status, "boris build finished (exit 0, 12 ms)");
     assert!(wb.bookkeeping_status("4 import run(s) loaded"));
-    assert_eq!(wb.status, "4 import run(s) loaded");
+    assert_eq!(wb.chrome.status, "4 import run(s) loaded");
 }
 
 #[test]
@@ -236,7 +237,7 @@ fn watch_restart_is_offered_only_while_the_watch_is_dead() {
 #[test]
 fn watch_restart_reopens_the_workspace() {
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(PathBuf::from("/ws"));
+    wb.session.workspace = Some(PathBuf::from("/ws"));
     wb.run_command("watch.restart");
     assert_eq!(
         wb.requests,
@@ -249,7 +250,7 @@ fn watch_restart_without_a_workspace_only_notes_the_status() {
     let mut wb = Workbench::new(Registry::with_all());
     wb.run_command("watch.restart");
     assert!(wb.requests.is_empty());
-    assert_eq!(wb.status, "no workspace open");
+    assert_eq!(wb.chrome.status, "no workspace open");
 }
 
 struct DropWatch {
@@ -311,7 +312,7 @@ fn terminal_boot_evidence_cannot_close_an_unrelated_newer_operation() {
             "stale boot evidence"
         ))
     );
-    assert_eq!(wb.status, "Site build running…");
+    assert_eq!(wb.chrome.status, "Site build running…");
 
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
@@ -319,7 +320,7 @@ fn terminal_boot_evidence_cannot_close_an_unrelated_newer_operation() {
             "build evidence terminal"
         ))
     );
-    assert_eq!(wb.status, "build evidence terminal");
+    assert_eq!(wb.chrome.status, "build evidence terminal");
 }
 
 #[test]
@@ -340,7 +341,7 @@ fn foreign_completion_cannot_close_opening_operation() {
             "/site · boris/0.9.0 (Path) · watch"
         ))
     );
-    assert_eq!(wb.status, "/site · boris/0.9.0 (Path) · watch");
+    assert_eq!(wb.chrome.status, "/site · boris/0.9.0 (Path) · watch");
 }
 
 #[test]
@@ -353,7 +354,7 @@ fn ambient_bookkeeping_cannot_overwrite_a_live_operation_evidence_notice() {
     )));
     assert!(!wb.bookkeeping_status("workspace presentation reloaded"));
     assert_eq!(
-        wb.status,
+        wb.chrome.status,
         "finding snoozes not persisted: sqlite is read-only"
     );
 }
@@ -379,14 +380,14 @@ fn reopening_retires_the_prior_workspace_generation_operation() {
             "first boot evidence"
         ))
     );
-    assert_eq!(wb.status, "Opening workspace /site again…");
+    assert_eq!(wb.chrome.status, "Opening workspace /site again…");
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
             second,
             "second boot evidence"
         ))
     );
-    assert_eq!(wb.status, "second boot evidence");
+    assert_eq!(wb.chrome.status, "second boot evidence");
 }
 
 #[test]
@@ -402,7 +403,7 @@ fn an_operation_outcome_does_not_close_an_unrelated_live_operation() {
         creation,
         "Workspace created; opening it now."
     )));
-    assert_eq!(wb.status, "Workspace created; opening it now.");
+    assert_eq!(wb.chrome.status, "Workspace created; opening it now.");
 
     // Creation closed only itself. The still-live build can return to the
     // foreground with its own causal progress rather than being consumed.
@@ -410,7 +411,7 @@ fn an_operation_outcome_does_not_close_an_unrelated_live_operation() {
         build,
         "Site build finishing…"
     )));
-    assert_eq!(wb.status, "Site build finishing…");
+    assert_eq!(wb.chrome.status, "Site build finishing…");
     assert!(!wb.bookkeeping_status("workspace presentation reloaded"));
 }
 
@@ -429,7 +430,7 @@ fn dismissing_the_toast_does_not_close_the_live_operation() {
             "/site · boris/0.9.0 (Path) · watch"
         ))
     );
-    assert_eq!(wb.status, "/site · boris/0.9.0 (Path) · watch");
+    assert_eq!(wb.chrome.status, "/site · boris/0.9.0 (Path) · watch");
 }
 
 #[test]
@@ -444,12 +445,12 @@ fn a_transient_status_dismisses_itself_after_its_lifetime() {
     let (changed, wake) = wb.tick_status(crate::status::STATUS_TOAST_SECS - 0.5);
     assert!(!changed);
     assert_eq!(wake, Some(0.5));
-    assert_eq!(wb.status, "Site build failed · see Activity");
+    assert_eq!(wb.chrome.status, "Site build failed · see Activity");
 
     let (changed, wake) = wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5);
     assert!(changed);
     assert_eq!(wake, None);
-    assert!(wb.status.is_empty());
+    assert!(wb.chrome.status.is_empty());
     assert_eq!(wb.status_kind(), None);
 }
 
@@ -459,12 +460,12 @@ fn ambient_and_completed_statuses_all_expire() {
     wb.bookkeeping_status("3 import run(s) loaded");
     wb.tick_status(0.0);
     assert!(wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5).0);
-    assert!(wb.status.is_empty());
+    assert!(wb.chrome.status.is_empty());
 
     wb.evidence_status("/site · boris/0.9.0 (Path) · watch");
     wb.tick_status(0.0);
     assert!(wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5).0);
-    assert!(wb.status.is_empty());
+    assert!(wb.chrome.status.is_empty());
 
     // A terminal notice that just closed its operation is still a
     // notification: the operation being over makes it transient.
@@ -477,7 +478,7 @@ fn ambient_and_completed_statuses_all_expire() {
     );
     wb.tick_status(0.0);
     assert!(wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5).0);
-    assert!(wb.status.is_empty());
+    assert!(wb.chrome.status.is_empty());
 }
 
 #[test]
@@ -493,7 +494,7 @@ fn a_live_operation_status_does_not_expire() {
         wb.tick_status(crate::status::STATUS_TOAST_SECS * 3.0),
         (false, None)
     );
-    assert_eq!(wb.status, "Opening workspace /site…");
+    assert_eq!(wb.chrome.status, "Opening workspace /site…");
 
     // Once the operation's terminal notice lands, the clock starts.
     assert!(wb.set_status_notice(StatusNotice::operation_outcome(opening, "/site · 4 pages")));
@@ -502,7 +503,7 @@ fn a_live_operation_status_does_not_expire() {
         wb.tick_status(crate::status::STATUS_TOAST_SECS * 4.0).0,
         "the terminal outcome expires like any notification"
     );
-    assert!(wb.status.is_empty());
+    assert!(wb.chrome.status.is_empty());
 }
 
 #[test]
@@ -618,11 +619,7 @@ fn closed_status_operation_tombstones_stay_bounded_under_many_operations() {
         last = Some(operation);
         assert!(wb.set_status_notice(StatusNotice::operation_outcome(operation, "done")));
     }
-    let closed = wb
-        .status_operations
-        .values()
-        .filter(|state| !state.live)
-        .count();
+    let closed = wb.chrome.closed_operation_count();
     assert!(
         closed <= 64,
         "closed tombstones must stay bounded, {closed} remain"
@@ -651,9 +648,9 @@ fn command_k_still_closes_the_palette_during_a_rollover_hold() {
 fn workspace_name_is_the_root_folder_name_until_no_workspace_is_open() {
     let mut wb = Workbench::new(Registry::with_all());
     assert_eq!(wb.workspace_name(), None);
-    wb.workspace = Some(std::path::PathBuf::from("/sites/docs"));
+    wb.session.workspace = Some(std::path::PathBuf::from("/sites/docs"));
     assert_eq!(wb.workspace_name().as_deref(), Some("docs"));
     // A root with no file-name component falls back to the whole path.
-    wb.workspace = Some(std::path::PathBuf::from("/"));
+    wb.session.workspace = Some(std::path::PathBuf::from("/"));
     assert_eq!(wb.workspace_name().as_deref(), Some("/"));
 }

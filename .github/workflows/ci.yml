@@ -22,7 +22,9 @@ jobs:
       # Vendored rune is gitignored on purpose; fetch at the pinned rev.
       - name: fetch rune
         shell: bash
-        run: ./scripts/fetch-rune.sh
+        run: |
+          ./scripts/fetch-rune.sh
+          ./scripts/check-rune-pin.sh
 
       - name: rust toolchain
         uses: dtolnay/rust-toolchain@master
@@ -90,7 +92,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: fetch rune
         shell: bash
-        run: ./scripts/fetch-rune.sh
+        run: |
+          ./scripts/fetch-rune.sh
+          ./scripts/check-rune-pin.sh
       - name: rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
@@ -108,6 +112,8 @@ jobs:
         run: ./scripts/check-unused-deps.sh
       - name: repo hygiene
         run: ./scripts/check-hygiene.sh
+      - name: crate layer boundaries
+        run: python3 scripts/check-crate-boundaries.py
       - name: rune firewall — only cv-widgets imports rune
         run: |
           offenders=$(grep -rln --include='Cargo.toml' -E '^(rune|rune-kit) *\=' crates | grep -v 'crates/cv-widgets/' || true)

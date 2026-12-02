@@ -277,7 +277,7 @@ fn r13_active_adoption_double_move_old_path_reuse_drains_only_at_surviving_owner
     settle(&mut wb, Duration::from_millis(400));
     println!(
         "R13-ACTIVE-MOVE status_after_adoption={:?} argv={:?}",
-        wb.status,
+        wb.chrome.status,
         argv_lines(boris_dir.path())
     );
     let foreign_rows = print_rows("R13-ACTIVE-MOVE-FOREIGN", &wb);
@@ -311,7 +311,7 @@ fn r13_active_adoption_double_move_old_path_reuse_drains_only_at_surviving_owner
     let got = validate_rows(&wb);
     println!(
         "R13-ACTIVE-MOVE original={original:?} moved_twice={moved_twice:?} validate_rows_at_surviving_owner={got} final_status={:?}",
-        wb.status
+        wb.chrome.status
     );
     assert_eq!(
         got, 1,

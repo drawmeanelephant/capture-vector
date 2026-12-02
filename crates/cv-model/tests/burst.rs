@@ -174,7 +174,7 @@ fn a_snapshot_sent_after_a_drain_keeps_its_place() {
     inbox.send(Inbound::Status(StatusNotice::engine_evidence("done")));
     wb.drain();
     assert_eq!(take(&log), ["e2", "load 2", "e3"]);
-    assert_eq!(wb.status, "done");
+    assert_eq!(wb.chrome.status, "done");
 }
 
 #[test]
