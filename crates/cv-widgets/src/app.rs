@@ -257,7 +257,7 @@ fn serve_requests(s: &mut Workbench, tx: &mut Tx) -> bool {
             ShellRequest::PickWorkspace => {
                 let options = FileDialogOptions {
                     title: "Open workspace".into(),
-                    directory: s.workspace.clone(),
+                    directory: s.session.workspace.clone(),
                     ..Default::default()
                 };
                 tx.open_folder(options, |s: &mut Workbench, answer, _| match answer {
@@ -275,7 +275,7 @@ fn serve_requests(s: &mut Workbench, tx: &mut Tx) -> bool {
             ShellRequest::PickFile { filters, purpose } => {
                 let options = FileDialogOptions {
                     title: "Choose a file".into(),
-                    directory: s.workspace.clone(),
+                    directory: s.session.workspace.clone(),
                     filters: filters
                         .into_iter()
                         .map(|f| (f.name, f.extensions))
@@ -295,7 +295,7 @@ fn serve_requests(s: &mut Workbench, tx: &mut Tx) -> bool {
                     directory: draft_path
                         .as_deref()
                         .and_then(nearest_existing_directory)
-                        .or_else(|| s.workspace.clone()),
+                        .or_else(|| s.session.workspace.clone()),
                     ..Default::default()
                 };
                 tx.open_folder(options, move |s: &mut Workbench, answer, _| {
@@ -490,7 +490,7 @@ mod tests {
 
         fn new_workspace_form(workspace: &Path) -> Harness {
             let mut wb = Workbench::new(Registry::with_all());
-            wb.workspace = Some(workspace.to_path_buf());
+            wb.session.workspace = Some(workspace.to_path_buf());
             wb.archetypes = Ok(Archetypes {
                 names: vec!["docs".into()],
                 default: 0,

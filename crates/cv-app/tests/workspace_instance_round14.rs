@@ -60,8 +60,8 @@ fn validate_rows(wb: &Workbench) -> usize {
 }
 
 fn install_key(wb: &mut Workbench, root: &Path, key: WorkspaceKey) {
-    wb.workspace = Some(root.to_path_buf());
-    wb.workspace_key = Some(key);
+    wb.session.workspace = Some(root.to_path_buf());
+    wb.session.workspace_key = Some(key);
 }
 
 #[test]

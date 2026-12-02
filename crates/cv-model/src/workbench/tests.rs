@@ -46,7 +46,7 @@ fn shell_effects_invalidate_list_rows_centrally() {
 fn link_audit_notices_reclamp_selection_and_clear_rows_that_leave_open() {
     audit::install(Box::new(audit::MemoryPort::default()));
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(PathBuf::from("/ws"));
+    wb.session.workspace = Some(PathBuf::from("/ws"));
     let audit_index = wb.registry.index_of(audit::ID).unwrap();
     wb.activate(audit_index);
     assert_eq!(wb.active_nav(), Some("open"));
@@ -237,7 +237,7 @@ fn watch_restart_is_offered_only_while_the_watch_is_dead() {
 #[test]
 fn watch_restart_reopens_the_workspace() {
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(PathBuf::from("/ws"));
+    wb.session.workspace = Some(PathBuf::from("/ws"));
     wb.run_command("watch.restart");
     assert_eq!(
         wb.requests,
@@ -652,9 +652,9 @@ fn command_k_still_closes_the_palette_during_a_rollover_hold() {
 fn workspace_name_is_the_root_folder_name_until_no_workspace_is_open() {
     let mut wb = Workbench::new(Registry::with_all());
     assert_eq!(wb.workspace_name(), None);
-    wb.workspace = Some(std::path::PathBuf::from("/sites/docs"));
+    wb.session.workspace = Some(std::path::PathBuf::from("/sites/docs"));
     assert_eq!(wb.workspace_name().as_deref(), Some("docs"));
     // A root with no file-name component falls back to the whole path.
-    wb.workspace = Some(std::path::PathBuf::from("/"));
+    wb.session.workspace = Some(std::path::PathBuf::from("/"));
     assert_eq!(wb.workspace_name().as_deref(), Some("/"));
 }

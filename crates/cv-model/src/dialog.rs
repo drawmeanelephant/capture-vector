@@ -760,7 +760,7 @@ impl Workbench {
             secret,
         } = f;
         if let Some((name, value)) = secret {
-            answer.secret = Some(match self.secrets.as_mut() {
+            answer.secret = Some(match self.session.secrets.as_mut() {
                 Some(port) => port.store(&name, value),
                 None => Err("no secret store is attached".into()),
             });
@@ -874,7 +874,7 @@ impl Workbench {
         }
         if id == RECENT && answer.action.is_some() {
             let pick = answer.text(CHOICE).and_then(|i| i.parse::<usize>().ok());
-            if let Some(p) = pick.and_then(|i| self.recent.get(i)) {
+            if let Some(p) = pick.and_then(|i| self.session.recent.get(i)) {
                 self.requests.push(ShellRequest::OpenWorkspace(p.clone()));
             }
         }
@@ -882,11 +882,12 @@ impl Workbench {
 
     /// `shell.workspace.recent`: choose among recent workspaces.
     pub(crate) fn choose_recent(&mut self) {
-        if self.recent.is_empty() {
+        if self.session.recent.is_empty() {
             self.outcome_status("no recent workspaces");
             return;
         }
         let rows = self
+            .session
             .recent
             .iter()
             .enumerate()

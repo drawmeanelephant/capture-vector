@@ -29,7 +29,7 @@ fn harness(root: &Path) -> Harness {
         },
     )));
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(root.to_path_buf());
+    wb.session.workspace = Some(root.to_path_buf());
     let i = wb.registry.index_of(migrate_module::ID).unwrap();
     wb.activate(i);
     Harness::new(wb)

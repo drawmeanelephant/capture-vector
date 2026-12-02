@@ -161,7 +161,7 @@ fn wait_boot(wb: &mut Workbench, root: &Path, what: &str) {
         wb.drain();
         // The caller-side reset empties the registry; only the queued open
         // effect reinstalls the workspace modules, so activity presence is
-        // the "prepared state applied" gate — `wb.workspace` cannot say it
+        // the "prepared state applied" gate — `wb.session.workspace` cannot say it
         // on a same-root reopen.
         let applied = wb.registry.index_of("activity").is_some();
         let booted =
@@ -444,9 +444,9 @@ fn r11_non_utf8_lossy_identity_collision_must_not_pollute_foreign_workspace() {
         ws_b,
         ws_a.to_string_lossy(),
         ws_b.to_string_lossy(),
-        wb.workspace
+        wb.session.workspace
     );
-    assert_eq!(wb.workspace.as_ref(), Some(&ws_b));
+    assert_eq!(wb.session.workspace.as_ref(), Some(&ws_b));
     assert_eq!(
         v, 0,
         "workspace A outcome committed in foreign workspace B through a lossy identity collision: {rows:?}"
@@ -590,9 +590,9 @@ fn r11_symlink_spelling_of_owning_workspace_drains_held_outcome() {
     let v = validate_rows(&wb).len();
     println!(
         "R11-SYMLINK link={link:?} canonical_current={:?} validate_rows={v}",
-        wb.workspace
+        wb.session.workspace
     );
-    assert_eq!(wb.workspace.as_ref(), Some(&ws_a));
+    assert_eq!(wb.session.workspace.as_ref(), Some(&ws_a));
     assert_eq!(
         v, 1,
         "symlink spelling of the owner did not drain exactly once"

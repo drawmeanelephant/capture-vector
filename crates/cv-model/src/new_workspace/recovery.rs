@@ -7,8 +7,8 @@ impl Workbench {
     /// The archetype inventory is deliberately not part of the predicate;
     /// commands and buttons use its error as their disabled reason instead.
     pub fn empty_workspace_recovery_available(&self) -> bool {
-        self.workspace.is_some()
-            && self.workspace_opened_empty
+        self.session.workspace.is_some()
+            && self.session.workspace_opened_empty
             && matches!(
                 self.app.degraded,
                 Some(cv_core::events::shell::DegradedReason::InitialBuildFailed { .. })
@@ -28,6 +28,7 @@ impl Workbench {
             return;
         }
         let parent = self
+            .session
             .workspace
             .clone()
             .expect("recovery implies a workspace");

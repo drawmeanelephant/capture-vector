@@ -14,8 +14,8 @@ fn key(path: &str, file: u64) -> WorkspaceKey {
 }
 
 fn install_key(wb: &mut Workbench, path: &str, file: u64) {
-    wb.workspace_key = Some(key(path, file));
-    wb.workspace = Some(std::path::PathBuf::from(path));
+    wb.session.workspace_key = Some(key(path, file));
+    wb.session.workspace = Some(std::path::PathBuf::from(path));
 }
 
 fn verb_outcome(id: &str, verb: &str, seq: u64, stderr_bytes: usize) -> Envelope {

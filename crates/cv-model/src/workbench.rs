@@ -16,7 +16,6 @@ use crate::status::{
 };
 use crate::theme::{Mode, Theme};
 use crate::windows::{CloseOutcome, PRIMARY, WindowId, Windows};
-use crate::workspace_key::WorkspaceKey;
 mod commands;
 mod delivery;
 mod disclosure;
@@ -27,6 +26,7 @@ mod outcome_retention;
 mod outcome_router;
 mod status_ops;
 mod viewport;
+mod workspace_session;
 use cv_core::engine::{CancelToken, EventSink, WatchHandle};
 use cv_core::events::AppEvent;
 use cv_core::events::Envelope;
@@ -44,8 +44,9 @@ pub use outcome_router::OutcomeSink;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::AtomicU64;
 use std::sync::mpsc::{Receiver, Sender, channel};
+use workspace_session::WorkspaceSession;
 
 pub const JOURNAL: &str = "shell.journal";
 
@@ -135,16 +136,8 @@ pub struct Workbench {
     /// owned by a live operation carries no clock: progress does not
     /// expire.
     status_clock: Option<(f64, String)>,
-    /// Root of the open workspace, if any.
-    pub workspace: Option<PathBuf>,
-    /// Whether `workspace` had no user entries when its open worker first
-    /// looked. Capture Vector's own `.cv` sidecar does not count; without
-    /// that, reopening the still-empty folder would hide its recovery path.
-    pub workspace_opened_empty: bool,
-    /// Instance identity of `workspace`, shared with scheduler registration.
-    pub workspace_key: Option<WorkspaceKey>,
-    /// Recently opened workspaces, newest first (palette entries).
-    pub recent: Vec<PathBuf>,
+    /// Open workspace identity and owned live resources.
+    pub session: WorkspaceSession,
     /// Pending requests for the windowing layer; drained by its poll.
     pub requests: Vec<ShellRequest>,
     /// What New workspace offers, or why it is unavailable.
@@ -160,14 +153,6 @@ pub struct Workbench {
     outcomes: OutcomeRouter,
     journal: EventJournal,
     events: EventQueue,
-    store: Option<Box<dyn Store>>,
-    pub(crate) secrets: Option<Box<dyn SecretPort>>,
-    watch: Option<Box<dyn WatchHandle>>,
-    index_rebuild_requested: bool,
-    /// Latest `open_workspace` request on this shell. Preparation workers
-    /// and parked prepared state read it to detect supersession; only the
-    /// UI thread mints new values.
-    open_gen: Arc<AtomicU64>,
 }
 
 impl Workbench {
@@ -200,10 +185,7 @@ impl Workbench {
             status_operations: BTreeMap::new(),
             visible_status_operation: None,
             status_clock: None,
-            workspace: None,
-            workspace_opened_empty: false,
-            workspace_key: None,
-            recent: Vec::new(),
+            session: WorkspaceSession::new(),
             requests: Vec::new(),
             archetypes: Err(new_workspace::LOCATING.into()),
             new_parent: None,
@@ -214,11 +196,6 @@ impl Workbench {
             outcomes: OutcomeRouter::new(),
             journal: EventJournal::new(),
             events: EventQueue::new(),
-            store: None,
-            secrets: None,
-            watch: None,
-            index_rebuild_requested: false,
-            open_gen: Arc::new(AtomicU64::new(0)),
         }
     }
 
@@ -226,18 +203,18 @@ impl Workbench {
     /// it before spawning the preparation worker; a prepared-but-unapplied
     /// older generation drops rather than overwriting a newer open.
     pub fn next_open_gen(&self) -> u64 {
-        self.open_gen.fetch_add(1, Ordering::SeqCst) + 1
+        self.session.next_open_gen()
     }
 
     /// Whether `generation` is still the newest open request on this shell.
     pub fn open_current(&self, generation: u64) -> bool {
-        self.open_gen.load(Ordering::SeqCst) == generation
+        self.session.open_current(generation)
     }
 
     /// The counter a preparation worker or parked-state staleness check
     /// reads; `open_current` is the same predicate on the shell side.
     pub fn open_gen_shared(&self) -> Arc<AtomicU64> {
-        self.open_gen.clone()
+        self.session.open_gen_shared()
     }
 
     pub fn with_store(mut self, store: Box<dyn Store>) -> Self {
@@ -259,12 +236,12 @@ impl Workbench {
     /// the previous generation are ignored.
     fn install_store(&mut self, store: Box<dyn Store>) {
         self.journal.install_store();
-        self.store = Some(store);
+        self.session.install_store(store);
     }
 
     /// Where `Secret` dialogs store what was typed.
     pub fn with_secrets(mut self, secrets: Box<dyn SecretPort>) -> Self {
-        self.secrets = Some(secrets);
+        self.session.secrets = Some(secrets);
         self
     }
 
@@ -273,13 +250,11 @@ impl Workbench {
     }
 
     pub fn attach_watch(&mut self, h: Box<dyn WatchHandle>) {
-        self.watch = Some(h);
+        self.session.attach_watch(h);
     }
 
     pub fn stop_watch(&mut self) {
-        if let Some(mut h) = self.watch.take() {
-            h.stop();
-        }
+        self.session.stop_watch();
     }
 
     /// An `EventSink` for the engine port: enqueue + wake the UI loop.
@@ -315,13 +290,7 @@ impl Workbench {
     /// for roots with no file-name component (`/`, `C:\`). `None` while
     /// no workspace is open.
     pub fn workspace_name(&self) -> Option<String> {
-        let root = self.workspace.as_ref()?;
-        Some(
-            root.file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .filter(|n| !n.is_empty())
-                .unwrap_or_else(|| root.display().to_string()),
-        )
+        self.session.workspace_name()
     }
 
     /// Swap in a fresh project: stop the watch, drop the old queue (late
@@ -345,7 +314,7 @@ impl Workbench {
         self.registry = registry;
         self.active = 0;
         self.app = AppState::default();
-        self.workspace_opened_empty = false;
+        self.session.workspace_opened_empty = false;
         self.journal.reset();
         self.sections_flipped.clear();
         self.values_expanded.clear();
@@ -377,7 +346,7 @@ impl Workbench {
         // queue-first/live-first policy: either side may be causally first,
         // and the sequence is the data that says which. Foreign outcomes
         // stay held for their owning workspace instead of entering the merge.
-        let routed = self.outcomes.route(self.workspace_key.as_ref());
+        let routed = self.outcomes.route(self.session.workspace_key.as_ref());
         let mut ordered: Vec<(u64, Item)> = Vec::new();
         for (seq, env) in routed.ready {
             ordered.push((seq, Item::Outcome(env)));
@@ -428,13 +397,11 @@ impl Workbench {
                             Inbound::Snapshot(snap) => self.load_snapshot(&snap),
                             Inbound::Watch(h) => {
                                 self.stop_watch();
-                                self.watch = Some(h);
+                                self.session.replace_watch(h);
                                 false
                             }
                             Inbound::WatchStopped(session) => {
-                                if self.watch.as_ref().is_some_and(|h| *h.session() == session) {
-                                    self.watch = None;
-                                }
+                                self.session.clear_watch_if(&session);
                                 false
                             }
                             Inbound::Degraded(reason) => match self.degraded_envelope(reason) {
@@ -468,9 +435,11 @@ impl Workbench {
     }
 
     fn journal(&mut self, env: &Envelope) {
-        let Some(store) = &self.store else { return };
+        let Some(store) = self.session.store() else {
+            return;
+        };
         let outcome_inbox = self.inbox();
-        self.journal.write(env, store.as_ref(), outcome_inbox);
+        self.journal.write(env, store, outcome_inbox);
     }
 
     fn journal_outcome(
@@ -634,9 +603,9 @@ impl Workbench {
             Intent::Status(notice) => {
                 self.set_status_notice(notice);
             }
-            Intent::RebuildIndexes => match self.workspace.clone() {
+            Intent::RebuildIndexes => match self.session.workspace.clone() {
                 Some(root) => {
-                    self.index_rebuild_requested = true;
+                    self.session.index_rebuild_requested = true;
                     self.requests.push(ShellRequest::OpenWorkspace(root));
                 }
                 None => {
@@ -651,7 +620,7 @@ impl Workbench {
                 };
                 // Only a workspace's pages are edited: the fixture demo
                 // reads the checkout's own corpora.
-                if let Some(page) = m.source(&key).filter(|_| self.workspace.is_some()) {
+                if let Some(page) = m.source(&key).filter(|_| self.session.workspace.is_some()) {
                     self.requests.push(ShellRequest::EditPage(page));
                     return;
                 }
@@ -693,7 +662,7 @@ impl Workbench {
                 run_id,
                 suggested_archetype,
             } => self.adopt_new_workspace(&run_id, suggested_archetype.as_deref()),
-            Intent::AdoptRun(request) => match self.workspace.clone() {
+            Intent::AdoptRun(request) => match self.session.workspace.clone() {
                 Some(source_root) => {
                     let (cancel, operation) = match &request.target {
                         crate::adoption::AdoptionTarget::NewWorkspace(creation) => {
@@ -718,7 +687,7 @@ impl Workbench {
             },
             Intent::RunImport(mut job) => {
                 if job.workspace.as_os_str().is_empty() {
-                    let Some(root) = self.workspace.clone() else {
+                    let Some(root) = self.session.workspace.clone() else {
                         self.outcome_status("no workspace open; the import cannot start");
                         return;
                     };

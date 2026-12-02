@@ -500,7 +500,7 @@ fn a_retargeted_untracked_completion_uses_the_actual_run_id() {
         records: Vec::new(),
     }));
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(PathBuf::from("/current"));
+    wb.session.workspace = Some(PathBuf::from("/current"));
     let operation = crate::status::StatusOperation::mint();
     wb.register_status_operation(operation, crate::status::StatusOperationScope::Workspace);
     wb.notice(ShellNotice::ImportFinished {
@@ -534,7 +534,7 @@ fn a_recording_failure_still_discloses_the_workers_error_after_the_module_finish
         records: Vec::new(),
     }));
     let mut wb = Workbench::new(Registry::with_all());
-    wb.workspace = Some(PathBuf::from("/current"));
+    wb.session.workspace = Some(PathBuf::from("/current"));
     let operation = crate::status::StatusOperation::mint();
     wb.register_status_operation(operation, crate::status::StatusOperationScope::Workspace);
     wb.notice(ShellNotice::ImportFinished {
@@ -560,7 +560,7 @@ fn a_recording_failure_still_discloses_the_workers_error_after_the_module_finish
 #[test]
 fn a_foreign_import_completion_never_consumes_the_opening_operation() {
     let mut wb = wb();
-    wb.workspace = Some(PathBuf::from("/current"));
+    wb.session.workspace = Some(PathBuf::from("/current"));
     let opening = wb.begin_status_operation();
     assert!(wb.set_status_notice(StatusNotice::operation_progress(
         opening,

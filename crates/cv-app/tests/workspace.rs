@@ -119,7 +119,7 @@ fn new_workspace_from_an_archetype_creates_and_opens_the_workspace() {
         "workspace creation exposes a display path, not a verbatim path: {}",
         root.display()
     );
-    assert_eq!(wb.workspace.as_deref(), Some(root.as_path()));
+    assert_eq!(wb.session.workspace.as_deref(), Some(root.as_path()));
     assert!(wb.dialogs.open().is_none(), "creation progress closed");
     assert!(
         module_len(&wb, "pages", None) >= 3,
@@ -204,7 +204,7 @@ fn an_empty_open_workspace_offers_new_workspace_here_prefilled_to_recover() {
         )
     });
     let root = cv_app::workspace::normalize(ws.path()).unwrap();
-    assert_eq!(wb.workspace.as_deref(), Some(root.as_path()));
+    assert_eq!(wb.session.workspace.as_deref(), Some(root.as_path()));
     assert_eq!(module_len(&wb, "pages", None), 0, "no pages");
     assert!(
         wb.commands()
@@ -542,7 +542,7 @@ fn engine_absent_is_disclosed_and_the_workspace_stays_browsable() {
     let mut wb = init();
     open(&mut wb, ws.path(), &absent_env(cfg.path()));
     assert_eq!(wb.app.degraded, Some(DegradedReason::EngineAbsent));
-    assert!(wb.workspace.is_some());
+    assert!(wb.session.workspace.is_some());
     assert!(module_len(&wb, "pages", None) > 0, "pages read from disk");
     assert!(wb.status.contains("boris not found"), "{}", wb.status);
     assert_eq!(
@@ -768,9 +768,13 @@ fn open_and_recent_commands_queue_requests() {
     let mut wb = init();
     open(&mut wb, a.path(), &env);
     open(&mut wb, b.path(), &env);
-    assert_eq!(wb.recent.len(), 2);
-    assert_eq!(env.recent().entries, wb.recent, "recent list persisted");
-    assert!(wb.recent[0].ends_with(b.path().file_name().unwrap()));
+    assert_eq!(wb.session.recent.len(), 2);
+    assert_eq!(
+        env.recent().entries,
+        wb.session.recent,
+        "recent list persisted"
+    );
+    assert!(wb.session.recent[0].ends_with(b.path().file_name().unwrap()));
 
     wb.run_command("shell.workspace.open");
     wb.run_command("shell.workspace.recent.1");
@@ -778,7 +782,7 @@ fn open_and_recent_commands_queue_requests() {
         wb.requests,
         vec![
             ShellRequest::PickWorkspace,
-            ShellRequest::OpenWorkspace(wb.recent[1].clone())
+            ShellRequest::OpenWorkspace(wb.session.recent[1].clone())
         ]
     );
     assert!(
@@ -916,7 +920,9 @@ fn doctor_rebuild_index_reopens_the_workspace_and_reports_success() {
     wb.run_command("doctor.rebuild-index");
     assert_eq!(
         std::mem::take(&mut wb.requests),
-        vec![ShellRequest::OpenWorkspace(wb.workspace.clone().unwrap())]
+        vec![ShellRequest::OpenWorkspace(
+            wb.session.workspace.clone().unwrap()
+        )]
     );
     open(&mut wb, ws.path(), &env);
     assert!(
@@ -938,7 +944,9 @@ fn doctor_rebuild_index_reports_a_locked_ledger_failure() {
     wb.run_command("doctor.rebuild-index");
     assert_eq!(
         std::mem::take(&mut wb.requests),
-        vec![ShellRequest::OpenWorkspace(wb.workspace.clone().unwrap())]
+        vec![ShellRequest::OpenWorkspace(
+            wb.session.workspace.clone().unwrap()
+        )]
     );
     open(&mut wb, ws.path(), &env);
     assert!(wb.status.contains("index rebuild failed"), "{}", wb.status);
@@ -974,7 +982,8 @@ fn open_editors_block_a_workspace_switch() {
     assert!(open_workspace(&mut wb, b.path().to_path_buf(), &env).is_none());
     assert!(wb.status.contains("editor window"), "{}", wb.status);
     assert!(
-        wb.workspace
+        wb.session
+            .workspace
             .as_deref()
             .unwrap()
             .ends_with(a.path().file_name().unwrap())
@@ -1066,7 +1075,7 @@ fn only_the_fixture_demo_registers_the_demo_module() {
 fn real_workspace_launch_golden() {
     let (_ws, _cfg, mut wb) = happy_workspace();
     wb.status.clear();
-    wb.workspace = Some(PathBuf::from("/workspace/happy"));
+    wb.session.workspace = Some(PathBuf::from("/workspace/happy"));
     let h = Harness::new(wb);
     assert!(h.has("rail-pages") && !h.has("rail-demo"));
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/ui/golden/tree");
@@ -1093,7 +1102,7 @@ fn restart_watch_reopens_the_workspace_and_a_new_watch_comes_up() {
         wb.app.degraded == Some(DegradedReason::WatchDead)
     });
     wb.run_command("shell.watch.restart");
-    let root = wb.workspace.clone().unwrap();
+    let root = wb.session.workspace.clone().unwrap();
     assert_eq!(
         std::mem::take(&mut wb.requests),
         vec![ShellRequest::OpenWorkspace(root.clone())]

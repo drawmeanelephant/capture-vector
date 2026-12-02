@@ -743,12 +743,12 @@ fn list(s: &Workbench, width: f32) -> El {
         .fill(color(t.colors.bg))
         .border_sides([0.0, 0.5, 0.0, 0.5], color(t.colors.border));
     if empty {
-        let hint = match (&s.workspace, crate::keys::keycaps("mod+shift+o")) {
+        let hint = match (&s.session.workspace, crate::keys::keycaps("mod+shift+o")) {
             (None, Some(caps)) => format!("Open a workspace with {}", caps.concat()),
             _ => "Items appear here as Boris reports them".into(),
         };
         let mut state = empty_state(t, "list-empty", &icons::INBOX, "Nothing here yet", hint);
-        if s.workspace.is_none() {
+        if s.session.workspace.is_none() {
             state = state.child(workspace_actions(s));
         } else if s.empty_workspace_recovery_available() {
             state = state.child(empty_workspace_recovery(s));
@@ -871,7 +871,7 @@ fn engine_tone(s: &Workbench) -> Tone {
 /// the chip is absent — the empty state and toasts already say so.
 fn workspace_chip(s: &Workbench) -> Option<El> {
     let t = &s.theme;
-    let root = s.workspace.as_ref()?;
+    let root = s.session.workspace.as_ref()?;
     let name = s.workspace_name()?;
     let path = root.display().to_string();
     Some(
