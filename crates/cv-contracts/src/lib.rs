@@ -5,9 +5,11 @@
 //! a typed `Unknown` — drift never crashes a lane. Fixture-decode tests
 //! are the entire suite; hand-authored Boris JSON is banned.
 
+pub mod authority;
 pub mod build_info;
 pub mod graph;
 pub mod lab;
+pub mod profile;
 pub mod proof;
 pub mod watch;
 
