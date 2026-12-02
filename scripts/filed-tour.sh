@@ -2,10 +2,12 @@
 # filed-tour.sh — launch against a throwaway copy of the filed.fyi repo.
 #
 # The tour workspace is a copy because the app writes `.cv/` beside the
-# workspace. When the source is a git checkout, the copy is its tracked
-# HEAD tree: local build artifacts, ignored files, and the `.git` directory
-# are not copied. Set CV_FILED_SOURCE to use a checkout anywhere; otherwise
-# a sibling checkout is preferred, then a cached clone under XDG cache.
+# workspace. When the source is a git checkout, the copy starts from its
+# tracked HEAD tree: local build artifacts, ignored files, and the `.git`
+# directory are not copied. The launcher then adds a tour-only Boris
+# publication profile when the source has none. Set CV_FILED_SOURCE to use
+# a checkout anywhere; otherwise a sibling checkout is preferred, then a
+# cached clone under XDG cache.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./scripts/check-toolchain.sh
@@ -56,6 +58,51 @@ else
     "$tmp/out" "$tmp/outputs" "$tmp/exports"
 fi
 
+profile_note="source boris.json"
+if [ ! -f "$tmp/boris.json" ]; then
+  # filed.fyi's production build is scripted rather than profile-driven.
+  # Capture Vector manages workspaces through a root profile, so the tour
+  # materializes a close approximation inside the disposable copy. It keeps
+  # the canonical input and Cantilever layout rules, while using Capture
+  # Vector's default dist/ output root. It does not run filed's Python
+  # staging transforms; docs/filed-tour.md keeps that boundary explicit.
+  cat >"$tmp/boris.json" <<'JSON'
+{
+  "format": "boris-publication-profile",
+  "schema_version": 1,
+  "input": "content",
+  "site": {
+    "title": "Filed & Forgotten",
+    "url": "https://filed.fyi"
+  },
+  "targets": [
+    {
+      "name": "default",
+      "output": "dist",
+      "public": true,
+      "theme": "themes/cantilever",
+      "static": { "dir": "themes/cantilever/hosting" },
+      "sitemap": { "path": "sitemap.xml" },
+      "layout_rules": [
+        { "selector": "id:index", "layout": "themes/cantilever/layouts/frontpage.html" },
+        { "selector": "glob:aphorisms/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:changelog/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:guides/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:haikus/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:limericks/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:lorelog/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:mascots/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:posts/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:releases/*", "layout": "themes/cantilever/layouts/compact.html" },
+        { "selector": "glob:reference/*", "layout": "themes/cantilever/layouts/compact.html" }
+      ]
+    }
+  ]
+}
+JSON
+  profile_note="tour-generated boris.json (Cantilever profile approximation)"
+fi
+
 findbin=find
 if [ -x /usr/bin/find ]; then
   findbin=/usr/bin/find
@@ -64,4 +111,5 @@ pages="$("$findbin" "$tmp/content" -type f -name '*.md' | wc -l | tr -d ' ')"
 
 echo "filed-tour source: $source_dir ($copy_mode)" >&2
 echo "filed-tour workspace: $tmp ($pages Markdown pages)" >&2
+echo "filed-tour profile: $profile_note" >&2
 ./scripts/dev.sh --project "$tmp" "$@"
