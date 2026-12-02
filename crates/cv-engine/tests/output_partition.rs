@@ -286,16 +286,30 @@ fn output_influencing_flag_spellings_are_partition_validated() {
         custom("build", &["--rag-dir", "content"]),
         custom("build", &["--context-dir", ".cv/imports"]),
         custom("build", &["--rss-path", "boris.json"]),
-        custom("build", &["--sitemap-path", ".cv/workspace-mutation.lock"]),
         custom("build", &["--report-out", "content/report.json"]),
         custom("build", &["--report", "content/report.json"]),
-        custom("build", &["--dist", "content"]),
     ] {
         let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
         assert!(err.contains("overlaps"), "{verb:?}: {err}");
     }
     assert!(!root.join("boris.json").exists());
     assert!(!root.join("content/report.json").exists());
+
+    // `--sitemap-path` is target-root-relative in Boris, not a direct
+    // workspace output path; the already validated HTML target root is the
+    // authority surface. `--dist` is a standard-site verification input,
+    // not a build write target. Neither is shadow-validated here.
+    for args in [
+        vec!["--sitemap-path", ".cv/workspace-mutation.lock"],
+        vec!["--dist", "content"],
+    ] {
+        let verb = custom("build", &args);
+        let err = partition_error(&engine, &verb).expect("missing fake Boris");
+        assert!(
+            !err.contains("overlaps"),
+            "{args:?} must not be treated as direct write authority: {err}"
+        );
+    }
 }
 
 #[test]
@@ -813,6 +827,41 @@ fn profile_outputs_resolve_against_the_profile_files_directory() {
     );
 }
 
+#[test]
+fn nested_profile_parent_relative_outputs_are_arithmetically_confined() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    std::fs::create_dir_all(root.join("content")).unwrap();
+    std::fs::create_dir_all(root.join("profiles")).unwrap();
+    cv_store::workspace_instance::ensure(&root).unwrap();
+    let engine = partition_engine(&root, "content");
+
+    write_happy_profile(&root.join("profiles"), "../out");
+    std::fs::rename(
+        root.join("profiles/boris.json"),
+        root.join("profiles/p.json"),
+    )
+    .unwrap();
+    let verb = custom("build", &["--profile", "profiles/p.json"]);
+    let err = partition_error(&engine, &verb).expect("missing fake Boris");
+    assert!(
+        !err.contains("parent traversal") && !err.contains("outside the workspace"),
+        "profiles/../out resolves to workspace out and must not be false-refused: {err}"
+    );
+
+    write_happy_profile(&root.join("profiles"), "../../escape");
+    std::fs::rename(
+        root.join("profiles/boris.json"),
+        root.join("profiles/p.json"),
+    )
+    .unwrap();
+    let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
+    assert!(
+        err.contains("escapes the workspace through parent traversal"),
+        "profiles/../../escape must still fail closed pre-spawn: {err}"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn existing_symlink_hidden_behind_bootstrapped_dotdot_is_re_resolved() {
@@ -1061,7 +1110,7 @@ fn profile_mode_relative_cli_input_symlink_resolves_beside_the_profile() {
 }
 
 #[test]
-fn profile_theme_static_and_layout_inputs_are_protected() {
+fn boris_owned_profile_input_surfaces_are_not_shadow_validated() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().canonicalize().unwrap();
     std::fs::create_dir_all(root.join("content")).unwrap();
@@ -1069,49 +1118,30 @@ fn profile_theme_static_and_layout_inputs_are_protected() {
     let engine = partition_engine(&root, "content");
     let verb = custom("build", &["--profile", "boris.json"]);
 
-    write_input_profile(&root, Some("content"), "themes/boris");
-    let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
-    assert!(
-        err.contains("theme footer file"),
-        "theme input surface must refuse: {err}"
-    );
-
-    write_custom_profile(
-        &root,
-        r#"{ "name": "public", "output": "assets-src", "public": true,
-            "theme": "themes/boris", "static": { "dir": "assets-src" } }"#,
-    );
-    let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
-    assert!(
-        err.contains("static input tree"),
-        "static tree must refuse: {err}"
-    );
-
-    write_custom_profile(
-        &root,
-        r#"{ "name": "public", "output": "layouts", "public": true,
-            "layout": "layouts/main.html" }"#,
-    );
-    let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
-    assert!(
-        err.contains("layout file"),
-        "layout file authority must refuse an overlapping output root: {err}"
-    );
-
-    write_custom_profile(
-        &root,
-        r#"{ "name": "public", "output": "layouts/generated", "public": true,
-            "layout": "layouts/main.html" }"#,
-    );
-    let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
-    assert!(
-        err.contains("layout parent tree"),
-        "Boris-protected layout parent tree must refuse nested output: {err}"
-    );
+    // Theme, static, and layout overlap rules are executable Boris target
+    // semantics. Capture Vector's pre-spawn authority boundary is workspace
+    // confinement, `.cv` ownership, and the content input only; these cases
+    // therefore reach process spawn (where the intentionally missing fake
+    // Boris stops this hermetic test) instead of being refused by a Rust
+    // grammar shadow.
+    for target in [
+        r#"{ "name": "public", "output": "themes/boris", "public": true, "theme": "themes/boris" }"#,
+        r#"{ "name": "public", "output": "assets-src", "public": true, "theme": "themes/boris", "static": { "dir": "assets-src" } }"#,
+        r#"{ "name": "public", "output": "layouts", "public": true, "layout": "layouts/main.html" }"#,
+    ] {
+        write_custom_profile(&root, target);
+        let err = partition_error(&engine, &verb).expect("missing fake Boris");
+        assert!(
+            !err.contains("theme input surface")
+                && !err.contains("static input tree")
+                && !err.contains("layout file"),
+            "Boris-owned input surface was shadow-validated: {err}"
+        );
+    }
 }
 
 #[test]
-fn physically_aliased_or_nested_profile_output_roots_refuse() {
+fn independent_profile_output_overlap_is_boris_owned() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().canonicalize().unwrap();
     std::fs::create_dir_all(root.join("content")).unwrap();
@@ -1129,37 +1159,9 @@ fn physically_aliased_or_nested_profile_output_roots_refuse() {
 }"#,
     )
     .unwrap();
-    let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
-    assert!(err.contains("physically overlap"), "unicode aliases: {err}");
-
-    std::fs::write(
-        root.join("boris.json"),
-        r#"{
-  "format": "boris-publication-profile", "schema_version": 1, "input": "content",
-  "targets": [
-    { "name": "a", "output": "out", "theme": "themes/boris" },
-    { "name": "b", "output": "out/sub", "theme": "themes/boris" }
-  ]
-}"#,
-    )
-    .unwrap();
-    let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
-    assert!(err.contains("physically overlap"), "nested roots: {err}");
-
-    std::fs::write(
-        root.join("boris.json"),
-        r#"{
-  "format": "boris-publication-profile", "schema_version": 1, "input": "content",
-  "targets": [
-    { "name": "a", "output": "out", "theme": "themes/boris",
-      "sitemap": { "path": "STRASSE.xml" }, "rss": { "path": "straße.xml" } }
-  ]
-}"#,
-    )
-    .unwrap();
-    let err = engine.run(&verb, Box::new(|_| {})).unwrap_err().to_string();
+    let err = partition_error(&engine, &verb).expect("missing fake Boris");
     assert!(
-        err.contains("artifact outputs") && err.contains("physically overlap"),
-        "unicode artifact aliases: {err}"
+        !err.contains("physically overlap"),
+        "target-target collision decisions belong to Boris, not Capture Vector's shadow: {err}"
     );
 }

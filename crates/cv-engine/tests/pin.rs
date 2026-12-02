@@ -25,3 +25,15 @@ fn pinned_lab_matches_fixture_manifest() {
     assert_eq!(pin.tool_id, lab::PINNED.tool_id);
     assert_eq!(pin.commit, lab::PINNED.commit);
 }
+
+#[test]
+fn authority_oracle_matches_the_engine_pin() {
+    let bytes =
+        std::fs::read(cv_fixtures::fixtures_root().join("boris-authority-oracle.json")).unwrap();
+    let oracle = cv_contracts::authority::decode_authority_oracle(&bytes).unwrap();
+    assert_eq!(oracle.engine.version, cv_engine::locate::PINNED.version);
+    assert_eq!(
+        oracle.engine.vcs_revision,
+        cv_engine::locate::PINNED.vcs_revision
+    );
+}

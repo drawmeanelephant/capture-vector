@@ -95,6 +95,12 @@ pub struct PagesModule {
     build: Option<String>,
     /// Invalidated by `load` and `ingest`, the only mutators.
     nav_cache: NavCache,
+    /// Bumped in `rebuild`, the one structural mutation point for pages.
+    pages_revision: u64,
+    /// The (pages revision, cited diagnostic paths) `issues` was built
+    /// from: a rebuild burst re-reporting the same diagnostics skips the
+    /// O(pages) rescan when neither input moved.
+    issues_basis: Option<(u64, Vec<Option<String>>)>,
     focus: Option<String>,
     /// Workspace-relative content input (`content`, or another profile input).
     content_dir: String,
@@ -143,6 +149,7 @@ impl PagesModule {
     }
 
     fn rebuild(&mut self) {
+        self.pages_revision += 1;
         self.by_path.clear();
         self.by_id.clear();
         self.children.clear();
@@ -211,27 +218,78 @@ impl PagesModule {
         }
     }
 
-    /// O(pages + diagnostics): runs on every build event, so a rebuild
-    /// burst over a large project must not pay pages × diagnostics.
+    /// O(diagnostics) when a burst re-reports the same citations against
+    /// unchanged pages, else O(pages + diagnostics). Runs on every build
+    /// event, so a rebuild burst over a large project must not pay
+    /// pages × diagnostics — or pages × envelopes.
     fn reindex_issues(&mut self) {
-        let cited: std::collections::BTreeSet<&str> = self
+        let mut basis: Vec<Option<String>> = self
             .diagnostics
             .iter()
-            .filter_map(|d| d.span.as_ref().map(|s| s.path.as_str()))
+            .map(|d| d.span.as_ref().map(|s| s.path.clone()))
             .collect();
-        self.issues = self
-            .order
-            .iter()
-            .copied()
-            .filter(|&i| {
-                let path = self.pages[i].path.as_str();
-                if path == PROJECT_KEY {
-                    !self.diagnostics_for(path).is_empty()
-                } else {
-                    cited.contains(path)
+        basis.sort();
+        basis.dedup();
+        if self
+            .issues_basis
+            .as_ref()
+            .is_some_and(|(rev, cited)| *rev == self.pages_revision && *cited == basis)
+        {
+            return;
+        }
+        // O(diagnostics + matches): look cited pages up instead of scanning
+        // every page, so a rebuild burst over a large project never pays
+        // pages × envelopes. Falls back to the scan when paths are
+        // duplicated, where `by_path` names only one of the duplicates.
+        if self.by_path.len() == self.pages.len() {
+            let mut indices: Vec<usize> = self
+                .diagnostics
+                .iter()
+                .filter_map(|d| {
+                    d.span
+                        .as_ref()
+                        .and_then(|sp| self.by_path.get(sp.path.as_str()))
+                })
+                .copied()
+                .collect();
+            // A page keyed PROJECT_KEY lists project-level diagnostics when
+            // any diagnostic is spanless or cites a path no page has.
+            if let Some(&pi) = self.by_path.get(PROJECT_KEY) {
+                let unattached = self.diagnostics.iter().any(|d| match &d.span {
+                    None => true,
+                    Some(sp) => !self.by_path.contains_key(sp.path.as_str()),
+                });
+                if unattached {
+                    indices.push(pi);
                 }
-            })
-            .collect();
+            }
+            indices.sort_unstable_by_key(|&i| self.order_pos[i]);
+            indices.dedup();
+            // Pages unreachable from a trunk repeat in `order` (parent
+            // cycles); the scan listed each position once, so dedup by
+            // index above already matches it.
+            self.issues = indices;
+        } else {
+            let cited: std::collections::BTreeSet<&str> = self
+                .diagnostics
+                .iter()
+                .filter_map(|d| d.span.as_ref().map(|s| s.path.as_str()))
+                .collect();
+            self.issues = self
+                .order
+                .iter()
+                .copied()
+                .filter(|&i| {
+                    let path = self.pages[i].path.as_str();
+                    if path == PROJECT_KEY {
+                        !self.diagnostics_for(path).is_empty()
+                    } else {
+                        cited.contains(path)
+                    }
+                })
+                .collect();
+        }
+        self.issues_basis = Some((self.pages_revision, basis));
     }
 
     fn build_nav(&self) -> NavModel {
@@ -328,6 +386,8 @@ impl PagesModule {
             diagnostics: Vec::new(),
             build: None,
             nav_cache: NavCache::default(),
+            pages_revision: 0,
+            issues_basis: None,
             focus: None,
             content_dir: "content".into(),
             port,
