@@ -241,7 +241,8 @@ impl Workbench {
 
     fn active_module_command_for_key(&self, k: &KeyPress) -> Option<CommandSpec> {
         self.registry
-            .get(self.active)?
+            .entry(self.active)?
+            .command_catalog()?
             .commands()
             .into_iter()
             .find(|command| {

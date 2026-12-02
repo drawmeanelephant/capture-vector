@@ -590,7 +590,7 @@ fn wrong_role_or_wrong_family_primary_artifacts_never_supply_count_evidence() {
 #[test]
 fn the_wizard_offers_only_evidence_backed_emitting_modes() {
     use cv_model::command::Intent;
-    use cv_model::module::Module;
+    use cv_model::module::{CommandPort, DialogPort};
     use cv_model::modules::migrate::{Imports, MigrateModule, MigratePort};
     struct RealPort(Imports);
     impl MigratePort for RealPort {

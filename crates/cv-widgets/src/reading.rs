@@ -26,11 +26,14 @@ pub(crate) fn pane(s: &Workbench) -> El {
         .fill(color(t.colors.pane))
         .motion(theme::spring(t.motion.panel));
     let model = s.selected_key().and_then(|key| {
-        let module = s.registry.get(s.active)?;
-        let mut model = module.reading(key);
+        let entry = s.registry.entry(s.active)?;
+        let mut model = entry.module().reading(key);
         let markdown = model.markdown.take().map(|source| {
             let targets = if source.contains("[[") {
-                module.reading_links(key)
+                entry
+                    .reading_links()
+                    .map(|port| port.reading_links(key))
+                    .unwrap_or_default()
             } else {
                 BTreeMap::new()
             };

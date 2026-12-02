@@ -319,10 +319,16 @@ fn index_of_key_matches_the_row_scan_in_every_mailbox() {
 #[test]
 fn unregistered_module_has_no_workspace() {
     let r = Registry::with_all();
-    let m = r.get(r.index_of(ID).unwrap()).unwrap();
+    let i = r.index_of(ID).unwrap();
+    let m = r.get(i).unwrap();
     assert_eq!(m.row(None, 0).title, "No workspace open");
+    let commands = r
+        .entry(i)
+        .and_then(|entry| entry.command_catalog())
+        .expect("publish exposes commands")
+        .commands();
     assert!(
-        m.commands()
+        commands
             .iter()
             .all(|c| c.disabled.as_deref() == Some("open a workspace first")),
         "no workspace: every verb is disabled"

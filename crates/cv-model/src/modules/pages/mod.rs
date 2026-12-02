@@ -11,8 +11,14 @@ use super::activity::severity_tone;
 use crate::command::{CommandSpec, Intent};
 use crate::dialog::DialogAnswer;
 use crate::module::{
-    Chip, FieldSource, InspectorModel, Link, Module, ModuleSpec, NavCache, NavItem, NavModel,
-    PageRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
+    Chip, FieldSource, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavCache,
+    NavItem, NavModel, PageRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel,
+    Slot, Tone,
+};
+use crate::module::{
+    CommandPort, DialogPort, EventIngestPort, NounAttrProjectionPort, NounProjectionPort,
+    ReadingLinkPort, RowReferencePort, SelectionInputPort, SnapshotLoadPort,
+    StableNounProjectionPort,
 };
 use cv_core::diagnostic::{Diagnostic, Severity};
 use cv_core::engine::{MoveOutcome, PageDraft, PageMove, RemoveOutcome, WriteOutcome};
@@ -53,7 +59,21 @@ pub fn register(r: &mut Registry) {
         .unwrap_or_else(|| (Box::new(UnavailablePort), "content".into()));
     let mut m = PagesModule::new(port);
     m.content_dir = dir;
-    r.register(Box::new(m)).expect("pages module id is unique");
+    r.register(
+        ModuleRegistration::new(m)
+            .with_event_ingest()
+            .with_snapshot_load()
+            .with_noun_projection()
+            .with_stable_noun_projection()
+            .with_noun_attr_projection()
+            .with_selection_input()
+            .with_commands()
+            .with_dialogs()
+            .with_row_references()
+            .with_reading_links()
+            .build(),
+    )
+    .expect("pages module id is unique");
 }
 
 struct UnavailablePort;
@@ -585,31 +605,6 @@ impl Module for PagesModule {
         }
     }
 
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        let AppEvent::Engine(ev) = &env.payload else {
-            return false;
-        };
-        let (diags, failed) = match ev {
-            EngineEvent::BuildFinished { diagnostics, .. } => (diagnostics, false),
-            EngineEvent::BuildFailed { diagnostics, .. } => (diagnostics, true),
-            _ => return false,
-        };
-        self.failed = failed && diags.iter().all(|d| d.span.is_none());
-        self.diagnostics = diags.clone();
-        self.build = env.build_id.as_ref().map(|b| b.0.clone());
-        self.reindex_issues();
-        self.nav_cache.invalidate();
-        true
-    }
-
-    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
-        self.pages = snap.pages.clone();
-        self.rebuild();
-        self.reindex_issues();
-        self.nav_cache.invalidate();
-        true
-    }
-
     fn nav(&self) -> NavModel {
         self.nav_cache.get_or_build(|| self.build_nav())
     }
@@ -760,29 +755,6 @@ impl Module for PagesModule {
         }
     }
 
-    fn reading_links(&self, key: &str) -> BTreeMap<String, Link> {
-        let Some(&i) = self.by_path.get(key) else {
-            return BTreeMap::new();
-        };
-        self.pages[i]
-            .wikilinks
-            .iter()
-            .filter_map(|id| {
-                let page = &self.pages[*self.by_id.get(id)?];
-                (page.fields == FieldSource::Boris).then(|| {
-                    (
-                        id.clone(),
-                        Link {
-                            module: ID,
-                            key: page.path.clone(),
-                            label: page.title.clone(),
-                        },
-                    )
-                })
-            })
-            .collect()
-    }
-
     fn inspector(&self, key: &str) -> InspectorModel {
         let diagnostics: Vec<Diagnostic> = self.diagnostics_for(key).into_iter().cloned().collect();
         let Some(&i) = self.by_path.get(key) else {
@@ -837,7 +809,38 @@ impl Module for PagesModule {
             ],
         }
     }
+}
 
+impl EventIngestPort for PagesModule {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        let AppEvent::Engine(ev) = &env.payload else {
+            return false;
+        };
+        let (diags, failed) = match ev {
+            EngineEvent::BuildFinished { diagnostics, .. } => (diagnostics, false),
+            EngineEvent::BuildFailed { diagnostics, .. } => (diagnostics, true),
+            _ => return false,
+        };
+        self.failed = failed && diags.iter().all(|d| d.span.is_none());
+        self.diagnostics = diags.clone();
+        self.build = env.build_id.as_ref().map(|b| b.0.clone());
+        self.reindex_issues();
+        self.nav_cache.invalidate();
+        true
+    }
+}
+
+impl SnapshotLoadPort for PagesModule {
+    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
+        self.pages = snap.pages.clone();
+        self.rebuild();
+        self.reindex_issues();
+        self.nav_cache.invalidate();
+        true
+    }
+}
+
+impl NounProjectionPort for PagesModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         let p = &self.pages[*self.by_path.get(key)?];
         Some(NounId {
@@ -846,24 +849,9 @@ impl Module for PagesModule {
             stable: StableId(p.id.clone()),
         })
     }
+}
 
-    fn contains(&self, key: &str) -> bool {
-        self.by_path.contains_key(key) || key == PROJECT_KEY
-    }
-
-    fn source(&self, key: &str) -> Option<String> {
-        self.by_path.get(key).map(|&i| self.pages[i].path.clone())
-    }
-
-    fn link(&self, key: &str) -> Option<Link> {
-        let p = &self.pages[*self.by_path.get(key)?];
-        p.output.as_ref().map(|o| Link {
-            module: super::outputs::ID,
-            key: o.clone(),
-            label: "Open output".into(),
-        })
-    }
-
+impl StableNounProjectionPort for PagesModule {
     fn key_for(&self, noun: &NounId) -> Option<String> {
         if noun.kind.as_str() != noun_kind::PAGE {
             return None;
@@ -872,23 +860,9 @@ impl Module for PagesModule {
             .get(&noun.stable.0)
             .map(|&i| self.pages[i].path.clone())
     }
+}
 
-    fn select(&mut self, key: Option<&str>) {
-        self.focus = key.map(str::to_string);
-    }
-
-    fn commands(&self) -> Vec<CommandSpec> {
-        lifecycle::commands()
-    }
-
-    fn run(&mut self, command: &str) -> Vec<Intent> {
-        lifecycle::run(self, command)
-    }
-
-    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
-        lifecycle::answer(self, command, answer)
-    }
-
+impl NounAttrProjectionPort for PagesModule {
     fn attr_rows(&self) -> Vec<NounAttrRow> {
         self.order
             .iter()
@@ -924,6 +898,72 @@ impl Module for PagesModule {
                     ),
                 );
                 Some(NounAttrRow { noun, fields: f })
+            })
+            .collect()
+    }
+}
+
+impl SelectionInputPort for PagesModule {
+    fn select(&mut self, key: Option<&str>) {
+        self.focus = key.map(str::to_string);
+    }
+}
+
+impl CommandPort for PagesModule {
+    fn commands(&self) -> Vec<CommandSpec> {
+        lifecycle::commands()
+    }
+
+    fn run(&mut self, command: &str) -> Vec<Intent> {
+        lifecycle::run(self, command)
+    }
+}
+
+impl DialogPort for PagesModule {
+    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
+        lifecycle::answer(self, command, answer)
+    }
+}
+
+impl RowReferencePort for PagesModule {
+    fn contains(&self, key: &str) -> bool {
+        self.by_path.contains_key(key) || key == PROJECT_KEY
+    }
+
+    fn source(&self, key: &str) -> Option<String> {
+        self.by_path.get(key).map(|&i| self.pages[i].path.clone())
+    }
+
+    fn link(&self, key: &str) -> Option<Link> {
+        let p = &self.pages[*self.by_path.get(key)?];
+        p.output.as_ref().map(|o| Link {
+            module: super::outputs::ID,
+            key: o.clone(),
+            label: "Open output".into(),
+        })
+    }
+}
+
+impl ReadingLinkPort for PagesModule {
+    fn reading_links(&self, key: &str) -> BTreeMap<String, Link> {
+        let Some(&i) = self.by_path.get(key) else {
+            return BTreeMap::new();
+        };
+        self.pages[i]
+            .wikilinks
+            .iter()
+            .filter_map(|id| {
+                let page = &self.pages[*self.by_id.get(id)?];
+                (page.fields == FieldSource::Boris).then(|| {
+                    (
+                        id.clone(),
+                        Link {
+                            module: ID,
+                            key: page.path.clone(),
+                            label: page.title.clone(),
+                        },
+                    )
+                })
             })
             .collect()
     }

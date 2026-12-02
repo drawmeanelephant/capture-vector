@@ -5,8 +5,11 @@
 //! `Diagnostic` value — the Pages inspector shows the very same value.
 
 use crate::module::{
-    Chip, InspectorModel, Link, Module, ModuleSpec, NavCache, NavItem, NavModel, ReadingLine,
-    ReadingModel, Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavCache, NavItem,
+    NavModel, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
+};
+use crate::module::{
+    EventIngestPort, NounAttrProjectionPort, NounProjectionPort, RowReferencePort,
 };
 use cv_core::diagnostic::{Diagnostic, Severity, StderrDiagnostic};
 use cv_core::engine::ExitClass;
@@ -23,8 +26,15 @@ pub const MAX_FILE_GROUPS: usize = 48;
 const DIAGNOSTICS: &str = "diagnostics";
 
 pub fn register(r: &mut Registry) {
-    r.register(Box::new(ActivityModule::default()))
-        .expect("activity module id is unique");
+    r.register(
+        ModuleRegistration::new(ActivityModule::default())
+            .with_event_ingest()
+            .with_noun_projection()
+            .with_noun_attr_projection()
+            .with_row_references()
+            .build(),
+    )
+    .expect("activity module id is unique");
 }
 
 pub fn severity_tone(s: Severity) -> Tone {
@@ -614,14 +624,6 @@ impl Module for ActivityModule {
         }
     }
 
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        self.ingest_causal(env, 0)
-    }
-
-    fn ingest_stamped(&mut self, env: &Envelope, causal: u64) -> bool {
-        self.ingest_causal(env, causal)
-    }
-
     fn nav(&self) -> NavModel {
         self.nav_cache.get_or_build(|| self.build_nav())
     }
@@ -766,7 +768,19 @@ impl Module for ActivityModule {
             )],
         }
     }
+}
 
+impl EventIngestPort for ActivityModule {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        self.ingest_causal(env, 0)
+    }
+
+    fn ingest_stamped(&mut self, env: &Envelope, causal: u64) -> bool {
+        self.ingest_causal(env, causal)
+    }
+}
+
+impl NounProjectionPort for ActivityModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         let e = self.entry(key)?;
         let kind = match e.kind {
@@ -779,18 +793,9 @@ impl Module for ActivityModule {
             stable: StableId(format!("{ID}/{}", e.key)),
         })
     }
+}
 
-    fn link(&self, key: &str) -> Option<Link> {
-        match &self.entry(key)?.kind {
-            EntryKind::Diagnostic(d) => d.span.as_ref().map(|s| Link {
-                module: super::pages::ID,
-                key: s.path.clone(),
-                label: "Open in Pages".into(),
-            }),
-            _ => None,
-        }
-    }
-
+impl NounAttrProjectionPort for ActivityModule {
     fn attr_rows(&self) -> Vec<NounAttrRow> {
         self.entries
             .iter()
@@ -812,6 +817,27 @@ impl Module for ActivityModule {
                 Some(NounAttrRow { noun, fields: f })
             })
             .collect()
+    }
+}
+
+impl RowReferencePort for ActivityModule {
+    fn link(&self, key: &str) -> Option<Link> {
+        match &self.entry(key)?.kind {
+            EntryKind::Diagnostic(d) => d.span.as_ref().map(|s| Link {
+                module: super::pages::ID,
+                key: s.path.clone(),
+                label: "Open in Pages".into(),
+            }),
+            _ => None,
+        }
+    }
+
+    fn contains(&self, key: &str) -> bool {
+        self.entry(key).is_some()
+    }
+
+    fn source(&self, _key: &str) -> Option<String> {
+        None
     }
 }
 

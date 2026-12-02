@@ -447,7 +447,10 @@ fn external_rename_after_identity_pinning_preserves_selection_backlinks_and_snoo
     );
     assert_eq!(wb.windows.primary.selection.noun, Some(noun.clone()));
     assert_eq!(
-        wb.registry.get(pages).unwrap().key_for(&noun),
+        wb.registry
+            .entry(pages)
+            .and_then(|entry| entry.stable_noun_projection())
+            .and_then(|port| port.key_for(&noun)),
         Some(new.into()),
         "the page noun no longer resolves after the external rename"
     );

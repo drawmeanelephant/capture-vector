@@ -442,14 +442,13 @@ impl Workbench {
             CommitKind::New => self.journal(env),
         }
         let mut changed = cascade::dispatch(&mut self.app, env);
-        for m in self.registry.iter_mut() {
-            changed |= m.ingest_stamped(env, causal);
+        let mut owed = Vec::new();
+        for entry in self.registry.entries_mut() {
+            if let Some(port) = entry.event_ingest() {
+                changed |= port.ingest_stamped(env, causal);
+                owed.extend(port.take_owed());
+            }
         }
-        let owed: Vec<Intent> = self
-            .registry
-            .iter_mut()
-            .flat_map(|m| m.take_owed())
-            .collect();
         for it in owed {
             self.apply(it);
         }
@@ -462,8 +461,10 @@ impl Workbench {
     pub fn load_snapshot(&mut self, snap: &ProjectSnapshot) -> bool {
         self.app.snapshot_epoch = snap.epoch;
         let mut changed = self.app.graph.update(snap.ir_graph.clone()).changed;
-        for m in self.registry.iter_mut() {
-            changed |= m.load(snap);
+        for entry in self.registry.entries_mut() {
+            if let Some(port) = entry.snapshot_load() {
+                changed |= port.load(snap);
+            }
         }
         self.bump_list_revision();
         self.reclamp_rows();
@@ -472,9 +473,19 @@ impl Workbench {
 
     /// The row's click-through link, offered only when its target exists.
     pub fn link_for(&self, key: &str) -> Option<Link> {
-        let l = self.registry.get(self.active)?.link(key)?;
-        let target = self.registry.get(self.registry.index_of(l.module)?)?;
-        target.contains(&l.key).then_some(l)
+        let l = self
+            .registry
+            .entry(self.active)?
+            .row_references()?
+            .link(key)?;
+        let target = self.registry.entry(self.registry.index_of(l.module)?)?;
+        // Row-reference absence preserves the legacy universal-trait default:
+        // a lane that never opted into reference logic contains its rows.
+        let contained = target
+            .row_references()
+            .map(|port| port.contains(&l.key))
+            .unwrap_or(true);
+        contained.then_some(l)
     }
 
     /// Follow the selected row's click-through link, if any.
@@ -581,18 +592,23 @@ impl Workbench {
             Intent::MarkDirty => self.windows.set_dirty(PRIMARY, true),
             Intent::Copy(text) => self.requests.push(ShellRequest::Copy(text)),
             Intent::OpenCompanion { key } => {
-                let Some(m) = self.registry.get(self.active) else {
+                let Some(entry) = self.registry.entry(self.active) else {
                     return;
                 };
                 // Only a workspace's pages are edited: the fixture demo
                 // reads the checkout's own corpora.
-                if let Some(page) = m.source(&key).filter(|_| self.session.workspace.is_some()) {
+                if let Some(page) = entry
+                    .row_references()
+                    .and_then(|port| port.source(&key))
+                    .filter(|_| self.session.workspace.is_some())
+                {
                     self.requests.push(ShellRequest::EditPage(page));
                     return;
                 }
-                let title = m.reading(&key).title;
-                let module = m.spec().id;
-                self.windows.open_companion(module, &key, &title);
+                let module = entry.module();
+                let title = module.reading(&key).title;
+                let module_id = module.spec().id;
+                self.windows.open_companion(module_id, &key, &title);
                 self.bookkeeping_status(format!("companion: {title}"));
             }
             Intent::Reveal { module, key, nav } => {

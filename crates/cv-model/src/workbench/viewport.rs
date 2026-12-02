@@ -8,15 +8,17 @@ impl Workbench {
     /// place of the generic reading pane.
     pub fn has_active_viewport(&self) -> bool {
         self.registry
-            .get(self.active)
-            .is_some_and(|m| m.has_viewport(self.active_nav()))
+            .entry(self.active)
+            .and_then(|m| m.viewport())
+            .is_some_and(|port| port.has_viewport(self.active_nav()))
     }
 
     /// The already-culled viewport projection for the active module/nav.
     pub fn active_viewport(&self) -> Option<ViewportModel> {
         self.registry
-            .get(self.active)
-            .and_then(|m| m.viewport(self.active_nav()))
+            .entry(self.active)
+            .and_then(|m| m.viewport())
+            .and_then(|port| port.viewport(self.active_nav()))
     }
 
     /// Route canvas input to the active module. The nav key is cloned before
@@ -25,8 +27,11 @@ impl Workbench {
         let nav = self.active_nav().map(str::to_string);
         let outcome = self
             .registry
-            .get_mut(self.active)
-            .map(|m| m.viewport_input(nav.as_deref(), input))
+            .entry_mut(self.active)
+            .and_then(|m| {
+                m.viewport_input()
+                    .map(|port| port.viewport_input(nav.as_deref(), input))
+            })
             .unwrap_or(ViewportInputOutcome::Unchanged);
         if outcome.invalidates_list_identity() {
             self.bump_list_revision();

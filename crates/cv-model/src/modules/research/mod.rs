@@ -7,8 +7,11 @@ mod filter;
 use crate::command::{CommandSpec, Intent};
 use crate::dialog::{ActionTone, DialogAnswer, DialogKind, DialogSpec, Field};
 use crate::module::{
-    Chip, InspectorModel, Module, ModuleSpec, NavItem, NavModel, ReadingLine, ReadingModel,
-    Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel, ReadingLine,
+    ReadingModel, Registry, RowModel, Slot, Tone,
+};
+use crate::module::{
+    CommandPort, DialogPort, EventIngestPort, NounProjectionPort, SelectionInputPort,
 };
 use cv_core::engine::WriteOutcome;
 use cv_core::events::engine::EngineEvent;
@@ -52,8 +55,16 @@ pub fn register(r: &mut Registry) {
     });
     let mut m = ResearchModule::new(Research::new(nb, port));
     m.content_dir = dir;
-    r.register(Box::new(m))
-        .expect("research module id is unique");
+    r.register(
+        ModuleRegistration::new(m)
+            .with_event_ingest()
+            .with_noun_projection()
+            .with_selection_input()
+            .with_commands()
+            .with_dialogs()
+            .build(),
+    )
+    .expect("research module id is unique");
 }
 
 pub struct ResearchModule {
@@ -172,23 +183,6 @@ impl Module for ResearchModule {
             title: "Research",
             slot: Slot::Research,
         }
-    }
-
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        let AppEvent::Engine(ev) = &env.payload else {
-            return false;
-        };
-        self.last_build = match ev {
-            EngineEvent::BuildFinished { pages_written, .. } => {
-                Some((format!("ok ({pages_written} pages)"), Tone::Ok))
-            }
-            EngineEvent::BuildFailed { diagnostics, .. } => {
-                let codes: Vec<&str> = diagnostics.iter().map(|d| d.code.as_str()).collect();
-                Some((format!("failed {}", codes.join(" ")), Tone::Error))
-            }
-            _ => return false,
-        };
-        self.nb().provenance_map().next().is_some()
     }
 
     fn nav(&self) -> NavModel {
@@ -375,13 +369,42 @@ impl Module for ResearchModule {
             ..Default::default()
         }
     }
+}
 
+impl EventIngestPort for ResearchModule {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        let AppEvent::Engine(ev) = &env.payload else {
+            return false;
+        };
+        self.last_build = match ev {
+            EngineEvent::BuildFinished { pages_written, .. } => {
+                Some((format!("ok ({pages_written} pages)"), Tone::Ok))
+            }
+            EngineEvent::BuildFailed { diagnostics, .. } => {
+                let codes: Vec<&str> = diagnostics.iter().map(|d| d.code.as_str()).collect();
+                Some((format!("failed {}", codes.join(" ")), Tone::Error))
+            }
+            _ => return false,
+        };
+        self.nb().provenance_map().next().is_some()
+    }
+}
+
+impl NounProjectionPort for ResearchModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         let id = StableId(key.into());
         self.nb().note(&id)?;
         Some(self.nb().noun(&id))
     }
+}
 
+impl SelectionInputPort for ResearchModule {
+    fn select(&mut self, key: Option<&str>) {
+        self.focus = key.map(|k| StableId(k.into()));
+    }
+}
+
+impl CommandPort for ResearchModule {
     fn commands(&self) -> Vec<CommandSpec> {
         let mut v = vec![
             CommandSpec::new("research.capture.idea", "Research: Capture idea"),
@@ -402,11 +425,9 @@ impl Module for ResearchModule {
         self.focus = None;
         out
     }
+}
 
-    fn select(&mut self, key: Option<&str>) {
-        self.focus = key.map(|k| StableId(k.into()));
-    }
-
+impl DialogPort for ResearchModule {
     fn answer(&mut self, command: &str, a: &DialogAnswer) -> Vec<Intent> {
         if a.action.is_none() {
             return Vec::new();

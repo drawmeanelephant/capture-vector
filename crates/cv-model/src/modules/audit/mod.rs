@@ -11,8 +11,12 @@
 
 use crate::command::{CommandSpec, Intent};
 use crate::module::{
-    Chip, InspectorModel, Link, Module, ModuleSpec, NavItem, NavModel, OutputRecord,
-    ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
+    OutputRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
+};
+use crate::module::{
+    CommandPort, EventIngestPort, LinkAuditEvidencePort, NounProjectionPort, RailBadgePort,
+    RowReferencePort, SelectionInputPort, SnapshotLoadPort,
 };
 use cv_core::events::engine::EngineEvent;
 use cv_core::events::{AppEvent, Envelope};
@@ -94,8 +98,19 @@ pub fn register(r: &mut Registry) {
     let port = SEED
         .with(|s| s.borrow_mut().take())
         .unwrap_or_else(|| Box::new(MemoryPort::default()));
-    r.register(Box::new(AuditModule::new(port, default_ruleset())))
-        .expect("audit module id is unique");
+    r.register(
+        ModuleRegistration::new(AuditModule::new(port, default_ruleset()))
+            .with_event_ingest()
+            .with_snapshot_load()
+            .with_noun_projection()
+            .with_selection_input()
+            .with_commands()
+            .with_link_audit_evidence()
+            .with_row_references()
+            .with_rail_badge()
+            .build(),
+    )
+    .expect("audit module id is unique");
 }
 
 /// Stable row key for a dedup key.
@@ -688,33 +703,6 @@ impl Module for AuditModule {
         }
     }
 
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        match &env.payload {
-            AppEvent::Engine(EngineEvent::BuildFinished { .. }) => {
-                self.evaluate();
-                true
-            }
-            AppEvent::Engine(EngineEvent::BuildFailed { .. }) => {
-                let was = self.stale;
-                self.stale = self.hashes.is_some();
-                was != self.stale
-            }
-            AppEvent::Engine(EngineEvent::VerbReported(r)) if r.verb == "check" => {
-                self.merge_check(&r.stderr)
-            }
-            _ => false,
-        }
-    }
-
-    fn merge_link_audit(&mut self, run_id: &str, findings: &[LinkAuditEvidence]) {
-        self.merge_link_audit(run_id, findings);
-    }
-
-    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
-        self.snap = snap.clone();
-        false
-    }
-
     fn nav(&self) -> NavModel {
         let count = |k: &str| Some(self.view(Some(k)).len() as u64);
         let mut items: Vec<NavItem> = FIXED_VIEWS
@@ -907,7 +895,36 @@ impl Module for AuditModule {
             lists: vec![("Evidence".into(), evidence)],
         }
     }
+}
 
+impl EventIngestPort for AuditModule {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        match &env.payload {
+            AppEvent::Engine(EngineEvent::BuildFinished { .. }) => {
+                self.evaluate();
+                true
+            }
+            AppEvent::Engine(EngineEvent::BuildFailed { .. }) => {
+                let was = self.stale;
+                self.stale = self.hashes.is_some();
+                was != self.stale
+            }
+            AppEvent::Engine(EngineEvent::VerbReported(r)) if r.verb == "check" => {
+                self.merge_check(&r.stderr)
+            }
+            _ => false,
+        }
+    }
+}
+
+impl SnapshotLoadPort for AuditModule {
+    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
+        self.snap = snap.clone();
+        false
+    }
+}
+
+impl NounProjectionPort for AuditModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         self.entry(key)?;
         Some(NounId {
@@ -916,11 +933,15 @@ impl Module for AuditModule {
             stable: StableId(key.into()),
         })
     }
+}
 
+impl SelectionInputPort for AuditModule {
     fn select(&mut self, key: Option<&str>) {
         self.selected = key.map(str::to_string);
     }
+}
 
+impl CommandPort for AuditModule {
     fn commands(&self) -> Vec<CommandSpec> {
         let no_selection = || {
             self.selected
@@ -942,7 +963,15 @@ impl Module for AuditModule {
             _ => Vec::new(),
         }
     }
+}
 
+impl LinkAuditEvidencePort for AuditModule {
+    fn merge_link_audit(&mut self, run_id: &str, findings: &[LinkAuditEvidence]) {
+        self.merge_link_audit(run_id, findings);
+    }
+}
+
+impl RowReferencePort for AuditModule {
     fn contains(&self, key: &str) -> bool {
         self.entry(key).is_some()
     }
@@ -961,6 +990,12 @@ impl Module for AuditModule {
         })
     }
 
+    fn source(&self, _key: &str) -> Option<String> {
+        None
+    }
+}
+
+impl RailBadgePort for AuditModule {
     fn badge(&self) -> Option<u64> {
         self.hashes.map(|_| self.open_count() as u64)
     }
