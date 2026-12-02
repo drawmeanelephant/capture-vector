@@ -35,6 +35,9 @@ use std::time::Duration;
 
 pub type Scheduler = EngineScheduler<ProcessEngine>;
 
+mod identity;
+use identity::scan_disk_truth;
+
 /// Watch builds inside this window share one IR projection.
 const IR_WINDOW: Duration = Duration::from_millis(250);
 
@@ -575,22 +578,19 @@ struct Resyncer {
     shared: Arc<ResyncShared>,
 }
 
-fn scan_disk_truth(engine: &ProcessEngine, inbox: &Inbox, epoch: &AtomicU64) {
-    let _ = engine.disk_truth();
-    let n = epoch.fetch_add(1, Ordering::SeqCst) + 1;
-    inbox.send(Inbound::Snapshot(workspace_snapshot(
-        engine.root(),
-        engine.html_dir(),
-        Some(engine.identity().version.clone()),
-        n,
-    )));
+/// Production scans go through the workspace's durable scheduler, but the
+/// resync worker must not keep that scheduler alive after the shell moves
+/// on. The weak upgrade simply skips a scan whose generation already died.
+fn spawn_resyncer(sched: &Arc<Scheduler>, inbox: Inbox, epoch: Arc<AtomicU64>) -> Resyncer {
+    let weak = Arc::downgrade(sched);
+    Resyncer::spawn_with(move || {
+        if let Some(sched) = weak.upgrade() {
+            identity::scan_disk_truth(&sched, &inbox, &epoch);
+        }
+    })
 }
 
 impl Resyncer {
-    fn spawn(engine: Arc<ProcessEngine>, inbox: Inbox, epoch: Arc<AtomicU64>) -> Self {
-        Self::spawn_with(move || scan_disk_truth(&engine, &inbox, &epoch))
-    }
-
     fn spawn_with(mut scan: impl FnMut() + Send + 'static) -> Self {
         let shared = Arc::new(ResyncShared {
             state: Mutex::new(ResyncState::default()),
@@ -636,8 +636,30 @@ impl Drop for Resyncer {
 }
 
 #[derive(Clone)]
+enum SchedulerRef {
+    /// Production delivery is reachable from the watch the scheduler owns;
+    /// a strong reference here would cycle. The engine slot owns the live
+    /// scheduler for the workspace generation.
+    Weak(Weak<Scheduler>),
+    /// Tests can deliver through a scheduler they own directly.
+    #[cfg(test)]
+    Strong(Arc<Scheduler>),
+}
+
+impl SchedulerRef {
+    fn get(&self) -> Option<Arc<Scheduler>> {
+        match self {
+            Self::Weak(w) => w.upgrade(),
+            #[cfg(test)]
+            Self::Strong(s) => Some(s.clone()),
+        }
+    }
+}
+
+#[derive(Clone)]
 struct LiveDelivery {
     engine: Arc<ProcessEngine>,
+    sched: SchedulerRef,
     inbox: Inbox,
     epoch: Arc<AtomicU64>,
     resyncer: Arc<Resyncer>,
@@ -658,7 +680,9 @@ impl LiveDelivery {
     /// when already outside engine event delivery; sink paths use
     /// `request_resync` so filesystem latency cannot stall other producers.
     fn resync(&self) {
-        scan_disk_truth(&self.engine, &self.inbox, &self.epoch);
+        if let Some(sched) = self.sched.get() {
+            scan_disk_truth(&sched, &self.inbox, &self.epoch);
+        }
     }
 
     fn request_resync(&self) {
@@ -926,19 +950,18 @@ fn run(b: EngineBoot, shell_generation: u64) {
             f.engine = crate::doctor::located(engine.identity());
             f.probe = Some(crate::doctor::probe(engine.report()));
         });
-        let html_dir = engine.html_dir().to_string();
-        let version = engine.identity().version.clone();
-        let resyncer = Arc::new(Resyncer::spawn(
-            engine.clone(),
-            inbox.clone(),
-            epoch.clone(),
-        ));
+        let resyncer = Arc::new(spawn_resyncer(&sched, inbox.clone(), epoch.clone()));
         let delivery = LiveDelivery {
             engine,
+            sched: SchedulerRef::Weak(Arc::downgrade(&sched)),
             inbox: inbox.clone(),
             epoch,
             resyncer,
         };
+        // Identity adoption belongs to engine preparation. Finish it before
+        // publishing the generation route so retirement cannot use the scan
+        // as a new race window inside watch publication.
+        identity::scan_disk_truth(&sched, &delivery.inbox, &delivery.epoch);
         if !slot.install_verbs(
             slot.verb_route(delivery.clone(), warning.clone()),
             shell_generation,
@@ -946,12 +969,6 @@ fn run(b: EngineBoot, shell_generation: u64) {
             return;
         }
         let route = slot.route().expect("installed above");
-        let _ = inbox.send(Inbound::Snapshot(workspace_snapshot(
-            &root,
-            &html_dir,
-            Some(version),
-            1,
-        )));
         start_workspace_watch_gated(
             sched,
             delivery,
@@ -988,13 +1005,10 @@ fn run(b: EngineBoot, shell_generation: u64) {
         EngineScheduler::new(engine.clone(), SeatPolicy::StopWatch).with_seat(engine.html_dir()),
     );
     let delivery = {
-        let resyncer = Arc::new(Resyncer::spawn(
-            engine.clone(),
-            inbox.clone(),
-            epoch.clone(),
-        ));
+        let resyncer = Arc::new(spawn_resyncer(&sched, inbox.clone(), epoch.clone()));
         LiveDelivery {
             engine,
+            sched: SchedulerRef::Weak(Arc::downgrade(&sched)),
             inbox,
             epoch,
             resyncer,
@@ -1007,6 +1021,9 @@ fn run(b: EngineBoot, shell_generation: u64) {
     // only the shell-facing route and watch — a dead inbox must not be
     // resurrected, and the newest open's boot owns them.
     let _ = slot.sched.set(sched.clone());
+    // Same ordering as reopen: adoption is preparation, not a shell-facing
+    // route effect, and must not widen the watch-publication race.
+    identity::scan_disk_truth(&sched, &delivery.inbox, &delivery.epoch);
     if !slot.install_verbs(
         slot.verb_route(delivery.clone(), warning.clone()),
         shell_generation,

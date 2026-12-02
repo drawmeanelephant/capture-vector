@@ -20,6 +20,7 @@ use cv_core::events::engine::EngineEvent;
 use cv_core::events::pages::PagesEvent;
 use cv_core::events::{AppEvent, Envelope};
 use cv_core::id::{AccountId, AttrValue, NounAttrRow, NounId, NounKind, StableId, noun_kind};
+pub use edit::ensure_id;
 use port::PagesPort;
 use std::cell::RefCell;
 use std::collections::BTreeMap;

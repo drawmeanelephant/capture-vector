@@ -166,11 +166,11 @@ fn create(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
     if let Err(e) = edit::valid_new_page_path(path) {
         return retry_on(new_form(m, Some(a), None), "path", e);
     }
-    let body = match edit::new_page(title, parent) {
+    let id = edit::path_id(path);
+    let body = match edit::new_page(title, parent, &id) {
         Ok(b) => b,
         Err(e) => return retry(new_form(m, Some(a), None), e),
     };
-    let id = edit::path_id(path);
     let draft = PageDraft {
         path: m.workspace_path(path),
         body,
@@ -178,7 +178,10 @@ fn create(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
     };
     match m.port.write(&draft) {
         Ok(WriteOutcome::Written { .. }) => {
-            let mut frontmatter = vec![("title".into(), title.to_string())];
+            let mut frontmatter = vec![
+                ("id".into(), format!("\"{id}\"")),
+                ("title".into(), title.to_string()),
+            ];
             if let Some(p) = parent {
                 frontmatter.push(("parent".into(), p.to_string()));
             }
@@ -187,6 +190,7 @@ fn create(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
                 id: id.clone(),
                 title: title.into(),
                 parent: parent.map(str::to_string),
+                explicit_id: true,
                 frontmatter,
                 body: format!("# {title}\n"),
                 ..Default::default()

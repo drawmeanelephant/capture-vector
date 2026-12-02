@@ -26,6 +26,12 @@ pub enum PagesEvent {
         page: StableId,
         path: String,
     },
+    /// Capture Vector made path-derived Boris ids explicit so page nouns
+    /// keep one stable identity across later renames. This writes only the
+    /// id Boris was already using; it does not rewrite links or content.
+    IdentitiesPinned {
+        pages: Vec<StableId>,
+    },
     /// A verb that wrote nothing, or stopped before its end state
     /// (`message` says which). Failure is activity too: never silent.
     Failed {
@@ -53,6 +59,16 @@ impl PagesEvent {
                 format!("Page reparented: {} → Trunk", page.0)
             }
             Self::Deleted { page, path } => format!("Page deleted: {} ({path})", page.0),
+            Self::IdentitiesPinned { pages } if pages.len() == 1 => {
+                format!(
+                    "Page identity pinned: {} now carries explicit id frontmatter",
+                    pages[0].0
+                )
+            }
+            Self::IdentitiesPinned { pages } => format!(
+                "Page identities pinned: {} implicit-id pages now carry explicit id frontmatter",
+                pages.len()
+            ),
             Self::Failed {
                 verb,
                 path,

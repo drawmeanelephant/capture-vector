@@ -143,8 +143,11 @@ platform gaps are honest, not hidden.
 - `NounId = (AccountId, NounKind, StableId)` — `NounKind` branded newtype
   with `pub const` well-knowns + noun-view registry + mandatory fallback
   renderer + a test that every produced kind has a view.
-- **`StableId` is never a filesystem path** — renames/reparents must not
-  break selection, backlinks, or snoozes.
+- **`StableId` is never a filesystem path reference** — renames/reparents
+  must not break selection, backlinks, or snoozes. For Boris pages the
+  durable id is explicit `id` frontmatter; Capture Vector pins Boris's
+  path-derived fallback verbatim before treating it as durable identity
+  (the precise adoption boundary is normative in `spec/contracts.md`).
 - `NounAttrRow` projection contract in `cv-core`: every lane projects
   its nouns to uniform attribute rows — that's what smart-mailbox
   predicates evaluate (no central `match` on kind).

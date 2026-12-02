@@ -82,6 +82,10 @@ impl<F: FnOnce(&mut Workbench) + Send> ShellEffect for FnEffect<F> {
 pub enum Inbound {
     Envelope(Envelope),
     Snapshot(ProjectSnapshot),
+    /// A pages-lane mutation performed by composition-root maintenance
+    /// rather than a module command. The workbench mints its local envelope
+    /// here so event ids and journal causality stay single-threaded.
+    Pages(cv_core::events::pages::PagesEvent),
     Watch(Box<dyn WatchHandle>),
     /// The engine worker stopped this watch and released its writer seat.
     WatchStopped(SessionId),
@@ -703,6 +707,10 @@ impl Workbench {
                         changed |= match m {
                             Inbound::Envelope(env) => self.commit(&env, seq),
                             Inbound::Snapshot(snap) => self.load_snapshot(&snap),
+                            Inbound::Pages(ev) => match self.local_envelope(AppEvent::Pages(ev)) {
+                                Some(env) => self.commit(&env, seq),
+                                None => false,
+                            },
                             Inbound::Watch(h) => {
                                 self.stop_watch();
                                 self.watch = Some(h);
