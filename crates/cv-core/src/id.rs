@@ -1,5 +1,6 @@
-//! Identity vocabulary. `StableId` is **never a filesystem path** —
-//! renames and reparents must not break selection, backlinks, or snoozes.
+//! Identity vocabulary. `StableId` is **never a filesystem-path
+//! reference** — renames and reparents must not break selection,
+//! backlinks, or snoozes.
 
 use serde::{Deserialize, Serialize};
 
@@ -11,8 +12,11 @@ pub struct AccountId(pub String);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct WorkspaceId(pub String);
 
-/// Content-stable identifier. Produced by `IdGen`, never derived from a
-/// filesystem path.
+/// Content-stable identifier. Lane-owned ids may be produced by `IdGen`;
+/// Boris page ids come from explicit `id` frontmatter. A Boris omitted-id
+/// fallback is provisional until Capture Vector pins that effective id
+/// into the page, after which it is an id value rather than a path
+/// reference even when its string still looks path-shaped.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct StableId(pub String);
 

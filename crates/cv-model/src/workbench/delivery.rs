@@ -21,6 +21,10 @@ pub type Waker = Arc<dyn Fn() + Send + Sync>;
 pub enum Inbound {
     Envelope(Envelope),
     Snapshot(ProjectSnapshot),
+    /// A pages-lane mutation performed by composition-root maintenance
+    /// rather than a module command. The workbench mints its local envelope
+    /// here so event ids and journal causality stay single-threaded.
+    Pages(cv_core::events::pages::PagesEvent),
     Watch(Box<dyn WatchHandle>),
     /// The engine worker stopped this watch and released its writer seat.
     WatchStopped(SessionId),

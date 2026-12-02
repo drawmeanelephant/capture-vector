@@ -123,6 +123,9 @@ impl ProcessEngine {
     pub fn html_dir(&self) -> &str {
         &self.cfg.html_dir
     }
+    pub fn content_input(&self) -> &Path {
+        &self.cfg.content_input
+    }
 
     /// The IR projection the live session runs beside its watch: Boris
     /// IR mode into [`IR_DIR`], over the content root the watch was given.

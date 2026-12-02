@@ -9,7 +9,9 @@
 //! diagnostics stay authoritative for what is valid.
 
 use cv_contracts::graph::{DependencyKind, EndpointType, Graph, Node};
+use cv_core::engine::Fingerprint;
 use cv_engine::verbs::IR_DIR;
+use cv_engine::write::fingerprint_bytes;
 use cv_fixtures::{Manifest, corpus, fixtures_root, ir_capture};
 use cv_model::module::{
     FieldSource, GraphProjection, GraphProjectionAvailability, OutputRecord, PageRecord,
@@ -263,7 +265,7 @@ const MAX_ENTRIES: usize = 100_000;
 const MAX_PROFILE_BYTES: u64 = 1 << 20;
 const MAX_INDEX_BYTES: u64 = 16 << 20;
 
-fn bounded_text(reader: impl Read, max_bytes: u64, bytes_left: &mut u64) -> Option<String> {
+fn bounded_bytes(reader: impl Read, max_bytes: u64, bytes_left: &mut u64) -> Option<Vec<u8>> {
     let limit = max_bytes.min(*bytes_left);
     let mut bytes = Vec::new();
     // Check actual bytes, not just the size reported before opening. One
@@ -274,7 +276,11 @@ fn bounded_text(reader: impl Read, max_bytes: u64, bytes_left: &mut u64) -> Opti
     if result.is_err() || len > limit {
         return None;
     }
-    String::from_utf8(bytes).ok()
+    Some(bytes)
+}
+
+fn bounded_text(reader: impl Read, max_bytes: u64, bytes_left: &mut u64) -> Option<String> {
+    bounded_bytes(reader, max_bytes, bytes_left).and_then(|bytes| String::from_utf8(bytes).ok())
 }
 
 /// Opens without following a final link and without blocking, so an
@@ -307,6 +313,30 @@ fn regular_text(path: &Path, meta: &Metadata, limit: u64, bytes_left: &mut u64) 
         return None;
     }
     bounded_text(file, limit, bytes_left)
+}
+
+/// Read one already-scanned workspace source with the same no-follow and
+/// size discipline as the scanner, returning a fingerprint whose hash and
+/// modification time describe the bytes just read. Mutating the file
+/// between those observations makes the pair inconsistent, so the later
+/// fingerprint-checked write refuses instead of overwriting external work.
+pub fn regular_source_with_fingerprint(root: &Path, rel: &str) -> Option<(String, Fingerprint)> {
+    let path = confined_file(root, Path::new(rel)).ok()?;
+    let meta = fs::symlink_metadata(&path).ok()?;
+    if !meta.is_file() || is_link(&meta) || meta.len() > MAX_SOURCE_BYTES {
+        return None;
+    }
+    let file = open_unfollowed(&path).ok()?;
+    let opened = file.metadata().ok()?;
+    if !opened.is_file() || is_link(&opened) {
+        return None;
+    }
+    let mut budget = MAX_SOURCE_BYTES;
+    let bytes = bounded_bytes(&file, MAX_SOURCE_BYTES, &mut budget)?;
+    let after = file.metadata().ok()?;
+    let base = fingerprint_bytes(&bytes, after.modified().ok()?);
+    let text = String::from_utf8(bytes).ok()?;
+    Some((text, base))
 }
 
 fn workspace_json(root: &Path, relative: &Path, mut limit: u64) -> Option<Value> {

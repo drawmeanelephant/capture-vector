@@ -5,9 +5,12 @@
 mod common;
 
 use cv_app::{WorkspaceEnv, init, open_workspace};
+use cv_core::id::{AccountId, StableId};
+use cv_core::sys::{FixedClock, Timestamp};
 use cv_engine::locate::Locator;
 use cv_model::dialog::{DialogKind, Input};
 use cv_model::workbench::Workbench;
+use cv_notes::{Capture, Target};
 use std::path::Path;
 
 #[cfg(unix)]
@@ -174,6 +177,73 @@ fn wait_for(wb: &mut Workbench, what: &str, mut f: impl FnMut(&Workbench) -> boo
     }
 }
 
+fn seed_page_backlink(root: &Path) -> StableId {
+    let (mut research, _) = cv_notes::disk::open(
+        root,
+        AccountId("local".into()),
+        Box::new(FixedClock(Timestamp(1))),
+    )
+    .unwrap();
+    let note = research
+        .capture(
+            Capture::Idea {
+                text: "Remember the getting-started page".into(),
+            },
+            None,
+        )
+        .unwrap();
+    research
+        .link(
+            &note,
+            Target::Page(StableId("guides/getting-started".into())),
+        )
+        .unwrap();
+    note
+}
+
+fn write_adoption(root: &Path, entity_id: &str, path: &str) {
+    let mut rec = cv_store::imports::AdoptionRecord::new("run-x", "hugo", 0, "ws", "existing");
+    rec.pages.push(cv_store::imports::AdoptedPage {
+        entity_id: entity_id.into(),
+        path: path.into(),
+        source: Some("export/post.md".into()),
+    });
+    let lock = match cv_store::imports::claim_run(root, &rec.run_id) {
+        Ok(lock) => lock,
+        Err(cv_store::imports::Error::RunExists(_)) => {
+            cv_store::imports::lock_run(root, &rec.run_id).unwrap()
+        }
+        Err(e) => panic!("adoption test lock: {e}"),
+    };
+    cv_store::imports::write_adoption(&lock, &rec).unwrap();
+}
+
+fn snooze_getting_started_canonical(wb: &mut Workbench) -> String {
+    let audit = wb.registry.index_of("audit").unwrap();
+    wb.activate(audit);
+    let key = {
+        let m = wb.registry.get(audit).unwrap();
+        (0..m.list_len(Some("open")))
+            .map(|i| m.row(Some("open"), i).key)
+            .find(|k| k.starts_with("SEO-CANONICAL-PRESENT|page:guides/getting-started|"))
+            .unwrap_or_else(|| {
+                let m = wb.registry.get(audit).unwrap();
+                let keys: Vec<_> = (0..m.list_len(Some("open")))
+                    .map(|i| m.row(Some("open"), i).key)
+                    .collect();
+                panic!("getting-started canonical finding missing; open keys: {keys:?}")
+            })
+    };
+    wb.select_key(&key);
+    wb.run_command("audit.snooze");
+    assert!(
+        wb.chrome.status.ends_with("snoozed"),
+        "{}",
+        wb.chrome.status
+    );
+    key
+}
+
 #[test]
 fn new_page_form_writes_source_and_reports_activity() {
     let (ws, _bin, _recent, mut wb) = booted();
@@ -183,9 +253,9 @@ fn new_page_form_writes_source_and_reports_activity() {
     set_text(&mut wb, 2, "guides/lifecycle.md");
     wb.dialog_act("create");
     let text = std::fs::read_to_string(ws.path().join("content/guides/lifecycle.md")).unwrap();
+    assert!(text.contains("id: \"guides/lifecycle\""));
     assert!(text.contains("title: \"Lifecycle Notes\""));
     assert!(text.contains("parent: \"index\""));
-    assert!(!text.contains("id:"));
     assert!(
         wb.chrome.status.contains("Page created"),
         "{}",
@@ -281,28 +351,7 @@ fn rename_preserves_a_snooze_through_the_pinned_stable_id() {
     wait_for(&mut wb, "initial build", |wb| {
         activity_has(wb, "Build succeeded")
     });
-    let audit = wb.registry.index_of("audit").unwrap();
-    wb.activate(audit);
-    let key = {
-        let m = wb.registry.get(audit).unwrap();
-        (0..m.list_len(Some("open")))
-            .map(|i| m.row(Some("open"), i).key)
-            .find(|k| k.starts_with("SEO-CANONICAL-PRESENT|page:guides/getting-started|"))
-            .unwrap_or_else(|| {
-                let m = wb.registry.get(audit).unwrap();
-                let keys: Vec<_> = (0..m.list_len(Some("open")))
-                    .map(|i| m.row(Some("open"), i).key)
-                    .collect();
-                panic!("getting-started canonical finding missing; open keys: {keys:?}")
-            })
-    };
-    wb.select_key(&key);
-    wb.run_command("audit.snooze");
-    assert!(
-        wb.chrome.status.ends_with("snoozed"),
-        "{}",
-        wb.chrome.status
-    );
+    let key = snooze_getting_started_canonical(&mut wb);
 
     let pages = wb.registry.index_of("pages").unwrap();
     wb.activate(pages);
@@ -344,6 +393,140 @@ fn rename_preserves_a_snooze_through_the_pinned_stable_id() {
         (0..m.list_len(Some("snoozed"))).any(|i| m.row(Some("snoozed"), i).key == key),
         "snooze keyed by the pinned StableId did not survive rename"
     );
+}
+
+#[test]
+fn external_rename_after_identity_pinning_preserves_selection_backlinks_and_snoozes() {
+    let ws = workspace();
+    let note = seed_page_backlink(ws.path());
+    let (ws, bin_dir, recent, mut wb) = boot_workspace(ws, true);
+    let old = "guides/getting-started.md";
+    let new = "guides/external-renamed.md";
+
+    let pinned = std::fs::read_to_string(ws.path().join("content").join(old)).unwrap();
+    assert!(
+        pinned.contains("id: \"guides/getting-started\""),
+        "boot adoption did not pin the fallback id: {pinned}"
+    );
+    assert!(activity_has(&wb, "Page identities pinned"));
+
+    let snooze_key = snooze_getting_started_canonical(&mut wb);
+    let pages = wb.registry.index_of("pages").unwrap();
+    wb.activate(pages);
+    wb.select_key(old);
+    let noun = wb.windows.primary.selection.noun.clone().unwrap();
+    assert_eq!(noun.stable.0, "guides/getting-started");
+
+    let research = wb.registry.index_of("research").unwrap();
+    wb.activate(research);
+    let reading = wb.registry.get(research).unwrap().reading(&note.0);
+    assert!(
+        reading.lines.iter().any(
+            |l| l.label.as_deref() == Some("link") && l.text == "page · guides/getting-started"
+        ),
+        "seeded note lost its stable page link: {:?}",
+        reading.lines
+    );
+
+    wb.activate(pages);
+    wb.select_key(old);
+    std::fs::rename(
+        ws.path().join("content").join(old),
+        ws.path().join("content").join(new),
+    )
+    .unwrap();
+    let epoch = wb.app.snapshot_epoch + 1;
+    let snap =
+        cv_app::snapshot::workspace_snapshot(ws.path(), "dist", Some("boris/0.9.0".into()), epoch);
+    wb.load_snapshot(&snap);
+
+    assert_eq!(
+        wb.selected_key(),
+        Some(new),
+        "selection did not follow the pinned StableId across the external rename"
+    );
+    assert_eq!(wb.windows.primary.selection.noun, Some(noun.clone()));
+    assert_eq!(
+        wb.registry.get(pages).unwrap().key_for(&noun),
+        Some(new.into()),
+        "the page noun no longer resolves after the external rename"
+    );
+
+    // The note edge is keyed by the same StableId, so the resolved page noun
+    // above is its backlink target. Reopening replays the JSONL edge and the
+    // audit lifecycle sidecar, then the fake Boris capture re-emits the build.
+    let bin = bin_dir
+        .path()
+        .join(if cfg!(windows) { "boris.bat" } else { "boris" });
+    let env = WorkspaceEnv {
+        locator: Some(Locator {
+            env_override: Some(bin),
+            ..Locator::default()
+        }),
+        lab_locator: Some(Locator::default()),
+        recent_file: Some(recent.path().join("recent.json")),
+    };
+    open_workspace(&mut wb, ws.path().into(), &env)
+        .unwrap()
+        .join()
+        .unwrap();
+    wait_for(&mut wb, "post-rename build", |wb| {
+        activity_has(wb, "Build succeeded")
+    });
+
+    let research = wb.registry.index_of("research").unwrap();
+    wb.activate(research);
+    let reading = wb.registry.get(research).unwrap().reading(&note.0);
+    assert!(
+        reading.lines.iter().any(
+            |l| l.label.as_deref() == Some("link") && l.text == "page · guides/getting-started"
+        ),
+        "replayed note lost its stable page link: {:?}",
+        reading.lines
+    );
+    let audit = wb.registry.index_of("audit").unwrap();
+    let m = wb.registry.get(audit).unwrap();
+    assert!(
+        (0..m.list_len(Some("snoozed"))).any(|i| m.row(Some("snoozed"), i).key == snooze_key),
+        "snooze keyed by the pinned StableId did not survive external rename"
+    );
+}
+
+#[test]
+fn identity_adoption_refuses_a_provenance_ambiguous_path_squatter() {
+    let ws = workspace();
+    std::fs::create_dir_all(ws.path().join("content/posts")).unwrap();
+    std::fs::write(
+        ws.path().join("content/posts/squatter.md"),
+        "---\ntitle: Unrelated\n---\nBody",
+    )
+    .unwrap();
+    write_adoption(ws.path(), "posts/squatter", "posts/squatter.md");
+
+    let (ws, _bin, _recent, wb) = boot_workspace(ws, false);
+    let squatter = std::fs::read_to_string(ws.path().join("content/posts/squatter.md")).unwrap();
+    assert!(
+        !squatter.contains("id:"),
+        "identity pinning manufactured provenance continuity: {squatter}"
+    );
+    let ordinary =
+        std::fs::read_to_string(ws.path().join("content/guides/getting-started.md")).unwrap();
+    assert!(
+        ordinary.contains("id: \"guides/getting-started\""),
+        "unambiguous implicit ids should still be pinned: {ordinary}"
+    );
+    let snap = cv_app::snapshot::workspace_snapshot(ws.path(), "dist", None, 9);
+    let page = snap
+        .pages
+        .iter()
+        .find(|p| p.path == "posts/squatter.md")
+        .unwrap();
+    assert!(!page.explicit_id);
+    assert_eq!(
+        page.imported_from, None,
+        "a path squatter must not inherit migration provenance"
+    );
+    assert!(activity_has(&wb, "Page identities pinned"));
 }
 
 #[test]

@@ -55,13 +55,16 @@ fn test_delivery(root: &Path, mode: WatchMode, wb: &Workbench) -> LiveDelivery {
     let engine = Arc::new(engine);
     let inbox = wb.inbox();
     let epoch = Arc::new(AtomicU64::new(1));
-    let resyncer = Arc::new(Resyncer::spawn(
-        engine.clone(),
-        inbox.clone(),
-        epoch.clone(),
-    ));
+    let scan_sched = Arc::new(EngineScheduler::new(engine.clone(), SeatPolicy::StopWatch));
+    let scan_inbox = inbox.clone();
+    let scan_epoch = epoch.clone();
+    let resync_scan_sched = scan_sched.clone();
+    let resyncer = Arc::new(Resyncer::spawn_with(move || {
+        scan_disk_truth(&resync_scan_sched, &scan_inbox, &scan_epoch);
+    }));
     LiveDelivery {
         engine,
+        sched: SchedulerRef::Strong(scan_sched),
         inbox,
         epoch,
         resyncer,

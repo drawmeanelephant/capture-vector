@@ -24,6 +24,24 @@ pub struct Selection { pub account: AccountId, pub mailbox: String,
 Noun-view registry with a mandatory generic fallback; a test asserts
 every produced kind has a registered view.
 
+Page identity amendment: a durable page `StableId` is the page's explicit
+Boris `id` frontmatter value. Boris's omitted-`id` fallback is computed
+from the current content path, so before Capture Vector pins it that
+string is only provisional identity, not a stable reference. On first
+observation and on every disk-truth resync of a write-capable workspace,
+Capture Vector writes the current fallback verbatim into `id:` through
+the fingerprinted staged mutation port. That write is semantic-preserving
+— Boris was already using the same entity id for wikilinks, parents, and
+output routes — and it is journal-visible as a pages-lane event. Once
+pinned, an external rename changes only the path; selection, research
+backlinks, and finding snoozes continue to key off the unchanged
+`StableId`. If pinning is impossible or is ambiguous because migration
+provenance already names that fallback id, the fallback remains
+provisional. It may keep disk content browsable, but no cross-rename
+guarantee attaches to it, and provenance must never attach to such a
+path squatter. Identity cannot be recovered retroactively for a rename
+that happened before Capture Vector first observed and pinned the page.
+
 ## Events & dataflow (`cv-core::events`)
 
 ```rust

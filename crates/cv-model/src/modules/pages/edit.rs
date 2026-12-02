@@ -167,9 +167,14 @@ pub fn set_parent(text: &str, parent: Option<&str>) -> Result<String, String> {
 }
 
 /// A Boris-conformant Markdown draft using only closed frontmatter keys.
-/// No `id` is written: Boris derives the same id from the new page's path.
-pub fn new_page(title: &str, parent: Option<&str>) -> Result<String, String> {
-    let mut out = format!("---\ntitle: {}\n", quoted("title", title)?);
+/// The effective id is written explicitly at creation so the page's noun
+/// identity never depends on its filesystem path.
+pub fn new_page(title: &str, parent: Option<&str>, id: &str) -> Result<String, String> {
+    let mut out = format!(
+        "---\nid: {}\ntitle: {}\n",
+        quoted("page id", id)?,
+        quoted("title", title)?
+    );
     if let Some(p) = parent {
         out.push_str(&format!("parent: {}\n", quoted("parent", p)?));
     }
@@ -270,12 +275,16 @@ mod tests {
     }
 
     #[test]
-    fn new_pages_use_closed_keys_and_leave_id_path_derived() {
+    fn new_pages_use_closed_keys_and_pin_their_effective_id() {
         assert_eq!(
-            new_page("Getting Started", Some("index")).unwrap(),
-            "---\ntitle: \"Getting Started\"\nparent: \"index\"\n---\n\n# Getting Started\n"
+            new_page("Getting Started", Some("index"), "guides/getting-started").unwrap(),
+            "---\nid: \"guides/getting-started\"\ntitle: \"Getting Started\"\nparent: \"index\"\n---\n\n# Getting Started\n"
         );
-        assert!(!new_page("Solo", None).unwrap().contains("id:"));
+        assert!(
+            new_page("Solo", None, "solo")
+                .unwrap()
+                .contains("id: \"solo\"")
+        );
     }
 
     #[test]

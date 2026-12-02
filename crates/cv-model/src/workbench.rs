@@ -357,6 +357,10 @@ impl Workbench {
                         changed |= match m {
                             Inbound::Envelope(env) => self.commit(&env, seq),
                             Inbound::Snapshot(snap) => self.load_snapshot(&snap),
+                            Inbound::Pages(ev) => match self.local_envelope(AppEvent::Pages(ev)) {
+                                Some(env) => self.commit(&env, seq),
+                                None => false,
+                            },
                             Inbound::Watch(h) => {
                                 self.stop_watch();
                                 self.session.replace_watch(h);

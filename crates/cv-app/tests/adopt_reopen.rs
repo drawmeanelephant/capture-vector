@@ -786,6 +786,7 @@ B
         let mut wb = cv_app::init();
         open_apply(&mut wb, ws_a.clone(), &env_a, "first boot starts");
         wait_boot(&mut wb, &ws_a, "first boot");
+        wait_for_watch(&mut wb, &ws_a, "first watch");
         write(&boris_dir.path().join("verbs/validate/hold"), b"");
         let worker = cv_app::migrate::adopt::adopt(
             &mut wb,

@@ -61,7 +61,10 @@ one-way; `cv-store` never depends on the process-owning engine.
    similar variants let lanes add events without editing one central enum
    for every change.
 4. **Stable IDs are not paths.** Paths can rename; nouns cannot. Selection,
-   backlinks, snoozes, and lifecycle state key off stable identities.
+   backlinks, snoozes, and lifecycle state key off stable identities. For
+   pages, that identity is explicit Boris `id` frontmatter; Capture Vector
+   pins an omitted path-derived fallback verbatim before relying on it, so
+   later external renames do not rewrite the noun.
 5. **`.cv/` is evidence, not content metadata.** Notes, lifecycle, and
    provenance live in the sidecar. Boris frontmatter remains closed; adding
    app-owned keys there produces real engine failures.
