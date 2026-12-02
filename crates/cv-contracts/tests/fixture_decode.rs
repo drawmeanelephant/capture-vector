@@ -492,3 +492,113 @@ fn duplicate_tags_decode_verbatim() {
         .unwrap();
     assert_eq!(satellite.tags, ["repeat", "other", "repeat"]);
 }
+
+#[test]
+fn every_captured_publication_profile_decodes_as_schema_one() {
+    use cv_contracts::profile::{InputFormat, PROFILE_FORMAT, decode_publication_profile};
+
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for entry in std::fs::read_dir(fixtures().join("corpus-src")).unwrap() {
+        let path = entry.unwrap().path().join("boris.json");
+        if path.exists() {
+            paths.push(path);
+        }
+    }
+    paths.push(fixtures().join("captures/init/docs/tree/boris.json"));
+    paths.push(fixtures().join("captures/init/docs/tree/standard-site.json"));
+    paths.sort();
+    assert!(
+        paths.len() >= 6,
+        "expected pinned real publication profiles"
+    );
+
+    for path in paths {
+        let bytes = std::fs::read(&path).unwrap();
+        let profile =
+            decode_publication_profile(&bytes).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+        assert_eq!(profile.format, PROFILE_FORMAT);
+        assert_eq!(profile.schema_version, 1);
+        assert_eq!(profile.input.as_deref(), Some("content"));
+        assert!(!matches!(profile.input_format, Some(InputFormat::Unknown)));
+    }
+}
+
+#[test]
+fn publication_profile_version_and_shape_drift_fail_closed() {
+    use cv_contracts::profile::{ProfileDecodeError, decode_publication_profile};
+
+    let raw = std::fs::read(fixtures().join("corpus-src/happy/boris.json")).unwrap();
+    let mut value: Value = serde_json::from_slice(&raw).unwrap();
+    value["schema_version"] = Value::from(2);
+    assert!(matches!(
+        decode_publication_profile(serde_json::to_string(&value).unwrap().as_bytes()),
+        Err(ProfileDecodeError::UnsupportedSchemaVersion(2))
+    ));
+
+    let mut value: Value = serde_json::from_slice(&raw).unwrap();
+    value["targets"][0]["output"] = Value::from(7);
+    assert!(matches!(
+        decode_publication_profile(serde_json::to_string(&value).unwrap().as_bytes()),
+        Err(ProfileDecodeError::Json(_))
+    ));
+}
+
+#[test]
+fn authority_oracle_decodes_and_evidence_is_internally_complete() {
+    use cv_contracts::authority::{
+        AUTHORITY_ORACLE_FORMAT, AUTHORITY_ORACLE_SCHEMA_VERSION, decode_authority_oracle,
+    };
+
+    let bytes = std::fs::read(fixtures().join("boris-authority-oracle.json")).unwrap();
+    let oracle = decode_authority_oracle(&bytes).unwrap();
+    assert_eq!(oracle.format, AUTHORITY_ORACLE_FORMAT);
+    assert_eq!(oracle.schema_version, AUTHORITY_ORACLE_SCHEMA_VERSION);
+    assert_eq!(oracle.generator, "scripts/capture-authority-oracle.py");
+    assert!(
+        oracle.probes.len() >= 20,
+        "capture matrix must carry mode and transient probes"
+    );
+    assert!(
+        oracle
+            .probes
+            .iter()
+            .all(|probe| probe.surviving_sentinels.is_empty()),
+        "a surviving sentinel means the oracle recorded a path outside pinned write authority"
+    );
+
+    let probe_ids: std::collections::BTreeSet<&str> = oracle
+        .probes
+        .iter()
+        .map(|probe| probe.id.as_str())
+        .collect();
+    let mut evidence = Vec::new();
+    evidence.extend(
+        oracle
+            .cli
+            .output_flags
+            .iter()
+            .flat_map(|f| f.evidence.iter()),
+    );
+    evidence.extend(
+        oracle
+            .cli
+            .assignment_output_flags
+            .iter()
+            .flat_map(|f| f.evidence.iter()),
+    );
+    evidence.extend(
+        oracle
+            .cli
+            .boolean_outputs
+            .iter()
+            .flat_map(|f| f.evidence.iter()),
+    );
+    evidence.extend(oracle.output_kinds.iter().flat_map(|f| f.evidence.iter()));
+    evidence.extend(oracle.profile.evidence.iter());
+    for id in evidence {
+        assert!(
+            probe_ids.contains(id.as_str()),
+            "missing oracle probe evidence {id}"
+        );
+    }
+}
