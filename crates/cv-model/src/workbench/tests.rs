@@ -1,6 +1,7 @@
 use super::*;
 use crate::modules::audit::{self, LinkAuditEvidence};
 use crate::modules::migrate::{self, ImportRun, Imports, MemoryPort, RunStatus};
+use cv_core::events::SessionId;
 
 #[test]
 fn palette_enablement_tracks_row_selection_before_any_command_runs() {

@@ -20,6 +20,7 @@ use crate::workspace_key::WorkspaceKey;
 mod commands;
 mod delivery;
 mod disclosure;
+mod event_journal;
 mod input;
 mod navigation;
 mod outcome_retention;
@@ -27,17 +28,17 @@ mod outcome_router;
 mod status_ops;
 mod viewport;
 use cv_core::engine::{CancelToken, EventSink, WatchHandle};
+use cv_core::events::AppEvent;
 use cv_core::events::Envelope;
 use cv_core::events::shell::{DegradedReason, ShellEvent};
-use cv_core::events::{AppEvent, Cursor, EventId, SessionId, SnapshotEpoch};
-use cv_core::id::{StableId, WorkspaceId};
-use cv_core::store::{Namespace, Store};
+use cv_core::store::Store;
 use delivery::{EventQueue, Queued};
 pub use delivery::{Inbound, Inbox, Waker};
 pub use disclosure::ValueExpansionKey;
+use event_journal::{CommitKind, EventJournal, JournalOutcomeState};
 use input::PrimaryHold;
 pub use input::{KeyInput, KeyPress, Modifiers, PrimaryKey, ShellRequest};
-use outcome_retention::{MAX_PENDING_OUTCOME_BYTES, MAX_PENDING_OUTCOMES, digest};
+use outcome_retention::{MAX_PENDING_OUTCOME_BYTES, MAX_PENDING_OUTCOMES};
 use outcome_router::OutcomeRouter;
 pub use outcome_router::OutcomeSink;
 use std::collections::{BTreeMap, BTreeSet};
@@ -157,34 +158,16 @@ pub struct Workbench {
     notice_tx: Sender<ShellNotice>,
     notice_rx: Receiver<ShellNotice>,
     outcomes: OutcomeRouter,
-    /// `(event_id, envelope digest)` — the contract's idempotency key.
-    seen: BTreeSet<(String, u64)>,
-    /// Applied but not yet journaled (store write failed); retried on replay.
-    unjournaled: BTreeSet<String>,
-    /// Journal writes accepted by the store whose durable outcomes are
-    /// still in flight. Replays do not enqueue a second copy of these.
-    journal_pending: BTreeSet<String>,
+    journal: EventJournal,
     events: EventQueue,
     store: Option<Box<dyn Store>>,
     pub(crate) secrets: Option<Box<dyn SecretPort>>,
     watch: Option<Box<dyn WatchHandle>>,
     index_rebuild_requested: bool,
-    local_seq: u64,
-    local_session: SessionId,
-    store_generation: u64,
     /// Latest `open_workspace` request on this shell. Preparation workers
     /// and parked prepared state read it to detect supersession; only the
     /// UI thread mints new values.
     open_gen: Arc<AtomicU64>,
-}
-
-fn mint_local_session() -> SessionId {
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    let n = COUNTER.fetch_add(1, Ordering::SeqCst) + 1;
-    SessionId(format!("shell-{:x}-{:x}-{n:x}", std::process::id(), nanos))
 }
 
 impl Workbench {
@@ -229,17 +212,12 @@ impl Workbench {
             notice_tx,
             notice_rx,
             outcomes: OutcomeRouter::new(),
-            seen: BTreeSet::new(),
-            unjournaled: BTreeSet::new(),
-            journal_pending: BTreeSet::new(),
+            journal: EventJournal::new(),
             events: EventQueue::new(),
             store: None,
             secrets: None,
             watch: None,
             index_rebuild_requested: false,
-            local_seq: 0,
-            local_session: mint_local_session(),
-            store_generation: 0,
             open_gen: Arc::new(AtomicU64::new(0)),
         }
     }
@@ -280,9 +258,7 @@ impl Workbench {
     /// installing a store is pure ownership transfer. Late outcomes from
     /// the previous generation are ignored.
     fn install_store(&mut self, store: Box<dyn Store>) {
-        self.store_generation += 1;
-        self.journal_pending.clear();
-        self.unjournaled.clear();
+        self.journal.install_store();
         self.store = Some(store);
     }
 
@@ -370,9 +346,7 @@ impl Workbench {
         self.active = 0;
         self.app = AppState::default();
         self.workspace_opened_empty = false;
-        self.seen.clear();
-        self.unjournaled.clear();
-        self.journal_pending.clear();
+        self.journal.reset();
         self.sections_flipped.clear();
         self.values_expanded.clear();
         self.palette = Palette::default();
@@ -495,27 +469,8 @@ impl Workbench {
 
     fn journal(&mut self, env: &Envelope) {
         let Some(store) = &self.store else { return };
-        let id = env.event_id.0.clone();
-        if self.journal_pending.contains(&id) {
-            return;
-        }
-        let doc = serde_json::to_value(env).unwrap_or(serde_json::Value::Null);
-        let generation = self.store_generation;
         let outcome_inbox = self.inbox();
-        let outcome_id = id.clone();
-        self.journal_pending.insert(id.clone());
-        store.put(
-            &Namespace(JOURNAL.into()),
-            &StableId(id),
-            &doc,
-            Box::new(move |result| {
-                outcome_inbox.send(Inbound::JournalOutcome {
-                    store_generation: generation,
-                    event_id: outcome_id,
-                    result: result.map_err(|e| e.to_string()),
-                });
-            }),
-        );
+        self.journal.write(env, store.as_ref(), outcome_inbox);
     }
 
     fn journal_outcome(
@@ -524,36 +479,33 @@ impl Workbench {
         event_id: String,
         result: Result<(), String>,
     ) -> bool {
-        if store_generation != self.store_generation || !self.journal_pending.remove(&event_id) {
-            return false;
-        }
-        match result {
-            Ok(()) => {
-                self.unjournaled.remove(&event_id);
-            }
-            Err(_) => {
-                self.unjournaled.insert(event_id);
+        match self.journal.finish(store_generation, &event_id, result) {
+            JournalOutcomeState::Ignored => false,
+            JournalOutcomeState::Durable => true,
+            JournalOutcomeState::Failed => {
                 self.app.degraded = Some(DegradedReason::StoreCorrupt);
+                true
             }
         }
-        true
     }
 
     /// Durable journal writes whose outcomes have not reached the shell.
     /// Tests and Doctor evidence use this as a quiescence signal; production
     /// rendering must not wait for it to become zero.
     pub fn journal_pending(&self) -> usize {
-        self.journal_pending.len()
+        self.journal.pending_len()
     }
 
     fn commit(&mut self, env: &Envelope, causal: u64) -> bool {
-        if !self.seen.insert((env.event_id.0.clone(), digest(env))) {
-            if self.unjournaled.contains(&env.event_id.0) {
-                self.journal(env);
+        match self.journal.classify(env) {
+            CommitKind::Duplicate { retry_journal } => {
+                if retry_journal {
+                    self.journal(env);
+                }
+                return false;
             }
-            return false;
+            CommitKind::New => self.journal(env),
         }
-        self.journal(env);
         let mut changed = cascade::dispatch(&mut self.app, env);
         for m in self.registry.iter_mut() {
             changed |= m.ingest_stamped(env, causal);
@@ -616,24 +568,17 @@ impl Workbench {
     }
 
     fn local_envelope(&mut self, payload: AppEvent) -> Option<Envelope> {
-        let Some(seq) = self.local_seq.checked_add(1) else {
-            self.app.degraded = Some(DegradedReason::StoreCorrupt);
-            self.status = "local shell event sequence is exhausted; reopen the workspace to start a fresh session without reusing event keys".into();
-            return None;
-        };
-        self.local_seq = seq;
-        Some(Envelope {
-            cause: None,
-            workspace: WorkspaceId("local".into()),
-            snapshot_epoch: SnapshotEpoch(self.app.snapshot_epoch),
-            build_id: None,
-            cursor: Cursor {
-                session: self.local_session.clone(),
-                seq,
-            },
-            event_id: EventId(format!("{}-{seq}", self.local_session.0)),
-            payload,
-        })
+        match self
+            .journal
+            .local_envelope(self.app.snapshot_epoch, payload)
+        {
+            Ok(env) => Some(env),
+            Err(()) => {
+                self.app.degraded = Some(DegradedReason::StoreCorrupt);
+                self.status = "local shell event sequence is exhausted; reopen the workspace to start a fresh session without reusing event keys".into();
+                None
+            }
+        }
     }
 
     fn degraded_envelope(&mut self, reason: DegradedReason) -> Option<Envelope> {
