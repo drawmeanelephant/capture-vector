@@ -173,6 +173,8 @@ pub struct LinkAuditEvidence {
 /// Heuristic by construction and therefore can never block publishing.
 pub const LINK_AUDIT_PACK: &str = "migration-lab-link-audit";
 
+const MERGE_DRIVEN_PACKS: &[&str] = &[boris_check::PACK, LINK_AUDIT_PACK];
+
 fn link_audit_finding(run_id: &str, f: &LinkAuditEvidence) -> AuditFinding {
     let subject = NounId {
         account: AccountId("local".into()),
@@ -461,8 +463,8 @@ impl AuditModule {
             next.push(Entry { id, af, state });
         }
         for (_, mut e) in prev {
-            // Boris check findings change only when check runs again.
-            if e.af.pack == boris_check::PACK {
+            // Merge-driven findings change only when their owning pack merges again.
+            if MERGE_DRIVEN_PACKS.contains(&e.af.pack.as_str()) {
                 next.push(e);
                 continue;
             }

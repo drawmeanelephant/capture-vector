@@ -359,6 +359,35 @@ fn link_audit_lifecycle_survives_a_later_run_with_the_same_finding() {
 }
 
 #[test]
+fn link_audit_rows_survive_a_rebuild() {
+    let mut m = module(vec![]);
+    m.merge_link_audit("import-1-link-audit", &[link_evidence()]);
+    m.ingest(&built(1));
+    let e = m
+        .entries()
+        .iter()
+        .find(|e| e.af.pack == LINK_AUDIT_PACK)
+        .unwrap();
+    assert_eq!(e.state, FindingLifecycle::Open);
+}
+
+#[test]
+fn snoozed_link_audit_rows_stay_snoozed_across_a_rebuild() {
+    let mut m = module(vec![]);
+    m.merge_link_audit("import-1-link-audit", &[link_evidence()]);
+    let key = m.entries.first().unwrap().id.clone();
+    m.select(Some(&key));
+    m.run("audit.snooze");
+    m.ingest(&built(1));
+    let e = m
+        .entries()
+        .iter()
+        .find(|e| e.af.pack == LINK_AUDIT_PACK)
+        .unwrap();
+    assert_eq!(e.state, FindingLifecycle::Ignored);
+}
+
+#[test]
 fn an_empty_link_audit_result_marks_prior_rows_fixed() {
     let mut m = AuditModule::new(Box::new(port(Vec::new())), default_ruleset());
     m.merge_link_audit("import-1-link-audit", &[link_evidence()]);
