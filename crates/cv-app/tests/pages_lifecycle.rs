@@ -122,6 +122,9 @@ fn boot_workspace(
     wait_for(&mut wb, "initial build", |wb| {
         activity_has(wb, "Build succeeded")
     });
+    wait_for(&mut wb, "identity pinning", |wb| {
+        activity_has(wb, "Page identities pinned")
+    });
     (ws, bin_dir, recent, wb)
 }
 
