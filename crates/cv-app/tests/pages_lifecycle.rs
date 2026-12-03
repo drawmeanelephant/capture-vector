@@ -177,6 +177,13 @@ fn wait_for(wb: &mut Workbench, what: &str, mut f: impl FnMut(&Workbench) -> boo
     }
 }
 
+fn wait_for_identity_pin(root: &Path, rel: &str, wb: &mut Workbench) {
+    let disk = root.join("content").join(rel);
+    wait_for(wb, "identity pinning", |_| {
+        std::fs::read_to_string(&disk).is_ok_and(|text| text.contains("\nid:"))
+    });
+}
+
 fn seed_page_backlink(root: &Path) -> StableId {
     let (mut research, _) = cv_notes::disk::open(
         root,
@@ -614,6 +621,7 @@ fn rename_stale_source_reasks_without_moving() {
     let (ws, _bin, _recent, mut wb) = booted();
     let old = "guides/getting-started.md";
     let new = "guides/stale-target.md";
+    wait_for_identity_pin(ws.path(), old, &mut wb);
     wb.select_key(old);
     wb.run_command("pages.rename");
     let disk = ws.path().join("content").join(old);
@@ -777,6 +785,7 @@ fn clean_editor_case_variant_reloads_after_reparent_where_case_aliases() {
 fn delete_stale_source_reasks_without_removing() {
     let (ws, _bin, _recent, mut wb) = booted();
     let rel = "guides/publishing.md";
+    wait_for_identity_pin(ws.path(), rel, &mut wb);
     wb.select_key(rel);
     wb.run_command("pages.delete");
     let disk = ws.path().join("content").join(rel);
