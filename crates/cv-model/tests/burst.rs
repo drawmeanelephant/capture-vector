@@ -8,8 +8,8 @@ use cv_core::events::{AppEvent, BuildId, Cursor, Envelope, EventId, SessionId, S
 use cv_core::id::WorkspaceId;
 use cv_model::command::{CommandSpec, Intent};
 use cv_model::module::{
-    Module, ModuleSpec, NavModel, PageRecord, ProjectSnapshot, ReadingModel, Registry, RowModel,
-    Slot,
+    CommandPort, EventIngestPort, InspectorModel, Module, ModuleRegistration, ModuleSpec, NavModel,
+    PageRecord, ProjectSnapshot, ReadingModel, Registry, RowModel, Slot, SnapshotLoadPort,
 };
 use cv_model::status::StatusNotice;
 use cv_model::workbench::{Inbound, Workbench};
@@ -32,18 +32,6 @@ impl Module for Recorder {
             slot: Slot::Extra,
         }
     }
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        self.log.lock().unwrap().push(env.event_id.0.clone());
-        true
-    }
-    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
-        self.log
-            .lock()
-            .unwrap()
-            .push(format!("load {}", snap.epoch));
-        self.rows = snap.pages.iter().map(|p| p.path.clone()).collect();
-        true
-    }
     fn nav(&self) -> NavModel {
         NavModel::default()
     }
@@ -62,6 +50,30 @@ impl Module for Recorder {
             ..Default::default()
         }
     }
+    fn inspector(&self, _key: &str) -> InspectorModel {
+        InspectorModel::default()
+    }
+}
+
+impl EventIngestPort for Recorder {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        self.log.lock().unwrap().push(env.event_id.0.clone());
+        true
+    }
+}
+
+impl SnapshotLoadPort for Recorder {
+    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
+        self.log
+            .lock()
+            .unwrap()
+            .push(format!("load {}", snap.epoch));
+        self.rows = snap.pages.iter().map(|p| p.path.clone()).collect();
+        true
+    }
+}
+
+impl CommandPort for Recorder {
     fn commands(&self) -> Vec<CommandSpec> {
         vec![
             CommandSpec::new("recorder.prepend", "Prepend a row"),
@@ -81,10 +93,16 @@ impl Module for Recorder {
 fn recorder() -> (Workbench, Log) {
     let log = Log::default();
     let mut r = Registry::default();
-    r.register(Box::new(Recorder {
-        log: log.clone(),
-        rows: vec![],
-    }))
+    r.register(
+        ModuleRegistration::new(Recorder {
+            log: log.clone(),
+            rows: vec![],
+        })
+        .with_event_ingest()
+        .with_snapshot_load()
+        .with_commands()
+        .build(),
+    )
     .unwrap();
     (Workbench::new(r), log)
 }

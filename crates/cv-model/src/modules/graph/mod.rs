@@ -13,9 +13,13 @@ use crate::command::{CommandSpec, Intent};
 use crate::dialog::{ActionTone, DialogAnswer, DialogKind, DialogSpec, Field};
 use crate::graph::{GraphNavIndex, RelationDirection};
 use crate::module::{
-    Chip, GraphProjection, GraphProjectionAvailability, InspectorModel, Link, Module, ModuleSpec,
-    NavCache, NavItem, NavModel, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel,
-    Slot, Tone,
+    Chip, GraphProjection, GraphProjectionAvailability, InspectorModel, Link, Module,
+    ModuleRegistration, ModuleSpec, NavCache, NavItem, NavModel, ProjectSnapshot, ReadingLine,
+    ReadingModel, Registry, RowModel, Slot, Tone,
+};
+use crate::module::{
+    CommandPort, DialogPort, EventIngestPort, NounAttrProjectionPort, NounProjectionPort,
+    RowReferencePort, SelectionInputPort, SnapshotLoadPort, StableNounProjectionPort, ViewportPort,
 };
 use crate::viewport::{
     Camera, LayoutNode, LayoutRelation, ViewportDragPhase, ViewportInput, ViewportInputOutcome,
@@ -51,8 +55,21 @@ pub const INCOMING_COMMAND: &str = "graph.relation.incoming";
 pub const OUTGOING_COMMAND: &str = "graph.relation.outgoing";
 
 pub fn register(r: &mut Registry) {
-    r.register(Box::new(GraphModule::default()))
-        .expect("graph module id is unique");
+    r.register(
+        ModuleRegistration::new(GraphModule::default())
+            .with_event_ingest()
+            .with_snapshot_load()
+            .with_noun_projection()
+            .with_stable_noun_projection()
+            .with_noun_attr_projection()
+            .with_selection_input()
+            .with_commands()
+            .with_dialogs()
+            .with_viewport()
+            .with_row_references()
+            .build(),
+    )
+    .expect("graph module id is unique");
 }
 
 /// A semantic neighbor of one page. `direction` is the orientation already
@@ -584,29 +601,6 @@ impl Module for GraphModule {
         }
     }
 
-    fn ingest(&mut self, _env: &Envelope) -> bool {
-        false
-    }
-
-    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
-        let projection_changed = self.projection != snap.graph_projection;
-        self.projection = snap.graph_projection.clone();
-        let update = self.index.update(snap.ir_graph.clone());
-        if !update.changed {
-            if projection_changed {
-                self.invalidate_navigation();
-            }
-            return projection_changed;
-        }
-        self.rebuild_order();
-        self.rebuild_layout();
-        self.repair_identity();
-        self.reset_cameras();
-        self.refresh_search();
-        self.invalidate_navigation();
-        true
-    }
-
     fn nav(&self) -> NavModel {
         self.nav_cache.get_or_build(|| NavModel {
             items: vec![
@@ -822,39 +816,163 @@ impl Module for GraphModule {
             ..InspectorModel::default()
         }
     }
+}
 
+impl EventIngestPort for GraphModule {
+    fn ingest(&mut self, _env: &Envelope) -> bool {
+        false
+    }
+}
+
+impl SnapshotLoadPort for GraphModule {
+    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
+        let projection_changed = self.projection != snap.graph_projection;
+        self.projection = snap.graph_projection.clone();
+        let update = self.index.update(snap.ir_graph.clone());
+        if !update.changed {
+            if projection_changed {
+                self.invalidate_navigation();
+            }
+            return projection_changed;
+        }
+        self.rebuild_order();
+        self.rebuild_layout();
+        self.repair_identity();
+        self.reset_cameras();
+        self.refresh_search();
+        self.invalidate_navigation();
+        true
+    }
+}
+
+impl NounProjectionPort for GraphModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         self.index.noun(AccountId("local".into()), key)
     }
+}
 
+impl StableNounProjectionPort for GraphModule {
     fn key_for(&self, noun: &NounId) -> Option<String> {
         self.index.key_for_noun(noun).map(|stable| stable.0)
     }
+}
 
-    fn contains(&self, key: &str) -> bool {
-        self.index.node(key).is_some()
+impl NounAttrProjectionPort for GraphModule {
+    fn attr_rows(&self) -> Vec<NounAttrRow> {
+        self.index
+            .nodes()
+            .filter_map(|node| {
+                let noun = self.noun(node.id)?;
+                let text = |s: &str| AttrValue::Text(s.into());
+                let mut fields = BTreeMap::new();
+                fields.insert("page_id".into(), text(node.id));
+                if let Some(title) = node.title {
+                    fields.insert("title".into(), text(title));
+                }
+                fields.insert("role".into(), text(node.role.as_str()));
+                fields.insert("tags".into(), text(&node.tags.join(",")));
+                fields.insert(
+                    "relation_kinds".into(),
+                    text(
+                        &self
+                            .index
+                            .relations_of(node.id, RelationDirection::Any)
+                            .map(|r| r.kind.as_str())
+                            .collect::<BTreeSet<_>>()
+                            .into_iter()
+                            .collect::<Vec<_>>()
+                            .join(","),
+                    ),
+                );
+                fields.insert("satellites".into(), AttrValue::Int(node.child_count as i64));
+                fields.insert("relations".into(), AttrValue::Int(node.degree.total as i64));
+                Some(NounAttrRow { noun, fields })
+            })
+            .collect()
     }
+}
 
-    fn source(&self, key: &str) -> Option<String> {
-        self.index.node(key).map(|node| node.source_path.into())
-    }
-
-    fn link(&self, key: &str) -> Option<Link> {
-        let node = self.index.node(key)?;
-        Some(Link {
-            module: crate::modules::pages::ID,
-            key: node.source_path.into(),
-            label: "Open in Pages".into(),
-        })
-    }
-
+impl SelectionInputPort for GraphModule {
     fn select(&mut self, key: Option<&str>) {
         self.selected = key.map(str::to_string);
         if let Some(key) = key.filter(|key| self.index.node(key).is_some()) {
             self.focus_on(key);
         }
     }
+}
 
+impl CommandPort for GraphModule {
+    fn commands(&self) -> Vec<CommandSpec> {
+        let mut commands = vec![
+            CommandSpec::new(SEARCH_COMMAND, "Graph: Search/filter…")
+                .chord("mod+f")
+                .disabled(self.no_graph()),
+            CommandSpec::new(CLEAR_SEARCH_COMMAND, "Graph: Clear search/filter").disabled(
+                if self.no_graph().is_some() {
+                    self.no_graph()
+                } else {
+                    (!self.filter.active()).then(|| "no graph filter is active".to_string())
+                },
+            ),
+        ];
+        commands.extend(self.movement_commands());
+        commands
+    }
+
+    fn run(&mut self, command: &str) -> Vec<Intent> {
+        match command {
+            SEARCH_COMMAND => vec![Intent::dialog(self.search_form(None))],
+            CLEAR_SEARCH_COMMAND => {
+                self.apply_filter(GraphFilter::default());
+                vec![Intent::outcome("graph filter cleared")]
+            }
+            PARENT_COMMAND => {
+                let target = self.parent_target();
+                self.move_to(target, "the focused page has no parent")
+            }
+            CHILD_COMMAND => {
+                let target = self.child_target();
+                self.move_to(target, "the focused page has no satellites")
+            }
+            SIBLING_PREVIOUS_COMMAND => {
+                let target = self.sibling_target(-1);
+                self.move_to(target, "the focused page has no siblings")
+            }
+            SIBLING_NEXT_COMMAND => {
+                let target = self.sibling_target(1);
+                self.move_to(target, "the focused page has no siblings")
+            }
+            INCOMING_COMMAND => {
+                let target = self.first_relation_neighbor(SemanticDirection::Incoming);
+                self.move_to(target, "the focused page has no incoming page relations")
+            }
+            OUTGOING_COMMAND => {
+                let target = self.first_relation_neighbor(SemanticDirection::Outgoing);
+                self.move_to(target, "the focused page has no outgoing page relations")
+            }
+            _ => vec![Intent::outcome(format!("unknown command {command}"))],
+        }
+    }
+}
+
+impl DialogPort for GraphModule {
+    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
+        if command != SEARCH_COMMAND || answer.action.is_none() {
+            return Vec::new();
+        }
+        let filter = Self::filter_from_answer(answer);
+        self.apply_filter(filter);
+        if !self.filter.active() {
+            return vec![Intent::outcome("graph filter cleared")];
+        }
+        match self.search_results.first().cloned() {
+            Some(first) => self.reveal(&first, SEARCH),
+            None => vec![Intent::outcome("graph filter matches no pages")],
+        }
+    }
+}
+
+impl ViewportPort for GraphModule {
     fn has_viewport(&self, _nav: Option<&str>) -> bool {
         self.index.graph().is_some() && !self.order.is_empty()
     }
@@ -944,104 +1062,23 @@ impl Module for GraphModule {
             }
         }
     }
+}
 
-    fn commands(&self) -> Vec<CommandSpec> {
-        let mut commands = vec![
-            CommandSpec::new(SEARCH_COMMAND, "Graph: Search/filter…")
-                .chord("mod+f")
-                .disabled(self.no_graph()),
-            CommandSpec::new(CLEAR_SEARCH_COMMAND, "Graph: Clear search/filter").disabled(
-                if self.no_graph().is_some() {
-                    self.no_graph()
-                } else {
-                    (!self.filter.active()).then(|| "no graph filter is active".to_string())
-                },
-            ),
-        ];
-        commands.extend(self.movement_commands());
-        commands
+impl RowReferencePort for GraphModule {
+    fn contains(&self, key: &str) -> bool {
+        self.index.node(key).is_some()
     }
 
-    fn run(&mut self, command: &str) -> Vec<Intent> {
-        match command {
-            SEARCH_COMMAND => vec![Intent::dialog(self.search_form(None))],
-            CLEAR_SEARCH_COMMAND => {
-                self.apply_filter(GraphFilter::default());
-                vec![Intent::outcome("graph filter cleared")]
-            }
-            PARENT_COMMAND => {
-                let target = self.parent_target();
-                self.move_to(target, "the focused page has no parent")
-            }
-            CHILD_COMMAND => {
-                let target = self.child_target();
-                self.move_to(target, "the focused page has no satellites")
-            }
-            SIBLING_PREVIOUS_COMMAND => {
-                let target = self.sibling_target(-1);
-                self.move_to(target, "the focused page has no siblings")
-            }
-            SIBLING_NEXT_COMMAND => {
-                let target = self.sibling_target(1);
-                self.move_to(target, "the focused page has no siblings")
-            }
-            INCOMING_COMMAND => {
-                let target = self.first_relation_neighbor(SemanticDirection::Incoming);
-                self.move_to(target, "the focused page has no incoming page relations")
-            }
-            OUTGOING_COMMAND => {
-                let target = self.first_relation_neighbor(SemanticDirection::Outgoing);
-                self.move_to(target, "the focused page has no outgoing page relations")
-            }
-            _ => vec![Intent::outcome(format!("unknown command {command}"))],
-        }
+    fn source(&self, key: &str) -> Option<String> {
+        self.index.node(key).map(|node| node.source_path.into())
     }
 
-    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
-        if command != SEARCH_COMMAND || answer.action.is_none() {
-            return Vec::new();
-        }
-        let filter = Self::filter_from_answer(answer);
-        self.apply_filter(filter);
-        if !self.filter.active() {
-            return vec![Intent::outcome("graph filter cleared")];
-        }
-        match self.search_results.first().cloned() {
-            Some(first) => self.reveal(&first, SEARCH),
-            None => vec![Intent::outcome("graph filter matches no pages")],
-        }
-    }
-
-    fn attr_rows(&self) -> Vec<NounAttrRow> {
-        self.index
-            .nodes()
-            .filter_map(|node| {
-                let noun = self.noun(node.id)?;
-                let text = |s: &str| AttrValue::Text(s.into());
-                let mut fields = BTreeMap::new();
-                fields.insert("page_id".into(), text(node.id));
-                if let Some(title) = node.title {
-                    fields.insert("title".into(), text(title));
-                }
-                fields.insert("role".into(), text(node.role.as_str()));
-                fields.insert("tags".into(), text(&node.tags.join(",")));
-                fields.insert(
-                    "relation_kinds".into(),
-                    text(
-                        &self
-                            .index
-                            .relations_of(node.id, RelationDirection::Any)
-                            .map(|r| r.kind.as_str())
-                            .collect::<BTreeSet<_>>()
-                            .into_iter()
-                            .collect::<Vec<_>>()
-                            .join(","),
-                    ),
-                );
-                fields.insert("satellites".into(), AttrValue::Int(node.child_count as i64));
-                fields.insert("relations".into(), AttrValue::Int(node.degree.total as i64));
-                Some(NounAttrRow { noun, fields })
-            })
-            .collect()
+    fn link(&self, key: &str) -> Option<Link> {
+        let node = self.index.node(key)?;
+        Some(Link {
+            module: crate::modules::pages::ID,
+            key: node.source_path.into(),
+            label: "Open in Pages".into(),
+        })
     }
 }

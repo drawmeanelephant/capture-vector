@@ -21,9 +21,10 @@ pub use facts::{
 };
 
 use crate::command::{CommandSpec, Intent};
+use crate::module::{ActivationPort, CommandPort, EventIngestPort, RowReferencePort};
 use crate::module::{
-    Chip, InspectorModel, Module, ModuleSpec, NavItem, NavModel, ReadingLine, ReadingModel,
-    Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
+    ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
 };
 use crate::modules::migrate::LabState;
 use cv_core::diagnostic::{Diagnostic, Severity};
@@ -54,8 +55,15 @@ pub fn installed() -> Feed {
 }
 
 pub fn register(r: &mut Registry) {
-    r.register(Box::new(DoctorModule::new(installed())))
-        .expect("doctor module id is unique");
+    r.register(
+        ModuleRegistration::new(DoctorModule::new(installed()))
+            .with_event_ingest()
+            .with_activation()
+            .with_commands()
+            .with_row_references()
+            .build(),
+    )
+    .expect("doctor module id is unique");
 }
 
 /// The last non-recoverable build failure and what it reported.
@@ -960,14 +968,6 @@ impl Module for DoctorModule {
         }
     }
 
-    fn activated(&mut self) {
-        self.feed.refresh_store();
-    }
-
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        self.watch.ingest(env)
-    }
-
     fn nav(&self) -> NavModel {
         NavModel {
             items: SECTIONS
@@ -1050,7 +1050,21 @@ impl Module for DoctorModule {
             lists: Vec::new(),
         }
     }
+}
 
+impl EventIngestPort for DoctorModule {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        self.watch.ingest(env)
+    }
+}
+
+impl ActivationPort for DoctorModule {
+    fn activated(&mut self) {
+        self.feed.refresh_store();
+    }
+}
+
+impl CommandPort for DoctorModule {
     fn commands(&self) -> Vec<CommandSpec> {
         let mut out = vec![CommandSpec::new(COPY_BUNDLE, "Copy Doctor support bundle")];
         if self.feed.get().store.root.is_some() {
@@ -1082,8 +1096,18 @@ impl Module for DoctorModule {
             Intent::Copy(text),
         ]
     }
+}
 
+impl RowReferencePort for DoctorModule {
     fn contains(&self, key: &str) -> bool {
         self.find(key).is_some()
+    }
+
+    fn link(&self, _key: &str) -> Option<Link> {
+        None
+    }
+
+    fn source(&self, _key: &str) -> Option<String> {
+        None
     }
 }

@@ -17,8 +17,12 @@ mod wizard;
 use crate::command::{CommandSpec, Intent};
 use crate::dialog::DialogAnswer;
 use crate::module::{
-    Chip, InspectorModel, Module, ModuleSpec, NavItem, NavModel, ReadingLine, ReadingModel,
-    Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
+    ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
+};
+use crate::module::{
+    CommandPort, DialogPort, EventIngestPort, ImportHandoffPort, NounAttrProjectionPort,
+    NounProjectionPort, RailBadgePort, RowReferencePort, SelectionInputPort,
 };
 use cv_core::events::Envelope;
 use cv_core::id::{AccountId, AttrValue, NounAttrRow, NounId, NounKind, StableId, noun_kind};
@@ -342,8 +346,20 @@ pub fn register(r: &mut Registry) {
     let port = SEED
         .with(|s| s.borrow_mut().take())
         .unwrap_or_else(|| Box::new(MemoryPort::default()));
-    r.register(Box::new(MigrateModule::new(port)))
-        .expect("migrate module id is unique");
+    r.register(
+        ModuleRegistration::new(MigrateModule::new(port))
+            .with_event_ingest()
+            .with_noun_projection()
+            .with_noun_attr_projection()
+            .with_selection_input()
+            .with_commands()
+            .with_dialogs()
+            .with_import_handoff()
+            .with_row_references()
+            .with_rail_badge()
+            .build(),
+    )
+    .expect("migrate module id is unique");
 }
 
 const LAB_KEY: &str = "lab";
@@ -847,10 +863,6 @@ impl Module for MigrateModule {
         }
     }
 
-    fn ingest(&mut self, _env: &Envelope) -> bool {
-        false
-    }
-
     fn nav(&self) -> NavModel {
         let n = |key: &str, label: &str, count: usize| NavItem {
             key: key.into(),
@@ -1046,15 +1058,56 @@ impl Module for MigrateModule {
             _ => InspectorModel::default(),
         }
     }
+}
 
+impl EventIngestPort for MigrateModule {
+    fn ingest(&mut self, _env: &Envelope) -> bool {
+        false
+    }
+}
+
+impl NounProjectionPort for MigrateModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         self.noun_of(key)
     }
+}
 
+impl NounAttrProjectionPort for MigrateModule {
+    fn attr_rows(&self) -> Vec<NounAttrRow> {
+        let t = |s: &str| AttrValue::Text(s.into());
+        let mut out = Vec::new();
+        for r in &self.imports.runs {
+            let mut f = BTreeMap::new();
+            f.insert("mode".into(), t(&r.mode));
+            f.insert("status".into(), t(r.status.label()));
+            f.insert("source".into(), t(&r.source));
+            f.insert("review_items".into(), AttrValue::Int(r.review.len() as i64));
+            f.insert("readable".into(), AttrValue::Bool(r.problem.is_none()));
+            if let Some(n) = self.noun_of(&run_key(&r.id)) {
+                out.push(NounAttrRow { noun: n, fields: f });
+            }
+            for i in &r.review {
+                let mut f = BTreeMap::new();
+                f.insert("run".into(), t(&r.id));
+                f.insert("class".into(), t(&i.class));
+                f.insert("triage".into(), t(i.state.label()));
+                f.insert("construct".into(), t(&i.construct));
+                if let Some(n) = self.noun_of(&item_key(&r.id, &i.id)) {
+                    out.push(NounAttrRow { noun: n, fields: f });
+                }
+            }
+        }
+        out
+    }
+}
+
+impl SelectionInputPort for MigrateModule {
     fn select(&mut self, key: Option<&str>) {
         self.selected = key.map(str::to_string);
     }
+}
 
+impl CommandPort for MigrateModule {
     fn commands(&self) -> Vec<CommandSpec> {
         vec![
             CommandSpec::new(NEW, "New import…").disabled(self.new_unavailable()),
@@ -1092,7 +1145,9 @@ impl Module for MigrateModule {
             _ => Vec::new(),
         }
     }
+}
 
+impl DialogPort for MigrateModule {
     fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
         match command {
             ADOPT => self.adopt_answer(answer),
@@ -1100,7 +1155,9 @@ impl Module for MigrateModule {
             _ => self.answer_wizard(command, answer),
         }
     }
+}
 
+impl ImportHandoffPort for MigrateModule {
     fn import_started(&mut self, requested: &str, job: &crate::command::ImportJob) -> Vec<Intent> {
         self.retarget_started_import(requested, job)
     }
@@ -1108,40 +1165,25 @@ impl Module for MigrateModule {
     fn import_finished(&mut self, job: &crate::command::ImportJob) -> Vec<Intent> {
         self.finish_import_job(job)
     }
+}
 
+impl RowReferencePort for MigrateModule {
     fn contains(&self, key: &str) -> bool {
         self.target(key).is_some()
     }
 
+    fn link(&self, _key: &str) -> Option<Link> {
+        None
+    }
+
+    fn source(&self, _key: &str) -> Option<String> {
+        None
+    }
+}
+
+impl RailBadgePort for MigrateModule {
     fn badge(&self) -> Option<u64> {
         let n = self.open_items() as u64;
         (n > 0).then_some(n)
-    }
-
-    fn attr_rows(&self) -> Vec<NounAttrRow> {
-        let t = |s: &str| AttrValue::Text(s.into());
-        let mut out = Vec::new();
-        for r in &self.imports.runs {
-            let mut f = BTreeMap::new();
-            f.insert("mode".into(), t(&r.mode));
-            f.insert("status".into(), t(r.status.label()));
-            f.insert("source".into(), t(&r.source));
-            f.insert("review_items".into(), AttrValue::Int(r.review.len() as i64));
-            f.insert("readable".into(), AttrValue::Bool(r.problem.is_none()));
-            if let Some(n) = self.noun_of(&run_key(&r.id)) {
-                out.push(NounAttrRow { noun: n, fields: f });
-            }
-            for i in &r.review {
-                let mut f = BTreeMap::new();
-                f.insert("run".into(), t(&r.id));
-                f.insert("class".into(), t(&i.class));
-                f.insert("triage".into(), t(i.state.label()));
-                f.insert("construct".into(), t(&i.construct));
-                if let Some(n) = self.noun_of(&item_key(&r.id, &i.id)) {
-                    out.push(NounAttrRow { noun: n, fields: f });
-                }
-            }
-        }
-        out
     }
 }

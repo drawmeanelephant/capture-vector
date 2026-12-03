@@ -12,8 +12,12 @@
 use crate::command::{CommandSpec, Intent};
 use crate::dialog::DialogAnswer;
 use crate::module::{
-    Chip, InspectorModel, Link, Module, ModuleSpec, NavCache, NavItem, NavModel, ReadingLine,
-    ReadingModel, Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavCache, NavItem,
+    NavModel, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
+};
+use crate::module::{
+    CommandPort, DialogPort, EventIngestPort, NounAttrProjectionPort, NounProjectionPort,
+    RailBadgePort, RowReferencePort, SelectionInputPort,
 };
 use cv_core::events::Envelope;
 use cv_core::id::{AccountId, AttrValue, NounAttrRow, NounId, NounKind, StableId, noun_kind};
@@ -329,8 +333,19 @@ pub fn register(r: &mut Registry) {
     let port = SEED
         .with(|s| s.borrow_mut().take())
         .unwrap_or_else(|| Box::new(MemoryPort::default()));
-    r.register(Box::new(PublishModule::new(port)))
-        .expect("publish module id is unique");
+    r.register(
+        ModuleRegistration::new(PublishModule::new(port))
+            .with_event_ingest()
+            .with_noun_projection()
+            .with_noun_attr_projection()
+            .with_selection_input()
+            .with_commands()
+            .with_dialogs()
+            .with_row_references()
+            .with_rail_badge()
+            .build(),
+    )
+    .expect("publish module id is unique");
 }
 
 const RUNS: &str = "runs";
@@ -712,10 +727,6 @@ impl Module for PublishModule {
         }
     }
 
-    fn ingest(&mut self, _env: &Envelope) -> bool {
-        false
-    }
-
     fn nav(&self) -> NavModel {
         self.nav_cache.get_or_build(|| self.build_nav())
     }
@@ -927,7 +938,15 @@ impl Module for PublishModule {
             },
         }
     }
+}
 
+impl EventIngestPort for PublishModule {
+    fn ingest(&mut self, _env: &Envelope) -> bool {
+        false
+    }
+}
+
+impl NounProjectionPort for PublishModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         let kind = match self.by_key.get(key)? {
             Item::Run(_) => noun_kind::PLAN,
@@ -940,42 +959,9 @@ impl Module for PublishModule {
             stable: StableId(key.into()),
         })
     }
+}
 
-    fn contains(&self, key: &str) -> bool {
-        self.by_key.contains_key(key)
-    }
-
-    fn badge(&self) -> Option<u64> {
-        matches!(self.source, Source::Read).then(|| self.unresolved_count() as u64)
-    }
-
-    fn select(&mut self, key: Option<&str>) {
-        self.selected = key.map(str::to_string);
-    }
-
-    fn commands(&self) -> Vec<CommandSpec> {
-        actions::commands(self)
-    }
-
-    fn run(&mut self, command: &str) -> Vec<Intent> {
-        actions::run(self, command)
-    }
-
-    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
-        actions::answer(self, command, answer)
-    }
-
-    fn link(&self, key: &str) -> Option<Link> {
-        let Some(Item::Run(_i)) = self.by_key.get(key) else {
-            return None;
-        };
-        // Preflight evaluates the sealed deploy artifact set, which ordinary
-        // Audit does not currently retain as rows. Until those findings are
-        // projected into Audit, offering a reveal link would be false.
-        let _ = key;
-        None
-    }
-
+impl NounAttrProjectionPort for PublishModule {
     fn attr_rows(&self) -> Vec<NounAttrRow> {
         let t = |s: &str| AttrValue::Text(s.into());
         let runs = self.runs.iter().map(|r| {
@@ -999,6 +985,55 @@ impl Module for PublishModule {
                 })
             })
             .collect()
+    }
+}
+
+impl SelectionInputPort for PublishModule {
+    fn select(&mut self, key: Option<&str>) {
+        self.selected = key.map(str::to_string);
+    }
+}
+
+impl CommandPort for PublishModule {
+    fn commands(&self) -> Vec<CommandSpec> {
+        actions::commands(self)
+    }
+
+    fn run(&mut self, command: &str) -> Vec<Intent> {
+        actions::run(self, command)
+    }
+}
+
+impl DialogPort for PublishModule {
+    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
+        actions::answer(self, command, answer)
+    }
+}
+
+impl RowReferencePort for PublishModule {
+    fn contains(&self, key: &str) -> bool {
+        self.by_key.contains_key(key)
+    }
+
+    fn link(&self, key: &str) -> Option<Link> {
+        let Some(Item::Run(_i)) = self.by_key.get(key) else {
+            return None;
+        };
+        // Preflight evaluates the sealed deploy artifact set, which ordinary
+        // Audit does not currently retain as rows. Until those findings are
+        // projected into Audit, offering a reveal link would be false.
+        let _ = key;
+        None
+    }
+
+    fn source(&self, _key: &str) -> Option<String> {
+        None
+    }
+}
+
+impl RailBadgePort for PublishModule {
+    fn badge(&self) -> Option<u64> {
+        matches!(self.source, Source::Read).then(|| self.unresolved_count() as u64)
     }
 }
 

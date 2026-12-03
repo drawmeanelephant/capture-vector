@@ -6,8 +6,8 @@ use cv_core::diagnostic::{Diagnostic, Severity, Span};
 use cv_core::events::Envelope;
 use cv_core::id::{AccountId, NounId, NounKind, StableId, noun_kind};
 use cv_model::module::{
-    InspectorModel, Module, ModuleSpec, NavItem, NavModel, ReadingModel, Registry, RowModel, Slot,
-    Tone,
+    EventIngestPort, InspectorModel, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
+    NounProjectionPort, ReadingModel, Registry, RowModel, Slot, Tone,
 };
 use cv_model::panes::ShellPane;
 use cv_model::workbench::Workbench;
@@ -45,10 +45,6 @@ impl Module for EvidenceModule {
             title: "Evidence",
             slot: Slot::Extra,
         }
-    }
-
-    fn ingest(&mut self, _env: &Envelope) -> bool {
-        false
     }
 
     fn nav(&self) -> NavModel {
@@ -105,7 +101,15 @@ impl Module for EvidenceModule {
             ..InspectorModel::default()
         }
     }
+}
 
+impl EventIngestPort for EvidenceModule {
+    fn ingest(&mut self, _env: &Envelope) -> bool {
+        false
+    }
+}
+
+impl NounProjectionPort for EvidenceModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         (key == "evidence-row").then(|| NounId {
             account: AccountId("local".into()),
@@ -122,7 +126,12 @@ fn evidence_scene() -> Harness {
 fn evidence_scene_with_width(width: Option<f32>) -> Harness {
     let mut registry = Registry::default();
     registry
-        .register(Box::new(EvidenceModule("fixture-evidence")))
+        .register(
+            ModuleRegistration::new(EvidenceModule("fixture-evidence"))
+                .with_event_ingest()
+                .with_noun_projection()
+                .build(),
+        )
         .expect("fixture module registers once");
     let mut wb = Workbench::new(registry);
     wb.select_row(0);
@@ -136,10 +145,20 @@ fn evidence_scene_with_width(width: Option<f32>) -> Harness {
 fn dual_evidence_scene() -> Harness {
     let mut registry = Registry::default();
     registry
-        .register(Box::new(EvidenceModule("fixture-a")))
+        .register(
+            ModuleRegistration::new(EvidenceModule("fixture-a"))
+                .with_event_ingest()
+                .with_noun_projection()
+                .build(),
+        )
         .expect("first fixture module registers");
     registry
-        .register(Box::new(EvidenceModule("fixture-b")))
+        .register(
+            ModuleRegistration::new(EvidenceModule("fixture-b"))
+                .with_event_ingest()
+                .with_noun_projection()
+                .build(),
+        )
         .expect("second fixture module registers");
     let mut wb = Workbench::new(registry);
     wb.select_row(0);

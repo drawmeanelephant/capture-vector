@@ -47,11 +47,15 @@ impl Workbench {
             let noun = self.app.selection.noun.clone();
             self.clear_selection();
             self.active = index;
-            if let Some(m) = self.registry.get_mut(index) {
-                m.activated();
+            if let Some(port) = self.registry.entry_mut(index).and_then(|m| m.activation()) {
+                port.activated();
             }
             if let Some(noun) = noun {
-                let key = self.registry.get(index).and_then(|m| m.key_for(&noun));
+                let key = self
+                    .registry
+                    .entry(index)
+                    .and_then(|m| m.stable_noun_projection())
+                    .and_then(|port| port.key_for(&noun));
                 if let Some(key) = key {
                     let in_current_nav = self
                         .registry
@@ -79,8 +83,8 @@ impl Workbench {
                     self.select_key(&key);
                 }
             }
-        } else if let Some(m) = self.registry.get_mut(index) {
-            m.activated();
+        } else if let Some(port) = self.registry.entry_mut(index).and_then(|m| m.activation()) {
+            port.activated();
         }
         self.bump_list_revision();
         self.reclamp_rows();
@@ -111,8 +115,12 @@ impl Workbench {
     }
 
     fn sync_module_selection(&mut self, key: Option<&str>) {
-        if let Some(m) = self.registry.get_mut(self.active) {
-            m.select(key);
+        if let Some(port) = self
+            .registry
+            .entry_mut(self.active)
+            .and_then(|m| m.selection_input())
+        {
+            port.select(key);
         }
     }
 
@@ -128,7 +136,11 @@ impl Workbench {
             return;
         }
         let key = self.row(i).key;
-        let noun = self.registry.get(self.active).and_then(|m| m.noun(&key));
+        let noun = self
+            .registry
+            .entry(self.active)
+            .and_then(|m| m.noun_projection())
+            .and_then(|port| port.noun(&key));
         let sel = Selection {
             account: noun.as_ref().map(|n| n.account.clone()),
             mailbox: self.active_nav().map(str::to_string),
@@ -207,8 +219,9 @@ impl Workbench {
                 .clone()
                 .and_then(|noun| {
                     self.registry
-                        .get(self.active)
-                        .and_then(|m| m.key_for(&noun))
+                        .entry(self.active)
+                        .and_then(|m| m.stable_noun_projection())
+                        .and_then(|port| port.key_for(&noun))
                 }),
         };
         match key.and_then(|k| self.row_index(&k).map(|i| (i, k))) {

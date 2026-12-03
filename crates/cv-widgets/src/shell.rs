@@ -382,8 +382,9 @@ fn rail_item(s: &Workbench, key: &str, title: String, idx: Option<usize>, rest: 
             .color(color(glyph)),
     );
     if let Some(n) = idx
-        .and_then(|i| s.registry.get(i))
-        .and_then(|m| m.badge())
+        .and_then(|i| s.registry.entry(i))
+        .and_then(|m| m.rail_badge())
+        .and_then(|port| port.badge())
         .filter(|n| *n > 0)
     {
         head = head.child(spacer()).child(

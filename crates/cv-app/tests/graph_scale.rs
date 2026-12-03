@@ -192,8 +192,9 @@ fn answer_search(h: &mut Harness, needle: &str) {
     let intents = h
         .state_mut()
         .registry
-        .get_mut(index)
-        .expect("graph module")
+        .entry_mut(index)
+        .and_then(|m| m.dialog_handler())
+        .expect("graph answers search dialogs")
         .answer(SEARCH_COMMAND, &answer);
     for intent in intents {
         h.state_mut().apply(intent);

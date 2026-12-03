@@ -10,8 +10,12 @@
 use crate::command::{CommandSpec, Intent};
 use crate::dialog::{DialogAnswer, DialogKind, DialogSpec, Progress};
 use crate::module::{
-    InspectorModel, Link, Module, ModuleSpec, NavItem, NavModel, ProjectSnapshot, ReadingLine,
-    ReadingModel, Registry, RowModel, Slot, Tone,
+    CommandPort, DialogPort, EventIngestPort, RowReferencePort, SelectionInputPort,
+    SnapshotLoadPort,
+};
+use crate::module::{
+    InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
+    ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
 };
 use crate::status::{StatusNotice, StatusOperation, StatusOperationScope};
 use cv_core::engine::{CancelToken, EventSink, ExitClass, ExportKind, Verb};
@@ -105,8 +109,17 @@ pub fn tag_sink(mut inner: EventSink, operation: StatusOperation) -> EventSink {
 }
 
 pub fn register(r: &mut Registry) {
-    r.register(Box::new(EngineModule::default()))
-        .expect("engine module id is unique");
+    r.register(
+        ModuleRegistration::new(EngineModule::default())
+            .with_event_ingest()
+            .with_snapshot_load()
+            .with_selection_input()
+            .with_commands()
+            .with_dialogs()
+            .with_row_references()
+            .build(),
+    )
+    .expect("engine module id is unique");
 }
 
 /// The palette verbs: `(command suffix, title, verb)`.
@@ -413,31 +426,6 @@ impl Module for EngineModule {
         }
     }
 
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        match &env.payload {
-            AppEvent::Engine(EngineEvent::VerbReported(r)) => self.reported(r),
-            AppEvent::Engine(EngineEvent::VerbFailed {
-                verb,
-                operation,
-                error,
-            }) => self.failed(verb, *operation, error),
-            _ => false,
-        }
-    }
-
-    fn take_owed(&mut self) -> Vec<Intent> {
-        std::mem::take(&mut self.owed)
-    }
-
-    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
-        self.pages = snap
-            .pages
-            .iter()
-            .map(|p| (p.path.clone(), p.id.clone()))
-            .collect();
-        false
-    }
-
     fn nav(&self) -> NavModel {
         NavModel {
             items: vec![NavItem {
@@ -518,25 +506,44 @@ impl Module for EngineModule {
             ..Default::default()
         }
     }
+}
 
-    fn contains(&self, key: &str) -> bool {
-        self.impact(key).is_some()
+impl EventIngestPort for EngineModule {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        match &env.payload {
+            AppEvent::Engine(EngineEvent::VerbReported(r)) => self.reported(r),
+            AppEvent::Engine(EngineEvent::VerbFailed {
+                verb,
+                operation,
+                error,
+            }) => self.failed(verb, *operation, error),
+            _ => false,
+        }
     }
 
-    fn link(&self, key: &str) -> Option<Link> {
-        let m = self.impact(key)?;
-        let path = self.pages.iter().find(|(_, id)| *id == m.target)?.0.clone();
-        Some(Link {
-            module: super::pages::ID,
-            key: path,
-            label: "Open page".into(),
-        })
+    fn take_owed(&mut self) -> Vec<Intent> {
+        std::mem::take(&mut self.owed)
     }
+}
 
+impl SnapshotLoadPort for EngineModule {
+    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
+        self.pages = snap
+            .pages
+            .iter()
+            .map(|p| (p.path.clone(), p.id.clone()))
+            .collect();
+        false
+    }
+}
+
+impl SelectionInputPort for EngineModule {
     fn select(&mut self, key: Option<&str>) {
         self.focus = key.map(str::to_string);
     }
+}
 
+impl CommandPort for EngineModule {
     fn commands(&self) -> Vec<CommandSpec> {
         let why = unavailable();
         verbs()
@@ -570,7 +577,9 @@ impl Module for EngineModule {
             _ => vec![Intent::outcome(format!("unknown command {command}"))],
         }
     }
+}
 
+impl DialogPort for EngineModule {
     fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
         if command != RUNNING || answer.action.is_some() {
             return vec![];
@@ -584,6 +593,26 @@ impl Module for EngineModule {
             run.operation,
             format!("Cancelling {label}…"),
         ))]
+    }
+}
+
+impl RowReferencePort for EngineModule {
+    fn contains(&self, key: &str) -> bool {
+        self.impact(key).is_some()
+    }
+
+    fn link(&self, key: &str) -> Option<Link> {
+        let m = self.impact(key)?;
+        let path = self.pages.iter().find(|(_, id)| *id == m.target)?.0.clone();
+        Some(Link {
+            module: super::pages::ID,
+            key: path,
+            label: "Open page".into(),
+        })
+    }
+
+    fn source(&self, _key: &str) -> Option<String> {
+        None
     }
 }
 

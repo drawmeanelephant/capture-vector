@@ -163,8 +163,9 @@ fn apply_search(wb: &mut Workbench, fields: &[(&str, &str)], role: &str) {
     let index = wb.registry.index_of(GRAPH_ID).unwrap();
     let intents = wb
         .registry
-        .get_mut(index)
-        .expect("graph module")
+        .entry_mut(index)
+        .and_then(|m| m.dialog_handler())
+        .expect("graph answers search dialogs")
         .answer(SEARCH_COMMAND, &answer);
     for intent in intents {
         wb.apply(intent);

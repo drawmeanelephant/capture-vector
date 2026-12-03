@@ -847,8 +847,8 @@ impl Workbench {
         };
         let intents = self
             .registry
-            .get_mut(i)
-            .map(|m| m.answer(id, &answer))
+            .entry_mut(i)
+            .and_then(|m| m.dialog_handler().map(|port| port.answer(id, &answer)))
             .unwrap_or_default();
         for it in intents {
             self.apply(it);

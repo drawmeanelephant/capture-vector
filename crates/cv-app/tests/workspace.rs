@@ -1095,9 +1095,14 @@ fn happy_workspace() -> (tempfile::TempDir, tempfile::TempDir, Workbench) {
 }
 
 fn demo_commands(wb: &Workbench) -> Vec<String> {
-    wb.registry
-        .iter()
-        .flat_map(|m| m.commands())
+    (0..wb.registry.len())
+        .flat_map(|i| {
+            wb.registry
+                .entry(i)
+                .and_then(|entry| entry.command_catalog())
+                .map(|port| port.commands())
+                .unwrap_or_default()
+        })
         .map(|c| c.id)
         .filter(|id| id.starts_with("demo."))
         .collect()

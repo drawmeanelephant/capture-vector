@@ -337,13 +337,20 @@ fn graph_node_identity_round_trips_through_shell_page_selection() {
         )
         .expect("graph node emits a selection");
     assert_eq!(graph_selection.noun.as_ref(), Some(&shell_noun));
-    let pages = workbench.registry.get(pages_index).expect("pages module");
+    let pages = workbench.registry.entry(pages_index).expect("pages module");
     let graph_noun = graph_selection.noun.as_ref().expect("graph noun");
     let pages_key = pages
-        .key_for(graph_noun)
+        .stable_noun_projection()
+        .and_then(|port| port.key_for(graph_noun))
         .expect("Pages resolves the stable graph noun back to its row key");
     assert_eq!(pages_key, "guides/publishing.md");
-    assert_eq!(pages.noun(&pages_key).as_ref(), Some(graph_noun));
+    assert_eq!(
+        pages
+            .noun_projection()
+            .and_then(|port| port.noun(&pages_key))
+            .as_ref(),
+        Some(graph_noun)
+    );
     assert_eq!(
         workbench.app.graph.key_for_noun(&shell_noun),
         Some(StableId("guides/publishing".into()))

@@ -63,8 +63,14 @@ impl Workbench {
         }
         for (i, m) in self.registry.iter().enumerate() {
             let s = m.spec();
+            let lane_commands = self
+                .registry
+                .entry(i)
+                .and_then(|entry| entry.command_catalog())
+                .map(|port| port.commands())
+                .unwrap_or_default();
             if s.slot == crate::module::Slot::Utility {
-                out.extend(m.commands());
+                out.extend(lane_commands);
                 continue;
             }
             let mut c =
@@ -75,7 +81,7 @@ impl Workbench {
                 c = c.chord(&format!("mod+{}", i + 1));
             }
             out.push(c);
-            out.extend(m.commands());
+            out.extend(lane_commands);
         }
         out
     }
@@ -159,14 +165,15 @@ impl Workbench {
                     .is_some_and(|m| m.spec().slot == crate::module::Slot::Utility);
                 if i == self.active || utility {
                     let key = self.selected_key().map(str::to_string);
-                    if let Some(m) = self.registry.get_mut(i) {
-                        m.select(key.as_deref());
+                    if let Some(port) = self.registry.entry_mut(i).and_then(|m| m.selection_input())
+                    {
+                        port.select(key.as_deref());
                     }
                 }
                 let intents = self
                     .registry
-                    .get_mut(i)
-                    .map(|m| m.run(id))
+                    .entry_mut(i)
+                    .and_then(|m| m.command_handler().map(|port| port.run(id)))
                     .unwrap_or_default();
                 for it in intents {
                     self.apply(it);

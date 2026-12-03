@@ -577,8 +577,11 @@ impl Workbench {
                 };
                 let intents = self
                     .registry
-                    .get_mut(i)
-                    .map(|m| m.import_started(&requested, &job))
+                    .entry_mut(i)
+                    .and_then(|m| {
+                        m.import_handoff()
+                            .map(|port| port.import_started(&requested, &job))
+                    })
                     .unwrap_or_default();
                 for it in intents {
                     self.apply(it);
@@ -593,9 +596,12 @@ impl Workbench {
                     return;
                 }
                 if let Some(i) = self.registry.index_of(crate::modules::audit::ID)
-                    && let Some(m) = self.registry.get_mut(i)
+                    && let Some(port) = self
+                        .registry
+                        .entry_mut(i)
+                        .and_then(|m| m.link_audit_evidence())
                 {
-                    m.merge_link_audit(&run_id, &findings);
+                    port.merge_link_audit(&run_id, &findings);
                 }
             }
             ShellNotice::ImportFinished {
@@ -634,8 +640,11 @@ impl Workbench {
                 };
                 let intents = self
                     .registry
-                    .get_mut(i)
-                    .map(|m| m.import_finished(&completion_job))
+                    .entry_mut(i)
+                    .and_then(|m| {
+                        m.import_handoff()
+                            .map(|port| port.import_finished(&completion_job))
+                    })
                     .unwrap_or_default();
                 for it in intents {
                     self.apply_operation_intent(it, job.operation);

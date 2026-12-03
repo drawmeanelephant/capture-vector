@@ -5,9 +5,10 @@
 
 use crate::command::{CommandSpec, Intent};
 use crate::module::{
-    Chip, InspectorModel, Module, ModuleSpec, NavItem, NavModel, ReadingLine, ReadingModel,
-    Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel, ReadingLine,
+    ReadingModel, Registry, RowModel, Slot, Tone,
 };
+use crate::module::{CommandPort, EventIngestPort, NounProjectionPort};
 use cv_core::diagnostic::Diagnostic;
 use cv_core::events::engine::{BuildPhase, EngineEvent};
 use cv_core::events::shell::DegradedReason;
@@ -19,8 +20,14 @@ pub const ID: &str = "demo";
 pub const SYNTHETIC_PAGES: usize = 5_000;
 
 pub fn register(r: &mut Registry) {
-    r.register(Box::new(DemoModule::default()))
-        .expect("demo module id is unique");
+    r.register(
+        ModuleRegistration::new(DemoModule::default())
+            .with_event_ingest()
+            .with_noun_projection()
+            .with_commands()
+            .build(),
+    )
+    .expect("demo module id is unique");
 }
 
 #[derive(Debug, Clone)]
@@ -182,28 +189,6 @@ impl Module for DemoModule {
         }
     }
 
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        let AppEvent::Engine(ev) = &env.payload else {
-            return false;
-        };
-        let (title, detail, tone, mut lines) = describe(ev);
-        lines.push(ReadingLine {
-            label: Some("event".into()),
-            text: env.event_id.0.clone(),
-            tone: Tone::Dim,
-            mono: true,
-        });
-        self.events.push(EventRow {
-            key: format!("ev-{}", env.event_id.0),
-            seq: env.cursor.seq,
-            title,
-            detail,
-            tone,
-            lines,
-        });
-        true
-    }
-
     fn nav(&self) -> NavModel {
         NavModel {
             items: vec![
@@ -308,7 +293,33 @@ impl Module for DemoModule {
             ..Default::default()
         }
     }
+}
 
+impl EventIngestPort for DemoModule {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        let AppEvent::Engine(ev) = &env.payload else {
+            return false;
+        };
+        let (title, detail, tone, mut lines) = describe(ev);
+        lines.push(ReadingLine {
+            label: Some("event".into()),
+            text: env.event_id.0.clone(),
+            tone: Tone::Dim,
+            mono: true,
+        });
+        self.events.push(EventRow {
+            key: format!("ev-{}", env.event_id.0),
+            seq: env.cursor.seq,
+            title,
+            detail,
+            tone,
+            lines,
+        });
+        true
+    }
+}
+
+impl NounProjectionPort for DemoModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         Some(NounId {
             account: AccountId("demo".into()),
@@ -320,7 +331,9 @@ impl Module for DemoModule {
             stable: StableId(key.into()),
         })
     }
+}
 
+impl CommandPort for DemoModule {
     fn commands(&self) -> Vec<CommandSpec> {
         let mut c: Vec<_> = DEGRADED
             .iter()

@@ -4,9 +4,12 @@
 //! (compiler, profile target, snapshot, freshness vs the last publish).
 
 use crate::module::{
-    Chip, GraphProjection, InspectorModel, Link, Module, ModuleSpec, NavItem, NavModel,
-    OutputRecord, ProjectSnapshot, PublishMark, ReadingLine, ReadingModel, Registry, RowModel,
-    Slot, Tone,
+    Chip, GraphProjection, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem,
+    NavModel, OutputRecord, ProjectSnapshot, PublishMark, ReadingLine, ReadingModel, Registry,
+    RowModel, Slot, Tone,
+};
+use crate::module::{
+    EventIngestPort, NounAttrProjectionPort, NounProjectionPort, RowReferencePort, SnapshotLoadPort,
 };
 use cv_core::events::engine::EngineEvent;
 use cv_core::events::{AppEvent, Envelope};
@@ -30,8 +33,16 @@ pub const CLASSES: &[(&str, &str)] = &[
 ];
 
 pub fn register(r: &mut Registry) {
-    r.register(Box::new(OutputsModule::default()))
-        .expect("outputs module id is unique");
+    r.register(
+        ModuleRegistration::new(OutputsModule::default())
+            .with_event_ingest()
+            .with_snapshot_load()
+            .with_noun_projection()
+            .with_noun_attr_projection()
+            .with_row_references()
+            .build(),
+    )
+    .expect("outputs module id is unique");
 }
 
 /// Classify by the artifact index's own `kind`/`path`.
@@ -116,51 +127,6 @@ impl Module for OutputsModule {
             title: "Outputs",
             slot: Slot::Outputs,
         }
-    }
-
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        let ok = match &env.payload {
-            AppEvent::Engine(EngineEvent::BuildFinished { .. }) => true,
-            AppEvent::Engine(EngineEvent::BuildFailed { .. }) => false,
-            _ => return false,
-        };
-        self.last_build_ok = Some(ok);
-        true
-    }
-
-    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
-        // Pages are only read below, for `sources`: don't copy their bodies.
-        self.snap = ProjectSnapshot {
-            epoch: snap.epoch,
-            compiler: snap.compiler.clone(),
-            target: snap.target.clone(),
-            pages: Vec::new(),
-            outputs: snap.outputs.clone(),
-            ir_graph: None,
-            graph_projection: GraphProjection::default(),
-            last_publish: snap.last_publish.clone(),
-            artifact_root: snap.artifact_root.clone(),
-        };
-        self.by_class.clear();
-        self.by_path.clear();
-        self.sources.clear();
-        let mut idx: Vec<usize> = (0..snap.outputs.len()).collect();
-        idx.sort_by(|&a, &b| snap.outputs[a].path.cmp(&snap.outputs[b].path));
-        for &i in &idx {
-            let o = &snap.outputs[i];
-            self.by_class.entry(class(o)).or_default().push(i);
-            self.by_path.insert(o.path.clone(), i);
-        }
-        self.all = idx;
-        for p in &snap.pages {
-            if let Some(o) = &p.output {
-                self.sources
-                    .entry(o.clone())
-                    .or_default()
-                    .push(p.path.clone());
-            }
-        }
-        true
     }
 
     fn nav(&self) -> NavModel {
@@ -286,7 +252,58 @@ impl Module for OutputsModule {
             )],
         }
     }
+}
 
+impl EventIngestPort for OutputsModule {
+    fn ingest(&mut self, env: &Envelope) -> bool {
+        let ok = match &env.payload {
+            AppEvent::Engine(EngineEvent::BuildFinished { .. }) => true,
+            AppEvent::Engine(EngineEvent::BuildFailed { .. }) => false,
+            _ => return false,
+        };
+        self.last_build_ok = Some(ok);
+        true
+    }
+}
+
+impl SnapshotLoadPort for OutputsModule {
+    fn load(&mut self, snap: &ProjectSnapshot) -> bool {
+        // Pages are only read below, for `sources`: don't copy their bodies.
+        self.snap = ProjectSnapshot {
+            epoch: snap.epoch,
+            compiler: snap.compiler.clone(),
+            target: snap.target.clone(),
+            pages: Vec::new(),
+            outputs: snap.outputs.clone(),
+            ir_graph: None,
+            graph_projection: GraphProjection::default(),
+            last_publish: snap.last_publish.clone(),
+            artifact_root: snap.artifact_root.clone(),
+        };
+        self.by_class.clear();
+        self.by_path.clear();
+        self.sources.clear();
+        let mut idx: Vec<usize> = (0..snap.outputs.len()).collect();
+        idx.sort_by(|&a, &b| snap.outputs[a].path.cmp(&snap.outputs[b].path));
+        for &i in &idx {
+            let o = &snap.outputs[i];
+            self.by_class.entry(class(o)).or_default().push(i);
+            self.by_path.insert(o.path.clone(), i);
+        }
+        self.all = idx;
+        for p in &snap.pages {
+            if let Some(o) = &p.output {
+                self.sources
+                    .entry(o.clone())
+                    .or_default()
+                    .push(p.path.clone());
+            }
+        }
+        true
+    }
+}
+
+impl NounProjectionPort for OutputsModule {
     fn noun(&self, key: &str) -> Option<NounId> {
         self.by_path.get(key)?;
         Some(NounId {
@@ -295,20 +312,9 @@ impl Module for OutputsModule {
             stable: StableId(key.into()),
         })
     }
+}
 
-    fn contains(&self, key: &str) -> bool {
-        self.by_path.contains_key(key)
-    }
-
-    fn link(&self, key: &str) -> Option<Link> {
-        let src = self.sources.get(key)?.first()?;
-        Some(Link {
-            module: super::pages::ID,
-            key: src.clone(),
-            label: "Open source page".into(),
-        })
-    }
-
+impl NounAttrProjectionPort for OutputsModule {
     fn attr_rows(&self) -> Vec<NounAttrRow> {
         let mark = self.snap.last_publish.as_ref();
         self.all
@@ -330,6 +336,25 @@ impl Module for OutputsModule {
                 })
             })
             .collect()
+    }
+}
+
+impl RowReferencePort for OutputsModule {
+    fn contains(&self, key: &str) -> bool {
+        self.by_path.contains_key(key)
+    }
+
+    fn link(&self, key: &str) -> Option<Link> {
+        let src = self.sources.get(key)?.first()?;
+        Some(Link {
+            module: super::pages::ID,
+            key: src.clone(),
+            label: "Open source page".into(),
+        })
+    }
+
+    fn source(&self, _key: &str) -> Option<String> {
+        None
     }
 }
 
