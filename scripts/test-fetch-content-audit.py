@@ -92,6 +92,11 @@ clone)
 fetch|checkout)
   exit 0
   ;;
+status)
+  if [ -n "${{FAKE_GIT_STATUS:-}}" ]; then
+    printf '%s\n' "$FAKE_GIT_STATUS"
+  fi
+  ;;
 rev-parse)
   case "$1" in
   --git-dir)
@@ -102,7 +107,7 @@ rev-parse)
     fi
     ;;
   HEAD)
-    printf '%s\\n' '{COMMIT}'
+    printf '%s\\n' "${{FAKE_GIT_HEAD:-{COMMIT}}}"
     ;;
   *)
     exit 1
@@ -180,8 +185,63 @@ def prepare(tmp: Path) -> tuple[Path, Path]:
     return root, bin_dir
 
 
-def run_direct(root: Path, bin_dir: Path, zig_value: str) -> subprocess.CompletedProcess[str]:
+def git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def commit_all(root: Path, message: str) -> str:
+    git(root, "add", ".")
+    git(
+        root,
+        "-c",
+        "user.name=Capture Vector Test",
+        "-c",
+        "user.email=capture-vector-test@example.invalid",
+        "commit",
+        "-q",
+        "-m",
+        message,
+    )
+    return git(root, "rev-parse", "HEAD").stdout.strip()
+
+
+def make_upstream(tmp: Path) -> tuple[Path, str]:
+    upstream = tmp / "upstream"
+    upstream.mkdir()
+    git(upstream, "init", "-q")
+    (upstream / "build.zig").write_text("// upstream build definition\n")
+    (upstream / "tool.zig").write_text("// upstream tool source\n")
+    return upstream, commit_all(upstream, "upstream pinned tool")
+
+
+def pin_manifest_to(root: Path, repo: Path, commit: str) -> None:
+    manifest = root / "fixtures" / MANIFEST.name
+    text = manifest.read_text()
+    text = replace_in_content_audit(text, f'repo = "{REPO}"', f'repo = "{repo}"')
+    text = replace_in_content_audit(text, f'commit = "{COMMIT}"', f'commit = "{commit}"')
+    manifest.write_text(text)
+
+
+def use_real_git(bin_dir: Path) -> None:
+    if shutil.which("git") is None:
+        raise unittest.SkipTest("git is required for checkout-safety regressions")
+    (bin_dir / "git").unlink()
+
+
+def run_direct(
+    root: Path,
+    bin_dir: Path,
+    zig_value: str,
+    env_overrides: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
+    env.update(env_overrides or {})
     env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
     command = f"ZIG={shlex.quote(zig_value)} ./scripts/fetch-content-audit.sh"
     return subprocess.run(
@@ -360,6 +420,150 @@ class FetchContentAuditScriptTests(unittest.TestCase):
             self.assertIn("Windows remains unproven", result.stderr)
             self.assertFalse(custom_log.exists())
             self.assertFalse((root / "vendor" / "boris-content-audit").exists())
+
+    def test_commit_pin_that_is_not_full_lowercase_40hex_is_refused_before_zig(self) -> None:
+        bad_commits = [
+            "main",
+            COMMIT.upper(),
+            COMMIT[:-1],
+            COMMIT + "0",
+            "g" * 40,
+        ]
+        for bad_commit in bad_commits:
+            with self.subTest(commit=bad_commit), tempfile.TemporaryDirectory() as raw_tmp:
+                tmp = Path(raw_tmp)
+                root, bin_dir = prepare(tmp)
+                manifest = root / "fixtures" / MANIFEST.name
+                text = manifest.read_text()
+                bad_pin = replace_in_content_audit(
+                    text,
+                    f'commit = "{COMMIT}"',
+                    f'commit = "{bad_commit}"',
+                )
+                manifest.write_text(bad_pin)
+                custom_log = tmp / "custom-zig.log"
+                custom_zig = bin_dir / "zig-custom"
+                install_fake_zig(
+                    custom_zig,
+                    ZIG_VERSION,
+                    custom_log,
+                    build_info_revision=bad_commit,
+                )
+
+                result = run_direct(root, bin_dir, str(custom_zig))
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("40-character lowercase git commit id", result.stderr)
+                self.assertFalse(custom_log.exists())
+                self.assertFalse((root / "vendor" / "boris-content-audit").exists())
+
+    def test_checkout_head_mismatch_is_refused_before_build(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_tmp:
+            tmp = Path(raw_tmp)
+            root, bin_dir = prepare(tmp)
+            custom_log = tmp / "custom-zig.log"
+            custom_zig = bin_dir / "zig-custom"
+            install_fake_zig(custom_zig, ZIG_VERSION, custom_log)
+            wrong_head = "0" * 40
+            self.assertNotEqual(wrong_head, COMMIT)
+
+            result = run_direct(
+                root,
+                bin_dir,
+                str(custom_zig),
+                env_overrides={"FAKE_GIT_HEAD": wrong_head},
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("checkout HEAD", result.stderr)
+            self.assertIn(wrong_head, result.stderr)
+            self.assertIn(COMMIT, result.stderr)
+            self.assertEqual(custom_log.read_text().splitlines(), ["version"])
+
+    def test_dirty_vendor_checkout_is_refused_before_build(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_tmp:
+            tmp = Path(raw_tmp)
+            root, bin_dir = prepare(tmp)
+            use_real_git(bin_dir)
+            upstream, upstream_commit = make_upstream(tmp)
+            pin_manifest_to(root, upstream, upstream_commit)
+            dest = root / "vendor" / "boris-content-audit"
+            dest.parent.mkdir()
+            subprocess.run(
+                ["git", "clone", "-q", str(upstream), str(dest)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            git(dest, "checkout", "-q", "--detach", upstream_commit)
+            (dest / "tool.zig").write_text("// visibly TAMPERED upstream source\n")
+            custom_log = tmp / "custom-zig.log"
+            custom_zig = bin_dir / "zig-custom"
+            install_fake_zig(
+                custom_zig,
+                ZIG_VERSION,
+                custom_log,
+                build_info_revision=upstream_commit,
+            )
+
+            result = run_direct(root, bin_dir, str(custom_zig))
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("dirty vendor/boris-content-audit checkout", result.stderr)
+            self.assertEqual(custom_log.read_text().splitlines(), ["version"])
+            self.assertEqual(
+                git(dest, "rev-parse", "HEAD").stdout.strip(),
+                upstream_commit,
+            )
+            self.assertEqual(
+                (dest / "tool.zig").read_text(),
+                "// visibly TAMPERED upstream source\n",
+            )
+
+    def test_plain_vendor_directory_cannot_escape_into_the_parent_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as raw_tmp:
+            tmp = Path(raw_tmp)
+            root, bin_dir = prepare(tmp)
+            use_real_git(bin_dir)
+            upstream, upstream_commit = make_upstream(tmp)
+            pin_manifest_to(root, upstream, upstream_commit)
+            git(root, "init", "-q")
+            (root / "parent.txt").write_text("parent repository state\n")
+            git(root, "add", "parent.txt")
+            git(
+                root,
+                "-c",
+                "user.name=Capture Vector Test",
+                "-c",
+                "user.email=capture-vector-test@example.invalid",
+                "commit",
+                "-q",
+                "-m",
+                "parent state",
+            )
+            git(root, "remote", "add", "origin", str(upstream))
+            parent_head = git(root, "rev-parse", "HEAD").stdout.strip()
+            self.assertNotEqual(parent_head, upstream_commit)
+            dest = root / "vendor" / "boris-content-audit"
+            dest.mkdir(parents=True)
+            marker = dest / "ordinary-directory-marker.txt"
+            marker.write_text("not a checkout\n")
+            custom_log = tmp / "custom-zig.log"
+            custom_zig = bin_dir / "zig-custom"
+            install_fake_zig(
+                custom_zig,
+                ZIG_VERSION,
+                custom_log,
+                build_info_revision=upstream_commit,
+            )
+
+            result = run_direct(root, bin_dir, str(custom_zig))
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("not a git checkout", result.stderr)
+            self.assertEqual(custom_log.read_text().splitlines(), ["version"])
+            self.assertEqual(git(root, "rev-parse", "HEAD").stdout.strip(), parent_head)
+            self.assertEqual(marker.read_text(), "not a checkout\n")
 
     def test_version_mismatch_is_refused_after_build(self) -> None:
         with tempfile.TemporaryDirectory() as raw_tmp:

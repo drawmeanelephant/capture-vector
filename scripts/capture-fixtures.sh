@@ -195,11 +195,12 @@ printf -v capture_command 'scripts/capture-fixtures.sh %q' "$CORPUS_SRC"
 capture_command=${capture_command//\\/\\\\}
 capture_command=${capture_command//\"/\\\"}
 # Carry the named tables this script does not own forward verbatim, wherever
-# they appeared in the old manifest: tool pins and capture-lab-fixtures.sh's
-# [lab_captures]. Read them before the redirect below truncates the manifest.
+# they appeared in the old manifest: tool pins and capture-lane provenance in
+# [lab_captures] and [content_audit_captures]. Read them before the redirect
+# below truncates the manifest.
 preserved_tables=""
 if [ -f "$FIX/MANIFEST.toml" ]; then
-  preserved_tables=$(python3 "$ROOT/scripts/manifest-tables.py" extract "$FIX/MANIFEST.toml" migration_lab content_audit lab_captures) || exit 1
+  preserved_tables=$(python3 "$ROOT/scripts/manifest-tables.py" extract "$FIX/MANIFEST.toml" migration_lab content_audit content_audit_captures lab_captures) || exit 1
 fi
 ( cd "$FIX" && {
   echo 'schema_version = 1'

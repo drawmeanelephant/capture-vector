@@ -155,6 +155,50 @@ fn schema_one_content_audit_rejects_a_tool_id_that_disagrees_with_implementation
 }
 
 #[test]
+fn schema_one_migration_lab_rejects_commit_refs_that_are_not_full_lowercase_40hex() {
+    let good = "ab941b61e77fcf68ea53bd938e7de1a48bef2f28";
+    for bad in [
+        "main".to_string(),
+        good.to_uppercase(),
+        good[..39].to_string(),
+        format!("{good}0"),
+        "g".repeat(40),
+    ] {
+        let table = lab_pin_table(Some("0.17"), "0.17.1").replace(
+            &format!("commit = \"{good}\""),
+            &format!("commit = \"{bad}\""),
+        );
+        let err = parse_migration_lab(&table).unwrap_err();
+        assert!(err.contains("[migration_lab]"), "{bad}: {err}");
+        assert!(err.contains("`commit`"), "{bad}: {err}");
+        assert!(err.contains("full lowercase 40-hex"), "{bad}: {err}");
+        assert!(err.contains(&bad), "{bad}: {err}");
+    }
+}
+
+#[test]
+fn schema_one_content_audit_rejects_commit_refs_that_are_not_full_lowercase_40hex() {
+    let good = "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216";
+    for bad in [
+        "main".to_string(),
+        good.to_uppercase(),
+        good[..39].to_string(),
+        format!("{good}0"),
+        "g".repeat(40),
+    ] {
+        let table = content_audit_pin_table(Some("0.17"), "0.17.1").replace(
+            &format!("commit = \"{good}\""),
+            &format!("commit = \"{bad}\""),
+        );
+        let err = parse_content_audit(&table).unwrap_err();
+        assert!(err.contains("[content_audit]"), "{bad}: {err}");
+        assert!(err.contains("`commit`"), "{bad}: {err}");
+        assert!(err.contains("full lowercase 40-hex"), "{bad}: {err}");
+        assert!(err.contains(&bad), "{bad}: {err}");
+    }
+}
+
+#[test]
 fn manifest_covers_every_corpus_on_disk() {
     let manifest = Manifest::load(&fixtures_root().join("MANIFEST.toml"));
     for name in corpora() {
