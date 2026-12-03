@@ -1,8 +1,9 @@
+use cv_core::engine::BORIS_PIN;
 use cv_core::engine::{CancelToken, EngineSource};
 use cv_engine::adopt::{self, AdoptError, CollisionKind};
 use cv_engine::init::Initializer;
 use cv_engine::lab as engine_lab;
-use cv_engine::locate::{Locator, PINNED as BORIS_PIN};
+use cv_engine::locate::Locator;
 use cv_store::imports::{self as store, FinishedExit};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};

@@ -1,5 +1,5 @@
 //! `fetch-boris` + `release`: the packaged app embeds THE pinned boris
-//! (`cv_engine::locate::PINNED`, asserted equal to `fixtures/MANIFEST.toml`
+//! (`cv_core::engine::BORIS_PIN`, asserted equal to `fixtures/MANIFEST.toml`
 //! by `cv-engine/tests/pin.rs`). No BYO engine: release only bundles the
 //! binary `fetch-boris` built from the pinned tag, and both commands run
 //! it through cv-engine's own version + vcsRevision gate.
@@ -7,20 +7,18 @@
 //! Network is touched only by an explicit `fetch-boris` run (git clone +
 //! zig's package fetch); nothing here runs under `cargo test`.
 
-use cv_core::engine::EngineSource;
-use cv_engine::locate::{self, BUNDLED_DIR, EngineIdentity, PINNED, Pin};
+use cv_core::engine::{BORIS_PIN, BorisPin, EngineSource};
+use cv_engine::locate::{self, BUNDLED_DIR, EngineIdentity};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub const BORIS_REPO: &str = "https://github.com/drawmeanelephant/boris.git";
-/// Zig series boris v0.9.0 builds with (`minimum_zig_version` 0.17.0).
-pub const ZIG_SERIES: &str = "0.17.";
 const PRODUCT: &str = "capture-vector";
 
 /// `boris/0.9.0` → `v0.9.0`.
-pub fn boris_tag(pin: Pin) -> String {
+pub fn boris_tag(pin: BorisPin) -> String {
     format!(
         "v{}",
         pin.version.strip_prefix("boris/").unwrap_or(pin.version)
@@ -29,7 +27,7 @@ pub fn boris_tag(pin: Pin) -> String {
 
 /// `zig build` flags: release-safe, baseline CPU (a native build SIGILLs
 /// on an older machine), and the pinned revision baked in verbatim.
-pub fn zig_args(pin: Pin) -> Vec<String> {
+pub fn zig_args(pin: BorisPin) -> Vec<String> {
     vec![
         "build".into(),
         "--release=safe".into(),
@@ -66,7 +64,7 @@ pub fn check_build_info(
     version: &str,
     vcs: &str,
     engine: &Path,
-    pin: Pin,
+    pin: BorisPin,
 ) -> Result<(), String> {
     let want = |field: &str, got: &Value, exp: &str| {
         if got.as_str() == Some(exp) {
@@ -140,7 +138,7 @@ fn status(cmd: &mut Command) -> Result<(), String> {
 
 fn gate(bin: &Path) -> Result<EngineIdentity, String> {
     let cwd = bin.parent().unwrap_or(Path::new("."));
-    locate::gate(EngineSource::Bundled, bin, cwd, PINNED).map_err(|e| e.to_string())
+    locate::gate(EngineSource::Bundled, bin, cwd, BORIS_PIN).map_err(|e| e.to_string())
 }
 
 fn sha256_file(p: &Path) -> Result<String, String> {
@@ -179,7 +177,7 @@ fn copy_release_notices(root: &Path, pkg: &Path) -> Result<(), String> {
 /// `fetch-boris [--src <checkout>]`: clone (or reuse) boris at the pinned
 /// tag, refuse any other commit, zig-build it, gate it, stage it.
 pub fn fetch_boris(root: &Path, args: &[String]) -> Result<PathBuf, String> {
-    let tag = boris_tag(PINNED);
+    let tag = boris_tag(BORIS_PIN);
     let src = match args.iter().position(|a| a == "--src") {
         Some(i) => absolute(args.get(i + 1).ok_or("--src needs a path")?)?,
         None => {
@@ -211,11 +209,11 @@ pub fn fetch_boris(root: &Path, args: &[String]) -> Result<PathBuf, String> {
         .arg("-C")
         .arg(&src)
         .args(["rev-parse", "HEAD"]))?;
-    if !head.starts_with(PINNED.vcs_revision) {
+    if !head.starts_with(BORIS_PIN.vcs_revision) {
         return Err(format!(
             "{} is at {head}, not the pinned {} ({tag})",
             src.display(),
-            PINNED.vcs_revision
+            BORIS_PIN.vcs_revision
         ));
     }
     // `-Dvcs-revision` overrides boris' own dirty detection, so the tree
@@ -228,15 +226,22 @@ pub fn fetch_boris(root: &Path, args: &[String]) -> Result<PathBuf, String> {
         return Err(format!(
             "{} has local changes; refusing to stamp them as {}:\n{dirty}",
             src.display(),
-            PINNED.vcs_revision
+            BORIS_PIN.vcs_revision
         ));
     }
     let zig = run(Command::new("zig").arg("version"))
-        .map_err(|e| format!("zig {ZIG_SERIES}x is required: {e}"))?;
-    if !zig.starts_with(ZIG_SERIES) {
-        return Err(format!("zig {ZIG_SERIES}x is required, found {zig}"));
+        .map_err(|e| format!("zig {}x is required: {e}", BORIS_PIN.zig_series))?;
+    if !zig.starts_with(BORIS_PIN.zig_series) {
+        return Err(format!(
+            "zig {}x is required, found {zig}",
+            BORIS_PIN.zig_series
+        ));
     }
-    status(Command::new("zig").args(zig_args(PINNED)).current_dir(&src))?;
+    status(
+        Command::new("zig")
+            .args(zig_args(BORIS_PIN))
+            .current_dir(&src),
+    )?;
     let built = src.join("zig-out").join("bin").join(locate::exe_name());
     let id = gate(&built)?;
     let staged = staged_engine(root);
@@ -333,7 +338,7 @@ pub fn release(root: &Path, args: &[String]) -> Result<PathBuf, String> {
         .current_dir(&pkg))?;
     let info: Value =
         serde_json::from_str(&raw).map_err(|e| format!("cv-app --build-info: {e}: {raw}"))?;
-    check_build_info(&info, &version, &vcs, &bundled, PINNED)?;
+    check_build_info(&info, &version, &vcs, &bundled, BORIS_PIN)?;
     std::fs::write(pkg.join("build-info.json"), format!("{raw}\n")).map_err(|e| e.to_string())?;
     copy_release_notices(root, &pkg)?;
 
@@ -363,14 +368,14 @@ mod tests {
 
     #[test]
     fn tag_and_zig_flags_follow_the_pin() {
-        assert_eq!(boris_tag(PINNED), "v0.9.0");
+        assert_eq!(boris_tag(BORIS_PIN), cv_core::engine::BORIS_TAG);
         assert_eq!(
-            zig_args(PINNED),
-            [
-                "build",
-                "--release=safe",
-                "-Dcpu=baseline",
-                "-Dvcs-revision=66efcfb"
+            zig_args(BORIS_PIN),
+            vec![
+                "build".to_string(),
+                "--release=safe".to_string(),
+                "-Dcpu=baseline".to_string(),
+                format!("-Dvcs-revision={}", BORIS_PIN.vcs_revision),
             ]
         );
     }
@@ -404,24 +409,31 @@ mod tests {
             "version": "cv-app/0.1.0",
             "vcsRevision": "abc123",
             "engine": {"source": "Bundled", "path": "pkg/engines/boris",
-                       "version": "boris/0.9.0", "vcsRevision": "66efcfb"},
+                       "version": BORIS_PIN.version, "vcsRevision": BORIS_PIN.vcs_revision},
         });
         let e = Path::new("pkg/engines/boris");
-        assert!(check_build_info(&ok, "0.1.0", "abc123", e, PINNED).is_ok());
-        assert!(check_build_info(&ok, "0.2.0", "abc123", e, PINNED).is_err());
-        assert!(check_build_info(&ok, "0.1.0", "other", e, PINNED).is_err());
+        assert!(check_build_info(&ok, "0.1.0", "abc123", e, BORIS_PIN).is_ok());
+        assert!(check_build_info(&ok, "0.2.0", "abc123", e, BORIS_PIN).is_err());
+        assert!(check_build_info(&ok, "0.1.0", "other", e, BORIS_PIN).is_err());
         assert!(
-            check_build_info(&ok, "0.1.0", "abc123", Path::new("/usr/bin/boris"), PINNED).is_err()
+            check_build_info(
+                &ok,
+                "0.1.0",
+                "abc123",
+                Path::new("/usr/bin/boris"),
+                BORIS_PIN
+            )
+            .is_err()
         );
         let mut from_path = ok.clone();
         from_path["engine"]["source"] = json!("Path");
-        assert!(check_build_info(&from_path, "0.1.0", "abc123", e, PINNED).is_err());
+        assert!(check_build_info(&from_path, "0.1.0", "abc123", e, BORIS_PIN).is_err());
         let mut absent = ok.clone();
         absent["engine"] = json!({"error": "not found"});
-        assert!(check_build_info(&absent, "0.1.0", "abc123", e, PINNED).is_err());
+        assert!(check_build_info(&absent, "0.1.0", "abc123", e, BORIS_PIN).is_err());
         let mut wrong_rev = ok;
         wrong_rev["engine"]["vcsRevision"] = json!("ce40d78");
-        assert!(check_build_info(&wrong_rev, "0.1.0", "abc123", e, PINNED).is_err());
+        assert!(check_build_info(&wrong_rev, "0.1.0", "abc123", e, BORIS_PIN).is_err());
     }
 
     #[test]

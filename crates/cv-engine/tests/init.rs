@@ -5,9 +5,10 @@
 mod common;
 
 use common::FakeBoris;
+use cv_core::engine::BORIS_PIN;
 use cv_core::engine::ExitClass;
 use cv_engine::init::{Initializer, parse_help};
-use cv_engine::locate::{Locator, PINNED};
+use cv_engine::locate::Locator;
 use cv_engine::proc::CancelToken;
 use cv_fixtures::StubEngine;
 
@@ -37,7 +38,7 @@ fn initializer(fake: &FakeBoris) -> Initializer {
         env_override: Some(fake.bin.clone()),
         ..Locator::default()
     };
-    Initializer::locate(&locator, fake.root(), PINNED).expect("fake boris passes the gate")
+    Initializer::locate(&locator, fake.root(), BORIS_PIN).expect("fake boris passes the gate")
 }
 
 #[test]

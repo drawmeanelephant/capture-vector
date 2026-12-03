@@ -8,6 +8,46 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// Defines every derivable spelling of the Boris release pin from one
+/// release literal and one revision literal. Boris product versions are
+/// provenance and recency only; compatibility lives in schema-bearing
+/// contracts.
+macro_rules! define_boris_pin {
+    ($release:literal, $vcs:literal, $zig_series:literal) => {
+        /// Boris calendar release capture-vector is pinned to, without the
+        /// `boris/` product prefix.
+        pub const BORIS_RELEASE: &str = $release;
+        /// Full `--version` product id of the pinned engine.
+        pub const BORIS_VERSION: &str = concat!("boris/", $release);
+        /// Upstream git tag for the pinned engine release.
+        pub const BORIS_TAG: &str = concat!("v", $release);
+        /// Git revision the pinned tag resolves to. Short revisions must stay
+        /// at least seven characters because the spawn gate treats them as
+        /// unambiguous prefixes.
+        pub const BORIS_VCS_REVISION: &str = $vcs;
+        /// Zig compiler series required to build the pinned Boris tag.
+        pub const BORIS_ZIG_SERIES: &str = $zig_series;
+    };
+}
+
+define_boris_pin!("0.9.0", "66efcfb", "0.17.");
+
+/// The one Boris engine build Capture Vector accepts. The exact pin is
+/// provenance; schema versions carry compatibility.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BorisPin {
+    pub version: &'static str,
+    pub vcs_revision: &'static str,
+    pub zig_series: &'static str,
+}
+
+/// The canonical engine pin mirrored by `fixtures/MANIFEST.toml`.
+pub const BORIS_PIN: BorisPin = BorisPin {
+    version: BORIS_VERSION,
+    vcs_revision: BORIS_VCS_REVISION,
+    zig_series: BORIS_ZIG_SERIES,
+};
+
 /// Event sink — the channel-sink port shape. Implementations deliver
 /// envelopes; the rune side wakes and drains, never blocks.
 pub type EventSink = Box<dyn FnMut(Envelope) + Send>;

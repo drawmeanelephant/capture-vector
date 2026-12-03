@@ -5,10 +5,10 @@
 pub mod scene;
 
 use crate::build_info;
-use cv_core::engine::EngineSource;
+use cv_core::engine::{BORIS_PIN, EngineSource};
 use cv_engine::EngineError;
 use cv_engine::lab::PINNED as LAB_PINNED;
-use cv_engine::locate::{EngineIdentity, Locator, PINNED};
+use cv_engine::locate::{EngineIdentity, Locator};
 use cv_engine::probe::{CapabilityReport, WatchMode};
 use cv_model::modules::doctor::{
     self, AppBuild, EngineState, Feed, ImportsHealth, Located, Lock, LockHolder, Namespace, Pin,
@@ -21,8 +21,8 @@ use std::path::Path;
 
 pub fn pin() -> Pin {
     Pin {
-        version: PINNED.version.into(),
-        vcs_revision: PINNED.vcs_revision.into(),
+        version: BORIS_PIN.version.into(),
+        vcs_revision: BORIS_PIN.vcs_revision.into(),
     }
 }
 

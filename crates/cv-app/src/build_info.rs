@@ -2,7 +2,8 @@
 //! `CARGO_PKG_VERSION`; `xtask release` stamps the commit through
 //! `CV_BUILD_VCS` at compile time (empty for plain `cargo build`).
 
-use cv_engine::locate::{EngineIdentity, Locator, PINNED};
+use cv_core::engine::BORIS_PIN;
+use cv_engine::locate::{EngineIdentity, Locator};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -49,14 +50,14 @@ pub fn report(engine: Result<&EngineIdentity, String>) -> Value {
         "version": version_line(),
         "vcsRevision": VCS_REVISION,
         "target": format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
-        "enginePin": { "version": PINNED.version, "vcsRevision": PINNED.vcs_revision },
+        "enginePin": { "version": BORIS_PIN.version, "vcsRevision": BORIS_PIN.vcs_revision },
         "engine": engine,
     })
 }
 
 /// Resolve the engine from `cwd` and render [`report`].
 pub fn current(cwd: &Path) -> Value {
-    let id = Locator::from_env(cwd).locate(cwd, PINNED);
+    let id = Locator::from_env(cwd).locate(cwd, BORIS_PIN);
     report(id.as_ref().map_err(ToString::to_string))
 }
 

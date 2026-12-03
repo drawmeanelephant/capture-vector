@@ -8,6 +8,7 @@
 
 use crate::app_state::AppState;
 use cv_core::diagnostic::{Diagnostic, Severity};
+use cv_core::engine::BORIS_RELEASE;
 use cv_core::events::engine::{BuildPhase, EngineEvent, WatchEndReason};
 use cv_core::events::shell::{DegradedReason, ShellEvent};
 use cv_core::events::{AppEvent, Envelope};
@@ -18,7 +19,7 @@ use cv_core::events::{AppEvent, Envelope};
 /// gate (`cv-engine`'s `locate` requires version + vcs match before a
 /// session can start); this check is the display-level recheck on the
 /// only datum the event carries.
-pub const WANT_ENGINE: &str = "0.9.0";
+pub const WANT_ENGINE: &str = BORIS_RELEASE;
 
 /// `boris/0.9.0` → `0.9.0`.
 fn engine_version(compiler: &str) -> &str {

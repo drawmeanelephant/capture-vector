@@ -2,11 +2,12 @@
 
 use super::*;
 use cv_core::diagnostic::{Diagnostic, Severity};
+use cv_core::engine::BORIS_PIN;
 use cv_core::engine::EngineSource;
 use cv_core::events::engine::BuildPhase;
 use cv_core::events::{BuildId, Cursor, EventId, SnapshotEpoch};
 use cv_core::id::WorkspaceId;
-use cv_engine::locate::{EngineIdentity, PINNED};
+use cv_engine::locate::EngineIdentity;
 use cv_engine::probe::CapabilityReport;
 use cv_model::module::Registry;
 use cv_model::workbench::Workbench;
@@ -41,8 +42,8 @@ fn test_delivery(root: &Path, mode: WatchMode, wb: &Workbench) -> LiveDelivery {
         EngineIdentity {
             source: EngineSource::Path,
             path: root.join("boris"),
-            version: PINNED.version.into(),
-            vcs_revision: PINNED.vcs_revision.into(),
+            version: BORIS_PIN.version.into(),
+            vcs_revision: BORIS_PIN.vcs_revision.into(),
             build_info_raw: String::new(),
         },
         CapabilityReport {
@@ -278,7 +279,7 @@ fn polling_watch_discloses_failures_without_retrying_and_clears_on_success() {
         0,
         EngineEvent::WatchSessionStarted {
             schema: 1,
-            compiler: format!("{} (cv one-shot fallback)", PINNED.version),
+            compiler: format!("{} (cv one-shot fallback)", BORIS_PIN.version),
         },
     );
     hello.build_id = None;

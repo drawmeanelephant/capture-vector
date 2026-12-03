@@ -898,7 +898,7 @@ fn black_box_boris_cli_contract() {
         cv_core::engine::EngineSource::EnvOverride,
         &bin,
         gate_root.path(),
-        cv_engine::locate::PINNED,
+        cv_core::engine::BORIS_PIN,
     )
     .expect("CV_BORIS_BIN must be the pinned real boris/0.9.0 (vcs 66efcfb)");
 

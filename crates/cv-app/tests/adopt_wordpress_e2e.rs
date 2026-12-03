@@ -12,11 +12,12 @@
 mod common;
 
 use cv_contracts::lab::Document;
+use cv_core::engine::BORIS_PIN;
 use cv_core::engine::{CancelToken, EngineSource, EventSink, Verb};
 use cv_engine::adopt::{self, AdoptError, AdoptionSource, CollisionKind, TxReport};
 use cv_engine::init::Initializer;
 use cv_engine::lab as engine_lab;
-use cv_engine::locate::{Locator, PINNED as BORIS_PIN};
+use cv_engine::locate::Locator;
 use cv_engine::{EngineConfig, EngineScheduler, ProcessEngine, SeatPolicy};
 use cv_store::imports::{self as store, FinishedExit, RunRecord};
 use std::collections::BTreeMap;

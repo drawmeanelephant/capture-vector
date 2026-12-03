@@ -8,7 +8,7 @@
 
 use cv_core::engine::ExitClass;
 use cv_engine::lab::{self, LabExit, LabIdentity, LabRun, PINNED};
-use cv_engine::locate::{self, Locator};
+use cv_engine::locate::Locator;
 use cv_engine::proc::CancelToken;
 use cv_engine::verbs::run_argv;
 use std::path::{Path, PathBuf};
@@ -231,7 +231,7 @@ fn live_emit_output_is_accepted_by_the_pinned_boris() {
     let lab = pinned_lab();
     let tmp = tempfile::tempdir().unwrap();
     let boris = Locator::from_env(tmp.path())
-        .locate(tmp.path(), locate::PINNED)
+        .locate(tmp.path(), cv_core::engine::BORIS_PIN)
         .expect("pinned boris");
     let never = CancelToken::new();
     let mut failures = Vec::new();

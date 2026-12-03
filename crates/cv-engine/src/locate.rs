@@ -11,7 +11,7 @@ use crate::error::{EngineError, Result};
 use crate::exit::ExitOutcome;
 use crate::proc::{CancelToken, boris_command, run_captured};
 use cv_contracts::build_info::BuildInfo;
-use cv_core::engine::EngineSource;
+use cv_core::engine::{BorisPin, EngineSource};
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -19,18 +19,6 @@ use std::path::{Path, PathBuf};
 pub const ENV_OVERRIDE: &str = "CV_BORIS_BIN";
 /// Opt-in for the sibling-checkout candidate (`1` enables it).
 pub const ENV_SIBLING: &str = "CV_BORIS_SIBLING";
-
-/// The one engine pin (mirrors `fixtures/MANIFEST.toml` `engine_version`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Pin {
-    pub version: &'static str,
-    pub vcs_revision: &'static str,
-}
-
-pub const PINNED: Pin = Pin {
-    version: "boris/0.9.0",
-    vcs_revision: "66efcfb",
-};
 
 /// Ledger record of exactly which engine this workspace runs against.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -143,7 +131,7 @@ impl Locator {
             })
     }
 
-    pub fn locate(&self, cwd: &Path, pin: Pin) -> Result<EngineIdentity> {
+    pub fn locate(&self, cwd: &Path, pin: BorisPin) -> Result<EngineIdentity> {
         let (source, path) = self.find()?;
         gate(source, &path, cwd, pin)
     }
@@ -208,7 +196,12 @@ fn revision_matches(found: &str, pinned: &str) -> bool {
 /// stdout from a local binary with no signature, and the path is not
 /// re-verified per spawn (a local attacker who can swap the binary
 /// between this gate and a later verb already owns the checkout).
-pub fn gate(source: EngineSource, path: &Path, cwd: &Path, pin: Pin) -> Result<EngineIdentity> {
+pub fn gate(
+    source: EngineSource,
+    path: &Path,
+    cwd: &Path,
+    pin: BorisPin,
+) -> Result<EngineIdentity> {
     let never = CancelToken::new();
     let mut v = boris_command(path, cwd);
     v.arg("--version");
@@ -264,6 +257,7 @@ pub fn gate(source: EngineSource, path: &Path, cwd: &Path, pin: Pin) -> Result<E
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cv_core::engine::BORIS_PIN;
 
     fn touch_exe(dir: &Path) -> PathBuf {
         std::fs::create_dir_all(dir).unwrap();
@@ -444,7 +438,7 @@ mod tests {
              --build-info) printf '%s\\n' '{\"format\":\"boris-build-info\",\"schemaVersion\":\"1\",\"version\":\"boris/0.9.0\",\"vcsRevision\":\"66efcfb\"}'; exit 0;;\n\
              esac\n",
         );
-        let err = gate(EngineSource::EnvOverride, &bin, t.path(), PINNED).unwrap_err();
+        let err = gate(EngineSource::EnvOverride, &bin, t.path(), BORIS_PIN).unwrap_err();
         assert!(
             matches!(err, EngineError::Abnormal(ExitOutcome::Exited { code: 3 })),
             "{err:?}"

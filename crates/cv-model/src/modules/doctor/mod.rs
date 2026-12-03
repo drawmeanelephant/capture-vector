@@ -28,7 +28,7 @@ use crate::module::{
 };
 use crate::modules::migrate::LabState;
 use cv_core::diagnostic::{Diagnostic, Severity};
-use cv_core::engine::{EngineSource, ExitClass};
+use cv_core::engine::{BORIS_TAG, BORIS_VERSION, EngineSource, ExitClass};
 use cv_core::events::engine::{BuildPhase, EngineEvent, WatchEndReason, WatchExit};
 use cv_core::events::shell::{DegradedReason, ShellEvent};
 use cv_core::events::{AppEvent, Cursor, Envelope, EventId};
@@ -391,10 +391,19 @@ pub fn lab_pin_matches(f: &Facts) -> Option<bool> {
     }
 }
 
-const FIX_ABSENT: &str = "Put boris/0.9.0 on PATH or set CV_BORIS_BIN to it, then reopen the \
-     workspace. The workspace stays browsable from disk meanwhile.";
-const FIX_MISMATCH: &str = "Build the pinned tag (v0.9.0) or point CV_BORIS_BIN at it, then \
-     reopen the workspace. The pin is deliberate: the contract mirrors are keyed to it.";
+fn fix_absent() -> String {
+    format!(
+        "Put {BORIS_VERSION} on PATH or set CV_BORIS_BIN to it, then reopen the \
+         workspace. The workspace stays browsable from disk meanwhile."
+    )
+}
+
+fn fix_mismatch() -> String {
+    format!(
+        "Build the pinned tag ({BORIS_TAG}) or point CV_BORIS_BIN at it, then \
+         reopen the workspace. The pin is deliberate: the contract mirrors are keyed to it."
+    )
+}
 
 fn engine_items(f: &Facts) -> Vec<Item> {
     let pin = format!("{} @ {}", f.pin.version, f.pin.vcs_revision);
@@ -425,7 +434,7 @@ fn engine_items(f: &Facts) -> Vec<Item> {
         )
         .tone(Tone::Error)
         .badge("absent", Tone::Error)
-        .say(FIX_ABSENT),
+        .say(fix_absent()),
         EngineState::OverrideMissing { path } => {
             Item::new("engine.status", "CV_BORIS_BIN is not an executable", path.clone())
                 .tone(Tone::Error)
@@ -442,14 +451,14 @@ fn engine_items(f: &Facts) -> Vec<Item> {
         .line("found", format!("{found} @ {}", found_vcs.as_deref().unwrap_or("no revision")))
         .line("want", pin.clone())
         .line("binary", path.clone())
-        .say(FIX_MISMATCH),
+        .say(fix_mismatch()),
         EngineState::BuildInfoInvalid { path, .. } => {
             Item::new("engine.status", "Invalid --build-info", "not a Boris record")
                 .tone(Tone::Warn)
                 .badge("mismatch", Tone::Warn)
                 .line("want", pin.clone())
                 .line("binary", path.clone())
-                .say(FIX_MISMATCH)
+                .say(fix_mismatch())
         }
         EngineState::Failed { error } => Item::new("engine.status", "Engine gate failed", error.clone())
             .tone(Tone::Error)
