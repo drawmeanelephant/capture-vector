@@ -15,10 +15,15 @@ const POLL: Duration = Duration::from_millis(5);
 
 /// [`File::try_lock`], retried for up to 250 ms while the lock is held.
 pub fn try_lock_settled(file: &File) -> Result<(), TryLockError> {
+    try_lock_settled_with(file, || {})
+}
+
+fn try_lock_settled_with(file: &File, mut would_block: impl FnMut()) -> Result<(), TryLockError> {
     let deadline = Instant::now() + SETTLE;
     loop {
         match file.try_lock() {
             Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
+                would_block();
                 std::thread::sleep(POLL);
             }
             other => return other,
@@ -48,11 +53,24 @@ mod tests {
         let path = dir.path().join("writer.lock");
         let holder = open(&path);
         holder.try_lock().unwrap();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let (released_tx, released_rx) = std::sync::mpsc::channel();
         let release = std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(40));
+            release_rx.recv().unwrap();
             drop(holder);
+            released_tx.send(()).unwrap();
         });
-        assert!(try_lock_settled(&open(&path)).is_ok());
+        let mut signaled = false;
+        assert!(
+            try_lock_settled_with(&open(&path), || {
+                if !signaled {
+                    signaled = true;
+                    release_tx.send(()).unwrap();
+                    released_rx.recv().unwrap();
+                }
+            })
+            .is_ok()
+        );
         release.join().unwrap();
     }
 
