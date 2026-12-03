@@ -30,11 +30,8 @@ def extract_table(text: str, name: str) -> str:
     for line in text.splitlines(keepends=True):
         header = table_header(line)
         if header is not None:
-            if owned_header(header, name):
-                inside = True
-            elif inside:
-                break
-            else:
+            inside = owned_header(header, name)
+            if not inside:
                 continue
         if inside:
             lines.append(line)

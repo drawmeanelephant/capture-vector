@@ -88,6 +88,13 @@ fn valid_zig_series(series: &str) -> bool {
     parts.len() == 2 && parts.iter().all(|part| numeric_part(part))
 }
 
+fn full_lowercase_40hex(commit: &str) -> bool {
+    commit.len() == 40
+        && commit
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 fn required_string(t: &toml::Table, section: &str, key: &str) -> String {
     t.get(key)
         .and_then(|v| v.as_str())
@@ -119,9 +126,15 @@ fn parse_zig_tool_pin(t: &toml::Table, section: &str) -> ZigToolPinParts {
             series.to_string()
         }
     };
+    let commit = required_string(t, section, "commit");
+    if !full_lowercase_40hex(&commit) {
+        panic!(
+            "MANIFEST.toml [{section}] `commit` is not a full lowercase 40-hex git commit id: `{commit}`"
+        );
+    }
     ZigToolPinParts {
         repo: required_string(t, section, "repo"),
-        commit: required_string(t, section, "commit"),
+        commit,
         tool_id: required_string(t, section, "tool_id"),
         zig_series,
         zig_version,

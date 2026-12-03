@@ -51,6 +51,10 @@ if [ -z "$REPO" ] || [ -z "$COMMIT" ] || [ -z "$TOOL_ID" ] || \
   echo "fetch-content-audit: no complete [content_audit] pin in $MANIFEST" >&2
   exit 1
 fi
+if ! printf '%s\n' "$COMMIT" | grep -Eq '^[0-9a-f]{40}$'; then
+  echo "fetch-content-audit: content-audit commit pin $COMMIT is not a 40-character lowercase git commit id" >&2
+  exit 1
+fi
 if [ "$TOOL_ID" != "boris-content-audit/$IMPLEMENTATION_VERSION" ]; then
   echo "fetch-content-audit: content-audit tool_id pin $TOOL_ID does not match implementation_version $IMPLEMENTATION_VERSION" >&2
   exit 1
@@ -110,12 +114,57 @@ if [ "$found_zig_series" != "$ZIG_SERIES" ]; then
   unsupported_zig "$found_zig"
 fi
 
-# .git is a file, not a dir, when the checkout is a linked worktree.
-if ! git -C "$DEST" rev-parse --git-dir >/dev/null 2>&1; then
+# .git is a file, not a dir, when the checkout is a linked worktree. Test it
+# directly: git rev-parse would otherwise walk upward and mistake the enclosing
+# capture-vector checkout for the pinned tool checkout.
+cloned=0
+if [ ! -e "$DEST/.git" ]; then
+  if [ -e "$DEST" ] && [ ! -d "$DEST" ]; then
+    echo "fetch-content-audit: $DEST exists but is not a git checkout directory; refusing to use it" >&2
+    exit 1
+  fi
+  if [ -d "$DEST" ]; then
+    if ! entries=$(ls -A "$DEST" 2>/dev/null); then
+      echo "fetch-content-audit: cannot inspect $DEST; refusing to use it" >&2
+      exit 1
+    fi
+    if [ -n "$entries" ]; then
+      echo "fetch-content-audit: $DEST exists but is not a git checkout; refusing to use a nonempty plain directory" >&2
+      exit 1
+    fi
+  fi
   git clone --no-checkout "$REPO" "$DEST"
+  cloned=1
 fi
+
+# A fresh --no-checkout clone reports every tracked file as deleted until the
+# pinned checkout below materializes it; that is not pre-existing vendor work.
+# Otherwise any dirty state is outside the pin and must never be certified or
+# checked out over by this acquisition path.
+dirty=""
+if [ "$cloned" -eq 0 ]; then
+  if ! dirty=$(git -C "$DEST" status --porcelain); then
+    echo "fetch-content-audit: cannot inspect git status in $DEST; refusing to build" >&2
+    exit 1
+  fi
+fi
+if [ -n "$dirty" ]; then
+  cat >&2 <<EOF
+fetch-content-audit: dirty vendor/boris-content-audit checkout has uncommitted changes; refusing to check out over them
+$dirty
+  inspect: git -C vendor/boris-content-audit status --short
+  remediation: preserve or discard the changes, then rerun ./scripts/fetch-content-audit.sh
+EOF
+  exit 1
+fi
+
 git -C "$DEST" fetch --depth 1 origin "$COMMIT" || git -C "$DEST" fetch origin
 git -C "$DEST" checkout -q --detach "$COMMIT"
+actual_head=$(git -C "$DEST" rev-parse HEAD)
+if [ "$actual_head" != "$COMMIT" ]; then
+  echo "fetch-content-audit: checkout HEAD $actual_head does not match pinned commit $COMMIT; refusing to build" >&2
+  exit 1
+fi
 ( cd "$DEST" && "$ZIG" build --release=safe -Dvcs-revision="$COMMIT" )
 
 BIN="$DEST/zig-out/bin/boris-content-audit"
