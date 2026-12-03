@@ -1,14 +1,14 @@
 schema_version = 1
-engine_version = '{"format": "boris-build-info", "schemaVersion": "1", "version": "boris/0.8.2", "vcsRevision": "ce40d78"}'
-oliver_version = "oliver 1.3.0"
+engine_version = '{"format": "boris-build-info", "schemaVersion": "1", "version": "boris/2026.11.0", "vcsRevision": "f35954e"}'
+oliver_version = "oliver 1.3.0 (commit 967bfdf428ff58b9b6e292d2f0d05184e929fb92)"
 capture_command = "scripts/capture-research-fixtures.sh"
-captured = "2026-11-24T18:43:20Z"
+captured = "2026-12-03T15:32:44Z"
 
 "captures/orphan/build-ir/exit-code.txt" = "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
-"captures/orphan/build-ir/stderr.txt" = "845ed67460a3abdcffd5df920a811b6e854cb2bb3f5b2290547731028dd4ee44"
+"captures/orphan/build-ir/stderr.txt" = "a014041395a9d7ac5fa6d384623ba7f7e831b2e32915ee64ef53760ed104edba"
 "captures/orphan/build-ir/stdout.txt" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 "captures/orphan/validate/exit-code.txt" = "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
-"captures/orphan/validate/stderr.txt" = "3335e0dd9b11fe85d7437af0935a7fa7a2a54afc94ed9b8a76de34b688fd0599"
+"captures/orphan/validate/stderr.txt" = "48147269cd70b92b768083329da084bc4faf9dabec04eb7b3bdf0b79ed3a1f8e"
 "captures/orphan/validate/stdout.txt" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 "captures/promoted/build-ir/exit-code.txt" = "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
 "captures/promoted/build-ir/graph.json" = "a5eb7e6e75a01683a7365c5c18b6093c6f4a85537b6b733f10e5f7eb8cb9101a"

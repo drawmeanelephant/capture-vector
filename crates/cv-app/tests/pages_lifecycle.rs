@@ -65,7 +65,7 @@ fn fake() -> (tempfile::TempDir, std::path::PathBuf) {
         .lines()
         .find(|l| l.trim_start().starts_with('{'))
         .unwrap();
-    std::fs::write(dir.path().join("version.txt"), "boris/0.9.0").unwrap();
+    std::fs::write(dir.path().join("version.txt"), "boris/2026.11.0").unwrap();
     std::fs::write(dir.path().join("build-info.txt"), build_info).unwrap();
     let c = cv_fixtures::corpus("happy");
     std::fs::write(
@@ -185,6 +185,13 @@ fn wait_for_identity_pin(root: &Path, rel: &str, wb: &mut Workbench) {
     wait_for(wb, "identity pinning", |_| {
         std::fs::read_to_string(&disk).is_ok_and(|text| text.contains("\nid:"))
     });
+}
+
+fn append_external_change_preserving_identity(disk: &Path) -> String {
+    let before = std::fs::read_to_string(disk).unwrap();
+    let changed = format!("{before}\nchanged elsewhere\n");
+    std::fs::write(disk, &changed).unwrap();
+    changed
 }
 
 fn seed_page_backlink(root: &Path) -> StableId {
@@ -446,8 +453,12 @@ fn external_rename_after_identity_pinning_preserves_selection_backlinks_and_snoo
     )
     .unwrap();
     let epoch = wb.app.snapshot_epoch + 1;
-    let snap =
-        cv_app::snapshot::workspace_snapshot(ws.path(), "dist", Some("boris/0.9.0".into()), epoch);
+    let snap = cv_app::snapshot::workspace_snapshot(
+        ws.path(),
+        "dist",
+        Some("boris/2026.11.0".into()),
+        epoch,
+    );
     wb.load_snapshot(&snap);
 
     assert_eq!(
@@ -631,7 +642,7 @@ fn rename_stale_source_reasks_without_moving() {
     wb.select_key(old);
     wb.run_command("pages.rename");
     let disk = ws.path().join("content").join(old);
-    std::fs::write(&disk, "changed elsewhere\n").unwrap();
+    let changed = append_external_change_preserving_identity(&disk);
     set_text(&mut wb, 0, new);
     wb.dialog_act("move");
 
@@ -641,10 +652,7 @@ fn rename_stale_source_reasks_without_moving() {
         "{:?}",
         d.spec.error
     );
-    assert_eq!(
-        std::fs::read_to_string(&disk).unwrap(),
-        "changed elsewhere\n"
-    );
+    assert_eq!(std::fs::read_to_string(&disk).unwrap(), changed);
     assert!(!ws.path().join("content").join(new).exists());
 }
 
@@ -795,7 +803,7 @@ fn delete_stale_source_reasks_without_removing() {
     wb.select_key(rel);
     wb.run_command("pages.delete");
     let disk = ws.path().join("content").join(rel);
-    std::fs::write(&disk, "changed elsewhere\n").unwrap();
+    let changed = append_external_change_preserving_identity(&disk);
     wb.dialog_act("delete");
 
     let d = wb.dialogs.open().expect("stale delete re-asked");
@@ -804,10 +812,7 @@ fn delete_stale_source_reasks_without_removing() {
         "{:?}",
         d.spec.error
     );
-    assert_eq!(
-        std::fs::read_to_string(&disk).unwrap(),
-        "changed elsewhere\n"
-    );
+    assert_eq!(std::fs::read_to_string(&disk).unwrap(), changed);
 }
 
 #[test]

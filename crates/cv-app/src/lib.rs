@@ -953,7 +953,7 @@ pub const SCENES: &[Scene] = &[
         pages_degraded(
             DegradedReason::EngineVersionMismatch {
                 found: "0.8.2".into(),
-                want: "0.9.0".into(),
+                want: "2026.11.0".into(),
             },
             wb,
         )

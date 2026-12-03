@@ -43,7 +43,7 @@ pub fn seed_run(root: &Path, mode: &str, started_ms: i64) -> String {
         .map(|(f, p)| store::input(f, p))
         .collect();
     rec.argv = t.argv.clone();
-    let pin = cv_engine::locate::PINNED;
+    let pin = cv_core::engine::BORIS_PIN;
     rec.boris_pin = Some(format!("{} @ {}", pin.version, pin.vcs_revision));
     let (len, sha256) = store::write_stderr(&lock, t.stderr.as_bytes()).expect("scene stderr");
     rec.stderr_bytes = Some(len);

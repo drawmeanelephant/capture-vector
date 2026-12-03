@@ -15,7 +15,7 @@ const ROOT: &str = "/Users/ana/sites/happy";
 const BUNDLED: &str = "/Applications/Capture Vector.app/Contents/Resources/engines/boris";
 const LAB_BUNDLED: &str =
     "/Applications/Capture Vector.app/Contents/Resources/engines/boris-migration-lab";
-const BUILD_INFO: &str = r#"{"format":"boris-build-info","schemaVersion":"1","version":"boris/0.9.0","vcsRevision":"66efcfb"}"#;
+const BUILD_INFO: &str = r#"{"format":"boris-build-info","schemaVersion":"1","version":"boris/2026.11.0","vcsRevision":"f35954e"}"#;
 
 fn candidates() -> Vec<(EngineSource, String)> {
     vec![
@@ -134,8 +134,8 @@ fn bundled() -> EngineState {
     EngineState::Located(Located {
         source: EngineSource::Bundled,
         path: BUNDLED.into(),
-        version: "boris/0.9.0".into(),
-        vcs_revision: "66efcfb".into(),
+        version: "boris/2026.11.0".into(),
+        vcs_revision: "f35954e".into(),
         build_info_raw: BUILD_INFO.into(),
     })
 }
@@ -151,7 +151,7 @@ fn native_probe() -> Probe {
         },
         native_watch: true,
         evidence: vec![
-            "watch+serve: hello schema 1 from boris/0.9.0".into(),
+            "watch+serve: hello schema 1 from boris/2026.11.0".into(),
             "validate: Exited { code: 0 }".into(),
         ],
     }
@@ -192,7 +192,7 @@ pub fn version_mismatch(wb: &mut Workbench) {
     );
     wb.disclose(DegradedReason::EngineVersionMismatch {
         found: "0.8.2".into(),
-        want: "0.9.0".into(),
+        want: "2026.11.0".into(),
     });
 }
 

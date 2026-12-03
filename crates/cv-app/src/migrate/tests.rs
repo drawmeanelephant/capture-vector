@@ -312,7 +312,7 @@ fn a_refused_run_is_recorded_without_spawning() {
     assert!(rec.finished.is_none());
     let r = &load(d.path()).runs[0];
     assert_eq!(r.status, RunStatus::Refused);
-    assert_eq!(r.boris_pin.as_deref(), Some("boris/0.9.0 @ 66efcfb"));
+    assert_eq!(r.boris_pin.as_deref(), Some("boris/2026.11.0 @ f35954e"));
 }
 
 #[test]

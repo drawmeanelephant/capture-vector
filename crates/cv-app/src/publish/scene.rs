@@ -55,7 +55,7 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
 impl Engine for CapturedBuild {
     fn locate(&self) -> cv_core::Result<EngineInfo> {
         Ok(EngineInfo {
-            version: "boris/0.9.0".into(),
+            version: "boris/2026.11.0".into(),
             vcs_revision: None,
             caps: self.capabilities(),
         })

@@ -13,7 +13,7 @@ fn adoption_existing_id_preflight_cannot_be_stale_across_the_mutation_batch() {
         &root.join("boris"),
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/0.9.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
 *) exit 0;;
 esac
 "#,
@@ -146,7 +146,7 @@ fn adoption_revalidates_workspace_identity_inside_the_mutation_batch() {
         &root.join("boris"),
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/0.9.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
 *) exit 0;;
 esac
 "#,
@@ -272,7 +272,7 @@ fn a_watch_start_cannot_enter_the_gap_between_pause_and_batch() {
             &root.join("boris"),
             r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/0.9.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
 *) exit 0;;
 esac
 "#,
@@ -352,7 +352,7 @@ fn restore_watch_without_a_prerecorded_session_still_converges_live() {
         &bin,
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/0.9.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
 *) exit 2;;
 esac
 "#,
@@ -396,7 +396,7 @@ fn r16_malformed_identity_after_open_is_disclosed_as_store_corrupt() {
         &root.join("boris"),
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/0.9.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
 *) exit 0;;
 esac
 "#,

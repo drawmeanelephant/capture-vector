@@ -30,7 +30,7 @@ production-scale corpus, use the filed.fyi scale tour:
 [`filed-tour.md`](filed-tour.md).
 
 A full release layout can be built locally after fetching the pinned
-engine; see `docs/PACKAGING.md`. Release packaging embeds Boris 0.9.0 and
+engine; see `docs/PACKAGING.md`. Release packaging embeds Boris 2026.11.0 and
 does not use whatever `boris` happens to be on `PATH`.
 
 ## Workspaces and the engine

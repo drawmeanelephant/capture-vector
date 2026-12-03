@@ -4,7 +4,7 @@ use crate::emit::Emitter;
 use crate::error::{EngineError, Result};
 use crate::exit::ExitOutcome;
 use crate::fallback::{self, FallbackStart, build_event};
-use crate::locate::{EngineIdentity, Locator, PINNED, Pin};
+use crate::locate::{EngineIdentity, Locator};
 use crate::paths::canonicalize_with_missing;
 use crate::probe::{CapabilityReport, PROBE_TIMEOUT, WatchMode, probe};
 use crate::proc::CancelToken;
@@ -13,6 +13,7 @@ use crate::secrets::{SecretSource, SignOutput, nostr_sign};
 use crate::snapshot::DiskTruth;
 use crate::verbs::{IR_DIR, VerbOutput, argv, flag_value, run_argv, verb_name};
 use crate::watch::WatchStart;
+use cv_core::engine::{BORIS_PIN, BorisPin};
 use cv_core::engine::{
     Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint, MoveOutcome, PageDraft,
     PageMove, RemoveOutcome, Verb, WatchHandle, WriteOutcome,
@@ -40,7 +41,7 @@ pub struct EngineConfig {
     pub root: PathBuf,
     pub workspace: WorkspaceId,
     pub locator: Locator,
-    pub pin: Pin,
+    pub pin: BorisPin,
     /// Workspace-relative HTML output tree (Boris default `dist`).
     pub html_dir: String,
     /// Workspace-relative content input the write path stages under.
@@ -60,7 +61,7 @@ impl EngineConfig {
             workspace: WorkspaceId(root.to_string_lossy().into_owned()),
             locator: Locator::from_env(&root),
             root,
-            pin: PINNED,
+            pin: BORIS_PIN,
             html_dir: "dist".into(),
             content_input: PathBuf::from("content"),
             watch_args: vec![],

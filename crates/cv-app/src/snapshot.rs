@@ -199,7 +199,7 @@ fn split_frontmatter(raw: &str) -> Option<(&str, &str)> {
 /// matching the `[[guides/x]]` links the corpora use.
 ///
 /// `explicit_id` conformance: bounded to the Boris forms actually probed
-/// against the real 0.9.0 engine as oracle (`validate` + duplicate-
+/// against the real 2026.11.0 engine as oracle (`validate` + duplicate-
 /// detection binding probes, see snapshot tests), not an exhaustive
 /// grammar proof. For those probed forms the scanner matches Boris
 /// exactly: plain, no-space, space-before-colon, and double-quoted values

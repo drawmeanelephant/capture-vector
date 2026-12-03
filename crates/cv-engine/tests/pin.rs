@@ -1,19 +1,20 @@
-//! One pin: cv-engine's `PINNED` is exactly the engine the fixtures were
+//! One pin: cv-engine's `BORIS_PIN` is exactly the engine the fixtures were
 //! captured with (`fixtures/MANIFEST.toml` `engine_version`), which is
 //! also what `xtask fetch-boris` builds and `xtask release` bundles.
 
 use cv_contracts::build_info::BuildInfo;
+use cv_core::engine::{BORIS_PIN, BORIS_RELEASE, BORIS_TAG};
 use cv_engine::lab;
-use cv_engine::locate::PINNED;
 use cv_fixtures::manifest::Manifest;
+use std::path::Path;
 
 #[test]
 fn pinned_engine_matches_fixture_manifest() {
     let m = Manifest::load(&cv_fixtures::fixtures_root().join("MANIFEST.toml"));
     let bi: BuildInfo = serde_json::from_str(&m.engine_version).unwrap();
     assert!(bi.is_boris());
-    assert_eq!(bi.version, PINNED.version);
-    assert_eq!(bi.vcs_revision, PINNED.vcs_revision);
+    assert_eq!(bi.version, BORIS_PIN.version);
+    assert_eq!(bi.vcs_revision, BORIS_PIN.vcs_revision);
 }
 
 /// The lab pin `scripts/fetch-migration-lab.sh` builds is the one the
@@ -31,9 +32,44 @@ fn authority_oracle_matches_the_engine_pin() {
     let bytes =
         std::fs::read(cv_fixtures::fixtures_root().join("boris-authority-oracle.json")).unwrap();
     let oracle = cv_contracts::authority::decode_authority_oracle(&bytes).unwrap();
-    assert_eq!(oracle.engine.version, cv_engine::locate::PINNED.version);
+    assert_eq!(oracle.engine.version, cv_core::engine::BORIS_PIN.version);
     assert_eq!(
         oracle.engine.vcs_revision,
-        cv_engine::locate::PINNED.vcs_revision
+        cv_core::engine::BORIS_PIN.vcs_revision
     );
+}
+
+#[test]
+fn engine_version_txt_matches_fixture_manifest() {
+    let root = cv_fixtures::fixtures_root();
+    let manifest = Manifest::load(&root.join("MANIFEST.toml"));
+    let recorded = std::fs::read_to_string(root.join("engine-version.txt")).unwrap();
+    assert_eq!(recorded.trim(), manifest.engine_version);
+}
+
+#[test]
+fn rulepack_boris_citations_use_the_engine_tag_and_release() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let tag_fragment = format!("/blob/{BORIS_TAG}/");
+    let release_fragment = format!("Boris {BORIS_RELEASE} ");
+    for rel in ["rulepacks/targets.toml", "rulepacks/SOURCES.md"] {
+        let text = std::fs::read_to_string(repo.join(rel)).unwrap();
+        for (line_no, line) in text.lines().enumerate() {
+            let line_no = line_no + 1;
+            if line.contains("github.com/drawmeanelephant/boris/blob/") {
+                assert!(
+                    line.contains(&tag_fragment),
+                    "{rel}:{line_no} must cite {BORIS_TAG}: {line}"
+                );
+            }
+            let boris_source =
+                line.trim_start().starts_with("source = \"Boris ") || line.starts_with("## Boris ");
+            if boris_source {
+                assert!(
+                    line.contains(&release_fragment),
+                    "{rel}:{line_no} must name Boris {BORIS_RELEASE}: {line}"
+                );
+            }
+        }
+    }
 }

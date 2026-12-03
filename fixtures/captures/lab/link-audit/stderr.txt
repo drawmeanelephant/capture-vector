@@ -1,1 +1,1 @@
-link-audit: scanned 13 HTML files, found 2 findings
+link-audit: scanned 14 HTML files, found 3 findings

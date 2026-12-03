@@ -14,8 +14,8 @@ archetypes = ["Any"]
 remediation = "Canonical, sitemap <loc>, RSS <link>, llms.txt links and absolute internal hrefs must all spell the deploy base + emitted route; rebuild with the target's real `base_url`."
 check = { Parity = { field = "CanonicalUrl" } }
 [rule.citation]
-source = "Boris 0.9.0 contract: Compiler-owned head metadata (docs/contracts/head-metadata.md)"
-url = "https://github.com/drawmeanelephant/boris/blob/v0.9.0/docs/contracts/head-metadata.md"
+source = "Boris 2026.11.0 contract: Compiler-owned head metadata (docs/contracts/head-metadata.md)"
+url = "https://github.com/drawmeanelephant/boris/blob/v2026.11.0/docs/contracts/head-metadata.md"
 frozen_quote = "Canonical is `normalized_base + \"/\" + percent_encoded(emitted_output_path)`, using the sitemap URL builder and the same path-byte encoding as RSS."
 captured = "2026-11-23"
 
@@ -27,8 +27,8 @@ archetypes = ["Any"]
 remediation = "Every advertised page belongs in the sitemap, and every sitemap/RSS/llms.txt entry and internal page href must resolve to an emitted page."
 check = { Parity = { field = "PageSet" } }
 [rule.citation]
-source = "Boris 0.9.0 contract: HTML output, Status gating (docs/contracts/html-output.md)"
-url = "https://github.com/drawmeanelephant/boris/blob/v0.9.0/docs/contracts/html-output.md#status-gating-on-the-default-html-target-738"
+source = "Boris 2026.11.0 contract: HTML output, Status gating (docs/contracts/html-output.md)"
+url = "https://github.com/drawmeanelephant/boris/blob/v2026.11.0/docs/contracts/html-output.md#status-gating-on-the-default-html-target-738"
 frozen_quote = "`status` is a document fact; each projection owns its eligibility rule. On the default HTML target a `status: draft` page is **emitted but not advertised**:"
 captured = "2026-11-23"
 
@@ -53,8 +53,8 @@ archetypes = ["Any"]
 remediation = "A draft page must not appear in sitemap.xml; publish it or keep it out of the sitemap."
 check = { NotPresent = { artifact = "Sitemap", selector = { IrNode = { kind = "*", field = "status=draft" } } } }
 [rule.citation]
-source = "Boris 0.9.0 contract: Frontmatter, status (docs/contracts/frontmatter.md)"
-url = "https://github.com/drawmeanelephant/boris/blob/v0.9.0/docs/contracts/frontmatter.md"
+source = "Boris 2026.11.0 contract: Frontmatter, status (docs/contracts/frontmatter.md)"
+url = "https://github.com/drawmeanelephant/boris/blob/v2026.11.0/docs/contracts/frontmatter.md"
 frozen_quote = "Standard.site, Nostr, RSS, sitemap, and search exclude drafts; IR and RAG keep every page."
 captured = "2026-11-23"
 
@@ -66,8 +66,8 @@ archetypes = ["Any"]
 remediation = "A draft page must not appear in the RSS feed; publish it or keep it out of the feed."
 check = { NotPresent = { artifact = "Rss", selector = { IrNode = { kind = "*", field = "status=draft" } } } }
 [rule.citation]
-source = "Boris 0.9.0 contract: Frontmatter, status (docs/contracts/frontmatter.md)"
-url = "https://github.com/drawmeanelephant/boris/blob/v0.9.0/docs/contracts/frontmatter.md"
+source = "Boris 2026.11.0 contract: Frontmatter, status (docs/contracts/frontmatter.md)"
+url = "https://github.com/drawmeanelephant/boris/blob/v2026.11.0/docs/contracts/frontmatter.md"
 frozen_quote = "Standard.site, Nostr, RSS, sitemap, and search exclude drafts; IR and RAG keep every page."
 captured = "2026-11-23"
 
@@ -79,8 +79,8 @@ archetypes = ["Any"]
 remediation = "llms.txt follows the navigation tree, which prunes drafts; a draft entry means the export was hand-edited or stale."
 check = { NotPresent = { artifact = "Llms", selector = { IrNode = { kind = "*", field = "status=draft" } } } }
 [rule.citation]
-source = "Boris 0.9.0 reference: Outputs, llms.txt (content/reference/outputs.md)"
-url = "https://github.com/drawmeanelephant/boris/blob/v0.9.0/content/reference/outputs.md#llmstxt"
+source = "Boris 2026.11.0 reference: Outputs, llms.txt (content/reference/outputs.md)"
+url = "https://github.com/drawmeanelephant/boris/blob/v2026.11.0/content/reference/outputs.md#llmstxt"
 frozen_quote = "Entries follow the validated navigation tree and link to the current static routes"
 captured = "2026-11-23"
 

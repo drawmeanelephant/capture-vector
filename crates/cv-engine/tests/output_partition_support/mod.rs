@@ -1,7 +1,8 @@
 //! Shared helpers for output-partition integration tests.
 
+use cv_core::engine::BORIS_PIN;
 use cv_core::engine::{Engine, EngineCaps, EngineSource, Verb};
-use cv_engine::locate::{EngineIdentity, PINNED};
+use cv_engine::locate::EngineIdentity;
 use cv_engine::probe::{CapabilityReport, WatchMode};
 use cv_engine::{EngineConfig, ProcessEngine};
 use std::path::Path;
@@ -14,8 +15,8 @@ pub(crate) fn partition_engine(root: &Path, input: &str) -> ProcessEngine {
         EngineIdentity {
             source: EngineSource::Path,
             path: root.join("boris"),
-            version: PINNED.version.into(),
-            vcs_revision: PINNED.vcs_revision.into(),
+            version: BORIS_PIN.version.into(),
+            vcs_revision: BORIS_PIN.vcs_revision.into(),
             build_info_raw: String::new(),
         },
         CapabilityReport {

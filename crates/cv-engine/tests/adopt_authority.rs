@@ -2,9 +2,10 @@
 //! zero-write target preflight, scheduler serialization, and durable
 //! provenance across repeated adoptions.
 
+use cv_core::engine::BORIS_PIN;
 use cv_core::engine::{Engine, EngineCaps, EngineSource, PageDraft};
 use cv_engine::adopt;
-use cv_engine::locate::{EngineIdentity, PINNED};
+use cv_engine::locate::EngineIdentity;
 use cv_engine::probe::{CapabilityReport, WatchMode};
 use cv_engine::{EngineConfig, ProcessEngine};
 use cv_fixtures::lab::StubLab;
@@ -647,8 +648,8 @@ fn production_write_engine(root: &Path) -> ProcessEngine {
         EngineIdentity {
             source: EngineSource::Path,
             path: root.join("boris"),
-            version: PINNED.version.into(),
-            vcs_revision: PINNED.vcs_revision.into(),
+            version: BORIS_PIN.version.into(),
+            vcs_revision: BORIS_PIN.vcs_revision.into(),
             build_info_raw: String::new(),
         },
         CapabilityReport {

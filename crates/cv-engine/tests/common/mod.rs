@@ -4,7 +4,8 @@
 
 pub mod asset_filename;
 
-use cv_engine::locate::{Locator, PINNED};
+use cv_core::engine::BORIS_PIN;
+use cv_engine::locate::Locator;
 use cv_engine::{EngineConfig, ProcessEngine};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -138,7 +139,7 @@ impl FakeBoris {
             env_override: Some(self.bin.clone()),
             ..Locator::default()
         };
-        cfg.pin = PINNED;
+        cfg.pin = BORIS_PIN;
         cfg.handshake_timeout = Duration::from_secs(20);
         cfg.probe_timeout = Duration::from_secs(20);
         cfg.poll_interval = Duration::from_millis(50);

@@ -5,7 +5,7 @@
 //! with sibling temporary files + atomic renames (`graph.json` last).
 //! `graph.json` is the self-contained atomic commit point Pages consume.
 //! Auxiliary files are best-effort Boris output. Publication is limited
-//! to the closed set of files pinned Boris 0.9.0 generates; unknown user
+//! to the closed set of files pinned Boris 2026.11.0 generates; unknown user
 //! files in an output directory are never deleted or overwritten.
 
 use crate::error::{EngineError, Result};
@@ -21,7 +21,7 @@ use tempfile::NamedTempFile;
 /// CV-owned scratch output the Boris child writes. Never read by Pages.
 pub const IR_STAGING_DIR: &str = ".cv/ir.staging";
 
-/// Every regular file pinned Boris 0.9.0 is known to generate for
+/// Every regular file pinned Boris 2026.11.0 is known to generate for
 /// `build --out`. These names are Boris-owned output; everything else in
 /// a user's output directory is unrecognized data CV must not touch.
 const BORIS_IR_OUTPUT_FILES: [&str; 4] = [

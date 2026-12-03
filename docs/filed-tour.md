@@ -115,7 +115,7 @@ CV_EDIT=content/index.md ./scripts/filed-tour.sh
 Open the command palette with `mod+K` and run **Open Doctor**.
 
 Filed currently pins its own Boris build from Boris `main`; Capture Vector
-pins Boris 0.9.0. Do not treat a version mismatch here as a bug in the
+pins Boris 2026.11.0. Do not treat a version mismatch here as a bug in the
 shell. The Doctor is doing the intended product work: identifying which
 binary was found, how it was found, what the pin requires, and whether the
 workspace can use watch/build/publish capabilities.
@@ -123,7 +123,7 @@ workspace can use watch/build/publish capabilities.
 Without a compatible engine, browsing still works and the status line
 discloses `engine absent`. With a compatible `CV_BORIS_BIN`, use the
 palette to try **Boris: Validate**, **Boris: Check (findings to Audit)**,
-and **Boris: Build site**. The generated profile lets Boris 0.9.0 validate
+and **Boris: Build site**. The generated profile lets Boris 2026.11.0 validate
 the real `content/` tree with the Cantilever theme instead of failing on
 the missing default `themes/boris` layout. Activity should carry the
 command evidence; Audit receives check findings; Outputs reflects compiler
@@ -156,7 +156,7 @@ The filed.fyi production build is orchestrated by repository scripts. It
 stages content, performs publication transformations, supplies Cantilever
 layout rules on the Boris command line, writes to `dist/cantilever/`, and
 pins a Boris commit from `main`. Capture Vector's managed engine contract
-instead pins Boris 0.9.0 and centers profile/workspace-owned verbs.
+instead pins Boris 2026.11.0 and centers profile/workspace-owned verbs.
 
 In particular:
 

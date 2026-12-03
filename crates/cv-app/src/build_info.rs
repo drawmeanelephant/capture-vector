@@ -2,7 +2,8 @@
 //! `CARGO_PKG_VERSION`; `xtask release` stamps the commit through
 //! `CV_BUILD_VCS` at compile time (empty for plain `cargo build`).
 
-use cv_engine::locate::{EngineIdentity, Locator, PINNED};
+use cv_core::engine::BORIS_PIN;
+use cv_engine::locate::{EngineIdentity, Locator};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -49,14 +50,14 @@ pub fn report(engine: Result<&EngineIdentity, String>) -> Value {
         "version": version_line(),
         "vcsRevision": VCS_REVISION,
         "target": format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
-        "enginePin": { "version": PINNED.version, "vcsRevision": PINNED.vcs_revision },
+        "enginePin": { "version": BORIS_PIN.version, "vcsRevision": BORIS_PIN.vcs_revision },
         "engine": engine,
     })
 }
 
 /// Resolve the engine from `cwd` and render [`report`].
 pub fn current(cwd: &Path) -> Value {
-    let id = Locator::from_env(cwd).locate(cwd, PINNED);
+    let id = Locator::from_env(cwd).locate(cwd, BORIS_PIN);
     report(id.as_ref().map_err(ToString::to_string))
 }
 
@@ -73,8 +74,8 @@ mod tests {
             v["version"],
             format!("cv-app/{}", env!("CARGO_PKG_VERSION"))
         );
-        assert_eq!(v["enginePin"]["version"], "boris/0.9.0");
-        assert_eq!(v["enginePin"]["vcsRevision"], "66efcfb");
+        assert_eq!(v["enginePin"]["version"], "boris/2026.11.0");
+        assert_eq!(v["enginePin"]["vcsRevision"], "f35954e");
         assert_eq!(v["engine"]["error"], "no boris");
         assert_eq!(v["vcsRevision"], VCS_REVISION);
     }
@@ -91,13 +92,13 @@ mod tests {
         let id = EngineIdentity {
             source: EngineSource::Bundled,
             path: "engines/boris".into(),
-            version: "boris/0.9.0".into(),
-            vcs_revision: "66efcfb".into(),
+            version: "boris/2026.11.0".into(),
+            vcs_revision: "f35954e".into(),
             build_info_raw: String::new(),
         };
         let v = report(Ok(&id));
         assert_eq!(v["engine"]["source"], "Bundled");
         assert_eq!(v["engine"]["path"], "engines/boris");
-        assert_eq!(v["engine"]["vcsRevision"], "66efcfb");
+        assert_eq!(v["engine"]["vcsRevision"], "f35954e");
     }
 }

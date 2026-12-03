@@ -540,10 +540,10 @@ fn gate_rejects_unpinned_engines() {
         cv_engine::ProcessEngine::start(fake.config()),
         Err(EngineError::VersionMismatch { .. })
     ));
-    fake.set("version.txt", "boris/0.9.0\n");
+    fake.set("version.txt", "boris/2026.11.0\n");
     fake.set(
         "build-info.txt",
-        r#"{"format": "boris-build-info", "schemaVersion": "1", "version": "boris/0.9.0", "vcsRevision": "ce40d78"}"#,
+        r#"{"format": "boris-build-info", "schemaVersion": "1", "version": "boris/2026.11.0", "vcsRevision": "ce40d78"}"#,
     );
     assert!(matches!(
         cv_engine::ProcessEngine::start(fake.config()),

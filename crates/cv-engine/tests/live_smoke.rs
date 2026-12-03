@@ -1,4 +1,4 @@
-//! Live smoke against a REAL pinned boris (0.9.0 / 66efcfb). Ignored by
+//! Live smoke against a REAL pinned boris (2026.11.0 / f35954e). Ignored by
 //! default; run with
 //! `CV_BORIS_BIN=/path/to/boris cargo test -p cv-engine --test live_smoke -- --ignored`.
 
@@ -44,7 +44,7 @@ fn live_pinned_boris() {
         engine.identity(),
         engine.report()
     );
-    assert_eq!(engine.identity().version, "boris/0.9.0");
+    assert_eq!(engine.identity().version, "boris/2026.11.0");
 
     assert_eq!(
         engine.run(&Verb::Build, Box::new(|_| {})).unwrap(),
@@ -100,7 +100,7 @@ fn every_pinned_starter_builds_validates_and_watches_its_profile() {
     let init = Initializer::locate(&cfg.locator, parent.path(), cfg.pin).unwrap();
     let cancel = CancelToken::new();
     let starters = init.starters(parent.path(), &cancel).unwrap();
-    assert_eq!(starters.archetypes.len(), 15);
+    assert_eq!(starters.archetypes.len(), 6);
 
     for archetype in starters.archetypes {
         let root = parent.path().join(&archetype);

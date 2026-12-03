@@ -2,7 +2,7 @@
   "format": "boris-publication-proof-pack",
   "schema_version": 1,
   "target": "default",
-  "vcs_revision": "66efcfb",
+  "vcs_revision": "f35954e",
   "inputs": {
     "artifacts": {
       "path": "_boris/proof/artifacts.json",

@@ -10,13 +10,13 @@
 
 use super::EngineConfig;
 use crate::error::{EngineError, Result};
-use crate::locate::PINNED;
 use crate::paths::{
     canonical_parts as path_canonical_parts, normalize_component, normalized_parts,
 };
 use crate::verbs::{flag_value, validate_standard_site_boundary};
 use cv_contracts::authority::{AuthorityOracle, decode_authority_oracle};
 use cv_contracts::profile::{PublicationProfile, decode_publication_profile};
+use cv_core::engine::BORIS_PIN;
 use cv_core::engine::Verb;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -30,11 +30,15 @@ fn authority_oracle() -> Result<&'static AuthorityOracle> {
     let oracle = decoded.as_ref().map_err(|e| {
         EngineError::Refused(format!("Boris authority oracle cannot be decoded: {e}"))
     })?;
-    if oracle.engine.version != PINNED.version || oracle.engine.vcs_revision != PINNED.vcs_revision
+    if oracle.engine.version != BORIS_PIN.version
+        || oracle.engine.vcs_revision != BORIS_PIN.vcs_revision
     {
         return Err(EngineError::Refused(format!(
             "Boris authority oracle is for {} ({}), but Capture Vector is pinned to {} ({}); refresh scripts/capture-authority-oracle.py",
-            oracle.engine.version, oracle.engine.vcs_revision, PINNED.version, PINNED.vcs_revision
+            oracle.engine.version,
+            oracle.engine.vcs_revision,
+            BORIS_PIN.version,
+            BORIS_PIN.vcs_revision
         )));
     }
     Ok(oracle)

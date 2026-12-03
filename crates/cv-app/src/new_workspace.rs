@@ -2,8 +2,9 @@
 //! `Workbench`; Boris is still spawned exclusively by `cv-engine`.
 
 use crate::WorkspaceEnv;
+use cv_core::engine::BORIS_PIN;
 use cv_engine::init::Initializer;
-use cv_engine::locate::{Locator, PINNED};
+use cv_engine::locate::Locator;
 use cv_engine::proc::CancelToken;
 use cv_model::new_workspace::{Archetypes, ShellNotice, WorkspaceCreation};
 use cv_model::status::StatusOperationScope;
@@ -53,7 +54,7 @@ pub fn probe_archetypes(wb: &mut Workbench, env: &WorkspaceEnv) -> Option<JoinHa
         |e| ShellNotice::Archetypes(Err(format!("could not start the inventory worker: {e}"))),
         move || {
             let result = (|| {
-                let initializer = match Initializer::locate(&locator, &cwd, PINNED) {
+                let initializer = match Initializer::locate(&locator, &cwd, BORIS_PIN) {
                     Ok(i) => i,
                     Err(e) => {
                         feed.update(|f| f.engine = crate::doctor::engine_state(&e));
@@ -130,7 +131,7 @@ pub fn create_workspace(
             let target = creation.draft.target();
             let result = (|| {
                 let initializer =
-                    Initializer::locate(&locator, &cwd, PINNED).map_err(|e| e.to_string())?;
+                    Initializer::locate(&locator, &cwd, BORIS_PIN).map_err(|e| e.to_string())?;
                 let out = initializer
                     .create(&target, &creation.draft.archetype, &cancel)
                     .map_err(|e| e.to_string())?;

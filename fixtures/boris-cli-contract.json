@@ -2,8 +2,8 @@
   "format": "cv-boris-cli-contract",
   "schema_version": 1,
   "engine": {
-    "version": "boris/0.9.0",
-    "vcs_revision": "66efcfb"
+    "version": "boris/2026.11.0",
+    "vcs_revision": "f35954e"
   },
   "workspace": "fixtures/corpus-src/happy, copied fresh per shape",
   "canonical_values": {
@@ -72,7 +72,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "{\n  \"format\": \"boris-documentation-intelligence\",\n  \"schemaVersion\": \"0.2.0\",\n  \"compiler\": \"boris/0.9.0\",\n  \"input\": \"content\",\n  \"summary\": {"
+        "stderr_excerpt": "{\n  \"format\": \"boris-documentation-intelligence\",\n  \"schemaVersion\": \"0.2.0\",\n  \"compiler\": \"boris/2026.11.0\",\n  \"input\": \"content\",\n  \"summary\": {"
       }
     },
     {
@@ -128,7 +128,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "{\n  \"format\": \"boris-documentation-intelligence\",\n  \"schemaVersion\": \"0.2.0\",\n  \"compiler\": \"boris/0.9.0\",\n  \"input\": \"content\",\n  \"summary\": {"
+        "stderr_excerpt": "{\n  \"format\": \"boris-documentation-intelligence\",\n  \"schemaVersion\": \"0.2.0\",\n  \"compiler\": \"boris/2026.11.0\",\n  \"input\": \"content\",\n  \"summary\": {"
       }
     },
     {

@@ -8,7 +8,7 @@
 
 use cv_core::engine::ExitClass;
 use cv_engine::lab::{self, LabExit, LabIdentity, LabRun, PINNED};
-use cv_engine::locate::{self, Locator};
+use cv_engine::locate::Locator;
 use cv_engine::proc::CancelToken;
 use cv_engine::verbs::run_argv;
 use std::path::{Path, PathBuf};
@@ -215,15 +215,15 @@ const GRAPH_FAILURES: &[EmitCase] = &[
         flag: "--root",
         fixture: "mini-starlight",
         expectation: BorisExpectation::GraphFailure(&[
-            r#"error: EROUTEMISSING: features/alpha.html:90: href="./ghost" does not resolve to a published output [fix the path, or publish the file it names]"#,
-            r#"error: EROUTEMISSING: features/beta.html:88: href="/en/tariffs" does not resolve to a published output [fix the path, or publish the file it names]"#,
-            r#"error: EROUTEMISSING: installation.html:86: href="./linux" does not resolve to a published output [fix the path, or publish the file it names]"#,
+            r#"error: EROUTEMISSING: features/alpha.html:93: href="./ghost" does not resolve to a published output [fix the path, or publish the file it names]"#,
+            r#"error: EROUTEMISSING: features/beta.html:91: href="/en/tariffs" does not resolve to a published output [fix the path, or publish the file it names]"#,
+            r#"error: EROUTEMISSING: installation.html:89: href="./linux" does not resolve to a published output [fix the path, or publish the file it names]"#,
         ]),
     },
 ];
 
 /// Pin skew: the lab's parser gate pins Boris main `2eb2c915`, Capture
-/// Vector pins Boris 0.9.0. Each emit mode's output goes into a
+/// Vector pins Boris 2026.11.0. Each emit mode's output goes into a
 /// `boris init` scaffold and through `validate` and `build`.
 #[test]
 #[ignore = "needs the pinned lab via CV_MIGRATION_LAB_BIN and boris via CV_BORIS_BIN"]
@@ -231,7 +231,7 @@ fn live_emit_output_is_accepted_by_the_pinned_boris() {
     let lab = pinned_lab();
     let tmp = tempfile::tempdir().unwrap();
     let boris = Locator::from_env(tmp.path())
-        .locate(tmp.path(), locate::PINNED)
+        .locate(tmp.path(), cv_core::engine::BORIS_PIN)
         .expect("pinned boris");
     let never = CancelToken::new();
     let mut failures = Vec::new();

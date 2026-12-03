@@ -173,8 +173,9 @@ pub(super) fn scan_disk_truth(sched: &Scheduler, inbox: &Inbox, epoch: &AtomicU6
 mod tests {
     use super::*;
     use crate::live::Scheduler;
+    use cv_core::engine::BORIS_PIN;
     use cv_core::engine::{EngineCaps, EngineSource};
-    use cv_engine::locate::{EngineIdentity, PINNED};
+    use cv_engine::locate::EngineIdentity;
     use cv_engine::probe::{CapabilityReport, WatchMode};
     use cv_engine::{EngineConfig, EngineScheduler, SeatPolicy};
     use std::sync::Arc;
@@ -190,8 +191,8 @@ mod tests {
             EngineIdentity {
                 source: EngineSource::Path,
                 path: root.path().join("boris"),
-                version: PINNED.version.into(),
-                vcs_revision: PINNED.vcs_revision.into(),
+                version: BORIS_PIN.version.into(),
+                vcs_revision: BORIS_PIN.vcs_revision.into(),
                 build_info_raw: String::new(),
             },
             CapabilityReport {

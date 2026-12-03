@@ -751,7 +751,7 @@ pub fn started_record(run_id: &str, mode: &str, lab: &LabIdentity, started_ms: i
         },
         started_ms,
     );
-    let pin = cv_engine::locate::PINNED;
+    let pin = cv_core::engine::BORIS_PIN;
     rec.boris_pin = Some(format!("{} @ {}", pin.version, pin.vcs_revision));
     rec
 }

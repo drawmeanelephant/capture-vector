@@ -6,7 +6,7 @@
 use cv_core::engine::ExitClass;
 use cv_engine::exit::ExitOutcome;
 use cv_engine::lab::{self, LabIdentity, LabRun};
-use cv_engine::locate::{self, EngineIdentity, Locator};
+use cv_engine::locate::{EngineIdentity, Locator};
 use cv_engine::proc::CancelToken;
 use cv_engine::verbs::run_argv;
 use cv_fixtures::lab::{
@@ -32,7 +32,7 @@ pub struct Tools {
 impl Tools {
     pub fn from_env(cwd: &Path) -> Result<Self> {
         let lab = lab::locate(&lab::locator_from_env(cwd), cwd, lab::PINNED)?;
-        let boris = Locator::from_env(cwd).locate(cwd, locate::PINNED)?;
+        let boris = Locator::from_env(cwd).locate(cwd, cv_core::engine::BORIS_PIN)?;
         let lab_fixtures = match std::env::var_os(ENV_LAB_FIXTURES) {
             Some(p) => PathBuf::from(p),
             None => lab

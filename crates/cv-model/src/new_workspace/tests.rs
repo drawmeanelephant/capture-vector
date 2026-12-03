@@ -593,10 +593,13 @@ fn a_foreign_import_completion_never_consumes_the_opening_operation() {
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
             opening,
-            "/current · boris/0.9.0 (Path) · watch"
+            "/current · boris/2026.11.0 (Path) · watch"
         ))
     );
-    assert_eq!(wb.chrome.status, "/current · boris/0.9.0 (Path) · watch");
+    assert_eq!(
+        wb.chrome.status,
+        "/current · boris/2026.11.0 (Path) · watch"
+    );
 }
 
 #[test]

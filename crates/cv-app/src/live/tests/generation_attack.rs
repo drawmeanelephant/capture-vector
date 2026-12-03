@@ -35,7 +35,7 @@ fn fake_boris(root: &Path) -> PathBuf {
     write(&root.join("verbs/build/exit-code.txt"), b"0");
     write(
         &root.join("watch.ndjson"),
-        b"{\"event\":\"hello\",\"watch_events_schema\":1,\"compiler\":\"boris/0.9.0\"}\n",
+        b"{\"event\":\"hello\",\"watch_events_schema\":1,\"compiler\":\"boris/2026.11.0\"}\n",
     );
     write(&root.join("watch-hold"), b"");
     bin

@@ -4,9 +4,10 @@
 //! lists and runs `Verb::Init`.
 
 use crate::error::{EngineError, Result};
-use crate::locate::{EngineIdentity, Locator, Pin};
+use crate::locate::{EngineIdentity, Locator};
 use crate::proc::CancelToken;
 use crate::verbs::{VerbOutput, argv, run_argv};
+use cv_core::engine::BorisPin;
 use cv_core::engine::Verb;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -128,7 +129,7 @@ fn resolve_target(target: &Path) -> Result<(PathBuf, String, PathBuf)> {
 }
 
 impl Initializer {
-    pub fn locate(locator: &Locator, cwd: &Path, pin: Pin) -> Result<Self> {
+    pub fn locate(locator: &Locator, cwd: &Path, pin: BorisPin) -> Result<Self> {
         Ok(Self {
             identity: locator.locate(cwd, pin)?,
         })

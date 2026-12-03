@@ -1004,7 +1004,7 @@
         13.8
       ],
       "role": "text",
-      "text": "3 pages · 4 ms · 0 diagnostics"
+      "text": "3 pages · 6 ms · 0 diagnostics"
     },
     {
       "fill": "#0e1014ff",
@@ -1079,7 +1079,7 @@
         13.8
       ],
       "role": "text",
-      "text": "boris/0.9.0 · schema 1"
+      "text": "boris/2026.11.0 · schema 1"
     },
     {
       "fill": "#14171dff",
@@ -1181,7 +1181,7 @@
         15.0
       ],
       "role": "text",
-      "text": "3 pages · 4 ms · 0 diagnostics"
+      "text": "3 pages · 6 ms · 0 diagnostics"
     },
     {
       "key": "line-1",
@@ -1581,7 +1581,7 @@
       "rect": [
         8.0,
         780.0,
-        85.4,
+        107.4,
         18.0
       ],
       "role": "button"
@@ -1607,11 +1607,11 @@
       "rect": [
         28.0,
         782.1,
-        57.4,
+        79.4,
         13.8
       ],
       "role": "text",
-      "text": "boris/0.9.0"
+      "text": "boris/2026.11.0"
     },
     {
       "key": "status-1",
@@ -1619,7 +1619,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1",
       "rect": [
-        102.1,
+        124.1,
         780.5,
         51.3,
         17.0
@@ -1633,7 +1633,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.17",
       "rect": [
-        105.4,
+        127.4,
         782.1,
         6.8,
         13.8
@@ -1647,7 +1647,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.2",
       "rect": [
-        112.2,
+        134.2,
         782.1,
         2.9,
         13.8
@@ -1661,7 +1661,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.3",
       "rect": [
-        115.1,
+        137.1,
         782.1,
         6.3,
         13.8
@@ -1675,7 +1675,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.4",
       "rect": [
-        121.3,
+        143.4,
         782.1,
         6.1,
         13.8
@@ -1689,7 +1689,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.5",
       "rect": [
-        127.5,
+        149.5,
         782.1,
         6.5,
         13.8
@@ -1703,7 +1703,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.6",
       "rect": [
-        133.9,
+        156.0,
         782.1,
         6.6,
         13.8
@@ -1717,7 +1717,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.7",
       "rect": [
-        140.5,
+        162.6,
         782.1,
         3.6,
         13.8
@@ -1731,7 +1731,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.8",
       "rect": [
-        144.2,
+        166.2,
         782.1,
         5.9,
         13.8
@@ -1746,7 +1746,7 @@
       "path": "shell/status/status-2",
       "radius": 2.0,
       "rect": [
-        162.1,
+        184.2,
         782.1,
         52.1,
         13.8
@@ -1758,7 +1758,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-2/#0",
       "rect": [
-        168.1,
+        190.2,
         782.1,
         40.1,
         13.8
@@ -1770,9 +1770,9 @@
       "opacity": 1.0,
       "path": "shell/status/#3",
       "rect": [
-        226.2,
+        248.3,
         789.0,
-        870.6,
+        848.6,
         0.0
       ],
       "role": "group"

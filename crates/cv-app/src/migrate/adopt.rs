@@ -8,13 +8,14 @@
 
 use crate::WorkspaceEnv;
 use crate::slots;
+use cv_core::engine::BORIS_PIN;
 use cv_core::engine::{EventSink, ExitClass, Verb};
 use cv_core::events::AppEvent;
 use cv_core::events::engine::EngineEvent;
 use cv_core::events::shell::DegradedReason;
 use cv_engine::adopt::{self, TxReport};
 use cv_engine::init::Initializer;
-use cv_engine::locate::{Locator, PINNED};
+use cv_engine::locate::Locator;
 use cv_engine::{EngineConfig, EngineScheduler, ProcessEngine, SeatPolicy};
 use cv_model::adoption::{AdoptionJob, AdoptionReport, AdoptionTarget};
 use cv_model::new_workspace::ShellNotice;
@@ -513,8 +514,8 @@ fn execute(
             let locator = env_locator
                 .clone()
                 .unwrap_or_else(|| Locator::from_env(&draft.parent));
-            let initializer =
-                Initializer::locate(&locator, &draft.parent, PINNED).map_err(|e| e.to_string())?;
+            let initializer = Initializer::locate(&locator, &draft.parent, BORIS_PIN)
+                .map_err(|e| e.to_string())?;
             let out = initializer
                 .create(&target, &draft.archetype, &creation.cancel)
                 .map_err(|e| e.to_string())?;

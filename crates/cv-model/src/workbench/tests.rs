@@ -158,10 +158,10 @@ fn terminal_operation_evidence_completes_opening_progress_while_ambient_evidence
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
             operation,
-            "/site · boris/0.9.0 (Path) · watch"
+            "/site · boris/2026.11.0 (Path) · watch"
         ))
     );
-    assert_eq!(wb.chrome.status, "/site · boris/0.9.0 (Path) · watch");
+    assert_eq!(wb.chrome.status, "/site · boris/2026.11.0 (Path) · watch");
     assert_eq!(
         wb.status_kind(),
         Some(crate::status::StatusKind::EngineEvidence)
@@ -338,10 +338,10 @@ fn foreign_completion_cannot_close_opening_operation() {
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
             opening,
-            "/site · boris/0.9.0 (Path) · watch"
+            "/site · boris/2026.11.0 (Path) · watch"
         ))
     );
-    assert_eq!(wb.chrome.status, "/site · boris/0.9.0 (Path) · watch");
+    assert_eq!(wb.chrome.status, "/site · boris/2026.11.0 (Path) · watch");
 }
 
 #[test]
@@ -427,10 +427,10 @@ fn dismissing_the_toast_does_not_close_the_live_operation() {
     assert!(
         wb.set_status_notice(StatusNotice::terminal_operation_evidence(
             opening,
-            "/site · boris/0.9.0 (Path) · watch"
+            "/site · boris/2026.11.0 (Path) · watch"
         ))
     );
-    assert_eq!(wb.chrome.status, "/site · boris/0.9.0 (Path) · watch");
+    assert_eq!(wb.chrome.status, "/site · boris/2026.11.0 (Path) · watch");
 }
 
 #[test]
@@ -462,7 +462,7 @@ fn ambient_and_completed_statuses_all_expire() {
     assert!(wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5).0);
     assert!(wb.chrome.status.is_empty());
 
-    wb.evidence_status("/site · boris/0.9.0 (Path) · watch");
+    wb.evidence_status("/site · boris/2026.11.0 (Path) · watch");
     wb.tick_status(0.0);
     assert!(wb.tick_status(crate::status::STATUS_TOAST_SECS + 0.5).0);
     assert!(wb.chrome.status.is_empty());

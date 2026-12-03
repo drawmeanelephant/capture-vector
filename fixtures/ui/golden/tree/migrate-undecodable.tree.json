@@ -5927,6 +5927,7 @@
     },
     {
       "color": "#e6e9efff",
+      "help": "boris/2026.11.0 @ f35954e",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-Boris pin/field-Boris pin-head/#1",
       "rect": [
@@ -5936,7 +5937,7 @@
         13.8
       ],
       "role": "text",
-      "text": "boris/0.9.0 @ 66efcfb"
+      "text": "boris/2026.11.0 @ f35954e"
     },
     {
       "help": "Show the full Boris pin value",
@@ -6561,7 +6562,7 @@
       "rect": [
         8.0,
         780.0,
-        85.4,
+        107.4,
         18.0
       ],
       "role": "button"
@@ -6587,11 +6588,11 @@
       "rect": [
         28.0,
         782.1,
-        57.4,
+        79.4,
         13.8
       ],
       "role": "text",
-      "text": "boris/0.9.0"
+      "text": "boris/2026.11.0"
     },
     {
       "key": "status-1",
@@ -6599,7 +6600,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1",
       "rect": [
-        102.1,
+        124.1,
         780.5,
         51.4,
         17.0
@@ -6613,7 +6614,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.27",
       "rect": [
-        105.4,
+        127.4,
         782.1,
         6.9,
         13.8
@@ -6627,7 +6628,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.2",
       "rect": [
-        112.3,
+        134.3,
         782.1,
         2.9,
         13.8
@@ -6641,7 +6642,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.3",
       "rect": [
-        115.2,
+        137.3,
         782.1,
         6.3,
         13.8
@@ -6655,7 +6656,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.4",
       "rect": [
-        121.5,
+        143.5,
         782.1,
         6.1,
         13.8
@@ -6669,7 +6670,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.5",
       "rect": [
-        127.6,
+        149.6,
         782.1,
         6.5,
         13.8
@@ -6683,7 +6684,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.6",
       "rect": [
-        134.0,
+        156.1,
         782.1,
         6.6,
         13.8
@@ -6697,7 +6698,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.7",
       "rect": [
-        140.6,
+        162.7,
         782.1,
         3.7,
         13.8
@@ -6711,7 +6712,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.8",
       "rect": [
-        144.3,
+        166.3,
         782.1,
         5.9,
         13.8
@@ -6726,7 +6727,7 @@
       "path": "shell/status/status-2",
       "radius": 2.0,
       "rect": [
-        162.2,
+        184.3,
         782.1,
         52.1,
         13.8
@@ -6738,7 +6739,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-2/#0",
       "rect": [
-        168.2,
+        190.3,
         782.1,
         40.1,
         13.8
@@ -6750,9 +6751,9 @@
       "opacity": 1.0,
       "path": "shell/status/#3",
       "rect": [
-        226.3,
+        248.4,
         789.0,
-        870.5,
+        848.5,
         0.0
       ],
       "role": "group"
