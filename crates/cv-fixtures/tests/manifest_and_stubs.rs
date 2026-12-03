@@ -504,3 +504,42 @@ fn init_captures_are_not_a_corpus() {
     assert!(!corpora().contains(&cv_fixtures::INIT.to_string()));
     assert!(StubEngine::init_help().contains("--type NAME"));
 }
+
+#[test]
+fn content_audit_captures_are_merged_and_provenance_is_exact() {
+    let manifest = Manifest::load(&fixtures_root().join("MANIFEST.toml"));
+    let captures = manifest
+        .content_audit_captures
+        .as_ref()
+        .expect("[content_audit_captures] missing");
+    assert_eq!(captures.tool_id, "boris-content-audit/0.2.0");
+    assert_eq!(captures.commit, "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216");
+    assert_eq!(captures.capture_root, "/CAPTURE_ROOT");
+    assert_eq!(
+        captures.capture_command,
+        "scripts/capture-content-audit-fixtures.sh"
+    );
+    for path in [
+        "captures/content-audit/clean/out/report.v2.json",
+        "captures/content-audit/policy-findings/out/report.v2.json",
+        "captures/content-audit/delta/result/out/report.v2.json",
+        "captures/content-audit/missing-policy/stderr.txt",
+        "corpus-src/content-audit-clean/policy.json",
+    ] {
+        assert!(
+            manifest.pinned_files().any(|(pinned, _)| pinned == path),
+            "{path} not pinned"
+        );
+    }
+}
+
+#[test]
+fn corpora_excludes_content_audit_inputs_and_capture_tree() {
+    assert!(
+        !corpora()
+            .iter()
+            .any(|name| name.starts_with("content-audit")),
+        "content-audit fixture inputs are not Boris corpora: {:?}",
+        corpora()
+    );
+}

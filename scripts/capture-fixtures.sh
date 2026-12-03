@@ -8,7 +8,10 @@ source "$ROOT/scripts/fixture-sha256.sh"
 BORIS="${CV_BORIS_BIN:-boris}"
 CORPUS_SRC="${1:?usage: capture-fixtures.sh <corpora-dir> — e.g. a solipsist Stunts/ or Tests/Fixtures checkout}"
 FIX="$ROOT/fixtures"
-# captures/lab/ belongs to capture-lab-fixtures.sh: keep it and its table.
+# captures/lab/ belongs to capture-lab-fixtures.sh and captures/content-audit/
+# belongs to capture-content-audit-fixtures.sh: keep them and their tables.
+# corpus-src/content-audit-* inputs are checked-in capture inputs, not copies
+# from the external Boris corpora, so they survive this rewrite too.
 # Corpora with a boris.json build as projects; the rest pass their root
 # via --input. content-only is a bare content/ tree with no profile or
 # theme, whose first build fails ELAYOUT. happy-assets is happy plus an
@@ -30,9 +33,8 @@ if [ -n "${CV_CAPTURE_ONLY:-}" ]; then
     esac
   done
 else
-  rm -rf "$FIX/corpus-src"
-  mkdir -p "$FIX/corpus-src"
-  find "$FIX/captures" -mindepth 1 -maxdepth 1 ! -name lab -exec rm -rf {} +
+  find "$FIX/corpus-src" -mindepth 1 -maxdepth 1 ! -name 'content-audit-*' -exec rm -rf {} +
+  find "$FIX/captures" -mindepth 1 -maxdepth 1 ! -name lab ! -name content-audit -exec rm -rf {} +
 fi
 
 # one line of build-info JSON (version + vcs revision) is the pinned identity
@@ -195,11 +197,12 @@ printf -v capture_command 'scripts/capture-fixtures.sh %q' "$CORPUS_SRC"
 capture_command=${capture_command//\\/\\\\}
 capture_command=${capture_command//\"/\\\"}
 # Carry the named tables this script does not own forward verbatim, wherever
-# they appeared in the old manifest: tool pins and capture-lab-fixtures.sh's
-# [lab_captures]. Read them before the redirect below truncates the manifest.
+# they appeared in the old manifest: tool pins and the capture tables owned
+# by capture-lab-fixtures.sh / capture-content-audit-fixtures.sh. Read them
+# before the redirect below truncates the manifest.
 preserved_tables=""
 if [ -f "$FIX/MANIFEST.toml" ]; then
-  preserved_tables=$(python3 "$ROOT/scripts/manifest-tables.py" extract "$FIX/MANIFEST.toml" migration_lab content_audit lab_captures) || exit 1
+  preserved_tables=$(python3 "$ROOT/scripts/manifest-tables.py" extract "$FIX/MANIFEST.toml" migration_lab content_audit lab_captures content_audit_captures) || exit 1
 fi
 ( cd "$FIX" && {
   echo 'schema_version = 1'
@@ -208,7 +211,7 @@ fi
   printf 'capture_command = "%s"\n' "$capture_command"
   echo "captured = \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\""
   echo ""
-  find corpus-src captures -path captures/lab -prune -o -type f -print | sort | while IFS= read -r f; do
+  find corpus-src captures \( -path captures/lab -o -path captures/content-audit -o -path 'corpus-src/content-audit-*' \) -prune -o -type f -print | sort | while IFS= read -r f; do
     h=$(fixture_sha256 "$f") || exit 1
     echo "\"$f\" = \"$h\""
   done || exit 1

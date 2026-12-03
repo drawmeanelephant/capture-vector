@@ -1,0 +1,41 @@
+{
+  "format_id": "boris-content-audit",
+  "schema_version": 1,
+  "tool_version": "0.2.0",
+  "mode": "poetry",
+  "source_root_label": "content",
+  "source_revision": null,
+  "policy_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "collection_filter": [],
+  "scope": {"type": "all", "totals": "global"},
+  "totals": {
+    "records_discovered": 2,
+    "source_records": 0,
+    "poetry_records": 0,
+    "other_records": 2,
+    "excluded_records": 0,
+    "mapped_poetry": 0,
+    "orphan_poetry": 0,
+    "ambiguous_poetry": 0,
+    "malformed_records": 0,
+    "dead_references": 0
+  },
+  "verse_totals": [
+  ],
+  "coverage_overall": {"collection": "*", "type": "*", "expected": 0, "present_empty": 0, "present_placeholder": 0, "present_substantive": 0, "missing": 0, "ambiguous_mapping": 0, "malformed": 0, "structural": 0, "substantive": 0, "placeholder_only": 0, "missing_coverage": 0},
+  "coverage_by_collection": [
+  ],
+  "coverage_by_type": [
+  ],
+  "density": [
+  ],
+  "alignment": {"counts": {"mapped": 0, "orphan": 0, "ambiguous": 0, "duplicate_mapping": 0, "mapping_disagreement": 0, "missing_target": 0, "malformed_record": 0, "dead_reference": 0}, "records": [
+    ]},
+  "exceptions": [
+  ],
+  "records": [
+    {"id": "haikus/hai-100", "kind": "other", "collection": "haikus", "source_path": "haikus/hai-100.md", "status": null, "poetry_type": null, "alignment": null, "owner": null, "evidence": [], "verse_units": 0, "placeholder_units": 0, "substantive_units": 0, "malformed_units": 0, "density_in_band": false, "coverage": null},
+    {"id": "lorelog/llg-100", "kind": "other", "collection": "lorelog", "source_path": "lorelog/llg-100.md", "status": "published", "poetry_type": null, "alignment": null, "owner": null, "evidence": [], "verse_units": 0, "placeholder_units": 0, "substantive_units": 0, "malformed_units": 0, "density_in_band": false, "coverage": null}
+  ],
+  "delta": null
+}

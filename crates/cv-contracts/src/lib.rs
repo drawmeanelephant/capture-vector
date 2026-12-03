@@ -7,6 +7,7 @@
 
 pub mod authority;
 pub mod build_info;
+pub mod content_audit;
 pub mod graph;
 pub mod lab;
 pub mod profile;

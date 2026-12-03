@@ -1,0 +1,49 @@
+{
+  "format_id": "boris-content-audit",
+  "schema_version": 2,
+  "tool": {"id": "boris-content-audit", "version": "0.2.0", "release_id": "boris-content-audit/0.2.0", "boris_grammar_pin": "v2026.11.0"},
+  "page_family": "markdown",
+  "mode": "poetry",
+  "source_root_label": "content",
+  "source_revision": null,
+  "policy_digest": "82027095d755bb26c9e1a5929b989f68a2188aed0ec7845c75c631710047d966",
+  "collection_filter": [],
+  "identity": {"completeness": "global", "duplicate_canonical_ids": []},
+  "scope": {"type": "all", "totals": "global"},
+  "totals": {
+    "records_discovered": 1,
+    "source_records": 0,
+    "poetry_records": 0,
+    "other_records": 1,
+    "excluded_records": 0,
+    "mapped_poetry": 0,
+    "orphan_poetry": 0,
+    "ambiguous_poetry": 0,
+    "malformed_records": 1,
+    "dead_references": 0
+  },
+  "verse_totals": [
+    {"type": "haiku", "records": 0, "verse_units": 0, "placeholder_units": 0, "substantive_units": 0, "malformed_units": 0}
+  ],
+  "coverage_overall": {"collection": "*", "type": "*", "expected": 0, "present_empty": 0, "present_placeholder": 0, "present_substantive": 0, "missing": 0, "ambiguous_mapping": 0, "malformed": 0, "structural": 0, "substantive": 0, "placeholder_only": 0, "missing_coverage": 0},
+  "coverage_by_collection": [
+    {"collection": "lorelog", "type": "haiku", "expected": 0, "present_empty": 0, "present_placeholder": 0, "present_substantive": 0, "missing": 0, "ambiguous_mapping": 0, "malformed": 0, "structural": 0, "substantive": 0, "placeholder_only": 0, "missing_coverage": 0}
+  ],
+  "coverage_by_type": [
+    {"collection": "*", "type": "haiku", "expected": 0, "present_empty": 0, "present_placeholder": 0, "present_substantive": 0, "missing": 0, "ambiguous_mapping": 0, "malformed": 0, "structural": 0, "substantive": 0, "placeholder_only": 0, "missing_coverage": 0}
+  ],
+  "density": [
+    {"type": "haiku", "distribution": [], "in_band_records": 0, "out_of_band_records": 0, "lowest_count": 0, "lowest": [], "highest_count": 0, "highest": []}
+  ],
+  "alignment": {"counts": {"mapped": 0, "orphan": 0, "ambiguous": 0, "duplicate_mapping": 0, "mapping_disagreement": 0, "missing_target": 0, "malformed_record": 0, "dead_reference": 0}, "records": [
+    ]},
+  "exceptions": [
+    {"rule_id": "malformed_record", "severity": "structural", "subject": "lorelog/unclosed.md", "participants": [{"role": "record", "id": "lorelog/unclosed.md", "source_path": "lorelog/unclosed.md"}], "detail": "malformed record: unclosed_frontmatter"}
+  ],
+  "missing_coverage": [
+  ],
+  "records": [
+    {"id": null, "kind": "other", "collection": "lorelog", "source_path": "lorelog/unclosed.md", "status": null, "poetry_type": null, "alignment": null, "owner": null, "evidence": [], "verse_units": 0, "placeholder_units": 0, "substantive_units": 0, "malformed_units": 0, "malformed_unit_details": [], "density_in_band": false, "coverage": null}
+  ],
+  "delta": null
+}

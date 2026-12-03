@@ -1,0 +1,7 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/delta
+--content-root=content
+--policy=/CAPTURE_ROOT/cases/delta/policy.json
+--out=/CAPTURE_ROOT/out/delta
+--format=json
+--quiet

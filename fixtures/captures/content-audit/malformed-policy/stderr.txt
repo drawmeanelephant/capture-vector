@@ -1,0 +1,1 @@
+boris-content-audit: malformed policy '/CAPTURE_ROOT/policy-controls/malformed-policy.json': InvalidJson

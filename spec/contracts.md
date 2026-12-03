@@ -166,6 +166,41 @@ running the pinned binary against the real happy corpus, and its embedded
 engine version/vcs must equal the engine pin before any output candidate
 is validated.
 
+## Content-audit mirrors (`cv-contracts::content_audit`)
+
+Mirrors of pinned `boris-content-audit` JSON output, not product editorial
+logic. `report.v2.json` is keyed exactly to `boris-content-audit` schema 2
+and is the structured evidence surface for tool provenance, identity and
+scope, rollups, density, alignment, typed exceptions, records, missing
+coverage, and delta rows. Coverage and alignment vocabularies are typed;
+values outside the pinned vocabulary decode as explicit `Unknown` values so
+a newer tool is visible rather than silently dropped. Additive object fields
+are preserved in `extra`. A wrong format id, schema version, tool id, or
+tool release family fails closed with a typed `DecodeError`. Human-readable
+exception `detail` strings are evidence for display only and are never
+parsed.
+
+`report.json` schema 1 is mirrored only as the byte-preserving previous
+report a later audit run can consume for delta comparison. Its source-row
+`coverage` remains a legacy comma-encoded string and is deliberately opaque;
+Capture Vector must not build product behavior on that encoding. The v1
+mirror models the strict input shape upstream accepts for delta input
+(required nullable keys, bounded kind/alignment/evidence vocabularies,
+unique `source_path` values, source-only coverage strings) and exposes typed
+compatibility validation for mode, source-root label, policy digest, and
+collection-filter identity. Passing the original bytes to the pinned tool
+remains the authoritative validation.
+
+Fixtures are real output from the pinned binary only, under
+`fixtures/captures/content-audit/`, with authoring inputs in
+`fixtures/corpus-src/content-audit-*`. `scripts/capture-content-audit-fixtures.sh`
+runs the pinned tool in a fresh canonical scratch root, replaces that root
+in captured argv/stderr with `/CAPTURE_ROOT`, and rewrites
+`[content_audit_captures]` plus `[content_audit_captures.files]` through
+`scripts/manifest-tables.py`. Missing and malformed policy controls are
+transcript-only (exit 4 creates no report). Zero population with zero
+exceptions is explicitly not evidence of clean content.
+
 ## Migration-lab mirrors (`cv-contracts::lab`)
 
 Mirrors of `boris-migration-lab` output, keyed by `(format, schema_version)`

@@ -1,0 +1,7 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/clean
+--content-root=content
+--policy=/CAPTURE_ROOT/policy-controls/malformed-policy.json
+--out=/CAPTURE_ROOT/out/malformed-policy
+--format=json
+--quiet

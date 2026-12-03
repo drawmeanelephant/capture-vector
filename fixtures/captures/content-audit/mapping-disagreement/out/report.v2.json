@@ -1,0 +1,52 @@
+{
+  "format_id": "boris-content-audit",
+  "schema_version": 2,
+  "tool": {"id": "boris-content-audit", "version": "0.2.0", "release_id": "boris-content-audit/0.2.0", "boris_grammar_pin": "v2026.11.0"},
+  "page_family": "markdown",
+  "mode": "poetry",
+  "source_root_label": "content",
+  "source_revision": null,
+  "policy_digest": "82027095d755bb26c9e1a5929b989f68a2188aed0ec7845c75c631710047d966",
+  "collection_filter": [],
+  "identity": {"completeness": "global", "duplicate_canonical_ids": []},
+  "scope": {"type": "all", "totals": "global"},
+  "totals": {
+    "records_discovered": 3,
+    "source_records": 2,
+    "poetry_records": 1,
+    "other_records": 0,
+    "excluded_records": 0,
+    "mapped_poetry": 0,
+    "orphan_poetry": 0,
+    "ambiguous_poetry": 1,
+    "malformed_records": 0,
+    "dead_references": 0
+  },
+  "verse_totals": [
+    {"type": "haiku", "records": 1, "verse_units": 1, "placeholder_units": 0, "substantive_units": 1, "malformed_units": 0}
+  ],
+  "coverage_overall": {"collection": "*", "type": "*", "expected": 2, "present_empty": 0, "present_placeholder": 0, "present_substantive": 0, "missing": 0, "ambiguous_mapping": 2, "malformed": 0, "structural": 0, "substantive": 0, "placeholder_only": 0, "missing_coverage": 0},
+  "coverage_by_collection": [
+    {"collection": "lorelog", "type": "haiku", "expected": 2, "present_empty": 0, "present_placeholder": 0, "present_substantive": 0, "missing": 0, "ambiguous_mapping": 2, "malformed": 0, "structural": 0, "substantive": 0, "placeholder_only": 0, "missing_coverage": 0}
+  ],
+  "coverage_by_type": [
+    {"collection": "*", "type": "haiku", "expected": 2, "present_empty": 0, "present_placeholder": 0, "present_substantive": 0, "missing": 0, "ambiguous_mapping": 2, "malformed": 0, "structural": 0, "substantive": 0, "placeholder_only": 0, "missing_coverage": 0}
+  ],
+  "density": [
+    {"type": "haiku", "distribution": [{"unit_count": 1, "record_count": 1}], "in_band_records": 1, "out_of_band_records": 0, "lowest_count": 1, "lowest": ["haikus/poem"], "highest_count": 1, "highest": ["haikus/poem"]}
+  ],
+  "alignment": {"counts": {"mapped": 0, "orphan": 0, "ambiguous": 0, "duplicate_mapping": 0, "mapping_disagreement": 1, "missing_target": 0, "malformed_record": 0, "dead_reference": 0}, "records": [
+      {"id": "haikus/poem", "status": "mapping_disagreement", "owner": null}
+    ]},
+  "exceptions": [
+    {"rule_id": "mapping_disagreement", "severity": "structural", "subject": "haikus/poem", "participants": [{"role": "poetry", "id": "haikus/poem"}, {"role": "owner", "id": "lorelog/first"}, {"role": "owner", "id": "lorelog/second"}], "detail": "poetry record is claimed by multiple source records: lorelog/first (lorelog/first.md), lorelog/second (lorelog/second.md)"}
+  ],
+  "missing_coverage": [
+  ],
+  "records": [
+    {"id": "haikus/poem", "kind": "poetry", "collection": "haikus", "source_path": "haikus/poem.md", "status": null, "poetry_type": "haiku", "alignment": "mapping_disagreement", "owner": null, "evidence": ["parent", "relation"], "verse_units": 1, "placeholder_units": 0, "substantive_units": 1, "malformed_units": 0, "malformed_unit_details": [], "density_in_band": true, "coverage": null},
+    {"id": "lorelog/first", "kind": "source", "collection": "lorelog", "source_path": "lorelog/first.md", "status": "published", "poetry_type": null, "alignment": null, "owner": null, "evidence": [], "verse_units": 0, "placeholder_units": 0, "substantive_units": 0, "malformed_units": 0, "malformed_unit_details": [], "density_in_band": false, "coverage": [{"type": "haiku", "state": "ambiguous_mapping"}]},
+    {"id": "lorelog/second", "kind": "source", "collection": "lorelog", "source_path": "lorelog/second.md", "status": "published", "poetry_type": null, "alignment": null, "owner": null, "evidence": [], "verse_units": 0, "placeholder_units": 0, "substantive_units": 0, "malformed_units": 0, "malformed_unit_details": [], "density_in_band": false, "coverage": [{"type": "haiku", "state": "ambiguous_mapping"}]}
+  ],
+  "delta": null
+}

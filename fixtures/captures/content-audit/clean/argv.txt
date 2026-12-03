@@ -1,0 +1,7 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/clean
+--content-root=content
+--policy=/CAPTURE_ROOT/cases/clean/policy.json
+--out=/CAPTURE_ROOT/out/clean
+--format=json
+--quiet

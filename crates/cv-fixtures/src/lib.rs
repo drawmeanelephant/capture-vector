@@ -150,7 +150,11 @@ pub fn corpora() -> Vec<String> {
     let mut v: Vec<_> = std::fs::read_dir(fixtures_root().join("captures"))
         .unwrap()
         .filter_map(|e| e.ok())
-        .filter(|e| e.path().is_dir() && e.file_name() != lab::LAB_DIR)
+        .filter(|e| {
+            e.path().is_dir()
+                && e.file_name() != lab::LAB_DIR
+                && !e.file_name().to_string_lossy().starts_with("content-audit")
+        })
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .filter(|n| n != INIT && n != VERBS)
         .collect();
