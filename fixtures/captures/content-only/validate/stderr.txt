@@ -1,2 +1,2 @@
-error: target 'default' failed to load layout themes/boris/layouts/main.html: FileNotFound [Fix the layout template and retry the build]
+error: target 'default' failed to load layout themes/boris/layouts/main.html: FileNotFound [The default layout path assumes the shipped themes/boris theme; pass --html-layout PATH to select an existing template]
 error: one or more HTML targets failed due to I/O or a system error

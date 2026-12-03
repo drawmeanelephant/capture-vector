@@ -6,9 +6,9 @@
 
 Tiers: `NormativeSpec` (a published standard) and `EngineDocumented` (the Boris compiler contract or a search engine's own documentation) may block a publish when they fail at `Error` severity; `Heuristic` findings are advisory and can never block.
 
-## Boris 0.9.0 contract: Compiler-owned head metadata (docs/contracts/head-metadata.md)
+## Boris 2026.11.0 contract: Compiler-owned head metadata (docs/contracts/head-metadata.md)
 
-<https://github.com/drawmeanelephant/boris/blob/v0.9.0/docs/contracts/head-metadata.md>
+<https://github.com/drawmeanelephant/boris/blob/v2026.11.0/docs/contracts/head-metadata.md>
 
 > Canonical is `normalized_base + "/" + percent_encoded(emitted_output_path)`, using the sitemap URL builder and the same path-byte encoding as RSS.
 
@@ -16,9 +16,9 @@ Tiers: `NormativeSpec` (a published standard) and `EngineDocumented` (the Boris 
 |---|---|---|---|---|
 | `TGT-CANONICAL-PARITY` | targets | EngineDocumented | Error | 2026-11-23 |
 
-## Boris 0.9.0 contract: Frontmatter, status (docs/contracts/frontmatter.md)
+## Boris 2026.11.0 contract: Frontmatter, status (docs/contracts/frontmatter.md)
 
-<https://github.com/drawmeanelephant/boris/blob/v0.9.0/docs/contracts/frontmatter.md>
+<https://github.com/drawmeanelephant/boris/blob/v2026.11.0/docs/contracts/frontmatter.md>
 
 > Standard.site, Nostr, RSS, sitemap, and search exclude drafts; IR and RAG keep every page.
 
@@ -27,9 +27,9 @@ Tiers: `NormativeSpec` (a published standard) and `EngineDocumented` (the Boris 
 | `TGT-RSS-DRAFT-LEAK` | targets | EngineDocumented | Error | 2026-11-23 |
 | `TGT-SITEMAP-DRAFT-LEAK` | targets | EngineDocumented | Error | 2026-11-23 |
 
-## Boris 0.9.0 contract: HTML output, Status gating (docs/contracts/html-output.md)
+## Boris 2026.11.0 contract: HTML output, Status gating (docs/contracts/html-output.md)
 
-<https://github.com/drawmeanelephant/boris/blob/v0.9.0/docs/contracts/html-output.md#status-gating-on-the-default-html-target-738>
+<https://github.com/drawmeanelephant/boris/blob/v2026.11.0/docs/contracts/html-output.md#status-gating-on-the-default-html-target-738>
 
 > `status` is a document fact; each projection owns its eligibility rule. On the default HTML target a `status: draft` page is **emitted but not advertised**:
 
@@ -37,9 +37,9 @@ Tiers: `NormativeSpec` (a published standard) and `EngineDocumented` (the Boris 
 |---|---|---|---|---|
 | `TGT-PAGESET-PARITY` | targets | EngineDocumented | Error | 2026-11-23 |
 
-## Boris 0.9.0 reference: Outputs, llms.txt (content/reference/outputs.md)
+## Boris 2026.11.0 reference: Outputs, llms.txt (content/reference/outputs.md)
 
-<https://github.com/drawmeanelephant/boris/blob/v0.9.0/content/reference/outputs.md#llmstxt>
+<https://github.com/drawmeanelephant/boris/blob/v2026.11.0/content/reference/outputs.md#llmstxt>
 
 > Entries follow the validated navigation tree and link to the current static routes
 

@@ -2,8 +2,8 @@
   "format": "cv-boris-authority-oracle",
   "schema_version": 1,
   "engine": {
-    "version": "boris/0.9.0",
-    "vcs_revision": "66efcfb"
+    "version": "boris/2026.11.0",
+    "vcs_revision": "f35954e"
   },
   "generator": "scripts/capture-authority-oracle.py",
   "notes": [
@@ -61,8 +61,7 @@
         "flag": "--rss-path",
         "kind": "rss",
         "evidence": [
-          "cli.rss-path",
-          "transient.rss"
+          "cli.rss-path"
         ]
       },
       {
@@ -125,8 +124,7 @@
         "output": "rss.xml",
         "kind": "rss",
         "evidence": [
-          "cli.rss",
-          "transient.rss"
+          "cli.rss"
         ]
       },
       {
@@ -219,13 +217,8 @@
     },
     {
       "kind": "rss",
-      "transient_suffixes": [
-        ".boris-stage",
-        ".boris-prev"
-      ],
-      "evidence": [
-        "transient.rss"
-      ]
+      "transient_suffixes": [],
+      "evidence": []
     },
     {
       "kind": "report-file",
@@ -623,27 +616,6 @@
       "deleted_sentinels": [
         "llms.txt.boris-llms-stage",
         "llms.txt.boris-llms-prev"
-      ],
-      "surviving_sentinels": [],
-      "error_line": null
-    },
-    {
-      "id": "transient.rss",
-      "argv": [
-        "build",
-        "--rss",
-        "--site-url",
-        "https://example.com/",
-        "--rss-title",
-        "Captured",
-        "--rss-description",
-        "Captured"
-      ],
-      "exit_code": 0,
-      "created": [],
-      "deleted_sentinels": [
-        "rss.xml.boris-stage",
-        "rss.xml.boris-prev"
       ],
       "surviving_sentinels": [],
       "error_line": null

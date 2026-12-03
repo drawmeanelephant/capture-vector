@@ -2672,7 +2672,7 @@
     },
     {
       "color": "#e6e9efff",
-      "help": "3424026284a0d80c6a65f049fd98d7799da87b922609de9e6e8ce0cdba13788c",
+      "help": "096bfaf851ab5b2e0c4bf4ef205ec5ac3c22079833bb055e09ff87f024163226",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-ruleset/field-ruleset-head/#1",
       "rect": [
@@ -2682,7 +2682,7 @@
         13.8
       ],
       "role": "text",
-      "text": "3424026284a0d80c6a65f049fd98d7799da87b922609de9e6e8ce0cdba13788c"
+      "text": "096bfaf851ab5b2e0c4bf4ef205ec5ac3c22079833bb055e09ff87f024163226"
     },
     {
       "help": "Show the full ruleset value",
@@ -2747,7 +2747,7 @@
         13.8
       ],
       "role": "text",
-      "text": "boris/0.9.0"
+      "text": "boris/2026.11.0"
     },
     {
       "key": "field-approved",
@@ -3390,7 +3390,7 @@
       "rect": [
         8.0,
         780.0,
-        85.4,
+        107.4,
         18.0
       ],
       "role": "button"
@@ -3416,11 +3416,11 @@
       "rect": [
         28.0,
         782.1,
-        57.4,
+        79.4,
         13.8
       ],
       "role": "text",
-      "text": "boris/0.9.0"
+      "text": "boris/2026.11.0"
     },
     {
       "key": "status-1",
@@ -3428,7 +3428,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1",
       "rect": [
-        102.1,
+        124.1,
         780.5,
         51.4,
         17.0
@@ -3442,7 +3442,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.27",
       "rect": [
-        105.4,
+        127.4,
         782.1,
         6.9,
         13.8
@@ -3456,7 +3456,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.2",
       "rect": [
-        112.3,
+        134.3,
         782.1,
         2.9,
         13.8
@@ -3470,7 +3470,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.3",
       "rect": [
-        115.2,
+        137.3,
         782.1,
         6.3,
         13.8
@@ -3484,7 +3484,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.4",
       "rect": [
-        121.5,
+        143.5,
         782.1,
         6.1,
         13.8
@@ -3498,7 +3498,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.5",
       "rect": [
-        127.6,
+        149.6,
         782.1,
         6.5,
         13.8
@@ -3512,7 +3512,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.6",
       "rect": [
-        134.0,
+        156.1,
         782.1,
         6.6,
         13.8
@@ -3526,7 +3526,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.7",
       "rect": [
-        140.6,
+        162.7,
         782.1,
         3.7,
         13.8
@@ -3540,7 +3540,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.8",
       "rect": [
-        144.3,
+        166.3,
         782.1,
         5.9,
         13.8
@@ -3555,7 +3555,7 @@
       "path": "shell/status/status-2",
       "radius": 2.0,
       "rect": [
-        162.2,
+        184.3,
         782.1,
         52.1,
         13.8
@@ -3567,7 +3567,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-2/#0",
       "rect": [
-        168.2,
+        190.3,
         782.1,
         40.1,
         13.8
@@ -3579,9 +3579,9 @@
       "opacity": 1.0,
       "path": "shell/status/#3",
       "rect": [
-        226.3,
+        248.4,
         789.0,
-        870.5,
+        848.5,
         0.0
       ],
       "role": "group"
@@ -3884,7 +3884,7 @@
         520.0
       ],
       "role": "text",
-      "text": "Static dist · 5 files · 12600 B by copy-to-folder to publish/static-dist\nApproval is recorded in the ledger before anything is dispatched. Dispatch delivers exactly these sealed bytes, once; a hash that no longer matches refuses.\n\nSealed hashes\n  artifact set: 60be5bf00f07b0e4…\n  graph: d1020957f0580499…\n  plan: 28555575bbd43f55…\n  target cfg: 2a1253c01b262a39…\n  ruleset: 3424026284a0d80c…\n  boris: boris/0.9.0\n\nAdvisory findings (6): heuristic or below error, these never block\n  advisory · SEO-CANONICAL-PRESENT on guides/getting-started · heuristic\n  advisory · SEO-CANONICAL-PRESENT on guides/publishing · heuristic\n  advisory · SEO-CANONICAL-PRESENT on index · heuristic\n  advisory · SEO-META-DESCRIPTION on guides/getting-started · heuristic\n  advisory · SEO-META-DESCRIPTION on guides/publishing · heuristic\n  advisory · SEO-META-DESCRIPTION on index · heuristic"
+      "text": "Static dist · 5 files · 12600 B by copy-to-folder to publish/static-dist\nApproval is recorded in the ledger before anything is dispatched. Dispatch delivers exactly these sealed bytes, once; a hash that no longer matches refuses.\n\nSealed hashes\n  artifact set: 60be5bf00f07b0e4…\n  graph: d1020957f0580499…\n  plan: 28555575bbd43f55…\n  target cfg: 2a1253c01b262a39…\n  ruleset: 096bfaf851ab5b2e…\n  boris: boris/2026.11.0\n\nAdvisory findings (6): heuristic or below error, these never block\n  advisory · SEO-CANONICAL-PRESENT on guides/getting-started · heuristic\n  advisory · SEO-CANONICAL-PRESENT on guides/publishing · heuristic\n  advisory · SEO-CANONICAL-PRESENT on index · heuristic\n  advisory · SEO-META-DESCRIPTION on guides/getting-started · heuristic\n  advisory · SEO-META-DESCRIPTION on guides/publishing · heuristic\n  advisory · SEO-META-DESCRIPTION on index · heuristic"
     },
     {
       "key": "close",

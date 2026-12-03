@@ -53,7 +53,7 @@ fn fake_boris() -> (tempfile::TempDir, PathBuf) {
     write(&dir.path().join("verbs/build/exit-code.txt"), b"0");
     write(
         &dir.path().join("watch.ndjson"),
-        b"{\"event\":\"hello\",\"watch_events_schema\":1,\"compiler\":\"boris/0.9.0\"}\n",
+        b"{\"event\":\"hello\",\"watch_events_schema\":1,\"compiler\":\"boris/2026.11.0\"}\n",
     );
     write(&dir.path().join("watch-hold"), b"");
     (dir, bin)

@@ -30,7 +30,7 @@ macro_rules! define_boris_pin {
     };
 }
 
-define_boris_pin!("0.9.0", "66efcfb", "0.17.");
+define_boris_pin!("2026.11.0", "f35954e", "0.17.");
 
 /// The one Boris engine build Capture Vector accepts. The exact pin is
 /// provenance; schema versions carry compatibility.

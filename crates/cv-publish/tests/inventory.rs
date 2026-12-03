@@ -420,7 +420,7 @@ fn a_multiply_linked_payload_file_blocks_the_grant() {
     );
 }
 
-/// Real Boris 0.9.0 commits `aux.html` and `guides/a:b.html` as `html-page`
+/// Real Boris 2026.11.0 commits `aux.html` and `guides/a:b.html` as `html-page`
 /// artifacts (probe-verified). Host-valid output must survive inventory,
 /// preflight, and copy-to-folder delivery on unix hosts.
 #[test]
@@ -431,7 +431,7 @@ fn host_valid_boris_page_names_deploy_end_to_end() {
         ("index.html", "<h1>home</h1>"),
         ("aux.html", "<h1>aux</h1>"),
         ("guides/a:b.html", "<h1>colon</h1>"),
-        // Real Boris 0.9.0 emitted shapes, reviewer-verified: ordinary
+        // Real Boris 2026.11.0 emitted shapes, reviewer-verified: ordinary
         // confined payload on unix, host-invalid on windows.
         ("COM\u{b9}.html", "<h1>superscript</h1>"),
         ("dot./page.html", "<h1>trailing dot</h1>"),

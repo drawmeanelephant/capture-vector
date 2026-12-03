@@ -303,6 +303,19 @@ support. Fixtures re-captured: same exit matrix, watch hello now
 1.99.1; Lavapipe = canonical PNG rasterizer; signature-graph (nostr/
 atproto signing surface) approved — secrets stdin-only per spec.
 
+## 2026-12-03 update — Boris pin moved to calver 2026.11.0
+
+Mission decision ratified: Boris now uses `year.month.release`; Capture Vector
+pins **2026.11.0** (vcs `f35954e`, tag `v2026.11.0`, built with zig 0.17.x).
+The pin is single-sourced in `cv-core::engine::BORIS_PIN`; product version is
+provenance/recency evidence, while Boris contracts remain the compatibility
+surface. Fixtures were regenerated from the real pinned engine: capture,
+IR, editor, research, migration-lab, CLI-contract, authority-oracle, and UI
+scene goldens. `boris init --help` now lists six starter archetypes (docs,
+garden, cookbook, blog, textile, photo-gallery). The black-box authority
+oracle records that standalone RSS emission no longer uses sibling transient
+paths; its `rss` output kind has an empty transient suffix set.
+
 ## 2026-11-27 — Linux run-through of merged PR #210
 
 Environment: Ubuntu 22.04.5 x86_64 cloud VM, KDE on X11 through TigerVNC,

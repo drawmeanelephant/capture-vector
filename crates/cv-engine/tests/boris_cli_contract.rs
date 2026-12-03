@@ -900,7 +900,7 @@ fn black_box_boris_cli_contract() {
         gate_root.path(),
         cv_core::engine::BORIS_PIN,
     )
-    .expect("CV_BORIS_BIN must be the pinned real boris/0.9.0 (vcs 66efcfb)");
+    .expect("CV_BORIS_BIN must be the pinned real boris/2026.11.0 (vcs f35954e)");
 
     if std::env::var_os("CV_BORIS_CONTRACT_WRITE").is_some_and(|v| v == "1") {
         let generated = generated_contract(identity.version, identity.vcs_revision, &bin);

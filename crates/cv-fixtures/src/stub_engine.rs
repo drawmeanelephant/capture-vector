@@ -403,8 +403,8 @@ fn init(dir: &std::path::Path, archetype: &str) -> cv_core::Result<ExitClass> {
 impl Engine for StubEngine {
     fn locate(&self) -> cv_core::Result<EngineInfo> {
         Ok(EngineInfo {
-            version: "boris/0.9.0".into(),
-            vcs_revision: Some("66efcfb".into()),
+            version: "boris/2026.11.0".into(),
+            vcs_revision: Some("f35954e".into()),
             caps: EngineCaps {
                 watch: true,
                 serve: true,

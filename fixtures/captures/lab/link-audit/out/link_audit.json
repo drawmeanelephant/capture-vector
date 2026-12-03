@@ -1,9 +1,10 @@
 {
   "format": "boris-link-audit-lab",
   "schema_version": 1,
-  "html_files": 13,
+  "html_files": 14,
   "findings": [
-    {"source":"_boris/proof/index.html","target":"/missing","line":649,"kind":"missing_route","reason":"local href did not resolve to a generated file"},
-    {"source":"_boris/proof/index.html","target":"/_boris/proof/index.html#absent","line":649,"kind":"missing_fragment","reason":"target exists but fragment id was not found"}
+    {"source":"_boris/proof/index.html","target":"/missing","line":679,"kind":"missing_route","reason":"local href did not resolve to a generated file"},
+    {"source":"_boris/proof/index.html","target":"/_boris/proof/index.html#absent","line":679,"kind":"missing_fragment","reason":"target exists but fragment id was not found"},
+    {"source":"assets/search.html","target":"../index.html","line":19,"kind":"missing_route","reason":"local href did not resolve to a generated file"}
   ]
 }

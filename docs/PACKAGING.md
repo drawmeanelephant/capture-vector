@@ -1,8 +1,8 @@
 # Packaging & release
 
-A packaged Capture Vector embeds **the** pinned Boris — `boris/0.9.0`,
-vcs `66efcfb`, the same pin as `fixtures/MANIFEST.toml`
-(`cv_engine::locate::PINNED`). There is no bring-your-own engine in a
+A packaged Capture Vector embeds **the** pinned Boris — `boris/2026.11.0`,
+vcs `f35954e`, the same pin as `fixtures/MANIFEST.toml`
+(`cv_core::engine::BORIS_PIN`). There is no bring-your-own engine in a
 release build.
 
 ## Prerequisites
@@ -18,12 +18,12 @@ cargo run -p xtask -- fetch-boris            # clones into vendor/boris
 cargo run -p xtask -- fetch-boris --src DIR  # or use an existing checkout
 ```
 
-Checks out tag `v0.9.0`, refuses any HEAD that is not `66efcfb` or a tree
+Checks out tag `v2026.11.0`, refuses any HEAD that is not `f35954e` or a tree
 with local changes (the explicit `-Dvcs-revision` would otherwise hide
 them), refuses a non-0.17 Zig, then runs
 
 ```sh
-zig build --release=safe -Dcpu=baseline -Dvcs-revision=66efcfb
+zig build --release=safe -Dcpu=baseline -Dvcs-revision=f35954e
 ```
 
 `-Dcpu=baseline` keeps the binary portable across machines (a `native`

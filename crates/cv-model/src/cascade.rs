@@ -21,7 +21,7 @@ use cv_core::events::{AppEvent, Envelope};
 /// only datum the event carries.
 pub const WANT_ENGINE: &str = BORIS_RELEASE;
 
-/// `boris/0.9.0` → `0.9.0`.
+/// `boris/2026.11.0` → `2026.11.0`.
 fn engine_version(compiler: &str) -> &str {
     let compiler = compiler
         .strip_suffix(" (cv one-shot fallback)")
@@ -155,7 +155,7 @@ mod tests {
                 degraded: Some(reason.clone()),
                 ..Default::default()
             };
-            dispatch(&mut state, &started("boris/0.9.0"));
+            dispatch(&mut state, &started("boris/2026.11.0"));
             assert_eq!(state.degraded, None, "{reason:?} should clear");
         }
     }
@@ -166,14 +166,14 @@ mod tests {
             degraded: Some(DegradedReason::StoreCorrupt),
             ..Default::default()
         };
-        dispatch(&mut state, &started("boris/0.9.0"));
+        dispatch(&mut state, &started("boris/2026.11.0"));
         assert_eq!(state.degraded, Some(DegradedReason::StoreCorrupt));
     }
 
     #[test]
     fn watch_liveness_and_finished_builds_are_tracked() {
         let mut state = AppState::default();
-        dispatch(&mut state, &started("boris/0.9.0"));
+        dispatch(&mut state, &started("boris/2026.11.0"));
         assert!(state.watch_live);
         let finished = env(
             1,
@@ -220,7 +220,10 @@ mod tests {
     #[test]
     fn fallback_decorated_compiler_does_not_read_as_a_version_mismatch() {
         let mut state = AppState::default();
-        dispatch(&mut state, &started("boris/0.9.0 (cv one-shot fallback)"));
+        dispatch(
+            &mut state,
+            &started("boris/2026.11.0 (cv one-shot fallback)"),
+        );
         assert_eq!(state.degraded, None);
         assert!(state.watch_live);
     }
@@ -233,7 +236,7 @@ mod tests {
             state.degraded,
             Some(DegradedReason::EngineVersionMismatch { .. })
         ));
-        dispatch(&mut state, &started("boris/0.9.0"));
+        dispatch(&mut state, &started("boris/2026.11.0"));
         assert_eq!(state.degraded, None);
     }
 
@@ -268,7 +271,7 @@ mod tests {
     #[test]
     fn fatal_initial_build_is_disclosed_by_its_error_not_as_a_dead_watch() {
         let mut state = AppState::default();
-        dispatch(&mut state, &started("boris/0.9.0"));
+        dispatch(&mut state, &started("boris/2026.11.0"));
         dispatch(
             &mut state,
             &failed_initial(vec![
@@ -289,7 +292,7 @@ mod tests {
     #[test]
     fn fatal_initial_build_without_diagnostics_still_reads_as_a_dead_watch() {
         let mut state = AppState::default();
-        dispatch(&mut state, &started("boris/0.9.0"));
+        dispatch(&mut state, &started("boris/2026.11.0"));
         dispatch(&mut state, &failed_initial(vec![]));
         assert_eq!(state.degraded, None);
         dispatch(&mut state, &ended(WatchEndReason::Desync));
@@ -325,7 +328,7 @@ mod tests {
                 duration_ms: 1,
             }),
         );
-        for next in [finished, started("boris/0.9.0")] {
+        for next in [finished, started("boris/2026.11.0")] {
             let mut state = AppState::default();
             dispatch(
                 &mut state,

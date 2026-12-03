@@ -207,7 +207,7 @@ impl GraphProjection {
 #[derive(Debug, Clone, PartialEq, Default, Serialize)]
 pub struct ProjectSnapshot {
     pub epoch: u64,
-    /// Compiler identity that produced the outputs (`boris/0.9.0`).
+    /// Compiler identity that produced the outputs (`boris/2026.11.0`).
     pub compiler: Option<String>,
     /// Publication profile target the artifacts belong to.
     pub target: Option<String>,

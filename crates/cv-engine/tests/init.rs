@@ -17,20 +17,14 @@ fn the_captured_help_lists_every_archetype_with_docs_as_the_default() {
     let s = parse_help(&StubEngine::init_help());
     assert_eq!(s.default.as_deref(), Some("docs"));
     assert_eq!(s.archetypes.first().map(String::as_str), Some("docs"));
-    for a in [
-        "garden",
-        "cookbook",
-        "link-in-bio",
-        "resume",
-        "photo-gallery",
-    ] {
+    for a in ["garden", "cookbook", "blog", "textile", "photo-gallery"] {
         assert!(
             s.archetypes.iter().any(|n| n == a),
             "{a}: {:?}",
             s.archetypes
         );
     }
-    assert_eq!(s.archetypes.len(), 15, "{:?}", s.archetypes);
+    assert_eq!(s.archetypes.len(), 6, "{:?}", s.archetypes);
 }
 
 fn initializer(fake: &FakeBoris) -> Initializer {
@@ -48,7 +42,7 @@ fn starters_come_from_the_located_boris() {
     let s = initializer(&fake)
         .starters(fake.root(), &CancelToken::new())
         .unwrap();
-    assert_eq!(s.archetypes.len(), 15);
+    assert_eq!(s.archetypes.len(), 6);
     assert!(fake.read("argv.log").contains("init --help"));
 }
 

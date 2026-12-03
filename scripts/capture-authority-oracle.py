@@ -21,7 +21,7 @@ import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 CORPUS = REPO / "fixtures/corpus-src/happy"
-DEFAULT_BORIS = pathlib.Path.home() / ".local/src/boris-0.9.0/zig-out/bin/boris"
+DEFAULT_BORIS = REPO / "vendor/engines/boris"
 OUT = REPO / "fixtures/boris-authority-oracle.json"
 
 # The table is intentionally small and declarative. Every row marked with
@@ -34,7 +34,7 @@ OUTPUT_FLAGS = [
     ("--rag-dir", "rag", ["cli.rag-dir", "transient.rag"]),
     ("--context-dir", "context", ["cli.context-dir", "transient.context"]),
     ("--llms-path", "llms", ["cli.llms-path", "transient.llms"]),
-    ("--rss-path", "rss", ["cli.rss-path", "transient.rss"]),
+    ("--rss-path", "rss", ["cli.rss-path"]),
     ("--report", "report-file", ["cli.validate-report"]),
     ("--report-out", "report-file", []),
     ("--session-root", "session-store", []),
@@ -44,7 +44,7 @@ BOOLEAN_OUTPUTS = [
     ("--rag", "rag", "rag", ["cli.rag", "transient.rag"]),
     ("--context", "context", "context", ["cli.context", "transient.context"]),
     ("--llms", "llms.txt", "llms", ["cli.llms", "transient.llms"]),
-    ("--rss", "rss.xml", "rss", ["cli.rss", "transient.rss"]),
+    ("--rss", "rss.xml", "rss", ["cli.rss"]),
     ("--no-rag", ".boris", "ir", ["cli.no-rag", "transient.ir"]),
 ]
 
@@ -80,7 +80,7 @@ OUTPUT_KINDS = {
     "rag": [".boris-rag-stage", ".boris-rag-next", ".boris-rag-prev"],
     "context": [".boris-context-stage", ".boris-context-prev"],
     "llms": [".boris-llms-stage", ".boris-llms-prev"],
-    "rss": [".boris-stage", ".boris-prev"],
+    "rss": [],
     "report-file": [],
     "session-store": [],
 }
@@ -379,15 +379,6 @@ def build_oracle(boris: pathlib.Path) -> dict:
             [".boris-llms-stage", ".boris-llms-prev"],
             set(),
         ),
-        probe_transients(
-            boris,
-            "rss",
-            ["build", "--rss", *rss_args],
-            ["build", "--rss", *rss_args],
-            "rss.xml",
-            [".boris-stage", ".boris-prev"],
-            set(),
-        ),
     ])
 
     evidence = {
@@ -396,7 +387,7 @@ def build_oracle(boris: pathlib.Path) -> dict:
         "rag": ["transient.rag"],
         "context": ["transient.context"],
         "llms": ["transient.llms"],
-        "rss": ["transient.rss"],
+        "rss": [],
         "report-file": ["cli.validate-report"],
         "session-store": [],
     }

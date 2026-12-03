@@ -413,14 +413,14 @@ mod tests {
 
     #[test]
     fn revision_prefixes() {
-        assert!(revision_matches("66efcfb586b4", "66efcfb"));
-        assert!(revision_matches("66efcfb", "66efcfb586b4"));
-        assert!(!revision_matches("ce40d78", "66efcfb"));
-        assert!(!revision_matches("", "66efcfb"));
+        assert!(revision_matches("f35954e586b4", "f35954e"));
+        assert!(revision_matches("f35954e", "f35954e586b4"));
+        assert!(!revision_matches("ce40d78", "f35954e"));
+        assert!(!revision_matches("", "f35954e"));
         // Sub-7-char abbreviations prove nothing — git's minimum.
-        assert!(!revision_matches("6", "66efcfb"));
-        assert!(!revision_matches("66efcf", "66efcfb"));
-        assert!(!revision_matches("66efcfb", "66efcf"));
+        assert!(!revision_matches("6", "f35954e"));
+        assert!(!revision_matches("f35954", "f35954e"));
+        assert!(!revision_matches("f35954e", "f35954"));
         assert!(!revision_matches("", ""));
     }
 
@@ -434,8 +434,8 @@ mod tests {
         crate::test_support::install_executable(
             &bin,
             "#!/bin/sh\ncase \"$1\" in\n\
-             --version) printf 'boris/0.9.0\\n'; exit 3;;\n\
-             --build-info) printf '%s\\n' '{\"format\":\"boris-build-info\",\"schemaVersion\":\"1\",\"version\":\"boris/0.9.0\",\"vcsRevision\":\"66efcfb\"}'; exit 0;;\n\
+             --version) printf 'boris/2026.11.0\\n'; exit 3;;\n\
+             --build-info) printf '%s\\n' '{\"format\":\"boris-build-info\",\"schemaVersion\":\"1\",\"version\":\"boris/2026.11.0\",\"vcsRevision\":\"f35954e\"}'; exit 0;;\n\
              esac\n",
         );
         let err = gate(EngineSource::EnvOverride, &bin, t.path(), BORIS_PIN).unwrap_err();

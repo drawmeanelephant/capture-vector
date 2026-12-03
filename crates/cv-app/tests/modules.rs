@@ -354,7 +354,7 @@ fn graph_degraded_scenes_disclose_projection_states() {
 fn happy_snapshot_projects_pages_and_outputs() {
     let snap = snapshot::corpus_snapshot("happy");
     assert_eq!(snap.pages.len(), 3);
-    assert_eq!(snap.compiler.as_deref(), Some("boris/0.9.0"));
+    assert_eq!(snap.compiler.as_deref(), Some("boris/2026.11.0"));
     let h = scene("pages");
     let texts = h.texts();
     for t in [
@@ -367,7 +367,7 @@ fn happy_snapshot_projects_pages_and_outputs() {
     }
     assert!(h.has("breadcrumbs") && h.has("sketch"));
     let h = scene("outputs");
-    assert!(h.texts().iter().any(|t| t == "boris/0.9.0"));
+    assert!(h.texts().iter().any(|t| t == "boris/2026.11.0"));
     assert!(h.has("nav-proof") && h.has("nav-llms"));
 }
 

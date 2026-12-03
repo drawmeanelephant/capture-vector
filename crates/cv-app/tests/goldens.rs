@@ -106,7 +106,7 @@ fn scene_goldens() {
 }
 
 #[test]
-fn all_fifteen_init_archetype_choices_stay_inside_the_form_dialog() {
+fn many_init_archetype_choices_stay_inside_the_form_dialog() {
     let names = [
         "docs",
         "garden",
@@ -143,7 +143,7 @@ fn all_fifteen_init_archetype_choices_stay_inside_the_form_dialog() {
     let group = rect("dialog-field-archetype-options");
     assert!(
         group[3] > 22.0,
-        "fifteen choices should wrap onto multiple rows: {group:?}"
+        "many choices should wrap onto multiple rows: {group:?}"
     );
     for i in 0..names.len() {
         let key = format!("dialog-field-archetype-option-{i}");
@@ -176,7 +176,7 @@ fn canary_replays_watch_session_into_ui() {
             .iter()
             .any(|t| t.starts_with("Build succeeded (rebuild)"))
     );
-    assert!(texts.iter().any(|t| t == "boris/0.9.0"));
+    assert!(texts.iter().any(|t| t == "boris/2026.11.0"));
     assert!(h.has("rail-demo") && h.has("rail-pages") && h.has("rail-activity"));
 }
 

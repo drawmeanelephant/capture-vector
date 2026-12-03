@@ -1,3 +1,3 @@
-{"event":"hello","watch_events_schema":1,"compiler":"boris/0.9.0"}
+{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}
 {"event":"build-started","phase":"initial","mode":"html","targets":["default"]}
 {"event":"build-failed","phase":"initial","mode":"html","targets":["default"],"errors":0,"diagnostics":[],"recoverable":false,"duration_ms":0}

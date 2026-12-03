@@ -17,12 +17,12 @@ flags, their order, the exit code, and the first error line are the contract.
 
 ## Run the black-box probe
 
-1. Build or locate Boris 0.9.0 at vcs `66efcfb`.
+1. Build or locate Boris 2026.11.0 at vcs `f35954e`.
 2. Run the probe:
 
    ```sh
    CV_BORIS_CONTRACT=1 \
-   CV_BORIS_BIN="$HOME/.local/src/boris-0.9.0/zig-out/bin/boris" \
+   CV_BORIS_BIN="$PWD/vendor/engines/boris" \
    cargo test -p cv-engine --test boris_cli_contract \
      black_box_boris_cli_contract --locked -- --exact --ignored --nocapture
    ```
@@ -44,7 +44,7 @@ Regenerate the contract after an intentional argv change or a Boris pin bump:
 ```sh
 CV_BORIS_CONTRACT=1 \
 CV_BORIS_CONTRACT_WRITE=1 \
-CV_BORIS_BIN="$HOME/.local/src/boris-0.9.0/zig-out/bin/boris" \
+CV_BORIS_BIN="$PWD/vendor/engines/boris" \
 cargo test -p cv-engine --test boris_cli_contract \
   black_box_boris_cli_contract --locked -- --exact --ignored --nocapture
 ```
