@@ -54,7 +54,10 @@ Still ahead: signed installers and Windows proof. The user-facing guide is
 ```
 
 `scripts/demo.sh` copies `fixtures/corpus-src/happy` to a throwaway
-directory and launches `cv-app` against it. `scripts/dev.sh` vendors rune
+directory and launches `cv-app` against it. For a real production-scale
+walkthrough, `scripts/filed-tour.sh` copies the tracked filed.fyi corpus
+(2,000+ Markdown records) to a throwaway workspace; the guided tour is in
+[`docs/filed-tour.md`](docs/filed-tour.md). `scripts/dev.sh` vendors rune
 at the pinned rev in `rune-pin.toml` when `vendor/rune` is missing, verifies
 the pin before building, then runs the app. The first run fetches rune and
 compiles the workspace; later runs are incremental.

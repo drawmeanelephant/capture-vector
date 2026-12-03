@@ -25,7 +25,9 @@ For a safe first run, use the demo workspace:
 ```
 
 The demo copies `fixtures/corpus-src/happy` to a temporary directory, so
-edits do not touch the repository fixture.
+edits do not touch the repository fixture. For a guided pass over a real
+production-scale corpus, use the filed.fyi scale tour:
+[`filed-tour.md`](filed-tour.md).
 
 A full release layout can be built locally after fetching the pinned
 engine; see `docs/PACKAGING.md`. Release packaging embeds Boris 0.9.0 and

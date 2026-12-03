@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -22,6 +23,7 @@ DOCS = [
     "SECURITY.md",
     "docs/README.md",
     "docs/user-guide.md",
+    "docs/filed-tour.md",
     "docs/agent-claims.md",
     "docs/architecture-overview.md",
     "docs/TRIAGE.md",
@@ -47,6 +49,7 @@ REQUIRED = [
     "spike/FINDINGS.md",
     "docs/README.md",
     "docs/user-guide.md",
+    "docs/filed-tour.md",
     "docs/agent-claims.md",
     "docs/architecture-overview.md",
     "docs/runbooks/desktop-app.md",
@@ -62,6 +65,7 @@ REQUIRED = [
     "scripts/fetch-migration-lab.sh",
     "scripts/dev.sh",
     "scripts/demo.sh",
+    "scripts/filed-tour.sh",
     "scripts/install-hooks.sh",
     "scripts/lint.sh",
     "scripts/check-hygiene.sh",
@@ -88,6 +92,7 @@ EXECUTABLE = [
     "scripts/fetch-migration-lab.sh",
     "scripts/dev.sh",
     "scripts/demo.sh",
+    "scripts/filed-tour.sh",
     "scripts/install-hooks.sh",
     "scripts/lint.sh",
     "scripts/check-hygiene.sh",
@@ -183,6 +188,33 @@ def check_path(rel: str, doc: str, problems: list[str]) -> None:
         problems.append(f"{doc}: missing path `{rel}`")
 
 
+def git_index_modes() -> dict[str, str]:
+    """Return the modes git will commit, when this checkout can report them.
+
+    Windows checkouts often use core.filemode=false: the working-copy file can
+    look executable while the index still records 100644. The hygiene gate is
+    concerned with the committed mode, so prefer the index over os.access.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "-s", "--", *EXECUTABLE],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    if out.returncode != 0:
+        return {}
+    modes = {}
+    for line in out.stdout.splitlines():
+        meta, _, path = line.partition("\t")
+        modes[path] = meta.split(None, 1)[0]
+    return modes
+
+
 def main() -> int:
     problems: list[str] = []
 
@@ -190,9 +222,14 @@ def main() -> int:
         if not (ROOT / rel).exists():
             problems.append(f"required file missing: {rel}")
 
+    modes = git_index_modes()
     for rel in EXECUTABLE:
         path = ROOT / rel
-        if path.exists() and not os.access(path, os.X_OK):
+        mode = modes.get(rel)
+        if mode is not None:
+            if mode != "100755":
+                problems.append(f"not executable in git index: {rel}")
+        elif path.exists() and not os.access(path, os.X_OK):
             problems.append(f"not executable: {rel}")
 
     for doc in DOCS:
