@@ -187,6 +187,13 @@ fn wait_for_identity_pin(root: &Path, rel: &str, wb: &mut Workbench) {
     });
 }
 
+fn append_external_change_preserving_identity(disk: &Path) -> String {
+    let before = std::fs::read_to_string(disk).unwrap();
+    let changed = format!("{before}\nchanged elsewhere\n");
+    std::fs::write(disk, &changed).unwrap();
+    changed
+}
+
 fn seed_page_backlink(root: &Path) -> StableId {
     let (mut research, _) = cv_notes::disk::open(
         root,
@@ -635,7 +642,7 @@ fn rename_stale_source_reasks_without_moving() {
     wb.select_key(old);
     wb.run_command("pages.rename");
     let disk = ws.path().join("content").join(old);
-    std::fs::write(&disk, "changed elsewhere\n").unwrap();
+    let changed = append_external_change_preserving_identity(&disk);
     set_text(&mut wb, 0, new);
     wb.dialog_act("move");
 
@@ -645,10 +652,7 @@ fn rename_stale_source_reasks_without_moving() {
         "{:?}",
         d.spec.error
     );
-    assert_eq!(
-        std::fs::read_to_string(&disk).unwrap(),
-        "changed elsewhere\n"
-    );
+    assert_eq!(std::fs::read_to_string(&disk).unwrap(), changed);
     assert!(!ws.path().join("content").join(new).exists());
 }
 
@@ -799,7 +803,7 @@ fn delete_stale_source_reasks_without_removing() {
     wb.select_key(rel);
     wb.run_command("pages.delete");
     let disk = ws.path().join("content").join(rel);
-    std::fs::write(&disk, "changed elsewhere\n").unwrap();
+    let changed = append_external_change_preserving_identity(&disk);
     wb.dialog_act("delete");
 
     let d = wb.dialogs.open().expect("stale delete re-asked");
@@ -808,10 +812,7 @@ fn delete_stale_source_reasks_without_removing() {
         "{:?}",
         d.spec.error
     );
-    assert_eq!(
-        std::fs::read_to_string(&disk).unwrap(),
-        "changed elsewhere\n"
-    );
+    assert_eq!(std::fs::read_to_string(&disk).unwrap(), changed);
 }
 
 #[test]
