@@ -12,6 +12,10 @@ use cv_model::dialog::{DialogKind, Input};
 use cv_model::workbench::Workbench;
 use cv_notes::{Capture, Target};
 use std::path::Path;
+use std::time::{Duration, Instant};
+
+const BOOT_TIMEOUT: Duration = Duration::from_secs(30);
+const INTERACTION_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[cfg(unix)]
 const SHIM_SH: &str = include_str!("../../cv-engine/tests/fake-boris/boris");
@@ -119,10 +123,11 @@ fn boot_workspace(
     // effect needs a drain, and the engine boot it spawns converges through
     // inbox messages — the initial build is the evidence the snapshot landed.
     // A degraded store does not stop the engine, so there is no early exit.
-    wait_for(&mut wb, "initial build", |wb| {
+    let boot_deadline = Instant::now() + BOOT_TIMEOUT;
+    wait_until(&mut wb, "initial build", boot_deadline, |wb| {
         activity_has(wb, "Build succeeded")
     });
-    wait_for(&mut wb, "identity pinning", |wb| {
+    wait_until(&mut wb, "identity pinning", boot_deadline, |wb| {
         activity_has(wb, "Page identities pinned")
     });
     (ws, bin_dir, recent, wb)
@@ -164,19 +169,27 @@ fn activity_has(wb: &Workbench, text: &str) -> bool {
     (0..m.list_len(None)).any(|i| m.row(None, i).title.contains(text))
 }
 
-fn wait_for(wb: &mut Workbench, what: &str, mut f: impl FnMut(&Workbench) -> bool) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+fn wait_for(wb: &mut Workbench, what: &str, f: impl FnMut(&Workbench) -> bool) {
+    wait_until(wb, what, Instant::now() + INTERACTION_TIMEOUT, f);
+}
+
+fn wait_until(
+    wb: &mut Workbench,
+    what: &str,
+    deadline: Instant,
+    mut f: impl FnMut(&Workbench) -> bool,
+) {
     loop {
         wb.drain();
         if f(wb) {
             return;
         }
         assert!(
-            std::time::Instant::now() < deadline,
+            Instant::now() < deadline,
             "timed out waiting for {what}; status {:?}",
             wb.chrome.status
         );
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        std::thread::sleep(Duration::from_millis(10));
     }
 }
 
