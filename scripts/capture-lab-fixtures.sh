@@ -14,8 +14,9 @@
 # Lab fixtures: CV_MIGRATION_LAB_FIXTURES, else <lab checkout>/fixtures.
 #
 # Rewrites the [lab_captures] table at the end of fixtures/MANIFEST.toml
-# and leaves everything above it alone. The run is deterministic: a
-# rerun at the same pins leaves the tree and the manifest byte-identical.
+# and preserves every other named table wherever it appeared. The run is
+# deterministic: a rerun at the same pins leaves the tree and the manifest
+# byte-identical.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/fixture-sha256.sh"
@@ -53,9 +54,10 @@ tool_id=$("$LAB" --version | head -1)
 boris_build_info=$("$BORIS" --build-info | head -1)
 case "$boris_build_info" in *"'"*) echo "capture-lab-fixtures: build-info has a quote" >&2; exit 1 ;; esac
 
-# Keep everything above [lab_captures]; this script owns the table and it
-# stays last, after [migration_lab] (capture-fixtures.sh carries both).
-above=$(sed '/^\[lab_captures\]$/,$d' "$MANIFEST")
+# Remove only the table this script owns. Tool pins and any future named
+# tables survive even when they were written below [lab_captures]; the fresh
+# capture table then returns to the end.
+above=$(python3 "$ROOT/scripts/manifest-tables.py" remove "$MANIFEST" lab_captures)
 tmp="$MANIFEST.tmp"
 {
   printf '%s\n\n' "$above"

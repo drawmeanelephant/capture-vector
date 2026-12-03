@@ -10,6 +10,7 @@
 
 pub mod adopt;
 mod bounded;
+pub mod content_audit;
 pub mod cursor;
 pub mod debounce;
 pub mod emit;

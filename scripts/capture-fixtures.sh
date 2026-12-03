@@ -194,10 +194,13 @@ printf -v capture_command 'scripts/capture-fixtures.sh %q' "$CORPUS_SRC"
 [ -n "${CV_CAPTURE_ONLY:-}" ] && printf -v capture_command 'CV_CAPTURE_ONLY=%q %s' "$CV_CAPTURE_ONLY" "$capture_command"
 capture_command=${capture_command//\\/\\\\}
 capture_command=${capture_command//\"/\\\"}
-# Carry the trailing tables forward verbatim: the [migration_lab] tool pin
-# and capture-lab-fixtures.sh's [lab_captures]. Read them before the
-# redirect below truncates the manifest.
-lab_pin=$(sed -n '/^\[migration_lab\]$/,$p' "$FIX/MANIFEST.toml" 2>/dev/null || true)
+# Carry the named tables this script does not own forward verbatim, wherever
+# they appeared in the old manifest: tool pins and capture-lab-fixtures.sh's
+# [lab_captures]. Read them before the redirect below truncates the manifest.
+preserved_tables=""
+if [ -f "$FIX/MANIFEST.toml" ]; then
+  preserved_tables=$(python3 "$ROOT/scripts/manifest-tables.py" extract "$FIX/MANIFEST.toml" migration_lab content_audit lab_captures) || exit 1
+fi
 ( cd "$FIX" && {
   echo 'schema_version = 1'
   # engine-version.txt is JSON — a TOML literal string keeps it valid
@@ -209,6 +212,6 @@ lab_pin=$(sed -n '/^\[migration_lab\]$/,$p' "$FIX/MANIFEST.toml" 2>/dev/null || 
     h=$(fixture_sha256 "$f") || exit 1
     echo "\"$f\" = \"$h\""
   done || exit 1
-  [ -z "$lab_pin" ] || printf '\n%s\n' "$lab_pin"
+  [ -z "$preserved_tables" ] || printf '\n%s\n' "$preserved_tables"
 } > MANIFEST.toml ) || exit 1
 echo "done -> $FIX"
