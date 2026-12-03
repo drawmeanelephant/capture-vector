@@ -4,7 +4,7 @@
 
 use cv_contracts::build_info::BuildInfo;
 use cv_core::engine::{BORIS_PIN, BORIS_RELEASE, BORIS_TAG};
-use cv_engine::lab;
+use cv_engine::{content_audit, lab};
 use cv_fixtures::manifest::Manifest;
 use std::path::Path;
 
@@ -25,6 +25,24 @@ fn pinned_lab_matches_fixture_manifest() {
     let pin = m.migration_lab.expect("[migration_lab] in MANIFEST.toml");
     assert_eq!(pin.tool_id, lab::PINNED.tool_id);
     assert_eq!(pin.commit, lab::PINNED.commit);
+}
+
+/// The content-audit pin `scripts/fetch-content-audit.sh` builds is the one
+/// the dependent adapter lane will gate on.
+#[test]
+fn pinned_content_audit_matches_fixture_manifest() {
+    let m = Manifest::load(&cv_fixtures::fixtures_root().join("MANIFEST.toml"));
+    let pin = m.content_audit.expect("[content_audit] in MANIFEST.toml");
+    let pinned = content_audit::PINNED;
+    assert_eq!(pin.commit, pinned.commit);
+    assert_eq!(pin.tool_id, pinned.tool_id);
+    assert_eq!(pin.implementation_version, pinned.implementation_version);
+    assert_eq!(pin.build_info_format, pinned.build_info_format);
+    assert_eq!(
+        pin.build_info_schema_version,
+        pinned.build_info_schema_version
+    );
+    assert_eq!(pin.boris_grammar_pin, pinned.boris_grammar_pin);
 }
 
 #[test]

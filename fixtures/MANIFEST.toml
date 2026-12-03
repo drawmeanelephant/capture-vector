@@ -375,16 +375,35 @@ captured = "2026-12-03T15:31:53Z"
 "corpus-src/happy/themes/boris/layouts/main.html" = "efd2870bd5632cb0d6097938e29f3646571c8782a11901ac1867b54f708eec3c"
 
 [migration_lab]
-# The second pinned tool. scripts/fetch-migration-lab.sh builds this commit
-# and cv_engine::lab::PINNED mirrors it; capture-fixtures.sh carries this
-# table forward unchanged when it rewrites the manifest. zig_series is the
-# Zig compiler series requirement; schema-1 pins that omit it have it
-# derived from zig_version. zig_version is the Zig compiler version
-# recorded in the original tool pin; capture metadata does not record the
-# Zig compiler.
+# A pinned tool. scripts/fetch-migration-lab.sh builds this commit and
+# cv_engine::lab::PINNED mirrors it; capture-fixtures.sh carries named tables
+# forward unchanged when it rewrites the manifest. zig_series is the Zig
+# compiler series requirement; schema-1 pins that omit it have it derived
+# from zig_version. zig_version is the Zig compiler version recorded in the
+# original tool pin; capture metadata does not record the Zig compiler.
 repo = "https://github.com/drawmeanelephant/boris-migration-lab"
 commit = "ab941b61e77fcf68ea53bd938e7de1a48bef2f28"
 tool_id = "boris-migration-lab/0.8.1"
+zig_series = "0.17"
+zig_version = "0.17.1"
+
+[content_audit]
+# The pinned source-content audit tool. scripts/fetch-content-audit.sh builds
+# this commit and cv_engine::content_audit::PINNED mirrors its runtime identity.
+# implementation_version is the upstream audit implementation version; tool_id
+# is the exact --version release id. build_info_format and
+# build_info_schema_version describe the one-line --build-info provenance
+# document; the fetch script passes the full commit as vcs-revision and checks
+# that document. boris_grammar_pin is the Boris grammar tag reported by
+# schema-v2 audit reports. The zig fields carry the same compiler-series
+# contract as [migration_lab], independently of that tool's pin.
+repo = "https://github.com/drawmeanelephant/boris-content-audit"
+commit = "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216"
+tool_id = "boris-content-audit/0.2.0"
+implementation_version = "0.2.0"
+build_info_format = "boris-content-audit-build-info"
+build_info_schema_version = "1"
+boris_grammar_pin = "v2026.11.0"
 zig_series = "0.17"
 zig_version = "0.17.1"
 

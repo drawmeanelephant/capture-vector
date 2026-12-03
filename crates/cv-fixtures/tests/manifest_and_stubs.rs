@@ -32,19 +32,56 @@ captured = "2026-11-28T00:00:00Z"
     )
 }
 
+fn panic_message(payload: Box<dyn std::any::Any + Send>) -> String {
+    if let Some(message) = payload.downcast_ref::<&str>() {
+        (*message).to_string()
+    } else if let Some(message) = payload.downcast_ref::<String>() {
+        message.clone()
+    } else {
+        "non-string panic".to_string()
+    }
+}
+
 fn parse_migration_lab(lab_table: &str) -> Result<cv_fixtures::manifest::MigrationLabPin, String> {
     let raw = manifest_with_lab(lab_table);
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Manifest::parse(&raw)))
         .map(|manifest| manifest.migration_lab.expect("[migration_lab]"))
-        .map_err(|payload| {
-            if let Some(message) = payload.downcast_ref::<&str>() {
-                (*message).to_string()
-            } else if let Some(message) = payload.downcast_ref::<String>() {
-                message.clone()
-            } else {
-                "non-string panic".to_string()
-            }
-        })
+        .map_err(panic_message)
+}
+
+fn content_audit_pin_table(zig_series: Option<&str>, zig_version: &str) -> String {
+    let zig_series = zig_series
+        .map(|series| format!("zig_series = \"{series}\"\n"))
+        .unwrap_or_default();
+    format!(
+        r#"repo = "https://github.com/drawmeanelephant/boris-content-audit"
+commit = "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216"
+tool_id = "boris-content-audit/0.2.0"
+implementation_version = "0.2.0"
+build_info_format = "boris-content-audit-build-info"
+build_info_schema_version = "1"
+boris_grammar_pin = "v2026.11.0"
+{zig_series}zig_version = "{zig_version}"
+"#
+    )
+}
+
+fn parse_content_audit(
+    audit_table: &str,
+) -> Result<cv_fixtures::manifest::ContentAuditPin, String> {
+    let raw = format!(
+        r#"schema_version = 1
+engine_version = "boris/2026.11.0"
+capture_command = "test"
+captured = "2026-11-28T00:00:00Z"
+
+[content_audit]
+{audit_table}
+"#
+    );
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Manifest::parse(&raw)))
+        .map(|manifest| manifest.content_audit.expect("[content_audit]"))
+        .map_err(panic_message)
 }
 
 #[test]
@@ -94,6 +131,70 @@ fn schema_one_migration_lab_rejects_malformed_zig_versions() {
         assert!(err.contains("`zig_version`"), "{version}: {err}");
         assert!(err.contains("not a release semver"), "{version}: {err}");
         assert!(err.contains(version), "{version}: {err}");
+    }
+}
+
+#[test]
+fn schema_one_content_audit_without_zig_series_derives_it_from_zig_version() {
+    let pin = parse_content_audit(&content_audit_pin_table(None, "0.17.1")).unwrap();
+    assert_eq!(pin.zig_series, "0.17");
+    assert_eq!(pin.zig_version, "0.17.1");
+}
+
+#[test]
+fn schema_one_content_audit_rejects_a_tool_id_that_disagrees_with_implementation_version() {
+    let table = content_audit_pin_table(Some("0.17"), "0.17.1").replace(
+        "implementation_version = \"0.2.0\"",
+        "implementation_version = \"0.2.1\"",
+    );
+    let err = parse_content_audit(&table).unwrap_err();
+    assert!(err.contains("[content_audit]"), "{err}");
+    assert!(err.contains("`tool_id`"), "{err}");
+    assert!(err.contains("does not match"), "{err}");
+    assert!(err.contains("0.2.1"), "{err}");
+}
+
+#[test]
+fn schema_one_migration_lab_rejects_commit_refs_that_are_not_full_lowercase_40hex() {
+    let good = "ab941b61e77fcf68ea53bd938e7de1a48bef2f28";
+    for bad in [
+        "main".to_string(),
+        good.to_uppercase(),
+        good[..39].to_string(),
+        format!("{good}0"),
+        "g".repeat(40),
+    ] {
+        let table = lab_pin_table(Some("0.17"), "0.17.1").replace(
+            &format!("commit = \"{good}\""),
+            &format!("commit = \"{bad}\""),
+        );
+        let err = parse_migration_lab(&table).unwrap_err();
+        assert!(err.contains("[migration_lab]"), "{bad}: {err}");
+        assert!(err.contains("`commit`"), "{bad}: {err}");
+        assert!(err.contains("full lowercase 40-hex"), "{bad}: {err}");
+        assert!(err.contains(&bad), "{bad}: {err}");
+    }
+}
+
+#[test]
+fn schema_one_content_audit_rejects_commit_refs_that_are_not_full_lowercase_40hex() {
+    let good = "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216";
+    for bad in [
+        "main".to_string(),
+        good.to_uppercase(),
+        good[..39].to_string(),
+        format!("{good}0"),
+        "g".repeat(40),
+    ] {
+        let table = content_audit_pin_table(Some("0.17"), "0.17.1").replace(
+            &format!("commit = \"{good}\""),
+            &format!("commit = \"{bad}\""),
+        );
+        let err = parse_content_audit(&table).unwrap_err();
+        assert!(err.contains("[content_audit]"), "{bad}: {err}");
+        assert!(err.contains("`commit`"), "{bad}: {err}");
+        assert!(err.contains("full lowercase 40-hex"), "{bad}: {err}");
+        assert!(err.contains(&bad), "{bad}: {err}");
     }
 }
 
@@ -166,6 +267,35 @@ fn manifest_pins_one_migration_lab_build_outside_the_file_list() {
         manifest
             .pinned_files()
             .all(|(k, _)| k.starts_with("captures/") || k.starts_with("corpus-src/"))
+    );
+}
+
+#[test]
+fn manifest_pins_one_content_audit_build_with_machine_provenance() {
+    let manifest = Manifest::load(&fixtures_root().join("MANIFEST.toml"));
+    let audit = manifest
+        .content_audit
+        .as_ref()
+        .expect("[content_audit] pin");
+    assert_eq!(audit.commit.len(), 40, "{}", audit.commit);
+    assert!(audit.commit.bytes().all(|b| b.is_ascii_hexdigit()));
+    assert_eq!(
+        audit.repo,
+        "https://github.com/drawmeanelephant/boris-content-audit"
+    );
+    assert_eq!(
+        audit.implementation_version,
+        audit
+            .tool_id
+            .strip_prefix("boris-content-audit/")
+            .expect("content-audit release id prefix")
+    );
+    assert_eq!(audit.build_info_format, "boris-content-audit-build-info");
+    assert_eq!(audit.build_info_schema_version, "1");
+    assert!(
+        audit.boris_grammar_pin.starts_with('v'),
+        "{}",
+        audit.boris_grammar_pin
     );
 }
 
