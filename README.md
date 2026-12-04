@@ -42,7 +42,7 @@ Still ahead: signed installers and Windows proof. The user-facing guide is
   first (`$(brew --prefix rustup)/bin` or `~/.cargo/bin`). The scripts
   refuse to run on drift (`scripts/check-toolchain.sh`).
 - `git` (the pinned rune checkout is vendored by script).
-- A Boris `2026.11.0` binary is optional at launch. Without one the app still
+- A Boris `2026.12.0` binary is optional at launch. Without one the app still
   browses a workspace and discloses `engine absent` in the status line.
 - Linux: `libvulkan-dev`, `mesa-vulkan-drivers`, `libxkbcommon-dev`.
 - macOS: Xcode command line tools.
@@ -133,7 +133,7 @@ recorded.
    - With `CV_EDIT`, type in the editor and press `mod+S`; the status
      line confirms the save.
 
-4. Run a Boris verb from the palette (needs Boris 2026.11.0; set
+4. Run a Boris verb from the palette (needs Boris 2026.12.0; set
    `CV_BORIS_BIN` when it is not on `PATH`):
    - `mod+K`, type `build`, run **Boris: Build site**. A progress
      dialog with **Cancel** shows `boris build` until Boris exits.

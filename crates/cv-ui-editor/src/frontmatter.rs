@@ -4,7 +4,7 @@
 //! `key: value` lines so each key can be edited as a field, and turns field
 //! edits back into buffer edits. It never decides validity — unknown keys
 //! and odd lines are shown as advisory notes and Boris's next build judges
-//! (`EFRONTMATTER`). Keys and value hints mirror Boris 2026.11.0
+//! (`EFRONTMATTER`). Keys and value hints mirror Boris 2026.12.0
 //! `docs/contracts/frontmatter.md` (closed set, v0.1).
 
 use crate::buffer::{Buffer, EditError};
@@ -32,7 +32,7 @@ pub struct KeySpec {
 
 pub const STATUS_CHOICES: &[&str] = &["draft", "published", "archived"];
 
-/// Boris 2026.11.0's canonical author-facing keys, in form order.
+/// Boris 2026.12.0's canonical author-facing keys, in form order.
 pub const SCHEMA: &[KeySpec] = &[
     KeySpec {
         key: "id",

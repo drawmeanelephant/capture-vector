@@ -65,11 +65,11 @@ the folder picker; the recent list lives under the platform config dir
   when none was found) and what the pin wants.
 - The app browses the workspace without Boris; publishing and rebuilds
   need it.
-- Put a real `boris/2026.11.0` (vcs `f35954e`) on `PATH`, or set
+- Put a real `boris/2026.12.0` (vcs `ebe3ddc`) on `PATH`, or set
   `CV_BORIS_BIN=/path/to/boris`.
 - Version mismatch is deliberate: the contract mirrors are keyed to the
   pinned engine. Do not "fix" it by editing the version string; build the
-  pinned tag (`v2026.11.0`) or point `CV_BORIS_BIN` at it.
+  pinned tag (`v2026.12.0`) or point `CV_BORIS_BIN` at it.
 - A sibling checkout is only considered with `CV_BORIS_SIBLING=1`.
 
 ## Symptom: migration lab absent / version mismatch

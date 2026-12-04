@@ -55,7 +55,7 @@ fn snapshot(n: usize, epoch: u64) -> ProjectSnapshot {
         .collect();
     ProjectSnapshot {
         epoch,
-        compiler: Some("boris/2026.11.0".into()),
+        compiler: Some("boris/2026.12.0".into()),
         pages,
         outputs,
         ..Default::default()

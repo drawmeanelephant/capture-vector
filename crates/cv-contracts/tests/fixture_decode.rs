@@ -50,8 +50,8 @@ fn engine_version_decodes() {
     let raw = std::fs::read_to_string(fixtures().join("engine-version.txt")).unwrap();
     let info: BuildInfo = serde_json::from_str(&raw).unwrap();
     assert!(info.is_boris());
-    assert_eq!(info.version, "boris/2026.11.0");
-    assert_eq!(info.vcs_revision, "f35954e");
+    assert_eq!(info.version, "boris/2026.12.0");
+    assert_eq!(info.vcs_revision, "ebe3ddc");
 }
 
 #[test]
@@ -449,7 +449,7 @@ fn ir_04_tolerates_relations_present_and_absent() {
     // The real capture carries no `relations` key: a recipe corpus
     // without semantic relations. Boris emits the key only when the
     // corpus also carries relations; both shapes decode. The added
-    // array mirrors what boris/2026.11.0 emits for a two-page cook corpus
+    // array mirrors what boris/2026.12.0 emits for a two-page cook corpus
     // with `relations: [relates_to=stock]` frontmatter — probed against
     // the pinned engine in November 2026: schemaVersion stays 0.4.0,
     // `relations` appears with exactly this endpoint shape.

@@ -1,3 +1,3 @@
-{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}
+{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}
 {"event":"build-started","phase":"initial","mode":"html","targets":["default"]}
 {"event":"build-failed","phase":"initial","mode":"html","targets":["default"],"errors":1,"diagnostics":[{"severity":"error","code":"ELAYOUT","message":"failed to load layout themes/boris/layouts/main.html: FileNotFound","remediation":"The default layout path assumes the shipped themes/boris theme; pass --html-layout PATH to select an existing template","sourcePath":"themes/boris/layouts/main.html","line":null,"column":null,"id":null}],"recoverable":false,"duration_ms":0}

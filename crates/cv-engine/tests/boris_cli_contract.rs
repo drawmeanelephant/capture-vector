@@ -785,8 +785,12 @@ fn prepare_workspace(bin: &Path, root: &Path, prepare: Prepare) {
     }
 }
 
-fn normalize(text: &str, root: &Path) -> String {
+fn normalize(text: &str, root: &Path, bin: &Path) -> String {
     let mut out = text.to_string();
+    if let Ok(canonical) = std::fs::canonicalize(bin) {
+        out = out.replace(canonical.to_string_lossy().as_ref(), "boris");
+    }
+    out = out.replace(bin.to_string_lossy().as_ref(), "boris");
     if let Ok(canonical) = std::fs::canonicalize(root) {
         out = out.replace(canonical.to_string_lossy().as_ref(), "<workspace>");
     }
@@ -823,8 +827,8 @@ fn observe(bin: &Path, spec: &ShapeSpec) -> Observed {
     prepare_workspace(bin, ws.path(), spec.prepare);
     let argv: Vec<String> = spec.argv.iter().map(|a| a.to_string()).collect();
     let (code, stdout, stderr) = invoke(bin, ws.path(), &argv);
-    let stdout = normalize(&stdout, ws.path());
-    let stderr = normalize(&stderr, ws.path());
+    let stdout = normalize(&stdout, ws.path(), bin);
+    let stderr = normalize(&stderr, ws.path(), bin);
     Observed {
         exit_code: code,
         exit_class: exit_class(code).into(),
@@ -900,7 +904,7 @@ fn black_box_boris_cli_contract() {
         gate_root.path(),
         cv_core::engine::BORIS_PIN,
     )
-    .expect("CV_BORIS_BIN must be the pinned real boris/2026.11.0 (vcs f35954e)");
+    .expect("CV_BORIS_BIN must be the pinned real boris/2026.12.0 (vcs ebe3ddc)");
 
     if std::env::var_os("CV_BORIS_CONTRACT_WRITE").is_some_and(|v| v == "1") {
         let generated = generated_contract(identity.version, identity.vcs_revision, &bin);

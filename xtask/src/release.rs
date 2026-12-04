@@ -17,7 +17,7 @@ use std::process::Command;
 pub const BORIS_REPO: &str = "https://github.com/drawmeanelephant/boris.git";
 const PRODUCT: &str = "capture-vector";
 
-/// `boris/2026.11.0` → `v2026.11.0`.
+/// `boris/2026.12.0` → `v2026.12.0`.
 pub fn boris_tag(pin: BorisPin) -> String {
     format!(
         "v{}",

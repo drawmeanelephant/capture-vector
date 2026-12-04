@@ -95,7 +95,7 @@ fn delivered_run_carries_its_plan_settings_and_evidence() {
     assert_eq!(s.profile, "default HTML target");
     assert_eq!(s.base_url, "unhosted local copy");
     assert!(!s.verified);
-    assert_eq!(r.grant.as_ref().unwrap().boris_version, "boris/2026.11.0");
+    assert_eq!(r.grant.as_ref().unwrap().boris_version, "boris/2026.12.0");
     assert_eq!(r.approved_by.as_deref(), Some("local"));
     assert_eq!(r.history, ["dispatching", "complete"]);
     assert!(r.artifacts > 0, "proof-pack artifacts were lifted");
@@ -214,7 +214,7 @@ fn an_undecodable_sealed_plan_becomes_a_run_note() {
                 plan_hash: h,
                 target_cfg_hash: h,
                 ruleset_hash: h,
-                boris_version: "boris/2026.11.0".into(),
+                boris_version: "boris/2026.12.0".into(),
             },
             plan: serde_json::json!({ "files": 3 }),
             target_cfg: serde_json::json!(null),

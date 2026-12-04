@@ -311,7 +311,7 @@ mod tests {
     #[test]
     fn nested_secret_fields_are_dropped() {
         let mut v = json!({
-            "version": "boris/2026.11.0",
+            "version": "boris/2026.12.0",
             "apiToken": "leak",
             "privateKey": "leak",
             "nested": [{ "password": "leak", "ok": 1, "publicKey": "not-secret" }],
@@ -319,7 +319,7 @@ mod tests {
         drop_secret_keys(&mut v);
         assert_eq!(
             v,
-            json!({ "version": "boris/2026.11.0", "nested": [{ "ok": 1, "publicKey": "not-secret" }] })
+            json!({ "version": "boris/2026.12.0", "nested": [{ "ok": 1, "publicKey": "not-secret" }] })
         );
     }
 }

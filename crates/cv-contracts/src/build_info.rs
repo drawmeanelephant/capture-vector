@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 pub const FORMAT: &str = "boris-build-info";
 
-/// `{"format":"boris-build-info","schemaVersion":"1","version":"boris/2026.11.0","vcsRevision":"f35954e"}`
+/// `{"format":"boris-build-info","schemaVersion":"1","version":"boris/2026.12.0","vcsRevision":"ebe3ddc"}`
 /// — note the camelCase fields; upstream emits them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuildInfo {

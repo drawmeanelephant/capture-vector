@@ -41,7 +41,7 @@ impl FakeEngine {
     pub fn new(root: &Path) -> Self {
         Self {
             root: root.into(),
-            version: Mutex::new("boris/2026.11.0".into()),
+            version: Mutex::new("boris/2026.12.0".into()),
             check_exit: ExitClass::Ok,
             pages: vec![
                 ("index.html", "<h1>home</h1>"),
@@ -334,8 +334,8 @@ impl CapturedEngine {
 impl Engine for CapturedEngine {
     fn locate(&self) -> cv_core::Result<EngineInfo> {
         Ok(EngineInfo {
-            version: "boris/2026.11.0".into(),
-            vcs_revision: Some("f35954e".into()),
+            version: "boris/2026.12.0".into(),
+            vcs_revision: Some("ebe3ddc".into()),
             caps: self.capabilities(),
         })
     }

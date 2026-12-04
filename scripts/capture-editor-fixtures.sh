@@ -2,7 +2,7 @@
 # capture-editor-fixtures.sh — capture REAL Boris outputs for the editor
 # lane (L7) and the Pages snapshot's IR reader into
 # fixtures/editor/captures/. Hand-authored Boris JSON is banned; rerun
-# this with the pinned boris/2026.11.0 instead.
+# this with the pinned boris/2026.12.0 instead.
 #   BORIS=/path/to/boris scripts/capture-editor-fixtures.sh
 set -uo pipefail
 BORIS="${BORIS:-boris}"

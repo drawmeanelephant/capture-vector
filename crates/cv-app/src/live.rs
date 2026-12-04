@@ -430,7 +430,7 @@ pub fn degraded_reason(e: &EngineError) -> DegradedReason {
             };
             let mut want = WANT_ENGINE.to_string();
             // Same version, wrong build: name the revisions so the banner
-            // doesn't read "found 2026.11.0, want 2026.11.0".
+            // doesn't read "found 2026.12.0, want 2026.12.0".
             if found == expected.rsplit('/').next().unwrap_or_default() {
                 let vcs = found_vcs
                     .as_deref()

@@ -2,7 +2,7 @@
 # capture-ir-fixtures.sh — capture REAL Boris output for the IR projection
 # the live session runs beside its watch (`build --out .cv/ir`), over the
 # pinned corpora in fixtures/corpus-src/, into fixtures/ir/. Hand-authored
-# Boris output is banned; rerun this with the pinned boris/2026.11.0 instead.
+# Boris output is banned; rerun this with the pinned boris/2026.12.0 instead.
 #   BORIS=/path/to/boris scripts/capture-ir-fixtures.sh
 #
 # Format-flagged corpora are captured twice, mirroring capture-fixtures.sh:
@@ -50,6 +50,9 @@ capture_one() {
 
 for src in "$SRC"/*/; do
   c="$(basename "$src")"
+  case "$c" in
+    content-audit-*) continue ;;
+  esac
   if [ -n "${CV_CAPTURE_ONLY:-}" ]; then
     case " $CV_CAPTURE_ONLY " in
       *" $c "*) ;;

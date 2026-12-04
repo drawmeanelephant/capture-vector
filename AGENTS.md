@@ -101,25 +101,25 @@ Tech-debt ledger: `docs/tech-debt.md`.
 - **rune cannot be a git dependency.** Run `scripts/fetch-rune.sh` and
   replicate the `[patch.crates-io]` block it prints. Vendor dir is
   gitignored on purpose.
-## Ratified toolchain (mission-approved 2026-12-03)
+## Ratified toolchain (mission-approved 2026-12-04)
 
 | Component | Pin |
 |---|---|
 | Rust | 1.99.1 — pinned by `rust-toolchain.toml` |
 | rune | `dev` revision pinned by `rune-pin.toml`, vendored |
-| boris | **2026.11.0** (vcs `f35954e`) — calendar version, built w/ zig 0.17.x; product version is provenance/recency only, contracts carry compatibility |
+| boris | **2026.12.0** (vcs `ebe3ddc`) — calendar version, built w/ zig 0.17.x; product version is provenance/recency only, contracts carry compatibility |
 | oliver | 1.3.0 (`967bfdf`) |
 | PNG goldens | Lavapipe software rasterizer on Linux CI = canonical config |
 | signature graph | approved — boris nostr/atproto signing surface, secrets via stdin only |
 
-- `fixtures/` contains REAL captures from `boris/2026.11.0` (vcs `f35954e`)
+- `fixtures/` contains REAL captures from `boris/2026.12.0` (vcs `ebe3ddc`)
   over the pinned corpora: green happy build + dist proof-pack JSON, 5 broken
   corpora with distinct diagnostic codes (`EDUPLICATEID`,
   `EFRONTMATTER`, `EPARENTMISSING`, `EREFERENCEMISSING`, `ETEXTILE`),
   `--textile`/`--cooklang` mode contracts, and 12 real `watch --watch-json`
   NDJSON sessions (hello handshake, schema 1, rebuild events).
   `fixtures/MANIFEST.toml` pins sha256 + engine version + capture command.
-- Boris 2026.11.0 builds from tag `v2026.11.0` (`zig build --release=safe`);
+- Boris 2026.12.0 builds from tag `v2026.12.0` (`zig build --release=safe`);
   `cargo run -p xtask -- fetch-boris` stages the pinned build in
   `vendor/engines/boris`;
   cloud lanes should consume `fixtures/` and never need the engine.

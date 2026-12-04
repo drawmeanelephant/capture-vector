@@ -223,7 +223,7 @@ const GRAPH_FAILURES: &[EmitCase] = &[
 ];
 
 /// Pin skew: the lab's parser gate pins Boris main `2eb2c915`, Capture
-/// Vector pins Boris 2026.11.0. Each emit mode's output goes into a
+/// Vector pins Boris 2026.12.0. Each emit mode's output goes into a
 /// `boris init` scaffold and through `validate` and `build`.
 #[test]
 #[ignore = "needs the pinned lab via CV_MIGRATION_LAB_BIN and boris via CV_BORIS_BIN"]

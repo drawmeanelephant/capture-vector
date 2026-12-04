@@ -1,4 +1,4 @@
-//! Live smoke against a REAL pinned boris (2026.11.0 / f35954e). Ignored by
+//! Live smoke against a REAL pinned boris (2026.12.0 / ebe3ddc). Ignored by
 //! default; run with
 //! `CV_BORIS_BIN=/path/to/boris cargo test -p cv-engine --test live_smoke -- --ignored`.
 
@@ -44,7 +44,7 @@ fn live_pinned_boris() {
         engine.identity(),
         engine.report()
     );
-    assert_eq!(engine.identity().version, "boris/2026.11.0");
+    assert_eq!(engine.identity().version, "boris/2026.12.0");
 
     assert_eq!(
         engine.run(&Verb::Build, Box::new(|_| {})).unwrap(),

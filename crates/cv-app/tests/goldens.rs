@@ -176,7 +176,7 @@ fn canary_replays_watch_session_into_ui() {
             .iter()
             .any(|t| t.starts_with("Build succeeded (rebuild)"))
     );
-    assert!(texts.iter().any(|t| t == "boris/2026.11.0"));
+    assert!(texts.iter().any(|t| t == "boris/2026.12.0"));
     assert!(h.has("rail-demo") && h.has("rail-pages") && h.has("rail-activity"));
 }
 

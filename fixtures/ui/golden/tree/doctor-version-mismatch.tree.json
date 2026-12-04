@@ -72,19 +72,19 @@
       "rect": [
         177.2,
         8.5,
-        349.9,
+        352.4,
         15.0
       ],
       "role": "text",
-      "text": "Engine version mismatch — found boris 0.8.2, want 2026.11.0."
+      "text": "Engine version mismatch — found boris 0.8.2, want 2026.12.0."
     },
     {
       "opacity": 1.0,
       "path": "shell/banner/#3",
       "rect": [
-        535.2,
+        537.6,
         16.0,
-        663.8,
+        661.4,
         0.0
       ],
       "role": "group"
@@ -1415,7 +1415,7 @@
         13.8
       ],
       "role": "text",
-      "text": "boris/2026.11.0"
+      "text": "boris/2026.12.0"
     },
     {
       "color": "#ffb020ff",
@@ -1722,7 +1722,7 @@
         13.8
       ],
       "role": "text",
-      "text": "boris/2026.11.0 @ f35954e"
+      "text": "boris/2026.12.0 @ ebe3ddc"
     },
     {
       "key": "line-3",
@@ -1785,7 +1785,7 @@
         45.0
       ],
       "role": "text",
-      "text": "Build the pinned tag (v2026.11.0) or point CV_BORIS_BIN at it, then reopen the workspace. The pin is deliberate: the contract mirrors are keyed to it."
+      "text": "Build the pinned tag (v2026.12.0) or point CV_BORIS_BIN at it, then reopen the workspace. The pin is deliberate: the contract mirrors are keyed to it."
     },
     {
       "fill": "#0e1014ff",
