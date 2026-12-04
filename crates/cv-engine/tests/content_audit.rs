@@ -46,7 +46,11 @@ impl FakeAudit {
     }
 
     fn set(&self, rel: &str, s: &str) {
-        std::fs::write(self.dir.path().join(rel), s).unwrap();
+        self.set_bytes(rel, s.as_bytes());
+    }
+
+    fn set_bytes(&self, rel: &str, bytes: &[u8]) {
+        std::fs::write(self.dir.path().join(rel), bytes).unwrap();
     }
 
     fn unset(&self, rel: &str) {
@@ -120,11 +124,11 @@ fn write_complete_tree(dir: &Path, format: AuditFormat) {
     )
     .unwrap();
     if format.includes_json() {
-        std::fs::write(dir.join("report.json"), b"").unwrap();
-        std::fs::write(dir.join("report.v2.json"), b"").unwrap();
+        std::fs::write(dir.join("report.json"), b"json artifact\n").unwrap();
+        std::fs::write(dir.join("report.v2.json"), b"json v2 artifact\n").unwrap();
     }
     if format.includes_markdown() {
-        std::fs::write(dir.join("REPORT.md"), b"").unwrap();
+        std::fs::write(dir.join("REPORT.md"), b"markdown artifact\n").unwrap();
     }
     if format.includes_html() {
         let site = dir.join("site");
@@ -138,7 +142,7 @@ fn write_complete_tree(dir: &Path, format: AuditFormat) {
             "changes.html",
             "audit.css",
         ] {
-            std::fs::write(site.join(rel), b"").unwrap();
+            std::fs::write(site.join(rel), b"html artifact\n").unwrap();
         }
     }
 }
@@ -167,6 +171,13 @@ fn run_at(
     audit.format = format;
     audit.quiet = true;
     content_audit::run(id, &audit, &CancelToken::new()).unwrap()
+}
+
+fn filesystem_aliases(existing: &Path, alias: &Path) -> bool {
+    let Some(existing_identity) = cv_engine::file_identity::identity(existing) else {
+        return false;
+    };
+    cv_engine::file_identity::identity(alias) == Some(existing_identity)
 }
 
 #[test]
@@ -201,6 +212,50 @@ fn wrong_version_tool_ids_are_typed_mismatches() {
             }
             other => panic!("{found}: {other:?}"),
         }
+    }
+}
+
+#[test]
+fn version_gate_requires_exact_pinned_stdout_bytes() {
+    let control = FakeAudit::new(PINNED.tool_id);
+    assert_eq!(
+        control.identity().tool_id,
+        PINNED.tool_id,
+        "control must match the upstream LF-terminated line"
+    );
+
+    let mut invalid_utf8 = PINNED.tool_id.as_bytes().to_vec();
+    invalid_utf8.extend([0xff, b'\n']);
+    let cases: Vec<(&str, Vec<u8>)> = vec![
+        ("missing newline", PINNED.tool_id.as_bytes().to_vec()),
+        (
+            "extra line",
+            format!("{}\nextra\n", PINNED.tool_id).into_bytes(),
+        ),
+        (
+            "leading whitespace",
+            format!(" {}\n", PINNED.tool_id).into_bytes(),
+        ),
+        (
+            "trailing whitespace",
+            format!("{} \n", PINNED.tool_id).into_bytes(),
+        ),
+        (
+            "carriage-return line ending",
+            format!("{}\r\n", PINNED.tool_id).into_bytes(),
+        ),
+        ("non-UTF8 bytes", invalid_utf8),
+    ];
+    for (name, bytes) in cases {
+        let fake = FakeAudit::new(PINNED.tool_id);
+        fake.set_bytes("version.txt", &bytes);
+        assert!(
+            matches!(
+                content_audit::gate(EngineSource::Bundled, &fake.bin, fake.dir.path(), PINNED),
+                Err(AuditError::VersionMismatch { .. })
+            ),
+            "{name} must not pass the exact byte gate"
+        );
     }
 }
 
@@ -319,6 +374,63 @@ fn overlap_and_missing_policy_refusals_never_spawn() {
         "{err:?}"
     );
     assert!(fake.read("argv.log").is_none());
+}
+
+#[test]
+fn case_only_output_alias_overlap_follows_the_temp_volume_behavior() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    install_replay(&fake, AuditFormat::Json);
+    let ws = workspace();
+    let aliased_content = ws.root.join("Content");
+    let aliases = filesystem_aliases(&ws.content, &aliased_content);
+    fake.clear_invocations();
+    let mut audit = audit_run(&ws.root, aliased_content.join("audit"));
+    audit.quiet = true;
+    let result = content_audit::run(&id, &audit, &CancelToken::new());
+    if aliases {
+        assert!(
+            matches!(result, Err(AuditError::Overlap { .. })),
+            "case alias must be refused on this volume: {result:?}"
+        );
+        assert!(fake.read("argv.log").is_none());
+    } else {
+        assert!(
+            result.is_ok(),
+            "distinct case-only paths remain distinct on this volume: {result:?}"
+        );
+    }
+}
+
+#[test]
+fn unicode_output_alias_overlap_follows_the_temp_volume_behavior() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    install_replay(&fake, AuditFormat::Json);
+    let ws = workspace();
+    let nfc = "caf\u{e9}";
+    let nfd = "cafe\u{301}";
+    let content = ws.root.join(nfc);
+    std::fs::create_dir(&content).unwrap();
+    let aliased_content = ws.root.join(nfd);
+    let aliases = filesystem_aliases(&content, &aliased_content);
+    fake.clear_invocations();
+    let mut audit = audit_run(&ws.root, aliased_content.join("audit"));
+    audit.content_root = PathBuf::from(nfc);
+    audit.quiet = true;
+    let result = content_audit::run(&id, &audit, &CancelToken::new());
+    if aliases {
+        assert!(
+            matches!(result, Err(AuditError::Overlap { .. })),
+            "Unicode alias must be refused on this volume: {result:?}"
+        );
+        assert!(fake.read("argv.log").is_none());
+    } else {
+        assert!(
+            result.is_ok(),
+            "distinct Unicode spellings remain distinct on this volume: {result:?}"
+        );
+    }
 }
 
 #[test]
@@ -530,6 +642,100 @@ fn preexisting_complete_tree_is_never_evidence_for_exit_two_three_or_four() {
         assert_eq!(done.artifacts, AuditArtifacts::NotEvidence, "{code}");
         assert!(done.complete_evidence_paths().is_none(), "{code}");
     }
+}
+
+#[test]
+fn no_op_exit_zero_and_one_do_not_adopt_a_preexisting_complete_tree() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    clear_replay(&fake);
+    let ws = workspace();
+    for code in [0_u8, 1] {
+        let out = ws.root.join(format!("stale-no-op-{code}"));
+        write_complete_tree(&out, AuditFormat::Json);
+        fake.set("exit-code.txt", &code.to_string());
+        let mut audit = audit_run(&ws.root, out);
+        audit.quiet = true;
+        let done = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
+        match done.artifacts {
+            AuditArtifacts::Incomplete { ref unproven, .. } => {
+                assert_eq!(unproven.len(), 3, "exit {code}: {unproven:?}")
+            }
+            other => panic!("exit {code} adopted stale output: {other:?}"),
+        }
+        assert!(done.complete_evidence_paths().is_none(), "exit {code}");
+        assert!(done.system_or_evidence_failure(), "exit {code}");
+    }
+}
+
+#[test]
+fn in_place_partial_rewrites_do_not_make_a_stale_tree_current_run_evidence() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    let ws = workspace();
+    let out = ws.root.join("stale-partial-rewrite");
+    write_complete_tree(&out, AuditFormat::Json);
+    let replay = fake.dir.path().join("replay");
+    let _ = std::fs::remove_dir_all(&replay);
+    std::fs::create_dir(&replay).unwrap();
+    std::fs::write(replay.join("report.json"), b"rewritten artifact\n").unwrap();
+    fake.set("inplace", "");
+    fake.set("exit-code.txt", "0");
+    let mut audit = audit_run(&ws.root, out.clone());
+    audit.quiet = true;
+    let done = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
+    assert_eq!(
+        std::fs::read(out.join("report.json")).unwrap(),
+        b"rewritten artifact\n"
+    );
+    match done.artifacts {
+        AuditArtifacts::Incomplete { ref unproven, .. } => {
+            assert_eq!(unproven.len(), 3, "{unproven:?}")
+        }
+        other => panic!("partial in-place rewrite was accepted: {other:?}"),
+    }
+    assert!(done.complete_evidence_paths().is_none());
+}
+
+#[test]
+fn zero_length_required_reports_are_not_complete_artifact_evidence() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    let ws = workspace();
+    let replay = install_replay(&fake, AuditFormat::Json);
+    std::fs::write(replay.join("report.json"), b"").unwrap();
+    std::fs::write(replay.join("report.v2.json"), b"").unwrap();
+    fake.set("exit-code.txt", "0");
+    let done = run_at(&id, &ws, AuditFormat::Json, 0);
+    match done.artifacts {
+        AuditArtifacts::Incomplete { ref invalid, .. } => {
+            assert!(invalid.iter().any(|p| p.ends_with("report.json")));
+            assert!(invalid.iter().any(|p| p.ends_with("report.v2.json")));
+        }
+        other => panic!("zero-length reports were accepted: {other:?}"),
+    }
+    assert!(done.complete_evidence_paths().is_none());
+}
+
+#[test]
+fn atomic_replacement_of_marked_output_is_complete_current_run_evidence() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    install_replay(&fake, AuditFormat::Json);
+    let ws = workspace();
+    let out = ws.root.join("republished-output");
+    write_complete_tree(&out, AuditFormat::Json);
+    fake.set("exit-code.txt", "1");
+    let mut audit = audit_run(&ws.root, out);
+    audit.quiet = true;
+    let done = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
+    assert_eq!(done.process_exit, AuditExit::CompletedWithSelectedFindings);
+    assert!(
+        matches!(done.artifacts, AuditArtifacts::Complete { .. }),
+        "atomic republication must remain usable: {:?}",
+        done.artifacts
+    );
+    assert_eq!(done.complete_evidence_paths().unwrap().len(), 3);
 }
 
 #[test]

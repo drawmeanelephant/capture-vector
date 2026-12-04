@@ -8,7 +8,7 @@ use crate::error::EngineError;
 use crate::exit::ExitOutcome;
 use crate::locate::{Locator, env_opt_in, sibling_checkout_dirs};
 use crate::paths::{
-    collapse_lexically, normalize_system_aliases, paths_overlap, publication_sibling,
+    canonical_paths_overlap, collapse_lexically, normalize_system_aliases, publication_sibling,
     symlink_component,
 };
 use crate::proc::{CancelToken, boris_command, run_captured};
@@ -84,7 +84,7 @@ pub fn sibling_dirs(root: &Path, opt_in: bool) -> Vec<PathBuf> {
 pub struct ContentAuditIdentity {
     pub source: EngineSource,
     pub path: PathBuf,
-    /// `--version` stdout, first line.
+    /// `--version` tool id after exact stdout-byte validation.
     pub tool_id: String,
     /// `--build-info` stdout when the binary reports it successfully. This is
     /// provenance evidence only: dirty/local builds may legitimately carry a
@@ -211,13 +211,15 @@ pub fn gate(
     if !matches!(out.outcome, ExitOutcome::Exited { code: 0 }) {
         return Err(EngineError::Abnormal(out.outcome).into());
     }
-    let found = String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_string();
-    if found != pin.tool_id {
+    // The pinned upstream source writes the id through a line writer that
+    // appends LF, so the exact stdout contract is one LF-terminated line. A
+    // first-line/trimmed comparison would accept whitespace, extra lines,
+    // CRLF output, or invalid bytes that are not the pinned tool's output.
+    let mut expected_stdout = pin.tool_id.as_bytes().to_vec();
+    expected_stdout.push(b'\n');
+    if out.stdout != expected_stdout {
+        let found = String::from_utf8_lossy(&out.stdout);
+        let found = found.strip_suffix('\n').unwrap_or(&found).to_string();
         return Err(AuditError::VersionMismatch {
             path: path.to_path_buf(),
             source_kind: source,
@@ -225,6 +227,7 @@ pub fn gate(
             expected: pin.tool_id,
         });
     }
+    let found = pin.tool_id.to_string();
 
     let mut build_info = boris_command(path, cwd);
     build_info.arg("--build-info");
@@ -427,7 +430,15 @@ impl AuditRun {
             publication_sibling(&out, STAGE_SUFFIX),
             publication_sibling(&out, BACKUP_SUFFIX),
         ] {
-            if paths_overlap(&protected, &content) {
+            let overlaps = canonical_paths_overlap(&protected, &content).map_err(|e| {
+                AuditError::OutPath {
+                    path: protected.clone(),
+                    reason: format!(
+                        "cannot resolve filesystem-alias overlap evidence against the content root: {e}"
+                    ),
+                }
+            })?;
+            if overlaps {
                 return Err(AuditError::Overlap {
                     content,
                     out,
@@ -524,7 +535,11 @@ impl AuditExit {
 /// usage, I/O/ownership, contract-input, unknown, signal, and crash endings:
 /// even a complete pre-existing tree was not produced by that run. `Complete`
 /// is possible only after exit 0 or 1 and requires every artifact selected by
-/// the format, including exact ownership-marker bytes.
+/// the format to be a non-empty regular file, the ownership marker to carry
+/// exact bytes, and the output publication plus artifact identities to prove
+/// the tree was produced by this run rather than merely left behind by an
+/// earlier one. In `Incomplete`, `unproven` names structurally valid files
+/// whose current-run production evidence is absent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AuditArtifacts {
     Complete {
@@ -535,6 +550,7 @@ pub enum AuditArtifacts {
         present: Vec<PathBuf>,
         missing: Vec<PathBuf>,
         invalid: Vec<PathBuf>,
+        unproven: Vec<PathBuf>,
     },
     NotEvidence,
 }
@@ -582,13 +598,15 @@ pub fn run(
     cancel: &CancelToken,
 ) -> Result<AuditOutput, AuditError> {
     let prepared = run.prepare()?;
+    let expected = prepared.expected_artifacts();
+    let before = PublicationBefore::capture(&prepared.out, &expected);
     let mut cmd = boris_command(&audit.path, &prepared.cwd);
     cmd.args(&prepared.argv);
     let started = Instant::now();
     let captured = run_captured(cmd, None, cancel)?;
     let process_exit = AuditExit::from_outcome(captured.outcome).ok_or(EngineError::Cancelled)?;
     let artifacts = if process_exit.completed() {
-        inspect_artifacts(&prepared.expected_artifacts())
+        inspect_run_artifacts(&prepared.out, &expected, &before)
     } else {
         AuditArtifacts::NotEvidence
     };
@@ -822,15 +840,148 @@ fn expected_artifacts(out: &Path, format: AuditFormat) -> Vec<PathBuf> {
     paths
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OutputPublicationState {
+    Absent,
+    Directory((u64, u64)),
+    Other,
+    Unproven,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ArtifactState {
+    Absent,
+    File((u64, u64)),
+    Other,
+    Unproven,
+}
+
+#[derive(Debug, Clone)]
+struct PublicationBefore {
+    output: OutputPublicationState,
+    artifacts: Vec<ArtifactState>,
+}
+
+impl PublicationBefore {
+    fn capture(out: &Path, expected: &[PathBuf]) -> Self {
+        Self {
+            output: output_publication_state(out),
+            artifacts: expected.iter().map(|p| artifact_state(p)).collect(),
+        }
+    }
+}
+
+fn output_publication_state(path: &Path) -> OutputPublicationState {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_dir() => crate::file_identity::identity(path)
+            .map(OutputPublicationState::Directory)
+            .unwrap_or(OutputPublicationState::Unproven),
+        Ok(_) => OutputPublicationState::Other,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => OutputPublicationState::Absent,
+        Err(_) => OutputPublicationState::Unproven,
+    }
+}
+
+fn artifact_state(path: &Path) -> ArtifactState {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_file() => crate::file_identity::identity(path)
+            .map(ArtifactState::File)
+            .unwrap_or(ArtifactState::Unproven),
+        Ok(_) => ArtifactState::Other,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => ArtifactState::Absent,
+        Err(_) => ArtifactState::Unproven,
+    }
+}
+
+/// The pinned upstream writes into a sibling stage and publishes by renaming
+/// that stage over the output lane. Consequently a pre-existing output
+/// directory must have a different post-run identity, while an absent output
+/// may become any directory. Equality of a directory inode is evidence that
+/// no publication happened; bytes and mtimes are not used as freshness proof.
+fn publication_proven(before: OutputPublicationState, after: OutputPublicationState) -> bool {
+    match (before, after) {
+        (OutputPublicationState::Absent, OutputPublicationState::Directory(_)) => true,
+        (OutputPublicationState::Directory(before), OutputPublicationState::Directory(after)) => {
+            before != after
+        }
+        _ => false,
+    }
+}
+
+fn artifact_proven_current(before: &ArtifactState, path: &Path) -> bool {
+    let ArtifactState::File(after) = artifact_state(path) else {
+        return false;
+    };
+    match before {
+        ArtifactState::Absent | ArtifactState::Other => true,
+        ArtifactState::File(before) => *before != after,
+        ArtifactState::Unproven => false,
+    }
+}
+
+fn unproven_artifacts(
+    present: &[PathBuf],
+    expected: &[PathBuf],
+    before: &PublicationBefore,
+    published: bool,
+) -> Vec<PathBuf> {
+    present
+        .iter()
+        .filter_map(|path| {
+            let Some(index) = expected.iter().position(|candidate| candidate == path) else {
+                return Some(path.clone());
+            };
+            let Some(before_artifact) = before.artifacts.get(index) else {
+                return Some(path.clone());
+            };
+            if published && artifact_proven_current(before_artifact, path) {
+                None
+            } else {
+                Some(path.clone())
+            }
+        })
+        .collect()
+}
+
+fn inspect_run_artifacts(
+    out: &Path,
+    expected: &[PathBuf],
+    before: &PublicationBefore,
+) -> AuditArtifacts {
+    let (present, missing, invalid) = match inspect_artifacts(expected) {
+        AuditArtifacts::Complete { paths } => (paths, Vec::new(), Vec::new()),
+        AuditArtifacts::Incomplete {
+            present,
+            missing,
+            invalid,
+            ..
+        } => (present, missing, invalid),
+        AuditArtifacts::NotEvidence => unreachable!("artifact inspection has no process state"),
+    };
+    let published = publication_proven(before.output, output_publication_state(out));
+    let unproven = unproven_artifacts(&present, expected, before, published);
+    if missing.is_empty() && invalid.is_empty() && unproven.is_empty() {
+        AuditArtifacts::Complete { paths: present }
+    } else {
+        AuditArtifacts::Incomplete {
+            expected: expected.to_vec(),
+            present,
+            missing,
+            invalid,
+            unproven,
+        }
+    }
+}
+
 fn inspect_artifacts(expected: &[PathBuf]) -> AuditArtifacts {
     let mut present = Vec::new();
     let mut missing = Vec::new();
     let mut invalid = Vec::new();
     for path in expected {
         match std::fs::symlink_metadata(path) {
-            Ok(meta) if meta.is_file() => {
+            Ok(meta) if meta.file_type().is_file() => {
                 let valid_marker = path.file_name().is_some_and(|n| n == OUTPUT_MARKER);
-                if valid_marker && !marker_bytes_valid(path, &meta) {
+                if meta.len() == 0 || (valid_marker && !marker_bytes_valid(path, &meta)) {
                     invalid.push(path.clone());
                 } else {
                     present.push(path.clone());
@@ -851,6 +1002,7 @@ fn inspect_artifacts(expected: &[PathBuf]) -> AuditArtifacts {
             present,
             missing,
             invalid,
+            unproven: Vec::new(),
         }
     }
 }

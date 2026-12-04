@@ -22,7 +22,20 @@ esac
 [ -f "$D/stderr.txt" ] && cat "$D/stderr.txt" >&2
 if [ -d "$D/replay" ]; then
   for a in "$@"; do case "$a" in --out=*) OUT=${a#--out=} ;; esac; done
-  mkdir -p "$OUT" && cp -R "$D/replay/." "$OUT/"
+  if [ -f "$D/inplace" ]; then
+    mkdir -p "$OUT" && cp -R "$D/replay/." "$OUT/"
+  else
+    STAGE="$OUT.boris-content-audit-stage"
+    BACKUP="$OUT.boris-content-audit-backup"
+    rm -rf "$STAGE"
+    mkdir -p "$STAGE" && cp -R "$D/replay/." "$STAGE/"
+    if [ -e "$OUT" ]; then
+      rm -rf "$BACKUP"
+      mv "$OUT" "$BACKUP"
+    fi
+    mv "$STAGE" "$OUT"
+    [ ! -e "$BACKUP" ] || rm -rf "$BACKUP"
+  fi
 fi
 if [ -f "$D/signal.txt" ]; then
   kill -TERM $$

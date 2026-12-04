@@ -232,6 +232,19 @@ pub(crate) fn paths_overlap(a: &Path, b: &Path) -> bool {
     a.starts_with(b) || b.starts_with(a)
 }
 
+/// Resolve filesystem aliases in every existing component, then compare the
+/// resulting physical spellings byte-for-byte. Unlike `canonical_parts`, this
+/// deliberately applies no blanket Unicode/case folding: case-insensitive or
+/// normalization-insensitive volumes expose aliases through canonicalization,
+/// while distinct spellings on case-sensitive volumes remain distinct. The
+/// caller keeps the no-follow boundary by validating the spelled paths first;
+/// this resolution is comparison evidence only and must not replace them.
+pub(crate) fn canonical_paths_overlap(a: &Path, b: &Path) -> std::io::Result<bool> {
+    let a = canonicalize_with_missing(a)?;
+    let b = canonicalize_with_missing(b)?;
+    Ok(paths_overlap(&a, &b))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

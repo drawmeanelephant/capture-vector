@@ -503,14 +503,34 @@ fn expected_artifact_sets_are_the_format_union_with_marker_first() {
 }
 
 #[test]
+fn artifact_completeness_rejects_zero_length_required_files() {
+    let (_t, root) = scratch();
+    let out = root.join("out");
+    std::fs::create_dir(&out).unwrap();
+    std::fs::write(out.join(OUTPUT_MARKER), OUTPUT_MARKER_BYTES).unwrap();
+    std::fs::write(out.join("report.json"), b"").unwrap();
+    std::fs::write(out.join("report.v2.json"), b"json v2 artifact\n").unwrap();
+    let expected = expected_artifacts(&out, AuditFormat::Json);
+    match inspect_artifacts(&expected) {
+        AuditArtifacts::Incomplete {
+            invalid, missing, ..
+        } => {
+            assert_eq!(invalid, vec![out.join("report.json")]);
+            assert!(missing.is_empty());
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
 fn artifact_completeness_requires_exact_marker_bytes_and_every_selected_file() {
     let (_t, root) = scratch();
     let out = root.join("out");
     let site = out.join("site");
     std::fs::create_dir_all(&site).unwrap();
     std::fs::write(out.join(OUTPUT_MARKER), OUTPUT_MARKER_BYTES).unwrap();
-    std::fs::write(out.join("report.json"), b"").unwrap();
-    std::fs::write(out.join("report.v2.json"), b"").unwrap();
+    std::fs::write(out.join("report.json"), b"json artifact\n").unwrap();
+    std::fs::write(out.join("report.v2.json"), b"json v2 artifact\n").unwrap();
     let expected = expected_artifacts(&out, AuditFormat::Json);
     assert!(matches!(
         inspect_artifacts(&expected),
@@ -528,7 +548,7 @@ fn artifact_completeness_requires_exact_marker_bytes_and_every_selected_file() {
         other => panic!("{other:?}"),
     }
 
-    std::fs::write(out.join("report.v2.json"), b"").unwrap();
+    std::fs::write(out.join("report.v2.json"), b"json v2 artifact\n").unwrap();
     std::fs::write(
         out.join(OUTPUT_MARKER),
         b"format=boris-content-audit\nschema_version=2\n",
