@@ -8,6 +8,9 @@ pub mod modes;
 use crate::error::EngineError;
 use crate::exit::ExitOutcome;
 use crate::locate::{Locator, env_opt_in, sibling_checkout_dirs};
+use crate::paths::{
+    normalize_system_aliases, paths_overlap, publication_sibling, symlink_component,
+};
 use crate::proc::{CancelToken, boris_command, run_captured};
 use cv_core::engine::EngineSource;
 pub use modes::{Family, InputKind, InputSpec, MODES, ModeSpec, input_extensions, mode};
@@ -393,81 +396,6 @@ fn validate_input_spelling(spec: &InputSpec, path: &Path) -> Result<PathBuf, Lab
         });
     }
     Ok(spelling)
-}
-
-/// Narrow macOS-only platform policy: rewrite a leading `/tmp`, `/var` or
-/// `/etc` component when it really is a symlink (macOS aliases them into
-/// `/private`). Exactly that component is replaced by its link target;
-/// every other component of the spelling is preserved verbatim, so a
-/// user-planted symlink can never be flattened by this normalization.
-/// On every other platform this is a strict no-op: a symlinked `/tmp`
-/// there is user evidence the pinned lab must see and refuse, never
-/// something the adapter flattens.
-#[cfg(target_os = "macos")]
-fn normalize_system_aliases(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    let mut components = path.components();
-    let mut rewritten = Vec::new();
-    for component in components.by_ref() {
-        out.push(component.as_os_str());
-        rewritten.push(component);
-        // Only root-level `/tmp`, `/var`, `/etc` qualify, and only when
-        // they really are symlinks. One component, one rewrite.
-        if rewritten.len() == 2
-            && matches!(rewritten[0], Component::RootDir)
-            && let Component::Normal(name) = component
-            && matches!(name.to_str(), Some("tmp") | Some("var") | Some("etc"))
-            && let Ok(meta) = std::fs::symlink_metadata(&out)
-            && meta.file_type().is_symlink()
-            && let Ok(target) = std::fs::read_link(&out)
-        {
-            out = if target.is_absolute() {
-                target
-            } else {
-                Path::new("/").join(target)
-            };
-        }
-    }
-    out
-}
-
-#[cfg(not(target_os = "macos"))]
-fn normalize_system_aliases(path: &Path) -> PathBuf {
-    path.to_path_buf()
-}
-
-/// The first symlink component in a spelling, checked with no-follow
-/// `lstat` semantics on each progressive prefix. Non-existent tails pass:
-/// the lab re-checks everything at run time, so a race cannot bypass the
-/// refusal — this is the adapter's early plain-language copy of the same
-/// fact, not the authoritative check.
-fn symlink_component(path: &Path) -> Option<PathBuf> {
-    let mut progressive = PathBuf::new();
-    for component in path.components() {
-        progressive.push(component.as_os_str());
-        if matches!(
-            component,
-            Component::RootDir | Component::CurDir | Component::ParentDir
-        ) {
-            continue;
-        }
-        match std::fs::symlink_metadata(&progressive) {
-            Ok(meta) if meta.file_type().is_symlink() => return Some(progressive),
-            Ok(_) => {}
-            Err(_) => break,
-        }
-    }
-    None
-}
-
-fn publication_sibling(path: &Path, suffix: &str) -> PathBuf {
-    let mut sibling = path.as_os_str().to_os_string();
-    sibling.push(suffix);
-    PathBuf::from(sibling)
-}
-
-fn paths_overlap(a: &Path, b: &Path) -> bool {
-    a.starts_with(b) || b.starts_with(a)
 }
 
 fn flag_value(flag: &str, path: &Path) -> OsString {

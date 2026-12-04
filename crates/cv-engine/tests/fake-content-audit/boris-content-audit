@@ -1,0 +1,67 @@
+#!/bin/sh
+# fake-content-audit (POSIX): records invocation evidence next to this script,
+# optionally copies a caller-built replay artifact tree to --out, renames a
+# caller-built `$OUT.hidden` tree into place, or republishes hardlinks to the
+# existing output, then replays the selected exit/signal/hold behavior. It is
+# not a report decoder fixture.
+D=$(cd "$(dirname "$0")" && pwd)
+printf '%s\n' "$@" >> "$D/argv.log"
+pwd -P >> "$D/cwd.log"
+env > "$D/env.log"
+case "$1" in
+  --version|-V)
+    [ -f "$D/version.txt" ] && cat "$D/version.txt"
+    C=0; [ -f "$D/version-exit-code.txt" ] && C=$(cat "$D/version-exit-code.txt")
+    exit "$C"
+    ;;
+  --build-info)
+    [ -f "$D/build-info.txt" ] && cat "$D/build-info.txt"
+    C=0; [ -f "$D/build-info-exit-code.txt" ] && C=$(cat "$D/build-info-exit-code.txt")
+    exit "$C"
+    ;;
+esac
+[ -f "$D/stdout.txt" ] && cat "$D/stdout.txt"
+[ -f "$D/stderr.txt" ] && cat "$D/stderr.txt" >&2
+for a in "$@"; do case "$a" in --out=*) OUT=${a#--out=} ;; esac; done
+if [ -f "$D/rename-only" ]; then
+  mv "$OUT.hidden" "$OUT"
+elif [ -f "$D/hardlink-out" ]; then
+  STAGE="$OUT.boris-content-audit-stage"
+  BACKUP="$OUT.boris-content-audit-backup"
+  rm -rf "$STAGE"
+  mkdir -p "$STAGE"
+  for f in "$OUT"/* "$OUT"/.boris-content-audit-output; do
+    [ ! -f "$f" ] || ln "$f" "$STAGE/${f##*/}"
+  done
+  if [ -e "$OUT" ]; then
+    rm -rf "$BACKUP"
+    mv "$OUT" "$BACKUP"
+  fi
+  mv "$STAGE" "$OUT"
+  [ ! -e "$BACKUP" ] || rm -rf "$BACKUP"
+elif [ -d "$D/replay" ]; then
+  if [ -f "$D/inplace" ]; then
+    mkdir -p "$OUT" && cp -R "$D/replay/." "$OUT/"
+  else
+    STAGE="$OUT.boris-content-audit-stage"
+    BACKUP="$OUT.boris-content-audit-backup"
+    rm -rf "$STAGE"
+    mkdir -p "$STAGE" && cp -R "$D/replay/." "$STAGE/"
+    if [ -e "$OUT" ]; then
+      rm -rf "$BACKUP"
+      mv "$OUT" "$BACKUP"
+    fi
+    mv "$STAGE" "$OUT"
+    [ ! -e "$BACKUP" ] || rm -rf "$BACKUP"
+  fi
+fi
+if [ -f "$D/signal.txt" ]; then
+  kill -TERM $$
+fi
+if [ -f "$D/hold" ]; then
+  # A grandchild holding the pipes: only a process-tree kill ends the run.
+  sleep 300 &
+  wait
+fi
+C=0; [ -f "$D/exit-code.txt" ] && C=$(cat "$D/exit-code.txt")
+exit "$C"

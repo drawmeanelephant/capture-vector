@@ -162,6 +162,89 @@ pub fn canonical_display(root: &Path) -> std::io::Result<PathBuf> {
     std::fs::canonicalize(root).map(strip_verbatim)
 }
 
+/// Narrow macOS-only platform policy: rewrite a leading `/tmp`, `/var` or
+/// `/etc` component when it really is a symlink (macOS aliases them into
+/// `/private`). Exactly that component is replaced by its link target; every
+/// other component of the spelling is preserved verbatim, so a user-planted
+/// symlink can never be flattened by this normalization. On every other
+/// platform this is a strict no-op.
+#[cfg(target_os = "macos")]
+pub(crate) fn normalize_system_aliases(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    let mut components = path.components();
+    let mut rewritten = Vec::new();
+    for component in components.by_ref() {
+        out.push(component.as_os_str());
+        rewritten.push(component);
+        if rewritten.len() == 2
+            && matches!(rewritten[0], Component::RootDir)
+            && let Component::Normal(name) = component
+            && matches!(name.to_str(), Some("tmp") | Some("var") | Some("etc"))
+            && let Ok(meta) = std::fs::symlink_metadata(&out)
+            && meta.file_type().is_symlink()
+            && let Ok(target) = std::fs::read_link(&out)
+        {
+            out = if target.is_absolute() {
+                target
+            } else {
+                Path::new("/").join(target)
+            };
+        }
+    }
+    out
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn normalize_system_aliases(path: &Path) -> PathBuf {
+    path.to_path_buf()
+}
+
+/// The first symlink component in a spelling, checked with no-follow
+/// `lstat` semantics on each progressive prefix. Non-existent tails pass:
+/// process adapters re-check at run time, so this is their early typed
+/// evidence rather than a race-proof authoritative check.
+pub(crate) fn symlink_component(path: &Path) -> Option<PathBuf> {
+    let mut progressive = PathBuf::new();
+    for component in path.components() {
+        progressive.push(component.as_os_str());
+        if matches!(
+            component,
+            Component::RootDir | Component::CurDir | Component::ParentDir
+        ) {
+            continue;
+        }
+        match std::fs::symlink_metadata(&progressive) {
+            Ok(meta) if meta.file_type().is_symlink() => return Some(progressive),
+            Ok(_) => {}
+            Err(_) => break,
+        }
+    }
+    None
+}
+
+pub(crate) fn publication_sibling(path: &Path, suffix: &str) -> PathBuf {
+    let mut sibling = path.as_os_str().to_os_string();
+    sibling.push(suffix);
+    PathBuf::from(sibling)
+}
+
+pub(crate) fn paths_overlap(a: &Path, b: &Path) -> bool {
+    a.starts_with(b) || b.starts_with(a)
+}
+
+/// Resolve filesystem aliases in every existing component, then compare the
+/// resulting physical spellings byte-for-byte. Unlike `canonical_parts`, this
+/// deliberately applies no blanket Unicode/case folding: case-insensitive or
+/// normalization-insensitive volumes expose aliases through canonicalization,
+/// while distinct spellings on case-sensitive volumes remain distinct. The
+/// caller keeps the no-follow boundary by validating the spelled paths first;
+/// this resolution is comparison evidence only and must not replace them.
+pub(crate) fn canonical_paths_overlap(a: &Path, b: &Path) -> std::io::Result<bool> {
+    let a = canonicalize_with_missing(a)?;
+    let b = canonicalize_with_missing(b)?;
+    Ok(paths_overlap(&a, &b))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
