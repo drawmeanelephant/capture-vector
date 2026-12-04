@@ -133,6 +133,9 @@ pub enum Intent {
     OpenCompanion {
         key: String,
     },
+    /// Open a workspace-root-relative file in the editor. Callers own the
+    /// product meaning of the path; confinement stays with the composition root.
+    EditWorkspacePath(String),
     MarkDirty,
     /// Activate `module` and select `key`. `nav` names the mailbox to
     /// reveal it in; `None` uses the module's first mailbox.

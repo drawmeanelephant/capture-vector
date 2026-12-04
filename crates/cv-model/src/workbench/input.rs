@@ -30,6 +30,8 @@ pub enum ShellRequest {
     RunImport(ImportJob),
     /// Open a page (relative to the content input) in an editor window.
     EditPage(String),
+    /// Open a workspace-root-relative file in an editor window.
+    EditWorkspacePath(String),
     /// Put text on the system clipboard.
     Copy(String),
 }

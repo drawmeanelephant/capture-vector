@@ -201,6 +201,18 @@ in captured argv/stderr with `/CAPTURE_ROOT`, and rewrites
 transcript-only (exit 4 creates no report). Zero population with zero
 exceptions is explicitly not evidence of clean content.
 
+Editorial-policy ownership is app-local: the editable policy for a checkout
+lives at `.cv/content-audit-policy.json`. Capture Vector may check only that
+this path is workspace-confined, present, regular, readable, non-symlinked,
+and within the local file transport bound. It must not parse or validate
+policy schema semantics; the pinned audit tool remains authoritative and
+malformed input remains exit-4 tool evidence. Creation/import are explicit
+atomic no-clobber user actions, byte-preserving because schema-v2
+`policy_digest` hashes exact bytes. An absent policy means nothing is
+audited; an empty eligibility/poetry policy is an intentional zero population,
+never a clean pass. Run orchestration and evidence identity remain later
+lanes and must not silently create or edit the policy.
+
 ## Migration-lab mirrors (`cv-contracts::lab`)
 
 Mirrors of `boris-migration-lab` output, keyed by `(format, schema_version)`

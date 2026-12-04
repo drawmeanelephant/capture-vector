@@ -4,6 +4,7 @@
 
 pub mod audit;
 pub mod build_info;
+pub mod content_audit_policy;
 pub mod dialogs;
 pub mod doctor;
 pub mod editor;
@@ -60,6 +61,7 @@ fn init_ports(
     migrate: Box<dyn cv_model::modules::migrate::MigratePort>,
 ) -> Workbench {
     cv_model::modules::audit::install(Box::new(audit::DiskPort::ephemeral()));
+    cv_model::modules::audit::install_policy(Box::new(content_audit_policy::DiskPort::ephemeral()));
     cv_model::modules::publish::install(publish);
     cv_model::modules::engine::detach();
     cv_model::modules::migrate::install(migrate);
@@ -450,6 +452,9 @@ pub fn open_workspace(
                 } else {
                     cv_model::modules::audit::install(Box::new(audit::DiskPort::ephemeral()));
                 }
+                cv_model::modules::audit::install_policy(Box::new(
+                    content_audit_policy::DiskPort::workspace(effect_root.clone()),
+                ));
                 cv_model::modules::publish::install(Box::new(prepared.publish));
                 wb.set_store(Box::new(EphemeralStore::new()));
                 if let Some(store) = prepared.journal {
@@ -1021,6 +1026,7 @@ pub fn launch() -> Launch {
         create: new_workspace::create_native,
         adopt: migrate::adopt::adopt_native,
         edit: editor::edit_page,
+        edit_workspace: editor::edit_workspace_file,
         import: import_native,
         scenes: SCENES,
     }

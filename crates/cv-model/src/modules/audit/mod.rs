@@ -10,13 +10,14 @@
 //! (`AuditFinding::blocks_publish` → `AuthorityTier::may_block`).
 
 use crate::command::{CommandSpec, Intent};
+use crate::dialog::{ActionTone, DialogAnswer, DialogKind, DialogSpec, FileFilter, Pick};
 use crate::module::{
     Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
     OutputRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
 };
 use crate::module::{
-    CommandPort, EventIngestPort, LinkAuditEvidencePort, NounProjectionPort, RailBadgePort,
-    RowReferencePort, SelectionInputPort, SnapshotLoadPort,
+    CommandPort, DialogPort, EventIngestPort, LinkAuditEvidencePort, NounProjectionPort,
+    RailBadgePort, RowReferencePort, SelectionInputPort, SnapshotLoadPort,
 };
 use cv_core::events::engine::EngineEvent;
 use cv_core::events::{AppEvent, Envelope};
@@ -28,6 +29,7 @@ use cv_core::sys::Hash;
 use cv_rules::{ArtifactSet, AuditFinding, Export, HtmlPage, IrGraph, Ruleset, boris_check};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 
 pub const ID: &str = "audit";
 
@@ -85,8 +87,16 @@ impl AuditPort for MemoryPort {
     }
 }
 
+mod policy;
+pub use policy::{
+    ContentAuditPolicyPort, EMPTY_STARTER_POLICY, MemoryPolicyPort, POLICY_IMPORT, POLICY_PATH,
+    POLICY_SETUP, PolicyCollectionHints, PolicyFileState, PolicyStatus, collection_hints,
+    policy_explanation,
+};
+
 thread_local! {
     static SEED: RefCell<Option<Box<dyn AuditPort>>> = const { RefCell::new(None) };
+    static POLICY_SEED: RefCell<Option<Box<dyn ContentAuditPolicyPort>>> = const { RefCell::new(None) };
 }
 
 /// Composition-root hook: the next `register` on this thread uses `port`.
@@ -94,17 +104,24 @@ pub fn install(port: Box<dyn AuditPort>) {
     SEED.with(|s| *s.borrow_mut() = Some(port));
 }
 
+pub fn install_policy(port: Box<dyn ContentAuditPolicyPort>) {
+    POLICY_SEED.with(|s| *s.borrow_mut() = Some(port));
+}
+
 pub fn register(r: &mut Registry) {
     let port = SEED
         .with(|s| s.borrow_mut().take())
         .unwrap_or_else(|| Box::new(MemoryPort::default()));
+    let policy = POLICY_SEED
+        .with(|s| s.borrow_mut().take())
+        .unwrap_or_else(|| Box::new(MemoryPolicyPort::default()));
     r.register(
-        ModuleRegistration::new(AuditModule::new(port, default_ruleset()))
+        ModuleRegistration::new(AuditModule::with_policy(port, default_ruleset(), policy))
             .with_event_ingest()
             .with_snapshot_load()
             .with_noun_projection()
             .with_selection_input()
-            .with_commands()
+            .with_dialogs()
             .with_link_audit_evidence()
             .with_row_references()
             .with_rail_badge()
@@ -247,6 +264,7 @@ pub struct Refresh {
 
 pub struct AuditModule {
     port: Box<dyn AuditPort>,
+    policy: Box<dyn ContentAuditPolicyPort>,
     rules: Ruleset,
     snap: ProjectSnapshot,
     entries: Vec<Entry>,
@@ -276,7 +294,15 @@ const FIXED_VIEWS: &[(&str, &str)] = &[
 ];
 
 impl AuditModule {
-    pub fn new(mut port: Box<dyn AuditPort>, rules: Ruleset) -> Self {
+    pub fn new(port: Box<dyn AuditPort>, rules: Ruleset) -> Self {
+        Self::with_policy(port, rules, Box::new(MemoryPolicyPort::default()))
+    }
+
+    pub fn with_policy(
+        mut port: Box<dyn AuditPort>,
+        rules: Ruleset,
+        policy: Box<dyn ContentAuditPolicyPort>,
+    ) -> Self {
         let mut overrides = BTreeMap::new();
         let store_error = match port.lifecycle() {
             Ok(v) => {
@@ -293,6 +319,7 @@ impl AuditModule {
         };
         let mut m = Self {
             port,
+            policy,
             rules,
             snap: ProjectSnapshot::default(),
             entries: Vec::new(),
@@ -680,6 +707,52 @@ impl AuditModule {
         }
         out
     }
+
+    fn policy_setup(&mut self) -> Vec<Intent> {
+        let status = match self.policy.status() {
+            Ok(status) => status,
+            Err(e) => {
+                return vec![Intent::outcome(format!(
+                    "content-audit policy state is unavailable: {e}"
+                ))];
+            }
+        };
+        let body = policy_explanation(&status, &collection_hints(&self.snap.pages));
+        let mut spec = DialogSpec::new(POLICY_SETUP, "Content-audit policy", DialogKind::Confirm)
+            .body(body)
+            .cancel("Close");
+        match status.state {
+            PolicyFileState::Absent => {
+                spec = spec
+                    .action("create", "Create empty starter policy", ActionTone::Primary)
+                    .action("import", "Import existing policy…", ActionTone::Ghost);
+            }
+            PolicyFileState::Present { .. } => {
+                spec = spec.action("open", "Open policy in editor", ActionTone::Primary);
+            }
+            PolicyFileState::NoWorkspace | PolicyFileState::Unusable { .. } => {}
+        }
+        vec![Intent::dialog(spec)]
+    }
+
+    fn policy_write_result(
+        &mut self,
+        result: Result<PolicyStatus, String>,
+        verb: &str,
+    ) -> Vec<Intent> {
+        match result {
+            Ok(status) => vec![
+                Intent::outcome(format!(
+                    "{verb} {}; opening it for editing. The policy is local to this checkout.",
+                    status.path
+                )),
+                Intent::EditWorkspacePath(status.path),
+            ],
+            Err(e) => vec![Intent::outcome(format!(
+                "content-audit policy was not written: {e}"
+            ))],
+        }
+    }
 }
 
 fn sort_entries(entries: &mut [Entry]) {
@@ -951,6 +1024,7 @@ impl CommandPort for AuditModule {
                 .then(|| "select a finding first".to_string())
         };
         vec![
+            CommandSpec::new(POLICY_SETUP, "Set up content-audit policy…"),
             CommandSpec::new("audit.snooze", "Snooze finding (ignore)").disabled(no_selection()),
             CommandSpec::new("audit.wontfix", "Mark finding won't fix").disabled(no_selection()),
             CommandSpec::new("audit.reopen", "Reopen finding").disabled(no_selection()),
@@ -959,11 +1033,42 @@ impl CommandPort for AuditModule {
 
     fn run(&mut self, command: &str) -> Vec<Intent> {
         match command {
+            POLICY_SETUP => self.policy_setup(),
             "audit.snooze" => self.transition(FindingLifecycle::Ignored),
             "audit.wontfix" => self.transition(FindingLifecycle::Wontfix),
             "audit.reopen" => self.transition(FindingLifecycle::Open),
             _ => Vec::new(),
         }
+    }
+}
+
+impl DialogPort for AuditModule {
+    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
+        if command == POLICY_SETUP {
+            return match answer.action.as_deref() {
+                Some("create") => {
+                    let result = self.policy.create_starter();
+                    self.policy_write_result(result, "Created empty starter policy")
+                }
+                Some("import") => vec![Intent::Pick {
+                    id: POLICY_IMPORT.into(),
+                    pick: Pick::File(vec![FileFilter::new("JSON policy", &["json"])]),
+                }],
+                Some("open") => vec![Intent::EditWorkspacePath(POLICY_PATH.into())],
+                _ => Vec::new(),
+            };
+        }
+        if command == POLICY_IMPORT {
+            if !answer.is(crate::dialog::PATH) {
+                return Vec::new();
+            }
+            let Some(path) = answer.text(crate::dialog::PATH).map(PathBuf::from) else {
+                return vec![Intent::outcome("no policy file was selected")];
+            };
+            let result = self.policy.import(&path);
+            return self.policy_write_result(result, "Imported content-audit policy");
+        }
+        Vec::new()
     }
 }
 

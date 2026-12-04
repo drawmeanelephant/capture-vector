@@ -397,3 +397,163 @@ fn an_empty_link_audit_result_marks_prior_rows_fixed() {
     assert_eq!(m.list_len(Some("open")), 0);
     assert_eq!(m.list_len(Some("fixed")), 1);
 }
+
+#[test]
+fn content_policy_candidates_are_sorted_deduped_and_keep_root_keys() {
+    let pages = vec![
+        PageRecord {
+            path: "zeta/deep/page.md".into(),
+            ..Default::default()
+        },
+        PageRecord {
+            path: "alpha/post.md".into(),
+            ..Default::default()
+        },
+        PageRecord {
+            path: "alpha/other.mdx".into(),
+            ..Default::default()
+        },
+        PageRecord {
+            path: "index.md".into(),
+            ..Default::default()
+        },
+        PageRecord {
+            path: "recipes/soup.cook".into(),
+            ..Default::default()
+        },
+        PageRecord {
+            path: "legacy/page.textile".into(),
+            ..Default::default()
+        },
+    ];
+    assert_eq!(
+        collection_hints(&pages),
+        PolicyCollectionHints {
+            markdown_collections: vec!["alpha".into(), "zeta".into()],
+            root_level_collections: vec!["index.md".into()],
+            textile_pages: 1,
+            cooklang_pages: 1,
+        }
+    );
+}
+
+#[test]
+fn absent_policy_dialog_explains_zero_population_and_explicit_authoring() {
+    let mut m = module(vec![]);
+    let intents = m.run(POLICY_SETUP);
+    let [Intent::Dialog(spec)] = intents.as_slice() else {
+        panic!("expected one dialog, got {intents:?}");
+    };
+    assert_eq!(spec.id, POLICY_SETUP);
+    assert!(
+        spec.actions.iter().any(|a| a.id == "create"),
+        "{:?}",
+        spec.actions
+    );
+    assert!(
+        spec.actions.iter().any(|a| a.id == "import"),
+        "{:?}",
+        spec.actions
+    );
+    let body = spec.body.as_deref().unwrap();
+    for text in [
+        ".cv/content-audit-policy.json",
+        "intentional zero-population policy, never a clean pass",
+        "local to this checkout",
+        "never start an audit",
+        "authoring aids only",
+    ] {
+        assert!(body.contains(text), "missing {text:?} in {body}");
+    }
+}
+
+#[test]
+fn policy_setup_lookup_does_not_create_or_import() {
+    let policy = MemoryPolicyPort::default();
+    let mut m = AuditModule::with_policy(
+        Box::new(port(Vec::new())),
+        default_ruleset(),
+        Box::new(policy),
+    );
+    m.run(POLICY_SETUP);
+    let intents = m.answer(
+        POLICY_SETUP,
+        &DialogAnswer {
+            action: Some("create".into()),
+            ..Default::default()
+        },
+    );
+    assert!(
+        intents
+            .iter()
+            .any(|i| matches!(i, Intent::EditWorkspacePath(path) if path == POLICY_PATH)),
+        "{intents:?}"
+    );
+    assert!(
+        intents.iter().any(
+            |i| matches!(i, Intent::Outcome(text) if text.contains("Created empty starter policy"))
+        ),
+        "{intents:?}"
+    );
+}
+
+#[test]
+fn policy_import_is_file_picked_then_written_without_running_an_audit() {
+    let mut m = AuditModule::with_policy(
+        Box::new(port(Vec::new())),
+        default_ruleset(),
+        Box::new(MemoryPolicyPort::default()),
+    );
+    let intents = m.answer(
+        POLICY_SETUP,
+        &DialogAnswer {
+            action: Some("import".into()),
+            ..Default::default()
+        },
+    );
+    assert!(
+        matches!(&intents[..], [Intent::Pick { id, pick: Pick::File(filters) }] if id == POLICY_IMPORT && !filters.is_empty()),
+        "{intents:?}"
+    );
+    let mut values = BTreeMap::new();
+    values.insert(
+        crate::dialog::PATH.to_string(),
+        crate::dialog::Value::Path("selected.json".into()),
+    );
+    let intents = m.answer(
+        POLICY_IMPORT,
+        &DialogAnswer {
+            action: Some(crate::dialog::PATH.into()),
+            values,
+            ..Default::default()
+        },
+    );
+    assert!(
+        intents
+            .iter()
+            .any(|i| matches!(i, Intent::EditWorkspacePath(path) if path == POLICY_PATH)),
+        "{intents:?}"
+    );
+}
+
+#[test]
+fn unusable_policy_dialog_distinguishes_local_refusal_from_malformed_policy() {
+    let mut m = AuditModule::with_policy(
+        Box::new(port(Vec::new())),
+        default_ruleset(),
+        Box::new(MemoryPolicyPort {
+            state: PolicyFileState::Unusable {
+                reason: "the policy path is a symlink".into(),
+            },
+            ..Default::default()
+        }),
+    );
+    let intents = m.run(POLICY_SETUP);
+    let [Intent::Dialog(spec)] = intents.as_slice() else {
+        panic!("expected one dialog, got {intents:?}");
+    };
+    let body = spec.body.as_deref().unwrap();
+    assert!(body.contains("nothing ran"));
+    assert!(body.contains("distinct from a malformed policy"));
+    assert!(body.contains("judged only by boris-content-audit"));
+}
