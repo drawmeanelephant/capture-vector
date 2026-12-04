@@ -68,6 +68,7 @@ fn env_for(boris: &Path, recent_file: &Path) -> WorkspaceEnv {
             sibling_dirs: Vec::new(),
         }),
         lab_locator: Some(Locator::default()),
+        content_audit_locator: None,
         recent_file: Some(recent_file.to_path_buf()),
     }
 }

@@ -605,7 +605,7 @@
         88.0,
         40.3,
         180.0,
-        196.0
+        228.0
       ],
       "role": "listbox"
     },
@@ -687,9 +687,9 @@
     },
     {
       "fill": "#0e1014ff",
-      "key": "nav-probe",
+      "key": "nav-content-audit",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-probe",
+      "path": "shell/body/nav/nav-scroll/#2/nav-content-audit",
       "radius": 4.0,
       "rect": [
         96.0,
@@ -702,10 +702,48 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-probe/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-content-audit/#0",
       "rect": [
         104.0,
         110.8,
+        76.3,
+        15.0
+      ],
+      "role": "text",
+      "text": "Content audit"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-content-audit/#1",
+      "rect": [
+        184.3,
+        118.3,
+        67.7,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "nav-probe",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-probe",
+      "radius": 4.0,
+      "rect": [
+        96.0,
+        136.3,
+        164.0,
+        28.0
+      ],
+      "role": "option"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-probe/#0",
+      "rect": [
+        104.0,
+        142.8,
         65.9,
         15.0
       ],
@@ -717,7 +755,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-probe/#1",
       "rect": [
         173.9,
-        118.3,
+        150.3,
         78.1,
         0.0
       ],
@@ -731,7 +769,7 @@
       "radius": 4.0,
       "rect": [
         96.0,
-        136.3,
+        168.3,
         164.0,
         28.0
       ],
@@ -743,7 +781,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-watch/#0",
       "rect": [
         104.0,
-        142.8,
+        174.8,
         82.3,
         15.0
       ],
@@ -755,7 +793,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-watch/#1",
       "rect": [
         190.3,
-        150.3,
+        182.3,
         61.7,
         0.0
       ],
@@ -769,7 +807,7 @@
       "radius": 4.0,
       "rect": [
         96.0,
-        168.3,
+        200.3,
         164.0,
         28.0
       ],
@@ -782,7 +820,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-store/#0",
       "rect": [
         104.0,
-        174.8,
+        206.8,
         54.1,
         15.0
       ],
@@ -794,7 +832,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-store/#1",
       "rect": [
         162.1,
-        182.3,
+        214.3,
         67.0,
         0.0
       ],
@@ -807,7 +845,7 @@
       "radius": 999.0,
       "rect": [
         233.1,
-        175.4,
+        207.4,
         18.9,
         13.8
       ],
@@ -819,7 +857,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-store/#2/#0",
       "rect": [
         239.1,
-        175.4,
+        207.4,
         6.9,
         13.8
       ],
@@ -834,7 +872,7 @@
       "radius": 4.0,
       "rect": [
         96.0,
-        200.3,
+        232.3,
         164.0,
         28.0
       ],
@@ -846,7 +884,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-app/#0",
       "rect": [
         104.0,
-        206.8,
+        238.8,
         54.0,
         15.0
       ],
@@ -858,7 +896,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-app/#1",
       "rect": [
         162.0,
-        214.3,
+        246.3,
         90.0,
         0.0
       ],

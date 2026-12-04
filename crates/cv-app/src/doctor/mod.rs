@@ -7,13 +7,16 @@ pub mod scene;
 use crate::build_info;
 use cv_core::engine::{BORIS_PIN, EngineSource};
 use cv_engine::EngineError;
+use cv_engine::content_audit as audit_tool;
 use cv_engine::lab::PINNED as LAB_PINNED;
 use cv_engine::locate::{EngineIdentity, Locator};
 use cv_engine::probe::{CapabilityReport, WatchMode};
 use cv_model::modules::doctor::{
-    self, AppBuild, EngineState, Feed, ImportsHealth, Located, Lock, LockHolder, Namespace, Pin,
-    Probe, Stamp, Store,
+    self, AppBuild, ContentAuditHealth, ContentAuditLatestRun, ContentAuditReportState,
+    ContentAuditRunLifecycle, ContentAuditState, EngineState, Feed, ImportsHealth, Located, Lock,
+    LockHolder, Namespace, Pin, Probe, Stamp, Store,
 };
+use cv_store::content_audit as audit_evidence;
 use cv_store::imports::{self as imports_store, ReviewLog};
 use cv_store::sidecar;
 use std::fs::OpenOptions;
@@ -31,6 +34,79 @@ pub fn lab_pin() -> Pin {
         version: LAB_PINNED.tool_id.into(),
         vcs_revision: LAB_PINNED.commit.into(),
     }
+}
+
+pub fn content_audit_pin() -> Pin {
+    Pin {
+        version: audit_tool::PINNED.tool_id.into(),
+        vcs_revision: audit_tool::PINNED.commit.into(),
+    }
+}
+
+/// The content-audit gate plus the ordered search space it tried, for Doctor.
+pub struct ContentAuditLocation {
+    pub state: ContentAuditState,
+    pub candidates: Vec<(EngineSource, String)>,
+}
+
+fn audit_source_label(source: &EngineSource) -> String {
+    doctor::content_audit_source_label(source).into()
+}
+
+fn audit_state_error(e: audit_tool::AuditError) -> ContentAuditState {
+    match e {
+        audit_tool::AuditError::NotFound { searched } => ContentAuditState::Absent {
+            searched: searched.iter().map(|p| p.display().to_string()).collect(),
+        },
+        audit_tool::AuditError::OverrideMissing(path) => ContentAuditState::OverrideMissing {
+            path: path.display().to_string(),
+        },
+        audit_tool::AuditError::VersionMismatch {
+            path,
+            source_kind,
+            found,
+            expected,
+        } => ContentAuditState::Mismatch {
+            found,
+            want: expected.into(),
+            path: path.display().to_string(),
+            source: audit_source_label(&source_kind),
+        },
+        other => ContentAuditState::Failed {
+            error: other.to_string(),
+        },
+    }
+}
+
+/// Locate and gate the pinned content-audit binary. `None` uses the
+/// production search order; tests inject a locator instead of changing
+/// process-wide environment.
+pub fn locate_content_audit_detailed(
+    root: &Path,
+    locator: Option<&cv_engine::locate::Locator>,
+) -> ContentAuditLocation {
+    let owned;
+    let loc = match locator {
+        Some(l) => l,
+        None => {
+            owned = audit_tool::locator_from_env(root);
+            &owned
+        }
+    };
+    let candidates = audit_tool::candidates(loc)
+        .into_iter()
+        .map(|(source, path)| (source, path.display().to_string()))
+        .collect();
+    let state = match audit_tool::locate(loc, root, audit_tool::PINNED) {
+        Ok(id) => ContentAuditState::Located {
+            tool_id: id.tool_id,
+            source: audit_source_label(&id.source),
+            path: id.path.display().to_string(),
+            build_info_raw: id.build_info_raw,
+        },
+        Err(e) => audit_state_error(e),
+    };
+    ContentAuditLocation { state, candidates }
 }
 
 pub fn app_build() -> AppBuild {
@@ -81,6 +157,9 @@ pub fn feed_for(root: Option<&Path>, opened: Option<&StoreOpen>) -> Feed {
     feed.update(|f| {
         f.pin = pin();
         f.lab.pin = lab_pin();
+        f.content_audit.pin = content_audit_pin();
+        f.content_audit.grammar_pin = audit_tool::PINNED.boris_grammar_pin.into();
+        f.content_audit.platforms = "macOS and Linux only at the pin; Windows unsupported".into();
         f.app = app_build();
         if let Some(r) = root {
             let r = r.display().to_string();
@@ -230,6 +309,115 @@ fn imports_health(root: &Path) -> ImportsHealth {
     out
 }
 
+fn audit_lifecycle(l: audit_evidence::Lifecycle) -> ContentAuditRunLifecycle {
+    match l {
+        audit_evidence::Lifecycle::Running => ContentAuditRunLifecycle::Running,
+        audit_evidence::Lifecycle::Interrupted => ContentAuditRunLifecycle::Interrupted,
+        audit_evidence::Lifecycle::Refused => ContentAuditRunLifecycle::Refused,
+        audit_evidence::Lifecycle::Finished => ContentAuditRunLifecycle::Finished,
+        audit_evidence::Lifecycle::Unknown => ContentAuditRunLifecycle::Unknown,
+    }
+}
+
+fn audit_report_state(s: audit_evidence::ReportState) -> ContentAuditReportState {
+    match s {
+        audit_evidence::ReportState::NotApplicable => ContentAuditReportState::NotApplicable,
+        audit_evidence::ReportState::NotCompletionEvidence => {
+            ContentAuditReportState::NotCompletionEvidence
+        }
+        audit_evidence::ReportState::Intact => ContentAuditReportState::Intact,
+        audit_evidence::ReportState::Superseded => ContentAuditReportState::Superseded,
+        audit_evidence::ReportState::Partial => ContentAuditReportState::Partial,
+        audit_evidence::ReportState::Corrupt => ContentAuditReportState::Corrupt,
+        audit_evidence::ReportState::Missing => ContentAuditReportState::Missing,
+        audit_evidence::ReportState::Oversized => ContentAuditReportState::Oversized,
+    }
+}
+
+fn audit_exit(e: cv_store::content_audit::ExitClassification, code: Option<i32>) -> String {
+    let label = match e {
+        cv_store::content_audit::ExitClassification::CompletedNoSelectedFindings => {
+            "completed without selected findings"
+        }
+        cv_store::content_audit::ExitClassification::CompletedWithSelectedFindings => {
+            "completed with selected findings"
+        }
+        cv_store::content_audit::ExitClassification::UsageError => "usage error",
+        cv_store::content_audit::ExitClassification::IoOrOwnershipError => "I/O or ownership error",
+        cv_store::content_audit::ExitClassification::ContractInputError => "contract input error",
+        cv_store::content_audit::ExitClassification::SystemFailure => "system failure",
+        cv_store::content_audit::ExitClassification::Cancelled => "cancelled",
+    };
+    match code {
+        Some(code) => format!("{label} (exit {code})"),
+        None => label.into(),
+    }
+}
+
+/// Inspect `.cv/content-audit/` without creating anything or taking run
+/// locks. Only run ids, lifecycle/report classes, counts, durations and
+/// relative artifact spellings cross into the model: host absolute source,
+/// tool, policy and previous-report paths remain in `.cv` evidence.
+fn content_audit_health(root: &Path) -> ContentAuditHealth {
+    let policy = audit_evidence::RetentionPolicy::default();
+    let mut out = ContentAuditHealth {
+        retention_max_runs: policy.max_runs as u64,
+        retention_max_report_bytes: policy.max_report_bytes,
+        retention_max_run_report_bytes: policy.max_run_report_bytes,
+        retention_max_entries: audit_evidence::REPORT_TREE_ENTRIES_CAP,
+        ..ContentAuditHealth::default()
+    };
+    let items = match audit_evidence::inspect(root) {
+        Ok(items) => items,
+        Err(e) => {
+            out.scan_error = Some(e.to_string());
+            return out;
+        }
+    };
+    out.runs = Some(items.len() as u64);
+    for item in &items {
+        if item.run.record.is_err() {
+            out.unreadable_runs += 1;
+        }
+        match audit_lifecycle(item.lifecycle) {
+            ContentAuditRunLifecycle::Running => out.running += 1,
+            ContentAuditRunLifecycle::Interrupted => out.interrupted += 1,
+            ContentAuditRunLifecycle::Refused => out.refused += 1,
+            ContentAuditRunLifecycle::Finished => out.finished += 1,
+            ContentAuditRunLifecycle::Unknown => out.unknown_lifecycle += 1,
+        }
+        match audit_report_state(item.report.state) {
+            ContentAuditReportState::NotApplicable => out.not_applicable += 1,
+            ContentAuditReportState::NotCompletionEvidence => out.not_completion += 1,
+            ContentAuditReportState::Intact => out.intact += 1,
+            ContentAuditReportState::Superseded => out.superseded += 1,
+            ContentAuditReportState::Partial => out.partial += 1,
+            ContentAuditReportState::Corrupt => out.corrupt += 1,
+            ContentAuditReportState::Missing => out.missing += 1,
+            ContentAuditReportState::Oversized => out.oversized += 1,
+        }
+        out.report_bytes = out.report_bytes.saturating_add(item.report.bytes);
+        out.report_entries = out.report_entries.saturating_add(item.report.entries);
+    }
+    out.latest = items
+        .iter()
+        .filter_map(|item| item.run.record.as_ref().ok().map(|record| (item, record)))
+        .max_by_key(|(item, record)| (record.started_ms, item.run.id.as_str()))
+        .map(|(item, record)| ContentAuditLatestRun {
+            run_id: item.run.id.clone(),
+            lifecycle: audit_lifecycle(item.lifecycle),
+            report_state: audit_report_state(item.report.state),
+            exit: record
+                .finished
+                .as_ref()
+                .map(|f| audit_exit(f.exit, f.exit_code)),
+            duration_ms: record.finished.as_ref().map(|f| f.duration_ms),
+            missing: item.report.missing.iter().take(5).cloned().collect(),
+            problems: item.report.problems.iter().take(5).cloned().collect(),
+        });
+    out
+}
+
 /// Read every namespace's stamp (never writing), with what the opens
 /// reported. Runs on the open path, never inside a frame.
 pub fn store(root: &Path, opened: &StoreOpen) -> Store {
@@ -308,6 +496,7 @@ pub fn store(root: &Path, opened: &StoreOpen) -> Store {
             ),
         ],
         imports: Some(imports_health(root)),
+        content_audit: Some(content_audit_health(root)),
     }
 }
 

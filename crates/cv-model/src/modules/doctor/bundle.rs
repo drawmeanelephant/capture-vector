@@ -11,7 +11,8 @@
 //! - fields whose key looks like a secret are dropped, at any depth.
 
 use super::{
-    EngineState, Facts, LockHolder, Stamp, WatchLog, lab_path, lab_pin_matches, pin_matches,
+    ContentAuditState, EngineState, Facts, LockHolder, Stamp, WatchLog, content_audit_path,
+    content_audit_pin_matches, lab_path, lab_pin_matches, pin_matches,
 };
 use crate::modules::migrate::LabState;
 use cv_core::redact::drop_secret_keys;
@@ -116,6 +117,99 @@ fn lab(f: &Facts) -> Value {
     });
     v["pinMatches"] = json!(lab_pin_matches(f));
     v["candidatesSearched"] = json!(f.lab.candidates.len());
+    v
+}
+
+fn content_audit(f: &Facts) -> Value {
+    let ca = &f.content_audit;
+    let binary = content_audit_path(&ca.state).map(file_name);
+    let mut v = match &ca.state {
+        ContentAuditState::NoWorkspace => json!({ "state": "not-started" }),
+        ContentAuditState::Located {
+            tool_id,
+            source,
+            build_info_raw,
+            ..
+        } => {
+            let build_info = build_info_raw.as_ref().map(|raw| {
+                serde_json::from_str::<Value>(raw)
+                    .unwrap_or_else(|_| Value::String("<not JSON>".into()))
+            });
+            json!({
+                "state": "located",
+                "toolId": tool_id,
+                "source": source,
+                "buildInfo": build_info,
+            })
+        }
+        ContentAuditState::Absent { .. } => json!({ "state": "not-found" }),
+        ContentAuditState::OverrideMissing { .. } => json!({
+            "state": "override-missing",
+            "source": "CV_CONTENT_AUDIT_BIN",
+        }),
+        ContentAuditState::Mismatch {
+            found,
+            want,
+            source,
+            ..
+        } => json!({
+            "state": "version-mismatch",
+            "found": found,
+            "want": want,
+            "source": source,
+        }),
+        ContentAuditState::Failed { error } => json!({ "state": "failed", "error": error }),
+    };
+    v["binary"] = json!(binary);
+    v["pin"] = json!({
+        "version": ca.pin.version,
+        "vcsRevision": ca.pin.vcs_revision,
+        "borisGrammarPin": ca.grammar_pin,
+    });
+    v["platforms"] = json!(ca.platforms);
+    v["contentRoot"] = json!(ca.content_root);
+    v["rootInputUnsupported"] = json!(ca.content_root.as_deref() == Some("."));
+    v["pinMatches"] = json!(content_audit_pin_matches(f));
+    v["candidatesSearched"] = json!(ca.candidates.len());
+    v["evidence"] = json!(f.store.content_audit.as_ref().map(|h| json!({
+        "runs": h.runs,
+        "unreadableRuns": h.unreadable_runs,
+        "lifecycle": {
+            "running": h.running,
+            "interrupted": h.interrupted,
+            "refused": h.refused,
+            "finished": h.finished,
+            "unknown": h.unknown_lifecycle,
+        },
+        "reports": {
+            "intact": h.intact,
+            "superseded": h.superseded,
+            "partial": h.partial,
+            "corrupt": h.corrupt,
+            "missing": h.missing,
+            "oversized": h.oversized,
+            "notCompletionEvidence": h.not_completion,
+            "notApplicable": h.not_applicable,
+        },
+        "reportBytes": h.report_bytes,
+        "reportEntries": h.report_entries,
+        "latest": h.latest.as_ref().map(|l| json!({
+            "runId": l.run_id,
+            "lifecycle": l.lifecycle.label(),
+            "reportState": l.report_state.label(),
+            "exit": l.exit,
+            "durationMs": l.duration_ms,
+            "missing": l.missing,
+            "problems": l.problems,
+        })),
+        "scanError": h.scan_error,
+        "retention": {
+            "maxRuns": h.retention_max_runs,
+            "maxReportBytes": h.retention_max_report_bytes,
+            "maxRunReportBytes": h.retention_max_run_report_bytes,
+            "maxEntries": h.retention_max_entries,
+        },
+    })));
     v
 }
 
@@ -265,6 +359,7 @@ pub fn build(f: &Facts, w: &WatchLog) -> Value {
         },
         "engine": engine(f),
         "lab": lab(f),
+        "contentAudit": content_audit(f),
         "probe": probe(f),
         "watch": watch(w),
         "store": store(f),
@@ -286,6 +381,12 @@ pub fn build(f: &Facts, w: &WatchLog) -> Value {
             .into_iter()
             .chain(f.lab.candidates.iter().map(|(_, p)| p.as_str()))
             .map(|p| (p.to_string(), format!("<lab:{}>", file_name(p)))),
+    );
+    redact.extend(
+        content_audit_path(&f.content_audit.state)
+            .into_iter()
+            .chain(f.content_audit.candidates.iter().map(|(_, p)| p.as_str()))
+            .map(|p| (p.to_string(), format!("<content-audit:{}>", file_name(p)))),
     );
     let mut redact = with_debug_spellings(redact);
     redact.sort_by_key(|(from, _)| std::cmp::Reverse(from.len()));

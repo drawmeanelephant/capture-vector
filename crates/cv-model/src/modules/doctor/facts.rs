@@ -17,6 +17,7 @@ pub struct Facts {
     /// for. Empty until a workspace boot searches.
     pub candidates: Vec<(EngineSource, String)>,
     pub lab: Lab,
+    pub content_audit: ContentAudit,
     pub probe: Option<Probe>,
     pub store: Store,
     pub app: AppBuild,
@@ -35,6 +36,140 @@ pub struct Lab {
     /// Every path the lab locator tries, in order, with the source it
     /// stands for. Empty until a workspace boot searches.
     pub candidates: Vec<(EngineSource, String)>,
+}
+
+/// Content-audit locate facts. `Pin.version` is the exact `--version` tool
+/// id and `Pin.vcs_revision` is the full upstream commit acquisition pin.
+#[derive(Debug, Clone, Default)]
+pub struct ContentAudit {
+    pub state: ContentAuditState,
+    pub pin: Pin,
+    pub candidates: Vec<(EngineSource, String)>,
+    /// Boris grammar release carried by schema-v2 report metadata.
+    pub grammar_pin: String,
+    /// Platform support evidence at the pin, in user-facing prose.
+    pub platforms: String,
+    /// The workspace-relative content input resolved at open time. `"."`
+    /// is unsupported because the pinned integration requires a named
+    /// content root below the project root.
+    pub content_root: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum ContentAuditState {
+    /// No workspace is open, so nothing has looked for the tool.
+    #[default]
+    NoWorkspace,
+    Located {
+        tool_id: String,
+        source: String,
+        path: String,
+        build_info_raw: Option<String>,
+    },
+    Absent {
+        searched: Vec<String>,
+    },
+    OverrideMissing {
+        path: String,
+    },
+    Mismatch {
+        found: String,
+        want: String,
+        path: String,
+        source: String,
+    },
+    Failed {
+        error: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentAuditRunLifecycle {
+    Running,
+    Interrupted,
+    Refused,
+    Finished,
+    Unknown,
+}
+
+impl ContentAuditRunLifecycle {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Running => "running",
+            Self::Interrupted => "interrupted",
+            Self::Refused => "refused",
+            Self::Finished => "finished",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentAuditReportState {
+    NotApplicable,
+    NotCompletionEvidence,
+    Intact,
+    Superseded,
+    Partial,
+    Corrupt,
+    Missing,
+    Oversized,
+}
+
+impl ContentAuditReportState {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::NotApplicable => "not applicable",
+            Self::NotCompletionEvidence => "not completion evidence",
+            Self::Intact => "intact",
+            Self::Superseded => "superseded",
+            Self::Partial => "partial",
+            Self::Corrupt => "corrupt",
+            Self::Missing => "missing",
+            Self::Oversized => "oversized",
+        }
+    }
+}
+
+/// The newest readable run, projected without host absolute paths.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContentAuditLatestRun {
+    pub run_id: String,
+    pub lifecycle: ContentAuditRunLifecycle,
+    pub report_state: ContentAuditReportState,
+    pub exit: Option<String>,
+    pub duration_ms: Option<u64>,
+    pub missing: Vec<String>,
+    pub problems: Vec<String>,
+}
+
+/// Read-only health scan of `.cv/content-audit/`. Counts distinguish a fresh
+/// namespace from degraded evidence without exposing record path fields.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ContentAuditHealth {
+    pub runs: Option<u64>,
+    pub unreadable_runs: u64,
+    pub running: u64,
+    pub interrupted: u64,
+    pub refused: u64,
+    pub finished: u64,
+    pub unknown_lifecycle: u64,
+    pub intact: u64,
+    pub superseded: u64,
+    pub partial: u64,
+    pub corrupt: u64,
+    pub missing: u64,
+    pub oversized: u64,
+    pub not_completion: u64,
+    pub not_applicable: u64,
+    pub report_bytes: u64,
+    pub report_entries: u64,
+    pub latest: Option<ContentAuditLatestRun>,
+    pub scan_error: Option<String>,
+    pub retention_max_runs: u64,
+    pub retention_max_report_bytes: u64,
+    pub retention_max_run_report_bytes: u64,
+    pub retention_max_entries: u64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -133,6 +268,9 @@ pub struct Store {
     /// Read-only health scan of `.cv/imports/`; `None` before a workspace
     /// boot has inspected the store.
     pub imports: Option<ImportsHealth>,
+    /// Read-only health scan of `.cv/content-audit/`; `None` before a
+    /// workspace boot has inspected the store.
+    pub content_audit: Option<ContentAuditHealth>,
 }
 
 /// Sidecar evidence collected without opening run records for writing.

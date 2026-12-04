@@ -141,6 +141,8 @@ pub struct WorkspaceEnv {
     /// Same meaning for `boris-migration-lab`; tests inject a fake lab here
     /// rather than mutating process-wide environment variables.
     pub lab_locator: Option<cv_engine::locate::Locator>,
+    /// Same meaning for `boris-content-audit`.
+    pub content_audit_locator: Option<cv_engine::locate::Locator>,
     pub recent_file: Option<PathBuf>,
 }
 
@@ -149,6 +151,7 @@ impl WorkspaceEnv {
         Self {
             locator: None,
             lab_locator: None,
+            content_audit_locator: None,
             recent_file: workspace::config_dir().map(|d| d.join(workspace::RECENT_FILE)),
         }
     }
@@ -253,6 +256,7 @@ pub fn open_workspace(
     let inbox = wb.inbox();
     let locator = env.locator.clone();
     let lab_locator = env.lab_locator.clone();
+    let content_audit_locator = env.content_audit_locator.clone();
     let recent_file = env.recent_file.clone();
 
     // The worker owns every blocking open/scan/rebuild, serialized on the
@@ -359,12 +363,17 @@ pub fn open_workspace(
                 }
             };
             let lab = migrate::locate_detailed(&root, lab_locator.as_ref());
+            let content_audit =
+                doctor::locate_content_audit_detailed(&root, content_audit_locator.as_ref());
             let migrate_port = migrate::DiskPort::open(&root, lab.state.clone());
             let feed = doctor::feed_for(Some(&root), Some(&opened));
             feed.update(|f| {
                 f.store = doctor::store(&root, &opened);
                 f.lab.state = lab.state.clone();
                 f.lab.candidates = lab.candidates.clone();
+                f.content_audit.state = content_audit.state.clone();
+                f.content_audit.candidates = content_audit.candidates.clone();
+                f.content_audit.content_root = Some(input.clone());
             });
             let mut cfg = cv_engine::EngineConfig::new(&root);
             cfg.content_input = input.clone().into();
