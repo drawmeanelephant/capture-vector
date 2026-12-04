@@ -295,9 +295,9 @@ mod ports;
 mod registry;
 
 pub use ports::{
-    ActivationPort, CommandPort, DialogPort, EventIngestPort, ImportHandoffPort,
-    LinkAuditEvidencePort, NounAttrProjectionPort, NounProjectionPort, RailBadgePort,
-    ReadingLinkPort, RowReferencePort, SelectionInputPort, SnapshotLoadPort,
+    ActivationPort, CommandPort, ContentAuditEvidencePort, DialogPort, EventIngestPort,
+    ImportHandoffPort, LinkAuditEvidencePort, NounAttrProjectionPort, NounProjectionPort,
+    RailBadgePort, ReadingLinkPort, RowReferencePort, SelectionInputPort, SnapshotLoadPort,
     StableNounProjectionPort, ViewportPort,
 };
 pub use registry::{ModuleEntry, ModuleRegistration, RegisteredModule, Registry, RegistryError};

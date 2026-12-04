@@ -332,7 +332,7 @@ impl Writer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cv_model::modules::audit::parse_key_id;
+    use cv_model::modules::audit::{CONTENT_AUDIT_PACK, parse_key_id};
 
     fn one_failing_rule(tier: &str) -> AuditRules {
         let pack = cv_rules::RulePack::from_toml(&format!(
@@ -404,6 +404,19 @@ captured = "2026-11-23"
         let v = verdict(&one_failing_rule("Heuristic"));
         assert!(v.blocking.is_empty(), "{v:?}");
         assert_eq!(v.advisory, ["GATE-H2 on index · heuristic"]);
+    }
+
+    #[test]
+    fn content_audit_evidence_is_not_a_preflight_rule_pack() {
+        let rules = AuditRules::shipped();
+        assert!(
+            rules
+                .0
+                .packs()
+                .iter()
+                .all(|p| p.meta.id != CONTENT_AUDIT_PACK),
+            "decoded evidence enters the Audit mailbox only; preflight must not evaluate it"
+        );
     }
 
     #[test]
