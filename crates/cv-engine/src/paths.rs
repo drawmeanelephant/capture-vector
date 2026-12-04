@@ -162,6 +162,76 @@ pub fn canonical_display(root: &Path) -> std::io::Result<PathBuf> {
     std::fs::canonicalize(root).map(strip_verbatim)
 }
 
+/// Narrow macOS-only platform policy: rewrite a leading `/tmp`, `/var` or
+/// `/etc` component when it really is a symlink (macOS aliases them into
+/// `/private`). Exactly that component is replaced by its link target; every
+/// other component of the spelling is preserved verbatim, so a user-planted
+/// symlink can never be flattened by this normalization. On every other
+/// platform this is a strict no-op.
+#[cfg(target_os = "macos")]
+pub(crate) fn normalize_system_aliases(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    let mut components = path.components();
+    let mut rewritten = Vec::new();
+    for component in components.by_ref() {
+        out.push(component.as_os_str());
+        rewritten.push(component);
+        if rewritten.len() == 2
+            && matches!(rewritten[0], Component::RootDir)
+            && let Component::Normal(name) = component
+            && matches!(name.to_str(), Some("tmp") | Some("var") | Some("etc"))
+            && let Ok(meta) = std::fs::symlink_metadata(&out)
+            && meta.file_type().is_symlink()
+            && let Ok(target) = std::fs::read_link(&out)
+        {
+            out = if target.is_absolute() {
+                target
+            } else {
+                Path::new("/").join(target)
+            };
+        }
+    }
+    out
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn normalize_system_aliases(path: &Path) -> PathBuf {
+    path.to_path_buf()
+}
+
+/// The first symlink component in a spelling, checked with no-follow
+/// `lstat` semantics on each progressive prefix. Non-existent tails pass:
+/// process adapters re-check at run time, so this is their early typed
+/// evidence rather than a race-proof authoritative check.
+pub(crate) fn symlink_component(path: &Path) -> Option<PathBuf> {
+    let mut progressive = PathBuf::new();
+    for component in path.components() {
+        progressive.push(component.as_os_str());
+        if matches!(
+            component,
+            Component::RootDir | Component::CurDir | Component::ParentDir
+        ) {
+            continue;
+        }
+        match std::fs::symlink_metadata(&progressive) {
+            Ok(meta) if meta.file_type().is_symlink() => return Some(progressive),
+            Ok(_) => {}
+            Err(_) => break,
+        }
+    }
+    None
+}
+
+pub(crate) fn publication_sibling(path: &Path, suffix: &str) -> PathBuf {
+    let mut sibling = path.as_os_str().to_os_string();
+    sibling.push(suffix);
+    PathBuf::from(sibling)
+}
+
+pub(crate) fn paths_overlap(a: &Path, b: &Path) -> bool {
+    a.starts_with(b) || b.starts_with(a)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

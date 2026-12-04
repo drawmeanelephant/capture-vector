@@ -1,0 +1,36 @@
+#!/bin/sh
+# fake-content-audit (POSIX): records invocation evidence next to this script,
+# optionally copies a caller-built replay artifact tree to --out, then replays
+# the selected exit/signal/hold behavior. It is not a report decoder fixture.
+D=$(cd "$(dirname "$0")" && pwd)
+printf '%s\n' "$@" >> "$D/argv.log"
+pwd -P >> "$D/cwd.log"
+env > "$D/env.log"
+case "$1" in
+  --version|-V)
+    [ -f "$D/version.txt" ] && cat "$D/version.txt"
+    C=0; [ -f "$D/version-exit-code.txt" ] && C=$(cat "$D/version-exit-code.txt")
+    exit "$C"
+    ;;
+  --build-info)
+    [ -f "$D/build-info.txt" ] && cat "$D/build-info.txt"
+    C=0; [ -f "$D/build-info-exit-code.txt" ] && C=$(cat "$D/build-info-exit-code.txt")
+    exit "$C"
+    ;;
+esac
+[ -f "$D/stdout.txt" ] && cat "$D/stdout.txt"
+[ -f "$D/stderr.txt" ] && cat "$D/stderr.txt" >&2
+if [ -d "$D/replay" ]; then
+  for a in "$@"; do case "$a" in --out=*) OUT=${a#--out=} ;; esac; done
+  mkdir -p "$OUT" && cp -R "$D/replay/." "$OUT/"
+fi
+if [ -f "$D/signal.txt" ]; then
+  kill -TERM $$
+fi
+if [ -f "$D/hold" ]; then
+  # A grandchild holding the pipes: only a process-tree kill ends the run.
+  sleep 300 &
+  wait
+fi
+C=0; [ -f "$D/exit-code.txt" ] && C=$(cat "$D/exit-code.txt")
+exit "$C"
