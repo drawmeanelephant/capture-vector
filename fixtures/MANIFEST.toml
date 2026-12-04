@@ -398,7 +398,7 @@ zig_version = "0.17.1"
 # schema-v2 audit reports. The zig fields carry the same compiler-series
 # contract as [migration_lab], independently of that tool's pin.
 repo = "https://github.com/drawmeanelephant/boris-content-audit"
-commit = "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216"
+commit = "e19720429e13f799434d13c6b03f1047d8db3438"
 tool_id = "boris-content-audit/0.2.0"
 implementation_version = "0.2.0"
 build_info_format = "boris-content-audit-build-info"
@@ -866,7 +866,7 @@ capture_command = "scripts/capture-lab-fixtures.sh"
 # fresh canonical scratch root; occurrences of that root in captured text
 # are replaced with capture_root.
 tool_id = "boris-content-audit/0.2.0"
-commit = "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216"
+commit = "e19720429e13f799434d13c6b03f1047d8db3438"
 capture_root = "/CAPTURE_ROOT"
 capture_command = "scripts/capture-content-audit-fixtures.sh"
 
@@ -926,7 +926,7 @@ capture_command = "scripts/capture-content-audit-fixtures.sh"
 "captures/content-audit/mapping-disagreement/stdout.txt" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 "captures/content-audit/missing-policy/argv.txt" = "5bce146fbc334a362ff96723d8f5fc84c3967beda71fce36c9aa42aec221e44b"
 "captures/content-audit/missing-policy/exit-code.txt" = "7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d"
-"captures/content-audit/missing-policy/stderr.txt" = "a74db7dba9aff5bd0c57affe42966e723703907791521a59b1d8fe138628917b"
+"captures/content-audit/missing-policy/stderr.txt" = "84cac69fd6e51672eab0de2679a277cb14791bb660bfa727ae18c8bbbf2b29fa"
 "captures/content-audit/missing-policy/stdout.txt" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 "captures/content-audit/policy-findings/argv.txt" = "4fe38dfd89769e2dd70a5a6d802bb40152279308d92c41774596ec6a14a30969"
 "captures/content-audit/policy-findings/exit-code.txt" = "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
