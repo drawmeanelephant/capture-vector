@@ -1,6 +1,6 @@
 //! `cv_engine::content_audit` against a stub audit binary: discovery, gate,
-//! exact argv, pre-spawn refusals, cancellation, exit classes, and artifact
-//! completeness. The stub is POSIX, so these run on Unix only.
+//! exact argv, pre-spawn refusals, cancellation, exit classes, and bounded
+//! artifact evidence. The stub is POSIX, so these run on Unix only.
 #![cfg(unix)]
 
 mod common;
@@ -8,8 +8,8 @@ mod common;
 use common::install_executable;
 use cv_core::engine::EngineSource;
 use cv_engine::content_audit::{
-    self, AuditArtifacts, AuditError, AuditExit, AuditFormat, AuditMode, AuditRun,
-    ContentAuditIdentity, FailOn, PINNED, PageFamily,
+    self, AuditArtifactEvidence, AuditError, AuditExit, AuditFormat, AuditMode, AuditRun,
+    ContentAuditIdentity, FailOn, OutputPathTransition, PINNED, PageFamily,
 };
 use cv_engine::error::EngineError;
 use cv_engine::exit::ExitOutcome;
@@ -116,7 +116,7 @@ fn audit_run(root: &Path, out: PathBuf) -> AuditRun {
     }
 }
 
-fn write_complete_tree(dir: &Path, format: AuditFormat) {
+fn write_expected_artifact_tree(dir: &Path, format: AuditFormat) {
     std::fs::create_dir_all(dir).unwrap();
     std::fs::write(
         dir.join(content_audit::OUTPUT_MARKER),
@@ -150,7 +150,7 @@ fn write_complete_tree(dir: &Path, format: AuditFormat) {
 fn install_replay(fake: &FakeAudit, format: AuditFormat) -> PathBuf {
     let replay = fake.dir.path().join("replay");
     let _ = std::fs::remove_dir_all(&replay);
-    write_complete_tree(&replay, format);
+    write_expected_artifact_tree(&replay, format);
     replay
 }
 
@@ -506,7 +506,7 @@ fn cancellation_kills_the_audit_process_tree_in_bounded_time() {
 }
 
 #[test]
-fn audit_exit_classes_map_and_exit_one_with_complete_artifacts_is_not_failure() {
+fn audit_exit_classes_map_and_exit_one_with_consistent_artifacts_is_not_failure() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     let ws = workspace();
@@ -525,14 +525,21 @@ fn audit_exit_classes_map_and_exit_one_with_complete_artifacts_is_not_failure() 
         assert_eq!(done.process_exit, exit, "{code}");
         if code <= 1 {
             assert!(
-                matches!(done.artifacts, AuditArtifacts::Complete { .. }),
+                matches!(
+                    done.artifacts,
+                    AuditArtifactEvidence::ConsistentWithPinnedPublication { .. }
+                ),
                 "{code}"
             );
-            assert_eq!(done.complete_evidence_paths().unwrap().len(), 3);
+            assert_eq!(done.publication_consistent_paths().unwrap().len(), 3);
             assert!(!done.system_or_evidence_failure());
         } else {
-            assert_eq!(done.artifacts, AuditArtifacts::NotEvidence, "{code}");
-            assert!(done.complete_evidence_paths().is_none());
+            assert_eq!(
+                done.artifacts,
+                AuditArtifactEvidence::NotCompletionEvidence,
+                "{code}"
+            );
+            assert!(done.publication_consistent_paths().is_none());
         }
     }
 }
@@ -550,11 +557,11 @@ fn external_signal_is_system_failure_not_an_audit_outcome() {
         done.outcome,
         ExitOutcome::Signaled { .. } | ExitOutcome::Exited { .. }
     ));
-    assert_eq!(done.artifacts, AuditArtifacts::NotEvidence);
+    assert_eq!(done.artifacts, AuditArtifactEvidence::NotCompletionEvidence);
 }
 
 #[test]
-fn missing_json_artifact_makes_completed_run_incomplete_evidence() {
+fn missing_json_artifact_makes_completed_run_publication_inconsistent() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     let ws = workspace();
@@ -564,7 +571,7 @@ fn missing_json_artifact_makes_completed_run_incomplete_evidence() {
     let done = run_at(&id, &ws, AuditFormat::Json, 1);
     assert_eq!(done.process_exit, AuditExit::CompletedWithSelectedFindings);
     match done.artifacts {
-        AuditArtifacts::Incomplete {
+        AuditArtifactEvidence::InconsistentWithPinnedPublication {
             ref missing,
             ref invalid,
             ..
@@ -574,12 +581,12 @@ fn missing_json_artifact_makes_completed_run_incomplete_evidence() {
         }
         other => panic!("{other:?}"),
     }
-    assert!(done.complete_evidence_paths().is_none());
+    assert!(done.publication_consistent_paths().is_none());
     assert!(done.system_or_evidence_failure());
 }
 
 #[test]
-fn wrong_marker_bytes_make_completed_run_incomplete_evidence() {
+fn wrong_marker_bytes_make_completed_run_publication_inconsistent() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     let ws = workspace();
@@ -592,7 +599,7 @@ fn wrong_marker_bytes_make_completed_run_incomplete_evidence() {
     fake.set("exit-code.txt", "0");
     let done = run_at(&id, &ws, AuditFormat::Json, 0);
     match done.artifacts {
-        AuditArtifacts::Incomplete { ref invalid, .. } => {
+        AuditArtifactEvidence::InconsistentWithPinnedPublication { ref invalid, .. } => {
             assert!(
                 invalid
                     .iter()
@@ -601,11 +608,11 @@ fn wrong_marker_bytes_make_completed_run_incomplete_evidence() {
         }
         other => panic!("{other:?}"),
     }
-    assert!(done.complete_evidence_paths().is_none());
+    assert!(done.publication_consistent_paths().is_none());
 }
 
 #[test]
-fn markdown_html_and_all_artifact_unions_can_be_complete_evidence() {
+fn markdown_html_and_all_artifact_unions_can_be_publication_consistent() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     let ws = workspace();
@@ -619,62 +626,117 @@ fn markdown_html_and_all_artifact_unions_can_be_complete_evidence() {
         let done = run_at(&id, &ws, format, 200 + count as u8);
         assert_eq!(done.process_exit, AuditExit::CompletedNoSelectedFindings);
         match done.artifacts {
-            AuditArtifacts::Complete { ref paths } => assert_eq!(paths.len(), count),
+            AuditArtifactEvidence::ConsistentWithPinnedPublication { ref paths, .. } => {
+                assert_eq!(paths.len(), count)
+            }
             other => panic!("{format:?}: {other:?}"),
         }
-        assert_eq!(done.complete_evidence_paths().unwrap().len(), count);
+        assert_eq!(done.publication_consistent_paths().unwrap().len(), count);
     }
 }
 
 #[test]
-fn preexisting_complete_tree_is_never_evidence_for_exit_two_three_or_four() {
+fn structurally_valid_tree_is_not_completion_evidence_for_exit_two_three_or_four() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     clear_replay(&fake);
     let ws = workspace();
     for code in [2_u8, 3, 4] {
         let out = ws.root.join(format!("preexisting-{code}"));
-        write_complete_tree(&out, AuditFormat::Json);
+        write_expected_artifact_tree(&out, AuditFormat::Json);
         fake.set("exit-code.txt", &code.to_string());
         let mut audit = audit_run(&ws.root, out);
         audit.quiet = true;
         let done = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
-        assert_eq!(done.artifacts, AuditArtifacts::NotEvidence, "{code}");
-        assert!(done.complete_evidence_paths().is_none(), "{code}");
+        assert_eq!(
+            done.artifacts,
+            AuditArtifactEvidence::NotCompletionEvidence,
+            "{code}"
+        );
+        assert!(done.publication_consistent_paths().is_none(), "{code}");
     }
 }
 
 #[test]
-fn no_op_exit_zero_and_one_do_not_adopt_a_preexisting_complete_tree() {
+fn no_op_exit_zero_and_one_do_not_adopt_a_preexisting_artifact_tree() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     clear_replay(&fake);
     let ws = workspace();
     for code in [0_u8, 1] {
         let out = ws.root.join(format!("stale-no-op-{code}"));
-        write_complete_tree(&out, AuditFormat::Json);
+        write_expected_artifact_tree(&out, AuditFormat::Json);
         fake.set("exit-code.txt", &code.to_string());
         let mut audit = audit_run(&ws.root, out);
         audit.quiet = true;
         let done = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
         match done.artifacts {
-            AuditArtifacts::Incomplete { ref unproven, .. } => {
-                assert_eq!(unproven.len(), 3, "exit {code}: {unproven:?}")
+            AuditArtifactEvidence::InconsistentWithPinnedPublication {
+                ref same_object_at_path,
+                ref identity_unknown,
+                output_transition,
+                ..
+            } => {
+                assert_eq!(
+                    same_object_at_path.len(),
+                    3,
+                    "exit {code}: {same_object_at_path:?}"
+                );
+                assert!(
+                    identity_unknown.is_empty(),
+                    "exit {code}: {identity_unknown:?}"
+                );
+                assert_eq!(
+                    output_transition,
+                    OutputPathTransition::DirectoryIdentityUnchanged
+                );
             }
             other => panic!("exit {code} adopted stale output: {other:?}"),
         }
-        assert!(done.complete_evidence_paths().is_none(), "exit {code}");
+        assert!(done.publication_consistent_paths().is_none(), "exit {code}");
         assert!(done.system_or_evidence_failure(), "exit {code}");
     }
 }
 
 #[test]
-fn in_place_partial_rewrites_do_not_make_a_stale_tree_current_run_evidence() {
+fn hardlinked_same_object_artifacts_are_not_publication_consistent() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    clear_replay(&fake);
+    let ws = workspace();
+    let out = ws.root.join("hardlinked-stale-output");
+    write_expected_artifact_tree(&out, AuditFormat::Json);
+    fake.set("hardlink-out", "");
+    fake.set("exit-code.txt", "0");
+    let mut audit = audit_run(&ws.root, out);
+    audit.quiet = true;
+    let done = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
+    match done.artifacts {
+        AuditArtifactEvidence::InconsistentWithPinnedPublication {
+            ref same_object_at_path,
+            ref identity_unknown,
+            output_transition,
+            ..
+        } => {
+            assert_eq!(same_object_at_path.len(), 3, "{same_object_at_path:?}");
+            assert!(identity_unknown.is_empty(), "{identity_unknown:?}");
+            assert_eq!(
+                output_transition,
+                OutputPathTransition::DirectoryIdentityChanged
+            );
+        }
+        other => panic!("hardlinked stale objects were accepted: {other:?}"),
+    }
+    assert!(done.publication_consistent_paths().is_none());
+}
+
+#[test]
+fn in_place_partial_rewrites_are_publication_inconsistent() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     let ws = workspace();
     let out = ws.root.join("stale-partial-rewrite");
-    write_complete_tree(&out, AuditFormat::Json);
+    write_expected_artifact_tree(&out, AuditFormat::Json);
     let replay = fake.dir.path().join("replay");
     let _ = std::fs::remove_dir_all(&replay);
     std::fs::create_dir(&replay).unwrap();
@@ -689,16 +751,37 @@ fn in_place_partial_rewrites_do_not_make_a_stale_tree_current_run_evidence() {
         b"rewritten artifact\n"
     );
     match done.artifacts {
-        AuditArtifacts::Incomplete { ref unproven, .. } => {
-            assert_eq!(unproven.len(), 3, "{unproven:?}")
+        AuditArtifactEvidence::InconsistentWithPinnedPublication {
+            ref same_object_at_path,
+            ref identity_unknown,
+            output_transition,
+            ..
+        } => {
+            assert!(
+                same_object_at_path
+                    .iter()
+                    .any(|p| p.ends_with(content_audit::OUTPUT_MARKER)),
+                "{same_object_at_path:?}"
+            );
+            assert!(
+                same_object_at_path
+                    .iter()
+                    .any(|p| p.ends_with("report.v2.json")),
+                "{same_object_at_path:?}"
+            );
+            assert!(identity_unknown.is_empty(), "{identity_unknown:?}");
+            assert_eq!(
+                output_transition,
+                OutputPathTransition::DirectoryIdentityUnchanged
+            );
         }
         other => panic!("partial in-place rewrite was accepted: {other:?}"),
     }
-    assert!(done.complete_evidence_paths().is_none());
+    assert!(done.publication_consistent_paths().is_none());
 }
 
 #[test]
-fn zero_length_required_reports_are_not_complete_artifact_evidence() {
+fn zero_length_required_reports_are_publication_inconsistent() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     let ws = workspace();
@@ -708,34 +791,73 @@ fn zero_length_required_reports_are_not_complete_artifact_evidence() {
     fake.set("exit-code.txt", "0");
     let done = run_at(&id, &ws, AuditFormat::Json, 0);
     match done.artifacts {
-        AuditArtifacts::Incomplete { ref invalid, .. } => {
+        AuditArtifactEvidence::InconsistentWithPinnedPublication { ref invalid, .. } => {
             assert!(invalid.iter().any(|p| p.ends_with("report.json")));
             assert!(invalid.iter().any(|p| p.ends_with("report.v2.json")));
         }
         other => panic!("zero-length reports were accepted: {other:?}"),
     }
-    assert!(done.complete_evidence_paths().is_none());
+    assert!(done.publication_consistent_paths().is_none());
 }
 
 #[test]
-fn atomic_replacement_of_marked_output_is_complete_current_run_evidence() {
+fn atomic_replacement_of_marked_output_is_publication_consistent() {
     let fake = FakeAudit::new(PINNED.tool_id);
     let id = fake.identity();
     install_replay(&fake, AuditFormat::Json);
     let ws = workspace();
     let out = ws.root.join("republished-output");
-    write_complete_tree(&out, AuditFormat::Json);
+    write_expected_artifact_tree(&out, AuditFormat::Json);
     fake.set("exit-code.txt", "1");
     let mut audit = audit_run(&ws.root, out);
     audit.quiet = true;
     let done = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
     assert_eq!(done.process_exit, AuditExit::CompletedWithSelectedFindings);
     assert!(
-        matches!(done.artifacts, AuditArtifacts::Complete { .. }),
+        matches!(
+            done.artifacts,
+            AuditArtifactEvidence::ConsistentWithPinnedPublication { .. }
+        ),
         "atomic republication must remain usable: {:?}",
         done.artifacts
     );
-    assert_eq!(done.complete_evidence_paths().unwrap().len(), 3);
+    assert_eq!(done.publication_consistent_paths().unwrap().len(), 3);
+}
+
+#[test]
+fn hidden_tree_rename_is_inside_the_publication_consistency_boundary() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    clear_replay(&fake);
+    fake.set("rename-only", "");
+    fake.set("exit-code.txt", "0");
+    let ws = workspace();
+    let out = ws.root.join("hidden-rename-output");
+    let mut hidden_os = out.as_os_str().to_os_string();
+    hidden_os.push(".hidden");
+    let hidden = PathBuf::from(hidden_os);
+    write_expected_artifact_tree(&hidden, AuditFormat::Json);
+
+    let mut audit = audit_run(&ws.root, out);
+    audit.quiet = true;
+    let done = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
+
+    // Filesystem observations cannot distinguish this hidden rename from a
+    // compliant first publication. The evidence contract therefore accepts it
+    // only as publication-shape consistency, never as causal proof. Rejecting
+    // it would also reject genuine first publications without solving
+    // causality.
+    match done.artifacts {
+        content_audit::AuditArtifactEvidence::ConsistentWithPinnedPublication {
+            ref paths,
+            output_transition,
+        } => {
+            assert_eq!(paths.len(), 3);
+            assert_eq!(output_transition, OutputPathTransition::AbsentToDirectory);
+        }
+        other => panic!("hidden rename must remain inside the bounded contract: {other:?}"),
+    }
+    assert_eq!(done.publication_consistent_paths().unwrap().len(), 3);
 }
 
 #[test]
@@ -749,5 +871,5 @@ fn stderr_is_diagnostic_evidence_not_a_classification_input() {
     let done = run_at(&id, &ws, AuditFormat::Json, 4);
     assert_eq!(done.process_exit, AuditExit::ContractInputError);
     assert_eq!(done.stderr, "boris-content-audit: misleading prose\n");
-    assert_eq!(done.artifacts, AuditArtifacts::NotEvidence);
+    assert_eq!(done.artifacts, AuditArtifactEvidence::NotCompletionEvidence);
 }

@@ -1,8 +1,13 @@
 //! `boris-content-audit` subprocess adapter: locate and `--version` gate,
 //! typed argv construction, no-follow path validation, cancellation, exit
-//! classification, and artifact-completeness evidence. Audit semantics stay
-//! in the pinned binary; this module only invokes it and describes what the
-//! process did.
+//! classification, and bounded artifact evidence. Audit semantics stay in
+//! the pinned binary; this module only invokes it, observes process/output
+//! state, and never decodes report payloads.
+//!
+//! Artifact evidence is publication-shape consistency, never causal
+//! provenance. The exact boundary — including hidden pre-assembled trees,
+//! byte-copied stale output, and external mutation — is documented on
+//! [`AuditArtifactEvidence`].
 
 use crate::error::EngineError;
 use crate::exit::ExitOutcome;
@@ -346,7 +351,10 @@ pub struct AuditRun {
     pub root: PathBuf,
     /// Workspace-relative named content directory (`content`, not `.`).
     pub content_root: PathBuf,
-    /// Explicit absolute output directory selected by the caller.
+    /// Explicit absolute output directory selected by the caller. Callers
+    /// orchestrating evidence storage should choose a fresh unique directory
+    /// for each attempt: the adapter can compare pre/post filesystem state,
+    /// but a fresh path is operational hygiene rather than causal proof.
     pub out: PathBuf,
     pub policy: Option<PathBuf>,
     pub previous_report: Option<PathBuf>,
@@ -386,8 +394,8 @@ pub struct PreparedAuditRun {
 }
 
 impl PreparedAuditRun {
-    /// Artifact paths required for complete evidence at this format, in
-    /// deterministic order. The ownership marker is required for every
+    /// Artifact paths required by the pinned output contract at this format,
+    /// in deterministic order. The ownership marker is required for every
     /// format; JSON, Markdown, and HTML add their own files.
     pub fn expected_artifacts(&self) -> Vec<PathBuf> {
         expected_artifacts(&self.out, self.format)
@@ -531,28 +539,84 @@ impl AuditExit {
     }
 }
 
-/// Artifact evidence after the process exits. `NotEvidence` is used for
-/// usage, I/O/ownership, contract-input, unknown, signal, and crash endings:
-/// even a complete pre-existing tree was not produced by that run. `Complete`
-/// is possible only after exit 0 or 1 and requires every artifact selected by
-/// the format to be a non-empty regular file, the ownership marker to carry
-/// exact bytes, and the output publication plus artifact identities to prove
-/// the tree was produced by this run rather than merely left behind by an
-/// earlier one. In `Incomplete`, `unproven` names structurally valid files
-/// whose current-run production evidence is absent.
+/// The observed before/after transition of the output path itself. These
+/// states are filesystem observations only; they describe identity evidence,
+/// not which process caused a transition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutputPathTransition {
+    /// No node was observed at the output path before the child ran, and a
+    /// directory was observed there after it exited.
+    AbsentToDirectory,
+    /// A directory was observed before and after, with a different
+    /// filesystem identity.
+    DirectoryIdentityChanged,
+    /// A directory was observed before and after with the same filesystem
+    /// identity.
+    DirectoryIdentityUnchanged,
+    /// Any other before/after combination, including disappearance or a
+    /// non-directory node.
+    Other,
+    /// Identity evidence needed for the comparison was unavailable.
+    IdentityUnknown,
+}
+
+impl OutputPathTransition {
+    /// Whether this observation has the shape of the pinned upstream's
+    /// stage-and-rename publication. This is a consistency check only.
+    pub fn consistent_with_pinned_publication(self) -> bool {
+        matches!(
+            self,
+            Self::AbsentToDirectory | Self::DirectoryIdentityChanged
+        )
+    }
+}
+
+/// Bounded artifact evidence after the process exits.
+///
+/// `ConsistentWithPinnedPublication` is possible only after exit 0 or 1 and
+/// means exactly this: every artifact selected by the format is a non-empty
+/// regular file, the ownership marker carries exact bytes, the output-path
+/// transition is consistent with the pinned upstream's stage-and-rename
+/// publication shape, no required file is the same filesystem object already
+/// observed at the same artifact path before spawn, and every needed identity
+/// comparison succeeded. Operationally, the positive result rules out one
+/// narrow stale explanation: reuse of the same filesystem objects at the
+/// same artifact paths. It does not rule out copied bytes or trees assembled
+/// elsewhere.
+///
+/// This is **not causation or provenance proof**. The consistency inference
+/// assumes the gated executable behaves as the pinned upstream; the exact
+/// `--version` gate is anti-accident, not a security boundary. The pinned
+/// upstream emits fixed marker bytes rather than a run-bound nonce, and this
+/// adapter does not decode report JSON. A noncompliant child can copy stale
+/// bytes or rename a hidden pre-assembled tree into an absent output path,
+/// and either can be indistinguishable from a compliant publication. External
+/// concurrent mutation is outside the evidence boundary as well. Stronger
+/// provenance requires an upstream run-bound protocol or a trusted isolation
+/// primitive; this type deliberately does not supply either.
+///
+/// `NotCompletionEvidence` is used for usage, I/O/ownership, contract-input,
+/// unknown, signal, and crash endings. In `InconsistentWithPinnedPublication`,
+/// `same_object_at_path` names required files whose post-run filesystem
+/// identity is identical to the pre-spawn identity at the same path, while
+/// `identity_unknown` names files whose identity comparison could not be
+/// completed.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AuditArtifacts {
-    Complete {
+pub enum AuditArtifactEvidence {
+    ConsistentWithPinnedPublication {
         paths: Vec<PathBuf>,
+        output_transition: OutputPathTransition,
     },
-    Incomplete {
+    InconsistentWithPinnedPublication {
         expected: Vec<PathBuf>,
         present: Vec<PathBuf>,
         missing: Vec<PathBuf>,
         invalid: Vec<PathBuf>,
-        unproven: Vec<PathBuf>,
+        same_object_at_path: Vec<PathBuf>,
+        identity_unknown: Vec<PathBuf>,
+        output_transition: OutputPathTransition,
     },
-    NotEvidence,
+    NotCompletionEvidence,
 }
 
 /// A finished process. `stderr_bytes` is raw diagnostic evidence up to the
@@ -562,7 +626,7 @@ pub struct AuditOutput {
     pub run: PreparedAuditRun,
     pub outcome: ExitOutcome,
     pub process_exit: AuditExit,
-    pub artifacts: AuditArtifacts,
+    pub artifacts: AuditArtifactEvidence,
     pub stdout: String,
     pub stderr: String,
     pub stderr_bytes: Vec<u8>,
@@ -570,28 +634,39 @@ pub struct AuditOutput {
 }
 
 impl AuditOutput {
-    /// Artifact paths a caller may treat as this run's evidence. Any other
-    /// state — including exit 0/1 with an incomplete tree — returns `None`.
-    pub fn complete_evidence_paths(&self) -> Option<&[PathBuf]> {
+    /// Artifact paths when the post-run tree is consistent with the pinned
+    /// publication shape. These paths are not causal proof that this process
+    /// produced their bytes; see [`AuditArtifactEvidence`] for the boundary.
+    /// Any inconsistent state — including exit 0/1 with missing, invalid,
+    /// same-object-at-path, or identity-unknown artifacts — returns `None`.
+    pub fn publication_consistent_paths(&self) -> Option<&[PathBuf]> {
         if !self.process_exit.completed() {
             return None;
         }
         match &self.artifacts {
-            AuditArtifacts::Complete { paths } => Some(paths),
-            AuditArtifacts::Incomplete { .. } | AuditArtifacts::NotEvidence => None,
+            AuditArtifactEvidence::ConsistentWithPinnedPublication { paths, .. } => Some(paths),
+            AuditArtifactEvidence::InconsistentWithPinnedPublication { .. }
+            | AuditArtifactEvidence::NotCompletionEvidence => None,
         }
     }
 
-    /// Unknown process endings and incomplete post-completion artifact trees
-    /// are system/evidence failures, not audit findings and not clean runs.
+    /// Unknown process endings and inconsistent post-completion artifact
+    /// trees are system/evidence failures, not audit findings and not clean
+    /// runs.
     pub fn system_or_evidence_failure(&self) -> bool {
         matches!(self.process_exit, AuditExit::SystemFailure)
-            || matches!(self.artifacts, AuditArtifacts::Incomplete { .. })
+            || matches!(
+                self.artifacts,
+                AuditArtifactEvidence::InconsistentWithPinnedPublication { .. }
+            )
     }
 }
 
 /// Validate, spawn, and wait. Cancellation kills the audit process tree and
 /// returns `Engine(Cancelled)` before any spawn for a pre-cancelled token.
+/// The returned artifact evidence is the bounded consistency contract on
+/// [`AuditArtifactEvidence`], not causal provenance; orchestration should
+/// choose a fresh unique output directory for each attempt.
 pub fn run(
     audit: &ContentAuditIdentity,
     run: &AuditRun,
@@ -599,7 +674,7 @@ pub fn run(
 ) -> Result<AuditOutput, AuditError> {
     let prepared = run.prepare()?;
     let expected = prepared.expected_artifacts();
-    let before = PublicationBefore::capture(&prepared.out, &expected);
+    let before = PreRunPublicationSnapshot::capture(&prepared.out, &expected);
     let mut cmd = boris_command(&audit.path, &prepared.cwd);
     cmd.args(&prepared.argv);
     let started = Instant::now();
@@ -608,7 +683,7 @@ pub fn run(
     let artifacts = if process_exit.completed() {
         inspect_run_artifacts(&prepared.out, &expected, &before)
     } else {
-        AuditArtifacts::NotEvidence
+        AuditArtifactEvidence::NotCompletionEvidence
     };
     let stderr = String::from_utf8_lossy(&captured.stderr).into_owned();
     Ok(AuditOutput {
@@ -841,11 +916,11 @@ fn expected_artifacts(out: &Path, format: AuditFormat) -> Vec<PathBuf> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum OutputPublicationState {
+enum OutputPathState {
     Absent,
     Directory((u64, u64)),
     Other,
-    Unproven,
+    IdentityUnknown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -853,32 +928,32 @@ enum ArtifactState {
     Absent,
     File((u64, u64)),
     Other,
-    Unproven,
+    IdentityUnknown,
 }
 
 #[derive(Debug, Clone)]
-struct PublicationBefore {
-    output: OutputPublicationState,
+struct PreRunPublicationSnapshot {
+    output: OutputPathState,
     artifacts: Vec<ArtifactState>,
 }
 
-impl PublicationBefore {
+impl PreRunPublicationSnapshot {
     fn capture(out: &Path, expected: &[PathBuf]) -> Self {
         Self {
-            output: output_publication_state(out),
+            output: output_path_state(out),
             artifacts: expected.iter().map(|p| artifact_state(p)).collect(),
         }
     }
 }
 
-fn output_publication_state(path: &Path) -> OutputPublicationState {
+fn output_path_state(path: &Path) -> OutputPathState {
     match std::fs::symlink_metadata(path) {
         Ok(meta) if meta.file_type().is_dir() => crate::file_identity::identity(path)
-            .map(OutputPublicationState::Directory)
-            .unwrap_or(OutputPublicationState::Unproven),
-        Ok(_) => OutputPublicationState::Other,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => OutputPublicationState::Absent,
-        Err(_) => OutputPublicationState::Unproven,
+            .map(OutputPathState::Directory)
+            .unwrap_or(OutputPathState::IdentityUnknown),
+        Ok(_) => OutputPathState::Other,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => OutputPathState::Absent,
+        Err(_) => OutputPathState::IdentityUnknown,
     }
 }
 
@@ -886,125 +961,144 @@ fn artifact_state(path: &Path) -> ArtifactState {
     match std::fs::symlink_metadata(path) {
         Ok(meta) if meta.file_type().is_file() => crate::file_identity::identity(path)
             .map(ArtifactState::File)
-            .unwrap_or(ArtifactState::Unproven),
+            .unwrap_or(ArtifactState::IdentityUnknown),
         Ok(_) => ArtifactState::Other,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => ArtifactState::Absent,
-        Err(_) => ArtifactState::Unproven,
+        Err(_) => ArtifactState::IdentityUnknown,
     }
 }
 
-/// The pinned upstream writes into a sibling stage and publishes by renaming
-/// that stage over the output lane. Consequently a pre-existing output
-/// directory must have a different post-run identity, while an absent output
-/// may become any directory. Equality of a directory inode is evidence that
-/// no publication happened; bytes and mtimes are not used as freshness proof.
-fn publication_proven(before: OutputPublicationState, after: OutputPublicationState) -> bool {
+fn output_path_transition(before: OutputPathState, after: OutputPathState) -> OutputPathTransition {
     match (before, after) {
-        (OutputPublicationState::Absent, OutputPublicationState::Directory(_)) => true,
-        (OutputPublicationState::Directory(before), OutputPublicationState::Directory(after)) => {
-            before != after
+        (OutputPathState::Absent, OutputPathState::Directory(_)) => {
+            OutputPathTransition::AbsentToDirectory
         }
-        _ => false,
+        (OutputPathState::Directory(before), OutputPathState::Directory(after)) => {
+            if before == after {
+                OutputPathTransition::DirectoryIdentityUnchanged
+            } else {
+                OutputPathTransition::DirectoryIdentityChanged
+            }
+        }
+        (OutputPathState::IdentityUnknown, _) | (_, OutputPathState::IdentityUnknown) => {
+            OutputPathTransition::IdentityUnknown
+        }
+        _ => OutputPathTransition::Other,
     }
 }
 
-fn artifact_proven_current(before: &ArtifactState, path: &Path) -> bool {
-    let ArtifactState::File(after) = artifact_state(path) else {
-        return false;
-    };
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SamePathIdentity {
+    NoPreexistingFile,
+    DifferentFilesystemObject,
+    SameFilesystemObject,
+    IdentityUnknown,
+}
+
+fn compare_artifact_identity(before: &ArtifactState, path: &Path) -> SamePathIdentity {
     match before {
-        ArtifactState::Absent | ArtifactState::Other => true,
-        ArtifactState::File(before) => *before != after,
-        ArtifactState::Unproven => false,
+        ArtifactState::Absent | ArtifactState::Other => SamePathIdentity::NoPreexistingFile,
+        ArtifactState::IdentityUnknown => SamePathIdentity::IdentityUnknown,
+        ArtifactState::File(before_identity) => match artifact_state(path) {
+            ArtifactState::File(after_identity) if after_identity == *before_identity => {
+                SamePathIdentity::SameFilesystemObject
+            }
+            ArtifactState::File(_) => SamePathIdentity::DifferentFilesystemObject,
+            ArtifactState::Absent | ArtifactState::Other | ArtifactState::IdentityUnknown => {
+                SamePathIdentity::IdentityUnknown
+            }
+        },
     }
 }
 
-fn unproven_artifacts(
+fn artifact_identity_findings(
     present: &[PathBuf],
     expected: &[PathBuf],
-    before: &PublicationBefore,
-    published: bool,
-) -> Vec<PathBuf> {
-    present
-        .iter()
-        .filter_map(|path| {
-            let Some(index) = expected.iter().position(|candidate| candidate == path) else {
-                return Some(path.clone());
-            };
-            let Some(before_artifact) = before.artifacts.get(index) else {
-                return Some(path.clone());
-            };
-            if published && artifact_proven_current(before_artifact, path) {
-                None
-            } else {
-                Some(path.clone())
-            }
-        })
-        .collect()
+    before: &PreRunPublicationSnapshot,
+) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let mut same_object_at_path = Vec::new();
+    let mut identity_unknown = Vec::new();
+    for path in present {
+        let comparison = expected
+            .iter()
+            .position(|candidate| candidate == path)
+            .and_then(|index| before.artifacts.get(index))
+            .map(|before_artifact| compare_artifact_identity(before_artifact, path))
+            .unwrap_or(SamePathIdentity::IdentityUnknown);
+        match comparison {
+            SamePathIdentity::NoPreexistingFile | SamePathIdentity::DifferentFilesystemObject => {}
+            SamePathIdentity::SameFilesystemObject => same_object_at_path.push(path.clone()),
+            SamePathIdentity::IdentityUnknown => identity_unknown.push(path.clone()),
+        }
+    }
+    (same_object_at_path, identity_unknown)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ArtifactScan {
+    present: Vec<PathBuf>,
+    missing: Vec<PathBuf>,
+    invalid: Vec<PathBuf>,
 }
 
 fn inspect_run_artifacts(
     out: &Path,
     expected: &[PathBuf],
-    before: &PublicationBefore,
-) -> AuditArtifacts {
-    let (present, missing, invalid) = match inspect_artifacts(expected) {
-        AuditArtifacts::Complete { paths } => (paths, Vec::new(), Vec::new()),
-        AuditArtifacts::Incomplete {
-            present,
-            missing,
-            invalid,
-            ..
-        } => (present, missing, invalid),
-        AuditArtifacts::NotEvidence => unreachable!("artifact inspection has no process state"),
-    };
-    let published = publication_proven(before.output, output_publication_state(out));
-    let unproven = unproven_artifacts(&present, expected, before, published);
-    if missing.is_empty() && invalid.is_empty() && unproven.is_empty() {
-        AuditArtifacts::Complete { paths: present }
+    before: &PreRunPublicationSnapshot,
+) -> AuditArtifactEvidence {
+    let scan = scan_artifacts(expected);
+    let output_transition = output_path_transition(before.output, output_path_state(out));
+    let (same_object_at_path, identity_unknown) =
+        artifact_identity_findings(&scan.present, expected, before);
+    // `AbsentToDirectory` is deliberately only shape consistency. A hidden
+    // pre-assembled tree renamed into an absent output is indistinguishable
+    // from a compliant first publication without upstream run-bound evidence
+    // or trusted isolation, and this adapter must not claim otherwise.
+    let consistent = scan.missing.is_empty()
+        && scan.invalid.is_empty()
+        && same_object_at_path.is_empty()
+        && identity_unknown.is_empty()
+        && output_transition.consistent_with_pinned_publication();
+    if consistent {
+        AuditArtifactEvidence::ConsistentWithPinnedPublication {
+            paths: scan.present,
+            output_transition,
+        }
     } else {
-        AuditArtifacts::Incomplete {
+        AuditArtifactEvidence::InconsistentWithPinnedPublication {
             expected: expected.to_vec(),
-            present,
-            missing,
-            invalid,
-            unproven,
+            present: scan.present,
+            missing: scan.missing,
+            invalid: scan.invalid,
+            same_object_at_path,
+            identity_unknown,
+            output_transition,
         }
     }
 }
 
-fn inspect_artifacts(expected: &[PathBuf]) -> AuditArtifacts {
-    let mut present = Vec::new();
-    let mut missing = Vec::new();
-    let mut invalid = Vec::new();
+fn scan_artifacts(expected: &[PathBuf]) -> ArtifactScan {
+    let mut scan = ArtifactScan {
+        present: Vec::new(),
+        missing: Vec::new(),
+        invalid: Vec::new(),
+    };
     for path in expected {
         match std::fs::symlink_metadata(path) {
             Ok(meta) if meta.file_type().is_file() => {
                 let valid_marker = path.file_name().is_some_and(|n| n == OUTPUT_MARKER);
                 if meta.len() == 0 || (valid_marker && !marker_bytes_valid(path, &meta)) {
-                    invalid.push(path.clone());
+                    scan.invalid.push(path.clone());
                 } else {
-                    present.push(path.clone());
+                    scan.present.push(path.clone());
                 }
             }
-            Ok(_) => invalid.push(path.clone()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => missing.push(path.clone()),
-            Err(_) => invalid.push(path.clone()),
+            Ok(_) => scan.invalid.push(path.clone()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => scan.missing.push(path.clone()),
+            Err(_) => scan.invalid.push(path.clone()),
         }
     }
-    if missing.is_empty() && invalid.is_empty() {
-        AuditArtifacts::Complete {
-            paths: expected.to_vec(),
-        }
-    } else {
-        AuditArtifacts::Incomplete {
-            expected: expected.to_vec(),
-            present,
-            missing,
-            invalid,
-            unproven: Vec::new(),
-        }
-    }
+    scan
 }
 
 fn marker_bytes_valid(path: &Path, meta: &std::fs::Metadata) -> bool {

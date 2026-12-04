@@ -1,7 +1,9 @@
 #!/bin/sh
 # fake-content-audit (POSIX): records invocation evidence next to this script,
-# optionally copies a caller-built replay artifact tree to --out, then replays
-# the selected exit/signal/hold behavior. It is not a report decoder fixture.
+# optionally copies a caller-built replay artifact tree to --out, renames a
+# caller-built `$OUT.hidden` tree into place, or republishes hardlinks to the
+# existing output, then replays the selected exit/signal/hold behavior. It is
+# not a report decoder fixture.
 D=$(cd "$(dirname "$0")" && pwd)
 printf '%s\n' "$@" >> "$D/argv.log"
 pwd -P >> "$D/cwd.log"
@@ -20,8 +22,24 @@ case "$1" in
 esac
 [ -f "$D/stdout.txt" ] && cat "$D/stdout.txt"
 [ -f "$D/stderr.txt" ] && cat "$D/stderr.txt" >&2
-if [ -d "$D/replay" ]; then
-  for a in "$@"; do case "$a" in --out=*) OUT=${a#--out=} ;; esac; done
+for a in "$@"; do case "$a" in --out=*) OUT=${a#--out=} ;; esac; done
+if [ -f "$D/rename-only" ]; then
+  mv "$OUT.hidden" "$OUT"
+elif [ -f "$D/hardlink-out" ]; then
+  STAGE="$OUT.boris-content-audit-stage"
+  BACKUP="$OUT.boris-content-audit-backup"
+  rm -rf "$STAGE"
+  mkdir -p "$STAGE"
+  for f in "$OUT"/* "$OUT"/.boris-content-audit-output; do
+    [ ! -f "$f" ] || ln "$f" "$STAGE/${f##*/}"
+  done
+  if [ -e "$OUT" ]; then
+    rm -rf "$BACKUP"
+    mv "$OUT" "$BACKUP"
+  fi
+  mv "$STAGE" "$OUT"
+  [ ! -e "$BACKUP" ] || rm -rf "$BACKUP"
+elif [ -d "$D/replay" ]; then
   if [ -f "$D/inplace" ]; then
     mkdir -p "$OUT" && cp -R "$D/replay/." "$OUT/"
   else

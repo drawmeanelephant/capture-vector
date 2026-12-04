@@ -503,7 +503,7 @@ fn expected_artifact_sets_are_the_format_union_with_marker_first() {
 }
 
 #[test]
-fn artifact_completeness_rejects_zero_length_required_files() {
+fn artifact_scan_rejects_zero_length_required_files() {
     let (_t, root) = scratch();
     let out = root.join("out");
     std::fs::create_dir(&out).unwrap();
@@ -511,19 +511,13 @@ fn artifact_completeness_rejects_zero_length_required_files() {
     std::fs::write(out.join("report.json"), b"").unwrap();
     std::fs::write(out.join("report.v2.json"), b"json v2 artifact\n").unwrap();
     let expected = expected_artifacts(&out, AuditFormat::Json);
-    match inspect_artifacts(&expected) {
-        AuditArtifacts::Incomplete {
-            invalid, missing, ..
-        } => {
-            assert_eq!(invalid, vec![out.join("report.json")]);
-            assert!(missing.is_empty());
-        }
-        other => panic!("{other:?}"),
-    }
+    let scan = scan_artifacts(&expected);
+    assert_eq!(scan.invalid, vec![out.join("report.json")]);
+    assert!(scan.missing.is_empty());
 }
 
 #[test]
-fn artifact_completeness_requires_exact_marker_bytes_and_every_selected_file() {
+fn artifact_scan_requires_exact_marker_bytes_and_every_selected_file() {
     let (_t, root) = scratch();
     let out = root.join("out");
     let site = out.join("site");
@@ -532,21 +526,15 @@ fn artifact_completeness_requires_exact_marker_bytes_and_every_selected_file() {
     std::fs::write(out.join("report.json"), b"json artifact\n").unwrap();
     std::fs::write(out.join("report.v2.json"), b"json v2 artifact\n").unwrap();
     let expected = expected_artifacts(&out, AuditFormat::Json);
-    assert!(matches!(
-        inspect_artifacts(&expected),
-        AuditArtifacts::Complete { .. }
-    ));
+    let scan = scan_artifacts(&expected);
+    assert_eq!(scan.present, expected);
+    assert!(scan.missing.is_empty());
+    assert!(scan.invalid.is_empty());
 
     std::fs::remove_file(out.join("report.v2.json")).unwrap();
-    match inspect_artifacts(&expected) {
-        AuditArtifacts::Incomplete {
-            missing, invalid, ..
-        } => {
-            assert_eq!(missing, vec![out.join("report.v2.json")]);
-            assert!(invalid.is_empty());
-        }
-        other => panic!("{other:?}"),
-    }
+    let scan = scan_artifacts(&expected);
+    assert_eq!(scan.missing, vec![out.join("report.v2.json")]);
+    assert!(scan.invalid.is_empty());
 
     std::fs::write(out.join("report.v2.json"), b"json v2 artifact\n").unwrap();
     std::fs::write(
@@ -554,13 +542,7 @@ fn artifact_completeness_requires_exact_marker_bytes_and_every_selected_file() {
         b"format=boris-content-audit\nschema_version=2\n",
     )
     .unwrap();
-    match inspect_artifacts(&expected) {
-        AuditArtifacts::Incomplete {
-            invalid, missing, ..
-        } => {
-            assert_eq!(invalid, vec![out.join(OUTPUT_MARKER)]);
-            assert!(missing.is_empty());
-        }
-        other => panic!("{other:?}"),
-    }
+    let scan = scan_artifacts(&expected);
+    assert_eq!(scan.invalid, vec![out.join(OUTPUT_MARKER)]);
+    assert!(scan.missing.is_empty());
 }
