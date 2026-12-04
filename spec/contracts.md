@@ -166,6 +166,122 @@ running the pinned binary against the real happy corpus, and its embedded
 engine version/vcs must equal the engine pin before any output candidate
 is validated.
 
+## Content-audit pin decision (2026-12-04)
+
+This section is the owner-facing record of the compatibility decision required
+by issue #377. Capture Vector ratifies exactly one upstream
+`boris-content-audit` commit for the initial poetry-report integration. The
+commit is the upstream slice-0 security and compatibility baseline. It is not
+a floating `main` pin, and this decision does not ratify later generic-audit
+work.
+
+| Decision field | Ratified value |
+|---|---|
+| upstream commit | `e19720429e13f799434d13c6b03f1047d8db3438` |
+| `--version` stdout | exactly `boris-content-audit/0.2.0` plus one LF |
+| implementation version | `0.2.0`; schema-v2 `tool.version` is `0.2.0`, and `tool.release_id` is `boris-content-audit/0.2.0` |
+| build provenance | one-line `boris-content-audit-build-info` JSON with schema version `1`; acquisition passes the full commit as `vcs-revision` and requires that exact document |
+| report contract | format id `boris-content-audit`; schema-v2 `report.v2.json` is the product evidence input, and schema-v1 `report.json` is retained only as the previous-report input for delta comparison |
+| Boris grammar provenance | `v2026.11.0` in schema-v2 `tool.boris_grammar_pin` |
+| Zig compiler | series `0.17`, with Zig `0.17.1` as the recorded evidence and the upstream minimum at the pin |
+| platforms | macOS and Linux only; Windows is unsupported until upstream and Capture Vector each have native evidence |
+
+The exact commit is an acquisition pin. `--version` cannot distinguish two
+upstream commits that share the same release id, so the runtime version gate is
+an anti-accident check rather than commit proof. `scripts/fetch-content-audit.sh`
+checks out the pinned commit, passes that commit to the upstream build as
+`-Dvcs-revision`, and verifies `--build-info`. Run and Doctor evidence record
+the binary source, path, and raw build-info document without treating short or
+dirty local revision spellings as a gate.
+
+The pin is `e19720429e13f799434d13c6b03f1047d8db3438`, not the earlier
+`9dfec1a9cf3d359c83ef24306ffe40cc7a29a216` candidate, because upstream merged
+security hardening, bounded-input behavior, path-ownership fixes, robustness
+fixes, package metadata, and compatibility goldens between those commits. The
+selected commit precedes the generic-audit slices, so the binary does not carry
+generic-mode code that the initial Capture Vector integration does not consume.
+The schema-v1 and schema-v2 fixture report bytes are identical under both
+commits for the pinned poetry-report matrix. The only Capture Vector fixture
+byte change is the missing-policy transcript, which now carries upstream's
+`FileNotFound` detail.
+
+### Scope answers
+
+- Root-input workspaces are unsupported. Upstream rejects `--content-root=.`
+  as a usage error, and Capture Vector must refuse that workspace shape before
+  spawning the tool. The initial integration requires a named content root
+  below the project root. Support for root-input workspaces needs a separate
+  upstream and product design because report output must not overlap or
+  contaminate the audited input. No upstream root-input issue blocks this
+  decision because the initial integration excludes that shape rather than
+  asking upstream to support it.
+- Textile and Cooklang are in scope as explicit one-family poetry-audit runs.
+  The Markdown family covers lowercase `.md` and `.mdx`, `--textile` covers
+  lowercase `.textile`, and `--cooklang` covers lowercase `.cook`. Boris does
+  not mix page families in one compile, and Capture Vector must not treat a
+  Textile or Cooklang workspace as an empty Markdown population. Schema-v2
+  `page_family` records the selected family.
+- There is no remaining identity-or-frontmatter grammar divergence for this
+  integration. The audit pin's Boris `v2026.11.0` grammar already contains the
+  rule that an entity id must not end in a page extension. In Boris
+  `v2026.12.0`, `identity-and-paths.md` is byte-identical to `v2026.11.0`;
+  `frontmatter.md` adds only machine-evidence projection prose, and
+  `scanner.md` is byte-identical. The audit grammar pin therefore stays
+  `v2026.11.0` and must not advance mechanically with the Boris product pin.
+- `boris scan` exists in Boris `v2026.12.0`, but the initial integration does
+  not consume it. The pinned audit tool does not spawn or require Boris.
+  Capture Vector must not use the scan projection as permission to implement a
+  second frontmatter or identity parser in Rust.
+- Boris `validate` and `check` remain the publication authority. Content-audit
+  rows are advisory evidence and never block preflight or publish, even when
+  they describe structure that Boris may also reject. Capture Vector does not
+  shim the identity grammar in Rust.
+
+### Upstream issue disposition
+
+No open upstream issue blocks this pin. The blocking inputs from the original
+decision space are closed and included in the pin:
+[boris-content-audit#12](https://github.com/drawmeanelephant/boris-content-audit/issues/12)
+(Zig 0.17),
+[boris-content-audit#13](https://github.com/drawmeanelephant/boris-content-audit/issues/13)
+(the Boris 0.9 identity rule),
+[boris-content-audit#14](https://github.com/drawmeanelephant/boris-content-audit/issues/14)
+(Textile and Cooklang input modes),
+[boris-content-audit#15](https://github.com/drawmeanelephant/boris-content-audit/issues/15)
+(contract-input exit classification), and
+[boris-content-audit#16](https://github.com/drawmeanelephant/boris-content-audit/issues/16)
+(distinguishable build provenance).
+[boris-content-audit#19](https://github.com/drawmeanelephant/boris-content-audit/issues/19),
+[boris-content-audit#27](https://github.com/drawmeanelephant/boris-content-audit/issues/27),
+[boris-content-audit#29](https://github.com/drawmeanelephant/boris-content-audit/issues/29),
+[boris-content-audit#30](https://github.com/drawmeanelephant/boris-content-audit/issues/30),
+[boris-content-audit#31](https://github.com/drawmeanelephant/boris-content-audit/issues/31),
+and
+[boris-content-audit#32](https://github.com/drawmeanelephant/boris-content-audit/issues/32)
+are also closed before the pin. Together they form the security, contract,
+robustness, consumer-workflow, documentation, and path-handling baseline that
+ruled out the earlier `9dfec1a9` candidate.
+Upstream
+[boris-content-audit#20](https://github.com/drawmeanelephant/boris-content-audit/issues/20),
+[boris-content-audit#21](https://github.com/drawmeanelephant/boris-content-audit/issues/21),
+[boris-content-audit#22](https://github.com/drawmeanelephant/boris-content-audit/issues/22),
+and
+[boris-content-audit#23](https://github.com/drawmeanelephant/boris-content-audit/issues/23)
+are closed generic-mode slices on later upstream `main`. They are not part of
+the selected commit, do not block the poetry integration, and are not a reason
+to substitute current `main` for the exact pin.
+
+Current open upstream issues are non-blocking for this initial integration:
+
+| Upstream issue | Disposition |
+|---|---|
+| [boris-content-audit#18](https://github.com/drawmeanelephant/boris-content-audit/issues/18), extensible audit-engine epic | Non-blocking future direction; Capture Vector's extensible findings contract is tracked separately in #395 |
+| [boris-content-audit#24](https://github.com/drawmeanelephant/boris-content-audit/issues/24), Textile and Cooklang source-aware inspection | Non-blocking; it concerns deeper generic-mode inspection, while the pinned legacy poetry modes already select `.textile` and `.cook` families explicitly |
+| [boris-content-audit#25](https://github.com/drawmeanelephant/boris-content-audit/issues/25), standalone-first consumer integration contract | Non-blocking; the initial integration consumes the pinned schema-v1 and schema-v2 poetry reports directly |
+| [boris-content-audit#26](https://github.com/drawmeanelephant/boris-content-audit/issues/26), legacy poetry convergence | Non-blocking; the pin isolates Capture Vector until upstream proves a compatible replacement |
+| [boris-content-audit#28](https://github.com/drawmeanelephant/boris-content-audit/issues/28), release plumbing and the missing `v0.2.0` tag | Non-blocking; Capture Vector pins a full commit and verifies exact build provenance rather than depending on a tag or release artifact |
+| [boris-content-audit#59](https://github.com/drawmeanelephant/boris-content-audit/issues/59), generic-mode peak memory | Non-blocking; the pin predates generic mode, and Capture Vector does not expose generic mode in this integration |
+
 ## Content-audit mirrors (`cv-contracts::content_audit`)
 
 Mirrors of pinned `boris-content-audit` JSON output, not product editorial
@@ -212,6 +328,59 @@ atomic no-clobber user actions, byte-preserving because schema-v2
 audited; an empty eligibility/poetry policy is an intentional zero population,
 never a clean pass. Run orchestration and evidence identity remain later
 lanes and must not silently create or edit the policy.
+
+## Content-audit run evidence (`cv-store::content_audit`)
+
+Run evidence lives in the sibling namespace `.cv/content-audit/`, not under
+`.cv/audit/`. `.cv/audit/` is the app-owned findings-lifecycle namespace with
+its own schema migration authority; tool-owned report trees must not inherit
+that stamp or force lifecycle migrations when their layout changes.
+`.cv/content-audit/schema.json` is therefore the namespace stamp for this
+evidence layout, currently schema 1.
+
+Each attempt is one plain-segment `<run-id>/` directory. Capture Vector-owned
+`run.json`, `run.lock`, and `stderr.log` sit beside the tool-owned `out/`,
+never inside it: the pinned tool owns `--out` and may atomically replace or
+refuse a tree containing foreign files. Every attempt uses a fresh run
+directory and fresh `out/`; schema-v1 `report.json` bytes needed as a later
+delta input remain in the earlier run's tree and are never copied into or
+mutated in the audited source tree. `run.json` format
+`cv-content-audit-run` schema 1 records the typed invocation and process
+classification: run id, lifecycle, mode/page family, tool identity/source/path
+and optional build-info provenance, source root/content root/revision, policy
+path hash plus byte digest/length, collection filters, format/fail-on/quiet,
+typed argv evidence strings, previous-report linkage, start/finish data, exit class,
+artifact observations, artifact sha256/lengths, and stderr sha256/length.
+Raw stderr is stored only in the sidecar. The sidecar is capped at the
+process adapter's 8 MiB capture bound; larger input is refused rather than
+silently treating a prefix as complete stderr. The typed audit adapter has no
+secret-bearing flag or free-form argv escape hatch, and callers must not
+weaken that boundary by editing secrets into argv.
+
+A record still marked `running` whose per-run lock is no longer held is
+reconstructed as interrupted evidence. Reopening never rewrites it as a
+finish. Missing or malformed `run.json` bytes are corrupt/unreadable evidence,
+not a clean audit. Current tree verification compares regular files under
+`out/` with classification-time hashes without decoding report semantics.
+The explicit report conditions are `intact`, `superseded` (a newer intact
+run exists for the same audit series), `partial` (non-primary artifacts are
+missing), `corrupt` (bytes/types/ownership/publication observations no longer
+match), `missing` (a format-defining primary report or all of `out/` is absent),
+`oversized`, `not_completion_evidence`, and `not_applicable`. For `all`, the
+JSON reports, Markdown report, and HTML index are all primary; secondary HTML
+assets are partial evidence when absent. A missing primary report is absent
+evidence and must never be interpreted as zero findings.
+
+Retention is explicit, never a side effect of scanning. The default policy
+retains at most 32 runs and 256 MiB of report-tree bytes (`out/` plus
+tool-owned stage/backup partial-tree siblings) when prunable;
+a single tree over 64 MiB or 4096 entries is oversized evidence. Oldest
+terminal runs are pruned first, while held locks, malformed/active records,
+the newest run in each audit series, and the newest intact report in each
+series are protected so retention cannot remove the previous report needed
+for delta or make a failed current run look clean. Terminal trees above the
+per-run byte bound forfeit that protection. Directories containing links are
+skipped rather than recursively removed.
 
 ## Migration-lab mirrors (`cv-contracts::lab`)
 

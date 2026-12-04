@@ -12,12 +12,14 @@
 //! indexes; lane crates keep their schemas, replay, and queries.
 
 pub mod audit;
+pub mod content_audit;
 pub mod docs;
 pub(crate) mod identity;
 pub mod imports;
 pub mod lock;
 pub(crate) mod open;
 pub mod paths;
+mod run_layout;
 pub mod sidecar;
 pub mod sqlite_projection;
 pub mod workspace_instance;

@@ -10,14 +10,13 @@
 //! (`AuditFinding::blocks_publish` → `AuthorityTier::may_block`).
 
 use crate::command::{CommandSpec, Intent};
-use crate::dialog::{ActionTone, DialogAnswer, DialogKind, DialogSpec, FileFilter, Pick};
 use crate::module::{
     Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
     OutputRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
 };
 use crate::module::{
-    CommandPort, DialogPort, EventIngestPort, LinkAuditEvidencePort, NounProjectionPort,
-    RailBadgePort, RowReferencePort, SelectionInputPort, SnapshotLoadPort,
+    CommandPort, ContentAuditEvidencePort, EventIngestPort, LinkAuditEvidencePort,
+    NounProjectionPort, RailBadgePort, RowReferencePort, SelectionInputPort, SnapshotLoadPort,
 };
 use cv_core::events::engine::EngineEvent;
 use cv_core::events::{AppEvent, Envelope};
@@ -29,7 +28,13 @@ use cv_core::sys::Hash;
 use cv_rules::{ArtifactSet, AuditFinding, Export, HtmlPage, IrGraph, Ruleset, boris_check};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+
+mod content_audit;
+
+pub use content_audit::{
+    CONTENT_AUDIT_AUTHORITY, CONTENT_AUDIT_PACK, ContentAuditCompleteRun, ContentAuditDeltaBasis,
+    ContentAuditEvidence, ContentAuditFailedRun, ContentAuditStaleness,
+};
 
 pub const ID: &str = "audit";
 
@@ -123,6 +128,7 @@ pub fn register(r: &mut Registry) {
             .with_selection_input()
             .with_dialogs()
             .with_link_audit_evidence()
+            .with_content_audit_evidence()
             .with_row_references()
             .with_rail_badge()
             .build(),
@@ -190,7 +196,7 @@ pub struct LinkAuditEvidence {
 /// Heuristic by construction and therefore can never block publishing.
 pub const LINK_AUDIT_PACK: &str = "migration-lab-link-audit";
 
-const MERGE_DRIVEN_PACKS: &[&str] = &[boris_check::PACK, LINK_AUDIT_PACK];
+const MERGE_DRIVEN_PACKS: &[&str] = &[boris_check::PACK, LINK_AUDIT_PACK, CONTENT_AUDIT_PACK];
 
 fn link_audit_finding(run_id: &str, f: &LinkAuditEvidence) -> AuditFinding {
     let subject = NounId {
@@ -555,6 +561,53 @@ impl AuditModule {
         self.reindex();
     }
 
+    pub fn merge_content_audit(&mut self, evidence: ContentAuditEvidence) {
+        let ContentAuditEvidence::Complete(run) = evidence else {
+            return;
+        };
+        let projection = content_audit::project_content_audit(&run);
+        let (previous_pack, mut next): (Vec<Entry>, Vec<Entry>) = std::mem::take(&mut self.entries)
+            .into_iter()
+            .partition(|e| e.af.pack == CONTENT_AUDIT_PACK);
+        let mut previous_by_id: BTreeMap<String, Entry> = BTreeMap::new();
+        for e in previous_pack {
+            previous_by_id.entry(e.id.clone()).or_insert(e);
+        }
+        for mut af in projection.findings {
+            let id = key_id(&af.finding.key);
+            let state = match previous_by_id.remove(&id) {
+                Some(prior) => {
+                    preserve_content_audit_population(&mut af, &prior.af);
+                    if prior.state != FindingLifecycle::Fixed {
+                        prior.state
+                    } else {
+                        self.overrides
+                            .get(&id)
+                            .copied()
+                            .unwrap_or(FindingLifecycle::Open)
+                    }
+                }
+                None => self
+                    .overrides
+                    .get(&id)
+                    .copied()
+                    .unwrap_or(FindingLifecycle::Open),
+            };
+            next.push(Entry { id, af, state });
+        }
+        for (_, mut e) in previous_by_id {
+            if !projection.zero_population
+                && content_audit_population_key(&e.af) == Some(projection.population_key.as_str())
+            {
+                e.state = FindingLifecycle::Fixed;
+            }
+            next.push(e);
+        }
+        sort_entries(&mut next);
+        self.entries = next;
+        self.reindex();
+    }
+
     /// Replace the Boris check findings with `report`'s; one that is gone
     /// from the newer report is fixed. `false` when `report` is not a
     /// check report (a usage error prints prose instead).
@@ -707,51 +760,43 @@ impl AuditModule {
         }
         out
     }
+}
 
-    fn policy_setup(&mut self) -> Vec<Intent> {
-        let status = match self.policy.status() {
-            Ok(status) => status,
-            Err(e) => {
-                return vec![Intent::outcome(format!(
-                    "content-audit policy state is unavailable: {e}"
-                ))];
-            }
-        };
-        let body = policy_explanation(&status, &collection_hints(&self.snap.pages));
-        let mut spec = DialogSpec::new(POLICY_SETUP, "Content-audit policy", DialogKind::Confirm)
-            .body(body)
-            .cancel("Close");
-        match status.state {
-            PolicyFileState::Absent => {
-                spec = spec
-                    .action("create", "Create empty starter policy", ActionTone::Primary)
-                    .action("import", "Import existing policy…", ActionTone::Ghost);
-            }
-            PolicyFileState::Present { .. } => {
-                spec = spec.action("open", "Open policy in editor", ActionTone::Primary);
-            }
-            PolicyFileState::NoWorkspace | PolicyFileState::Unusable { .. } => {}
-        }
-        vec![Intent::dialog(spec)]
+fn content_audit_population_key(af: &AuditFinding) -> Option<&str> {
+    af.finding
+        .evidence
+        .detail
+        .as_ref()?
+        .get("population")?
+        .get("key")?
+        .as_str()
+}
+
+fn preserve_content_audit_population(af: &mut AuditFinding, prior: &AuditFinding) {
+    let population = prior
+        .finding
+        .evidence
+        .detail
+        .as_ref()
+        .and_then(|detail| detail.get("population"))
+        .cloned();
+    if let (Some(population), Some(detail)) = (
+        population,
+        af.finding
+            .evidence
+            .detail
+            .as_mut()
+            .and_then(|v| v.as_object_mut()),
+    ) {
+        detail.insert("population".into(), population);
     }
+}
 
-    fn policy_write_result(
-        &mut self,
-        result: Result<PolicyStatus, String>,
-        verb: &str,
-    ) -> Vec<Intent> {
-        match result {
-            Ok(status) => vec![
-                Intent::outcome(format!(
-                    "{verb} {}; opening it for editing. The policy is local to this checkout.",
-                    status.path
-                )),
-                Intent::EditWorkspacePath(status.path),
-            ],
-            Err(e) => vec![Intent::outcome(format!(
-                "content-audit policy was not written: {e}"
-            ))],
-        }
+fn json_detail_text(detail: &serde_json::Value, key: &str) -> Option<String> {
+    match detail.get(key)? {
+        serde_json::Value::Null => None,
+        serde_json::Value::String(s) => Some(s.clone()),
+        value => serde_json::to_string(value).ok(),
     }
 }
 
@@ -899,7 +944,31 @@ impl Module for AuditModule {
         if let Some(fix) = &f.fix {
             lines.push(line("fix", fix.description.clone(), false));
         }
-        if e.af.pack == boris_check::PACK {
+        if e.af.pack == CONTENT_AUDIT_PACK {
+            lines.push(line(
+                "source",
+                "boris-content-audit report.v2.json (schema 2)".into(),
+                false,
+            ));
+            if let Some(detail) = &f.evidence.detail {
+                for (label, key) in [
+                    ("tool", "tool"),
+                    ("run", "run_id"),
+                    ("policy digest", "policy_digest"),
+                    ("scope", "scope"),
+                    ("lifecycle population", "population"),
+                    ("latest population", "latest_population"),
+                    ("staleness", "staleness"),
+                    ("delta basis", "delta_basis"),
+                    ("evidence", "evidence_path"),
+                    ("attribution", "attribution_detail"),
+                ] {
+                    if let Some(text) = json_detail_text(detail, key) {
+                        lines.push(line(label, text, false));
+                    }
+                }
+            }
+        } else if e.af.pack == boris_check::PACK {
             lines.push(line(
                 "source",
                 "Boris check (boris check --format json)".into(),
@@ -944,28 +1013,49 @@ impl Module for AuditModule {
                 AuthorityTier::NormativeSpec | AuthorityTier::EngineDocumented => Tone::Normal,
             },
         );
+        let mut fields = vec![
+            ("code".into(), f.code.clone()),
+            ("pack".into(), e.af.pack.clone()),
+            ("subject".into(), f.subject.stable.0.clone()),
+            ("target".into(), f.key.target_hash.to_hex()),
+            ("status".into(), format!("{:?}", f.status).to_lowercase()),
+            (
+                "lifecycle".into(),
+                if e.failed() {
+                    lifecycle_label(e.state)
+                } else {
+                    "not checked"
+                }
+                .into(),
+            ),
+            ("artifacts".into(), set),
+            ("ruleset".into(), rules),
+            ("packs".into(), DEFAULT_PACKS.join(", ")),
+            ("sidecar".into(), self.port.describe()),
+        ];
+        if e.af.pack == CONTENT_AUDIT_PACK
+            && let Some(detail) = &f.evidence.detail
+        {
+            for (label, key) in [
+                ("tool", "tool"),
+                ("run", "run_id"),
+                ("policy digest", "policy_digest"),
+                ("scope", "scope"),
+                ("lifecycle population", "population"),
+                ("latest population", "latest_population"),
+                ("staleness", "staleness"),
+                ("delta basis", "delta_basis"),
+                ("evidence", "evidence_path"),
+                ("attribution", "attribution_detail"),
+            ] {
+                if let Some(text) = json_detail_text(detail, key) {
+                    fields.push((label.into(), text));
+                }
+            }
+        }
         InspectorModel {
             badges: vec![authority, publish],
-            fields: vec![
-                ("code".into(), f.code.clone()),
-                ("pack".into(), e.af.pack.clone()),
-                ("subject".into(), f.subject.stable.0.clone()),
-                ("target".into(), f.key.target_hash.to_hex()),
-                ("status".into(), format!("{:?}", f.status).to_lowercase()),
-                (
-                    "lifecycle".into(),
-                    if e.failed() {
-                        lifecycle_label(e.state)
-                    } else {
-                        "not checked"
-                    }
-                    .into(),
-                ),
-                ("artifacts".into(), set),
-                ("ruleset".into(), rules),
-                ("packs".into(), DEFAULT_PACKS.join(", ")),
-                ("sidecar".into(), self.port.describe()),
-            ],
+            fields,
             diagnostics: vec![],
             lists: vec![("Evidence".into(), evidence)],
         }
@@ -1042,39 +1132,15 @@ impl CommandPort for AuditModule {
     }
 }
 
-impl DialogPort for AuditModule {
-    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
-        if command == POLICY_SETUP {
-            return match answer.action.as_deref() {
-                Some("create") => {
-                    let result = self.policy.create_starter();
-                    self.policy_write_result(result, "Created empty starter policy")
-                }
-                Some("import") => vec![Intent::Pick {
-                    id: POLICY_IMPORT.into(),
-                    pick: Pick::File(vec![FileFilter::new("JSON policy", &["json"])]),
-                }],
-                Some("open") => vec![Intent::EditWorkspacePath(POLICY_PATH.into())],
-                _ => Vec::new(),
-            };
-        }
-        if command == POLICY_IMPORT {
-            if !answer.is(crate::dialog::PATH) {
-                return Vec::new();
-            }
-            let Some(path) = answer.text(crate::dialog::PATH).map(PathBuf::from) else {
-                return vec![Intent::outcome("no policy file was selected")];
-            };
-            let result = self.policy.import(&path);
-            return self.policy_write_result(result, "Imported content-audit policy");
-        }
-        Vec::new()
-    }
-}
-
 impl LinkAuditEvidencePort for AuditModule {
     fn merge_link_audit(&mut self, run_id: &str, findings: &[LinkAuditEvidence]) {
         self.merge_link_audit(run_id, findings);
+    }
+}
+
+impl ContentAuditEvidencePort for AuditModule {
+    fn merge_content_audit(&mut self, evidence: ContentAuditEvidence) {
+        self.merge_content_audit(evidence);
     }
 }
 
@@ -1084,7 +1150,28 @@ impl RowReferencePort for AuditModule {
     }
 
     fn link(&self, key: &str) -> Option<Link> {
-        let s = &self.entry(key)?.af.finding.subject.stable.0;
+        let entry = self.entry(key)?;
+        let finding = &entry.af.finding;
+        let s = &finding.subject.stable.0;
+        if entry.af.pack == CONTENT_AUDIT_PACK {
+            if finding.subject.kind != NounKind::register(noun_kind::PAGE) {
+                return None;
+            }
+            let mut matches = self
+                .snap
+                .pages
+                .iter()
+                .filter(|p| p.explicit_id && p.id == *s);
+            let page = matches.next()?;
+            if matches.next().is_some() {
+                return None;
+            }
+            return Some(Link {
+                module: super::pages::ID,
+                key: page.path.clone(),
+                label: "Open source page".into(),
+            });
+        }
         let page = self
             .snap
             .pages

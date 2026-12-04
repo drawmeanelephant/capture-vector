@@ -54,7 +54,7 @@ pub struct ContentAuditPin {
 }
 
 pub const PINNED: ContentAuditPin = ContentAuditPin {
-    commit: "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216",
+    commit: "e19720429e13f799434d13c6b03f1047d8db3438",
     tool_id: "boris-content-audit/0.2.0",
     implementation_version: "0.2.0",
     build_info_format: "boris-content-audit-build-info",

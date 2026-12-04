@@ -6,10 +6,10 @@
 //! selects. The shell never downcasts a module or matches on its identity.
 
 use super::{
-    ActivationPort, CommandPort, DialogPort, EventIngestPort, ImportHandoffPort,
-    LinkAuditEvidencePort, Module, ModuleSpec, NounAttrProjectionPort, NounProjectionPort,
-    RailBadgePort, ReadingLinkPort, RowReferencePort, SelectionInputPort, SnapshotLoadPort,
-    StableNounProjectionPort, ViewportPort,
+    ActivationPort, CommandPort, ContentAuditEvidencePort, DialogPort, EventIngestPort,
+    ImportHandoffPort, LinkAuditEvidencePort, Module, ModuleSpec, NounAttrProjectionPort,
+    NounProjectionPort, RailBadgePort, ReadingLinkPort, RowReferencePort, SelectionInputPort,
+    SnapshotLoadPort, StableNounProjectionPort, ViewportPort,
 };
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -173,6 +173,12 @@ impl<T: LinkAuditEvidencePort> LinkAuditEvidencePort for Shared<T> {
     }
 }
 
+impl<T: ContentAuditEvidencePort> ContentAuditEvidencePort for Shared<T> {
+    fn merge_content_audit(&mut self, evidence: crate::modules::audit::ContentAuditEvidence) {
+        self.0.borrow_mut().merge_content_audit(evidence);
+    }
+}
+
 impl<T: RowReferencePort> RowReferencePort for Shared<T> {
     fn contains(&self, key: &str) -> bool {
         self.0.borrow().contains(key)
@@ -214,6 +220,7 @@ pub struct ModuleEntry {
     viewport: Option<Box<dyn ViewportPort>>,
     import_handoff: Option<Box<dyn ImportHandoffPort>>,
     link_audit_evidence: Option<Box<dyn LinkAuditEvidencePort>>,
+    content_audit_evidence: Option<Box<dyn ContentAuditEvidencePort>>,
     row_references: Option<Box<dyn RowReferencePort>>,
     reading_links: Option<Box<dyn ReadingLinkPort>>,
     rail_badge: Option<Box<dyn RailBadgePort>>,
@@ -280,6 +287,12 @@ impl ModuleEntry {
         self.link_audit_evidence.as_deref_mut()
     }
 
+    pub fn content_audit_evidence(
+        &mut self,
+    ) -> Option<&mut (dyn ContentAuditEvidencePort + 'static)> {
+        self.content_audit_evidence.as_deref_mut()
+    }
+
     pub fn row_references(&self) -> Option<&dyn RowReferencePort> {
         self.row_references.as_deref()
     }
@@ -323,6 +336,7 @@ impl<T: Module + 'static> ModuleRegistration<T> {
                 viewport: None,
                 import_handoff: None,
                 link_audit_evidence: None,
+                content_audit_evidence: None,
                 row_references: None,
                 reading_links: None,
                 rail_badge: None,
@@ -428,6 +442,14 @@ impl<T: Module + 'static> ModuleRegistration<T> {
         T: LinkAuditEvidencePort + 'static,
     {
         self.entry.link_audit_evidence = Some(Box::new(self.shared.clone()));
+        self
+    }
+
+    pub fn with_content_audit_evidence(mut self) -> Self
+    where
+        T: ContentAuditEvidencePort + 'static,
+    {
+        self.entry.content_audit_evidence = Some(Box::new(self.shared.clone()));
         self
     }
 

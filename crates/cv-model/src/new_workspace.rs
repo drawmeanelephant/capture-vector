@@ -90,7 +90,7 @@ impl WorkspaceCreation {
 
 /// Shell-level results from worker threads. Unlike `Inbound`, these
 /// outlive a project switch: they are about which project comes next.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum ShellNotice {
     /// What New workspace can offer; `Err` is why it is unavailable.
     Archetypes(Result<Archetypes, String>),
@@ -134,6 +134,12 @@ pub enum ShellNotice {
         workspace: PathBuf,
         run_id: String,
         findings: Vec<crate::modules::audit::LinkAuditEvidence>,
+    },
+    /// Decoded content-audit evidence from one finished run. Complete
+    /// report-producing runs merge into Audit; failed runs are a no-op there.
+    ContentAuditEvidence {
+        workspace: PathBuf,
+        evidence: crate::modules::audit::ContentAuditEvidence,
     },
 }
 
@@ -602,6 +608,22 @@ impl Workbench {
                         .and_then(|m| m.link_audit_evidence())
                 {
                     port.merge_link_audit(&run_id, &findings);
+                }
+            }
+            ShellNotice::ContentAuditEvidence {
+                workspace,
+                evidence,
+            } => {
+                if self.session.workspace.as_ref() != Some(&workspace) {
+                    return;
+                }
+                if let Some(i) = self.registry.index_of(crate::modules::audit::ID)
+                    && let Some(port) = self
+                        .registry
+                        .entry_mut(i)
+                        .and_then(|m| m.content_audit_evidence())
+                {
+                    port.merge_content_audit(evidence);
                 }
             }
             ShellNotice::ImportFinished {

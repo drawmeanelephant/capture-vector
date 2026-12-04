@@ -1,4 +1,7 @@
-use crate::module::PageRecord;
+use super::AuditModule;
+use crate::command::Intent;
+use crate::dialog::{ActionTone, DialogAnswer, DialogKind, DialogSpec, FileFilter, Pick};
+use crate::module::{DialogPort, PageRecord};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -178,4 +181,82 @@ pub fn policy_explanation(status: &PolicyStatus, hints: &PolicyCollectionHints) 
         ));
     }
     out
+}
+
+impl AuditModule {
+    pub(super) fn policy_setup(&mut self) -> Vec<Intent> {
+        let status = match self.policy.status() {
+            Ok(status) => status,
+            Err(e) => {
+                return vec![Intent::outcome(format!(
+                    "content-audit policy state is unavailable: {e}"
+                ))];
+            }
+        };
+        let body = policy_explanation(&status, &collection_hints(&self.snap.pages));
+        let mut spec = DialogSpec::new(POLICY_SETUP, "Content-audit policy", DialogKind::Confirm)
+            .body(body)
+            .cancel("Close");
+        match status.state {
+            PolicyFileState::Absent => {
+                spec = spec
+                    .action("create", "Create empty starter policy", ActionTone::Primary)
+                    .action("import", "Import existing policy…", ActionTone::Ghost);
+            }
+            PolicyFileState::Present { .. } => {
+                spec = spec.action("open", "Open policy in editor", ActionTone::Primary);
+            }
+            PolicyFileState::NoWorkspace | PolicyFileState::Unusable { .. } => {}
+        }
+        vec![Intent::dialog(spec)]
+    }
+
+    pub(super) fn policy_write_result(
+        &mut self,
+        result: Result<PolicyStatus, String>,
+        verb: &str,
+    ) -> Vec<Intent> {
+        match result {
+            Ok(status) => vec![
+                Intent::outcome(format!(
+                    "{verb} {}; opening it for editing. The policy is local to this checkout.",
+                    status.path
+                )),
+                Intent::EditWorkspacePath(status.path),
+            ],
+            Err(e) => vec![Intent::outcome(format!(
+                "content-audit policy was not written: {e}"
+            ))],
+        }
+    }
+}
+
+impl DialogPort for AuditModule {
+    fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
+        if command == POLICY_SETUP {
+            return match answer.action.as_deref() {
+                Some("create") => {
+                    let result = self.policy.create_starter();
+                    self.policy_write_result(result, "Created empty starter policy")
+                }
+                Some("import") => vec![Intent::Pick {
+                    id: POLICY_IMPORT.into(),
+                    pick: Pick::File(vec![FileFilter::new("JSON policy", &["json"])]),
+                }],
+                Some("open") => vec![Intent::EditWorkspacePath(POLICY_PATH.into())],
+                _ => Vec::new(),
+            };
+        }
+        if command == POLICY_IMPORT {
+            if !answer.is(crate::dialog::PATH) {
+                return Vec::new();
+            }
+            let Some(path) = answer.text(crate::dialog::PATH).map(PathBuf::from) else {
+                return vec![Intent::outcome("no policy file was selected")];
+            };
+            let result = self.policy.import(&path);
+            return self.policy_write_result(result, "Imported content-audit policy");
+        }
+        Vec::new()
+    }
 }
