@@ -383,6 +383,142 @@ fn additive_fields_and_unknown_vocabularies_decode_explicitly() {
     ));
 }
 
+#[test]
+fn schema_v2_required_nullable_keys_cannot_be_omitted() {
+    for key in [
+        "id",
+        "status",
+        "poetry_type",
+        "alignment",
+        "owner",
+        "coverage",
+    ] {
+        let bytes = mutate("clean", |v| {
+            v["records"][0].as_object_mut().unwrap().remove(key);
+        });
+        let err = ReportV2::decode(&bytes).unwrap_err();
+        assert!(
+            matches!(err, DecodeError::Json(ref e) if e.to_string().contains("missing field")),
+            "records[0].{key}: {err}"
+        );
+    }
+
+    for key in ["source_revision", "delta"] {
+        let bytes = mutate("clean", |v| {
+            v.as_object_mut().unwrap().remove(key);
+        });
+        let err = ReportV2::decode(&bytes).unwrap_err();
+        assert!(
+            matches!(err, DecodeError::Json(ref e) if e.to_string().contains("missing field")),
+            "{key}: {err}"
+        );
+    }
+
+    let missing_alignment_owner = mutate("clean", |v| {
+        v["alignment"]["records"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("owner");
+    });
+    assert!(matches!(
+        ReportV2::decode(&missing_alignment_owner),
+        Err(DecodeError::Json(_))
+    ));
+
+    let missing_delta_record_id = mutate("delta/result", |v| {
+        v["delta"]["changes"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("record_id");
+    });
+    assert!(matches!(
+        ReportV2::decode(&missing_delta_record_id),
+        Err(DecodeError::Json(_))
+    ));
+}
+
+#[test]
+fn schema_v2_coverage_shape_matches_record_kind() {
+    let source_without_coverage = mutate("clean", |v| {
+        let row = v["records"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|row| row["kind"] == "source")
+            .unwrap();
+        row["coverage"] = serde_json::Value::Null;
+    });
+    assert!(matches!(
+        ReportV2::decode(&source_without_coverage),
+        Err(DecodeError::InvalidV2Report(_))
+    ));
+
+    let poetry_with_coverage = mutate("clean", |v| {
+        let rows = v["records"].as_array_mut().unwrap();
+        let coverage = rows.iter().find(|row| row["kind"] == "source").unwrap()["coverage"].clone();
+        let row = rows.iter_mut().find(|row| row["kind"] == "poetry").unwrap();
+        row["coverage"] = coverage;
+    });
+    assert!(matches!(
+        ReportV2::decode(&poetry_with_coverage),
+        Err(DecodeError::InvalidV2Report(_))
+    ));
+
+    let other_with_coverage = mutate("zero-no-policy", |v| {
+        v["records"][0]["coverage"] = serde_json::json!([]);
+    });
+    assert!(matches!(
+        ReportV2::decode(&other_with_coverage),
+        Err(DecodeError::InvalidV2Report(_))
+    ));
+}
+
+#[test]
+fn dead_reference_is_not_a_per_record_alignment_status() {
+    let bytes = mutate("clean", |v| {
+        v["records"][0]["alignment"] = serde_json::json!("dead_reference");
+    });
+    let report = ReportV2::decode(&bytes).unwrap();
+    assert!(matches!(
+        report.records[0].alignment,
+        Some(AlignmentStatus::Unknown(ref s)) if s == "dead_reference"
+    ));
+
+    let bytes = mutate_v1("clean", |v| {
+        v["records"][0]["alignment"] = serde_json::json!("dead_reference");
+    });
+    let report = PreviousReport::decode(&bytes).unwrap();
+    assert!(matches!(
+        report.validate_for_delta(&identity_for(&report)),
+        Err(DeltaValidationError::MalformedPreviousReport(_))
+    ));
+}
+
+#[test]
+fn schema_v1_previous_report_rejects_record_counts_outside_upstream_integer_range() {
+    for key in [
+        "verse_units",
+        "placeholder_units",
+        "substantive_units",
+        "malformed_units",
+    ] {
+        let bytes = mutate_v1("clean", |v| {
+            v["records"][0][key] = serde_json::json!(9223372036854775808_u64);
+        });
+        let report = PreviousReport::decode(&bytes).unwrap();
+        assert!(matches!(
+            report.validate_for_delta(&identity_for(&report)),
+            Err(DeltaValidationError::MalformedPreviousReport(_))
+        ));
+    }
+
+    let boundary = mutate_v1("clean", |v| {
+        v["records"][0]["verse_units"] = serde_json::json!(i64::MAX);
+    });
+    let report = PreviousReport::decode(&boundary).unwrap();
+    report.validate_for_delta(&identity_for(&report)).unwrap();
+}
+
 fn identity_for(report: &PreviousReport) -> DeltaIdentity {
     DeltaIdentity {
         source_root_label: report.source_root_label.clone(),
@@ -416,12 +552,23 @@ fn schema_v1_previous_report_validates_delta_identity_and_strict_shape() {
     ));
 
     let mut reordered = report.clone();
-    reordered.collection_filter = vec!["beta".into(), "alpha".into(), "beta".into()];
+    reordered.collection_filter = vec!["beta".into(), "alpha".into()];
     let identity = DeltaIdentity {
         collection_filter: vec!["alpha".into(), "beta".into()],
         ..identity_for(&reordered)
     };
     reordered.validate_for_delta(&identity).unwrap();
+
+    let mut duplicated = report.clone();
+    duplicated.collection_filter = vec!["beta".into(), "alpha".into(), "beta".into()];
+    let identity = DeltaIdentity {
+        collection_filter: vec!["alpha".into(), "beta".into()],
+        ..identity_for(&duplicated)
+    };
+    assert!(matches!(
+        duplicated.validate_for_delta(&identity),
+        Err(DeltaValidationError::CollectionFilterMismatch { .. })
+    ));
 }
 
 #[test]

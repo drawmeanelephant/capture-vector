@@ -105,7 +105,6 @@ string_enum!(AlignmentStatus {
     MappingDisagreement => "mapping_disagreement",
     MissingTarget => "missing_target",
     MalformedRecord => "malformed_record",
-    DeadReference => "dead_reference",
 });
 
 string_enum!(EvidenceKind {
@@ -190,6 +189,8 @@ pub enum DecodeError {
         version: String,
         release_id: String,
     },
+    /// Schema-v2 input carries a combination the pinned emitter cannot write.
+    InvalidV2Report(String),
     /// Schema-v1 previous-report input lacks part of its strict shape.
     InvalidPreviousReport(String),
 }
@@ -226,6 +227,9 @@ impl std::fmt::Display for DecodeError {
                 f,
                 "{document} tool.release_id {release_id:?} does not match tool.version {version:?}"
             ),
+            Self::InvalidV2Report(detail) => {
+                write!(f, "schema-v2 report is malformed: {detail}")
+            }
             Self::InvalidPreviousReport(detail) => {
                 write!(f, "schema-v1 previous report is malformed: {detail}")
             }
@@ -280,6 +284,14 @@ fn decode_keyed<T: DeserializeOwned>(
 ) -> Result<T, DecodeError> {
     check_key(document, supported, bytes)?;
     Ok(serde_json::from_slice(bytes)?)
+}
+
+fn required_nullable<'de, D, T>(d: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<T>::deserialize(d)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -411,6 +423,7 @@ pub struct AlignmentCounts {
 pub struct AlignmentRecord {
     pub id: String,
     pub status: AlignmentStatus,
+    #[serde(deserialize_with = "required_nullable")]
     pub owner: Option<String>,
     #[serde(flatten)]
     pub extra: Extra,
@@ -481,13 +494,18 @@ pub struct MalformedUnitDetail {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RecordV2 {
+    #[serde(deserialize_with = "required_nullable")]
     pub id: Option<String>,
     pub kind: RecordKind,
     pub collection: String,
     pub source_path: String,
+    #[serde(deserialize_with = "required_nullable")]
     pub status: Option<String>,
+    #[serde(deserialize_with = "required_nullable")]
     pub poetry_type: Option<String>,
+    #[serde(deserialize_with = "required_nullable")]
     pub alignment: Option<AlignmentStatus>,
+    #[serde(deserialize_with = "required_nullable")]
     pub owner: Option<String>,
     pub evidence: Vec<EvidenceKind>,
     pub verse_units: u64,
@@ -496,6 +514,7 @@ pub struct RecordV2 {
     pub malformed_units: u64,
     pub malformed_unit_details: Vec<MalformedUnitDetail>,
     pub density_in_band: bool,
+    #[serde(deserialize_with = "required_nullable")]
     pub coverage: Option<Vec<CoverageForType>>,
     #[serde(flatten)]
     pub extra: Extra,
@@ -514,6 +533,7 @@ pub struct DeltaV2 {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeltaRowV2 {
     pub kind: DeltaKind,
+    #[serde(deserialize_with = "required_nullable")]
     pub record_id: Option<String>,
     pub source_path: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -537,6 +557,7 @@ pub struct ReportV2 {
     pub page_family: PageFamily,
     pub mode: AuditMode,
     pub source_root_label: String,
+    #[serde(deserialize_with = "required_nullable")]
     pub source_revision: Option<String>,
     pub policy_digest: String,
     pub collection_filter: Vec<String>,
@@ -552,6 +573,7 @@ pub struct ReportV2 {
     pub exceptions: Vec<ExceptionV2>,
     pub missing_coverage: Vec<MissingCoverage>,
     pub records: Vec<RecordV2>,
+    #[serde(deserialize_with = "required_nullable")]
     pub delta: Option<DeltaV2>,
     #[serde(flatten)]
     pub extra: Extra,
@@ -582,6 +604,20 @@ impl ReportV2 {
                 version: report.tool.version,
                 release_id: report.tool.release_id,
             });
+        }
+        for (index, record) in report.records.iter().enumerate() {
+            let invalid_coverage = match (&record.kind, record.coverage.is_some()) {
+                (RecordKind::Source, false) => Some("is null for a source row"),
+                (RecordKind::Poetry | RecordKind::Other, true) => {
+                    Some("is not null for a non-source row")
+                }
+                _ => None,
+            };
+            if let Some(detail) = invalid_coverage {
+                return Err(DecodeError::InvalidV2Report(format!(
+                    "records[{index}].coverage {detail}"
+                )));
+            }
         }
         Ok(report)
     }
@@ -813,9 +849,7 @@ impl PreviousReport {
         let mut found = self.collection_filter.clone();
         let mut wanted = expected.collection_filter.clone();
         found.sort();
-        found.dedup();
         wanted.sort();
-        wanted.dedup();
         if found != wanted {
             return Err(DeltaValidationError::CollectionFilterMismatch {
                 expected: wanted,
@@ -842,6 +876,18 @@ impl PreviousReport {
         }
         let mut paths = std::collections::BTreeSet::new();
         for (index, record) in self.records.iter().enumerate() {
+            for (field, value) in [
+                ("verse_units", record.verse_units),
+                ("placeholder_units", record.placeholder_units),
+                ("substantive_units", record.substantive_units),
+                ("malformed_units", record.malformed_units),
+            ] {
+                if value > i64::MAX as u64 {
+                    return Err(DeltaValidationError::MalformedPreviousReport(format!(
+                        "records[{index}].{field} is outside the upstream JSON integer range"
+                    )));
+                }
+            }
             if record.kind.is_unknown() {
                 return Err(DeltaValidationError::MalformedPreviousReport(format!(
                     "records[{index}].kind is outside the schema-v1 vocabulary"
