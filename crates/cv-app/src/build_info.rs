@@ -74,8 +74,8 @@ mod tests {
             v["version"],
             format!("cv-app/{}", env!("CARGO_PKG_VERSION"))
         );
-        assert_eq!(v["enginePin"]["version"], "boris/2026.11.0");
-        assert_eq!(v["enginePin"]["vcsRevision"], "f35954e");
+        assert_eq!(v["enginePin"]["version"], "boris/2026.12.0");
+        assert_eq!(v["enginePin"]["vcsRevision"], "ebe3ddc");
         assert_eq!(v["engine"]["error"], "no boris");
         assert_eq!(v["vcsRevision"], VCS_REVISION);
     }
@@ -92,13 +92,13 @@ mod tests {
         let id = EngineIdentity {
             source: EngineSource::Bundled,
             path: "engines/boris".into(),
-            version: "boris/2026.11.0".into(),
-            vcs_revision: "f35954e".into(),
+            version: "boris/2026.12.0".into(),
+            vcs_revision: "ebe3ddc".into(),
             build_info_raw: String::new(),
         };
         let v = report(Ok(&id));
         assert_eq!(v["engine"]["source"], "Bundled");
         assert_eq!(v["engine"]["path"], "engines/boris");
-        assert_eq!(v["engine"]["vcsRevision"], "f35954e");
+        assert_eq!(v["engine"]["vcsRevision"], "ebe3ddc");
     }
 }

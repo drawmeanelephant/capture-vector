@@ -33,7 +33,7 @@ fn caused(mut env: Envelope, cause: &Envelope) -> Envelope {
 fn hello() -> EngineEvent {
     EngineEvent::WatchSessionStarted {
         schema: 1,
-        compiler: "boris/2026.11.0".into(),
+        compiler: "boris/2026.12.0".into(),
     }
 }
 
@@ -57,9 +57,9 @@ fn located(path: &str) -> EngineState {
     EngineState::Located(Located {
         source: EngineSource::Path,
         path: path.into(),
-        version: "boris/2026.11.0".into(),
-        vcs_revision: "f35954e".into(),
-        build_info_raw: r#"{"format":"boris-build-info","version":"boris/2026.11.0","vcsRevision":"f35954e","signingToken":"leak"}"#.into(),
+        version: "boris/2026.12.0".into(),
+        vcs_revision: "ebe3ddc".into(),
+        build_info_raw: r#"{"format":"boris-build-info","version":"boris/2026.12.0","vcsRevision":"ebe3ddc","signingToken":"leak"}"#.into(),
     })
 }
 
@@ -296,8 +296,8 @@ fn a_located_engine_shows_its_path_source_and_build_info() {
     let m = module(Facts {
         engine: located("/opt/boris/bin/boris"),
         pin: Pin {
-            version: "boris/2026.11.0".into(),
-            vcs_revision: "f35954e".into(),
+            version: "boris/2026.12.0".into(),
+            vcs_revision: "ebe3ddc".into(),
         },
         candidates: vec![(EngineSource::Path, "/opt/boris/bin/boris".into())],
         ..Facts::default()
@@ -334,8 +334,8 @@ fn a_version_mismatch_names_what_was_found_and_the_pin() {
             found_vcs: Some("ce40d78".into()),
         },
         pin: Pin {
-            version: "boris/2026.11.0".into(),
-            vcs_revision: "f35954e".into(),
+            version: "boris/2026.12.0".into(),
+            vcs_revision: "ebe3ddc".into(),
         },
         ..Facts::default()
     });
@@ -347,7 +347,7 @@ fn a_version_mismatch_names_what_was_found_and_the_pin() {
         status
             .lines
             .iter()
-            .any(|l| l.text == "boris/2026.11.0 @ f35954e")
+            .any(|l| l.text == "boris/2026.12.0 @ ebe3ddc")
     );
     let pin = r.iter().find(|r| r.key == "engine.pin").unwrap();
     assert_eq!(pin.badge, Some(Chip::new("differs", Tone::Warn)));
@@ -662,7 +662,7 @@ fn the_support_bundle_leaves_out_paths_env_values_and_secret_fields() {
     assert_eq!(v["engine"]["binary"], "boris");
     assert_eq!(v["engine"]["source"], "Path");
     assert_eq!(v["engine"]["candidatesSearched"], 2);
-    assert_eq!(v["engine"]["buildInfo"]["vcsRevision"], "f35954e");
+    assert_eq!(v["engine"]["buildInfo"]["vcsRevision"], "ebe3ddc");
     assert_eq!(v["lab"]["state"], "located");
     assert_eq!(v["lab"]["binary"], "boris-migration-lab");
     assert_eq!(v["lab"]["source"], "CV_MIGRATION_LAB_BIN");

@@ -278,7 +278,7 @@ mod tests {
             assert!(super::host_relative("com1.html").is_err());
             assert!(super::host_relative("lpt9").is_err());
             assert!(super::host_relative("con").is_err());
-            // Real Boris 2026.11.0 emitted shapes, reviewer-verified.
+            // Real Boris 2026.12.0 emitted shapes, reviewer-verified.
             assert!(super::host_relative("COM\u{b9}.html").is_err());
             assert!(super::host_relative("dot./page.html").is_err());
             assert!(super::host_relative("NUL .txt").is_err());

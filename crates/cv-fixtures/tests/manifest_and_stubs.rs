@@ -22,7 +22,7 @@ tool_id = "boris-migration-lab/0.8.1"
 fn manifest_with_lab(lab_table: &str) -> String {
     format!(
         r#"schema_version = 1
-engine_version = "boris/2026.11.0"
+engine_version = "boris/2026.12.0"
 capture_command = "test"
 captured = "2026-11-28T00:00:00Z"
 
@@ -71,7 +71,7 @@ fn parse_content_audit(
 ) -> Result<cv_fixtures::manifest::ContentAuditPin, String> {
     let raw = format!(
         r#"schema_version = 1
-engine_version = "boris/2026.11.0"
+engine_version = "boris/2026.12.0"
 capture_command = "test"
 captured = "2026-11-28T00:00:00Z"
 

@@ -52,7 +52,7 @@ fn fake_boris() -> (tempfile::TempDir, PathBuf) {
     write(&dir.path().join("verbs/build/exit-code.txt"), b"0");
     write(
         &dir.path().join("watch.ndjson"),
-        b"{\"event\":\"hello\",\"watch_events_schema\":1,\"compiler\":\"boris/2026.11.0\"}\n",
+        b"{\"event\":\"hello\",\"watch_events_schema\":1,\"compiler\":\"boris/2026.12.0\"}\n",
     );
     write(&dir.path().join("watch-hold"), b"");
     (dir, bin)
@@ -347,7 +347,7 @@ fn r11_outcome_replay_cannot_jump_a_causally_earlier_live_watch_build() {
     // will emit a successful initial build before the held validate exits.
     write(
         &boris_dir.path().join("watch.ndjson"),
-        br#"{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}
+        br#"{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}
 {"event":"build-started","phase":"initial","mode":"html","targets":["default"]}
 {"event":"build-succeeded","phase":"initial","mode":"html","targets":["default"],"pages_written":77,"duration_ms":4}
 "#,

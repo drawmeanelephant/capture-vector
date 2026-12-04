@@ -71,7 +71,7 @@ fn rebuild_bursts_coalesce_without_dropping_events() {
             0,
             EngineEvent::WatchSessionStarted {
                 schema: 1,
-                compiler: "boris/2026.11.0".into(),
+                compiler: "boris/2026.12.0".into(),
             },
         ),
     );
@@ -290,7 +290,7 @@ fn index_of_key_matches_the_row_scan_newest_first() {
         0,
         EngineEvent::WatchSessionStarted {
             schema: 1,
-            compiler: "boris/2026.11.0".into(),
+            compiler: "boris/2026.12.0".into(),
         },
     ));
     m.ingest(&failed(1, BuildPhase::Initial, vec![diag("E1", "a.md", 1)]));

@@ -303,6 +303,20 @@ support. Fixtures re-captured: same exit matrix, watch hello now
 1.99.1; Lavapipe = canonical PNG rasterizer; signature-graph (nostr/
 atproto signing surface) approved — secrets stdin-only per spec.
 
+## 2026-12-04 update — Boris pin moved to calver 2026.12.0
+
+Capture Vector pins **2026.12.0** (vcs `ebe3ddc`, tag `v2026.12.0`, built
+with zig 0.17.x). The product-version policy is unchanged: the exact pin is
+provenance/recency evidence, while schema-bearing Boris contracts remain the
+compatibility surface. Base IR remains `0.2.0`; the upstream release adds
+read-only `boris scan`, changes init's success guidance to runnable
+profile-driven commands, and advances Boris's embedded Oliver for a Cooklang
+braced-name parse fix. Fixtures were regenerated from the real pinned engine:
+capture, IR, editor, research, migration-lab, CLI-contract,
+authority-oracle, and UI tree/layout scene goldens. The content-audit tool's independent
+`boris_grammar_pin` remains `v2026.11.0`; frontmatter and identity grammar
+did not change in this Boris release.
+
 ## 2026-12-03 update — Boris pin moved to calver 2026.11.0
 
 Mission decision ratified: Boris now uses `year.month.release`; Capture Vector

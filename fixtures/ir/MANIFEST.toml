@@ -1,7 +1,7 @@
 schema_version = 1
-engine_version = 'boris/2026.11.0'
+engine_version = 'boris/2026.12.0'
 capture_command = "scripts/capture-ir-fixtures.sh"
-captured = "2026-12-03T15:32:30Z"
+captured = "2026-12-04T15:09:14Z"
 
 "captures/broken-duplicate-id/exit-code.txt" = "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
 "captures/broken-duplicate-id/stderr.txt" = "2ee0eb5eb496a1039cda3f9f4bc5c8ada41c09d0897d78f25e2b03ab52ec8357"

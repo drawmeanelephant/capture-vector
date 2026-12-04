@@ -37,7 +37,7 @@ fn forge_approved_grant(root: &Path, run: &StableId, plan: &SealedPlan, cfg: &Ta
         plan_hash: plan.hash().unwrap(),
         target_cfg_hash: hash_json(cfg).unwrap(),
         ruleset_hash: Rules::ok().hash(),
-        boris_version: "boris/2026.11.0".into(),
+        boris_version: "boris/2026.12.0".into(),
     };
     let mut journal = Journal::open(root).unwrap();
     journal

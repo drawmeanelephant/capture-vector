@@ -123,7 +123,7 @@ fn watch_started(id: &str, seq: u64) -> Envelope {
         seq,
         AppEvent::Engine(EngineEvent::WatchSessionStarted {
             schema: 1,
-            compiler: "boris/2026.11.0".into(),
+            compiler: "boris/2026.12.0".into(),
         }),
     )
 }

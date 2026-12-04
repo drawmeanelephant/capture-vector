@@ -69,7 +69,7 @@ fn fake() -> (tempfile::TempDir, std::path::PathBuf) {
         .lines()
         .find(|l| l.trim_start().starts_with('{'))
         .unwrap();
-    std::fs::write(dir.path().join("version.txt"), "boris/2026.11.0").unwrap();
+    std::fs::write(dir.path().join("version.txt"), "boris/2026.12.0").unwrap();
     std::fs::write(dir.path().join("build-info.txt"), build_info).unwrap();
     let c = cv_fixtures::corpus("happy");
     std::fs::write(
@@ -469,7 +469,7 @@ fn external_rename_after_identity_pinning_preserves_selection_backlinks_and_snoo
     let snap = cv_app::snapshot::workspace_snapshot(
         ws.path(),
         "dist",
-        Some("boris/2026.11.0".into()),
+        Some("boris/2026.12.0".into()),
         epoch,
     );
     wb.load_snapshot(&snap);

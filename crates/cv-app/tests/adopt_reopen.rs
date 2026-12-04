@@ -78,7 +78,7 @@ fn fake_boris_holding_watch_with_version_delay(
     write(&dir.path().join("verbs/build/exit-code.txt"), b"0");
     write(
         &dir.path().join("watch.ndjson"),
-        b"{\"event\":\"hello\",\"watch_events_schema\":1,\"compiler\":\"boris/2026.11.0\"}\n",
+        b"{\"event\":\"hello\",\"watch_events_schema\":1,\"compiler\":\"boris/2026.12.0\"}\n",
     );
     if hold {
         write(&dir.path().join("watch-hold"), b"");

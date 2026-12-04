@@ -65,7 +65,7 @@ mod tests {
             plan_hash: Hash::from_hex(&"cc".repeat(32)).unwrap(),
             target_cfg_hash: Hash::from_hex(&"dd".repeat(32)).unwrap(),
             ruleset_hash: Hash::from_hex(&"ee".repeat(32)).unwrap(),
-            boris_version: "boris/2026.11.0".into(),
+            boris_version: "boris/2026.12.0".into(),
         };
         assert!(g.seals(
             &Hash::from_hex(&"aa".repeat(32)).unwrap(),

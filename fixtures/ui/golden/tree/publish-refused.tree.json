@@ -2748,7 +2748,7 @@
     },
     {
       "color": "#e6e9efff",
-      "help": "096bfaf851ab5b2e0c4bf4ef205ec5ac3c22079833bb055e09ff87f024163226",
+      "help": "12095501ad89c4427a462beb4091db037091cf45dabf52560d3eed7478bb942b",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-ruleset/field-ruleset-head/#1",
       "rect": [
@@ -2758,7 +2758,7 @@
         13.8
       ],
       "role": "text",
-      "text": "096bfaf851ab5b2e0c4bf4ef205ec5ac3c22079833bb055e09ff87f024163226"
+      "text": "12095501ad89c4427a462beb4091db037091cf45dabf52560d3eed7478bb942b"
     },
     {
       "help": "Show the full ruleset value",
@@ -2823,7 +2823,7 @@
         13.8
       ],
       "role": "text",
-      "text": "boris/2026.11.0"
+      "text": "boris/2026.12.0"
     },
     {
       "key": "field-approved",
@@ -3466,7 +3466,7 @@
       "rect": [
         8.0,
         780.0,
-        107.4,
+        109.6,
         18.0
       ],
       "role": "button"
@@ -3492,11 +3492,11 @@
       "rect": [
         28.0,
         782.1,
-        79.4,
+        81.6,
         13.8
       ],
       "role": "text",
-      "text": "boris/2026.11.0"
+      "text": "boris/2026.12.0"
     },
     {
       "key": "status-1",
@@ -3504,7 +3504,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1",
       "rect": [
-        124.1,
+        126.3,
         780.5,
         51.4,
         17.0
@@ -3518,7 +3518,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.27",
       "rect": [
-        127.4,
+        129.6,
         782.1,
         6.9,
         13.8
@@ -3532,7 +3532,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.2",
       "rect": [
-        134.3,
+        136.5,
         782.1,
         2.9,
         13.8
@@ -3546,7 +3546,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.3",
       "rect": [
-        137.3,
+        139.5,
         782.1,
         6.3,
         13.8
@@ -3560,7 +3560,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.4",
       "rect": [
-        143.5,
+        145.7,
         782.1,
         6.1,
         13.8
@@ -3574,7 +3574,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.5",
       "rect": [
-        149.6,
+        151.8,
         782.1,
         6.5,
         13.8
@@ -3588,7 +3588,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.6",
       "rect": [
-        156.1,
+        158.3,
         782.1,
         6.6,
         13.8
@@ -3602,7 +3602,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.7",
       "rect": [
-        162.7,
+        164.9,
         782.1,
         3.7,
         13.8
@@ -3616,7 +3616,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-1/status-1.8",
       "rect": [
-        166.3,
+        168.6,
         782.1,
         5.9,
         13.8
@@ -3631,7 +3631,7 @@
       "path": "shell/status/status-2",
       "radius": 2.0,
       "rect": [
-        184.3,
+        186.5,
         782.1,
         52.1,
         13.8
@@ -3643,7 +3643,7 @@
       "opacity": 1.0,
       "path": "shell/status/status-2/#0",
       "rect": [
-        190.3,
+        192.5,
         782.1,
         40.1,
         13.8
@@ -3655,9 +3655,9 @@
       "opacity": 1.0,
       "path": "shell/status/#3",
       "rect": [
-        248.4,
+        250.6,
         789.0,
-        848.5,
+        846.2,
         0.0
       ],
       "role": "group"

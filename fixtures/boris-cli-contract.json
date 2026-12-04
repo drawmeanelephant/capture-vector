@@ -2,8 +2,8 @@
   "format": "cv-boris-cli-contract",
   "schema_version": 1,
   "engine": {
-    "version": "boris/2026.11.0",
-    "vcs_revision": "f35954e"
+    "version": "boris/2026.12.0",
+    "vcs_revision": "ebe3ddc"
   },
   "workspace": "fixtures/corpus-src/happy, copied fresh per shape",
   "canonical_values": {
@@ -72,7 +72,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "{\n  \"format\": \"boris-documentation-intelligence\",\n  \"schemaVersion\": \"0.2.0\",\n  \"compiler\": \"boris/2026.11.0\",\n  \"input\": \"content\",\n  \"summary\": {"
+        "stderr_excerpt": "{\n  \"format\": \"boris-documentation-intelligence\",\n  \"schemaVersion\": \"0.2.0\",\n  \"compiler\": \"boris/2026.12.0\",\n  \"input\": \"content\",\n  \"summary\": {"
       }
     },
     {
@@ -128,7 +128,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "{\n  \"format\": \"boris-documentation-intelligence\",\n  \"schemaVersion\": \"0.2.0\",\n  \"compiler\": \"boris/2026.11.0\",\n  \"input\": \"content\",\n  \"summary\": {"
+        "stderr_excerpt": "{\n  \"format\": \"boris-documentation-intelligence\",\n  \"schemaVersion\": \"0.2.0\",\n  \"compiler\": \"boris/2026.12.0\",\n  \"input\": \"content\",\n  \"summary\": {"
       }
     },
     {
@@ -635,9 +635,9 @@
       "observed": {
         "exit_code": 2,
         "exit_class": "usage-error",
-        "error_line": "error: --profile HTML target 'public' declares name not selected by this build; --profile does not execute HTML targets (pass matching CLI flags)",
+        "error_line": "error: --profile HTML target 'public' declares name that conflicts with the selected configuration. Explicit HTML selectors control this build.",
         "stdout_excerpt": "",
-        "stderr_excerpt": "error: --profile HTML target 'public' declares name not selected by this build; --profile does not execute HTML targets (pass matching CLI flags)"
+        "stderr_excerpt": "error: --profile HTML target 'public' declares name that conflicts with the selected configuration. Explicit HTML selectors control this build.\n  Try: boris build --profile boris.json"
       }
     },
     {
@@ -656,9 +656,9 @@
       "observed": {
         "exit_code": 2,
         "exit_class": "usage-error",
-        "error_line": "error: --profile HTML target 'public' declares output not selected by this build; --profile does not execute HTML targets (pass matching CLI flags)",
+        "error_line": "error: --profile HTML target 'public' declares output that conflicts with the selected configuration. Explicit HTML selectors control this build.",
         "stdout_excerpt": "",
-        "stderr_excerpt": "error: --profile HTML target 'public' declares output not selected by this build; --profile does not execute HTML targets (pass matching CLI flags)"
+        "stderr_excerpt": "error: --profile HTML target 'public' declares output that conflicts with the selected configuration. Explicit HTML selectors control this build.\n  Try: boris build --profile boris.json"
       }
     },
     {
@@ -677,9 +677,9 @@
       "observed": {
         "exit_code": 2,
         "exit_class": "usage-error",
-        "error_line": "error: --profile declares Standard.site or enabled Nostr metadata not selected by this build; --profile does not execute publication targets or editions",
+        "error_line": "error: --profile conflicts with the selected configuration on Standard.site or enabled Nostr metadata. Explicit HTML selectors control this build.",
         "stdout_excerpt": "",
-        "stderr_excerpt": "error: --profile declares Standard.site or enabled Nostr metadata not selected by this build; --profile does not execute publication targets or editions"
+        "stderr_excerpt": "error: --profile conflicts with the selected configuration on Standard.site or enabled Nostr metadata. Explicit HTML selectors control this build.\n  Try: boris build --profile boris.json"
       }
     },
     {

@@ -384,7 +384,7 @@ fn delayed_recovery_does_not_stop_a_replacement_watch() {
         &bin,
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}' >&2; sleep 30;;
 build) echo build >> attempts; exit 0;;
 *) exit 2;;
 esac
@@ -781,29 +781,29 @@ fn gate_failures_map_to_disclosed_states() {
         source_kind: EngineSource::Path,
         found: "boris/0.8.2".into(),
         found_vcs: None,
-        expected: "boris/2026.11.0",
-        expected_vcs: "f35954e",
+        expected: "boris/2026.12.0",
+        expected_vcs: "ebe3ddc",
     };
     assert_eq!(
         degraded_reason(&mismatch),
         DegradedReason::EngineVersionMismatch {
             found: "0.8.2".into(),
-            want: "2026.11.0".into()
+            want: "2026.12.0".into()
         }
     );
     let wrong_build = EngineError::VersionMismatch {
         path: "b".into(),
         source_kind: EngineSource::Path,
-        found: "boris/2026.11.0".into(),
+        found: "boris/2026.12.0".into(),
         found_vcs: Some(String::new()),
-        expected: "boris/2026.11.0",
-        expected_vcs: "f35954e",
+        expected: "boris/2026.12.0",
+        expected_vcs: "ebe3ddc",
     };
     assert_eq!(
         degraded_reason(&wrong_build),
         DegradedReason::EngineVersionMismatch {
-            found: "2026.11.0 (vcs none)".into(),
-            want: "2026.11.0 (vcs f35954e)".into()
+            found: "2026.12.0 (vcs none)".into(),
+            want: "2026.12.0 (vcs ebe3ddc)".into()
         }
     );
     let missing = EngineError::NotFound { searched: vec![] };
@@ -861,7 +861,7 @@ fn a_seat_taking_gate_restores_the_watch_it_stopped() {
         &bin,
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}' >&2; sleep 30;;
 validate) exit 0;;
 build) exit 0;;
 *) exit 2;;
@@ -935,7 +935,7 @@ fn an_already_live_watch_is_not_disclosed_as_dead() {
         &bin,
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}' >&2; sleep 30;;
 *) exit 2;;
 esac
 "#,
@@ -983,7 +983,7 @@ fn restore_watch_is_a_noop_when_the_watch_survived() {
         &bin,
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}' >&2; sleep 30;;
 validate) exit 0;;
 *) exit 2;;
 esac
@@ -1028,7 +1028,7 @@ fn a_mutation_batch_runs_with_the_watch_paused_and_restored() {
         &bin,
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}' >&2; sleep 30;;
 validate) exit 0;;
 build) exit 0;;
 *) exit 2;;
@@ -1098,7 +1098,7 @@ fn a_refused_mutation_batch_still_restores_the_watch() {
         &bin,
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}' >&2; sleep 30;;
 *) exit 2;;
 esac
 "#,
@@ -1150,7 +1150,7 @@ fn a_panicking_batch_still_restores_the_watch_and_the_scheduler_survives() {
         &bin,
         r#"#!/bin/sh
 case "$1" in
-watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.11.0"}' >&2; sleep 30;;
+watch) echo '{"event":"hello","watch_events_schema":1,"compiler":"boris/2026.12.0"}' >&2; sleep 30;;
 validate) exit 0;;
 *) exit 2;;
 esac

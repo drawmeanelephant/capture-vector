@@ -58,7 +58,7 @@ fn lab_captures_record_the_pinned_lab() {
     assert_eq!(cap.capture_root, CAPTURE_ROOT);
     assert_eq!(cap.capture_command, "scripts/capture-lab-fixtures.sh");
     let boris: serde_json::Value = serde_json::from_str(&cap.boris_build_info).unwrap();
-    assert_eq!(boris["version"], "boris/2026.11.0");
+    assert_eq!(boris["version"], "boris/2026.12.0");
     assert_eq!(StubLab::new().tool_id(), pin.tool_id);
 }
 

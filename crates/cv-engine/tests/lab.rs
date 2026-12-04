@@ -94,7 +94,7 @@ fn located_on_path_and_gated_on_the_pinned_tool_id() {
 
 #[test]
 fn another_tool_id_is_a_typed_mismatch() {
-    for found in ["boris-migration-lab/0.8.0", "boris/2026.11.0", ""] {
+    for found in ["boris-migration-lab/0.8.0", "boris/2026.12.0", ""] {
         let fake = FakeLab::new(found);
         match lab::gate(EngineSource::Bundled, &fake.bin, fake.dir.path(), PINNED) {
             Err(LabError::VersionMismatch {

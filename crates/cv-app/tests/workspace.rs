@@ -575,7 +575,7 @@ fn version_mismatch_is_disclosed_not_booted() {
         wb.app.degraded,
         Some(DegradedReason::EngineVersionMismatch {
             found: "0.8.2".into(),
-            want: "2026.11.0".into()
+            want: "2026.12.0".into()
         })
     );
     assert_eq!(wb.app.engine, None, "no watch session on a failed gate");
@@ -594,7 +594,7 @@ fn gated_engine_drives_activity_from_the_live_watch() {
     let mut wb = init();
     open(&mut wb, ws.path(), &fake.env(cfg.path()));
     wait_for(&mut wb, "watch handshake", |wb| {
-        wb.app.engine.as_deref() == Some("boris/2026.11.0")
+        wb.app.engine.as_deref() == Some("boris/2026.12.0")
     });
     wait_for(&mut wb, "live diagnostics", |wb| {
         module_len(wb, "activity", Some("diagnostics")) > 0
@@ -609,16 +609,16 @@ fn gated_engine_drives_activity_from_the_live_watch() {
     );
     assert!(module_len(&wb, "pages", None) > 0);
     assert!(
-        wb.chrome.status.contains("boris/2026.11.0"),
+        wb.chrome.status.contains("boris/2026.12.0"),
         "{}",
         wb.chrome.status
     );
     let status = doctor_row(&wb, "engine", "engine.status");
-    assert_eq!(status.title, "boris/2026.11.0", "{status:?}");
+    assert_eq!(status.title, "boris/2026.12.0", "{status:?}");
     assert!(module_len(&wb, "doctor", Some("probe")) > 1, "probe facts");
     assert_eq!(
         doctor_row(&wb, "watch", "watch.handshake").detail,
-        "boris/2026.11.0"
+        "boris/2026.12.0"
     );
 }
 
@@ -837,7 +837,7 @@ fn live_boris_workspace_boot() {
     let mut wb = init();
     open(&mut wb, ws.path(), &env);
     wait_for(&mut wb, "watch handshake", |wb| {
-        wb.app.engine.as_deref() == Some("boris/2026.11.0")
+        wb.app.engine.as_deref() == Some("boris/2026.12.0")
     });
     wait_for(&mut wb, "live diagnostics", |wb| {
         module_len(wb, "activity", Some("diagnostics")) > 0
@@ -1169,6 +1169,6 @@ fn restart_watch_reopens_the_workspace_and_a_new_watch_comes_up() {
     std::fs::remove_file(fake.dir.path().join("watch-exit.txt")).unwrap();
     open(&mut wb, &root, &env);
     wait_for(&mut wb, "new watch handshake", |wb| {
-        wb.app.degraded.is_none() && wb.app.engine.as_deref() == Some("boris/2026.11.0")
+        wb.app.degraded.is_none() && wb.app.engine.as_deref() == Some("boris/2026.12.0")
     });
 }

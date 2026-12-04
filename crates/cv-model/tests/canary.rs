@@ -43,7 +43,7 @@ fn happy_session_wakes_commits_and_renders() {
     );
     assert!(wb.drain());
     assert!(!wb.drain(), "drain is idle once empty");
-    assert_eq!(wb.app.engine.as_deref(), Some("boris/2026.11.0"));
+    assert_eq!(wb.app.engine.as_deref(), Some("boris/2026.12.0"));
     assert_eq!(wb.app.degraded, None);
     assert_eq!(wb.app.committed, 3, "hello + initial + rebuild");
     assert_eq!(wb.list_len() as u64, wb.app.committed);
@@ -158,7 +158,7 @@ fn demo_exercises_every_degraded_state() {
             "demo.degrade.version-mismatch",
             DegradedReason::EngineVersionMismatch {
                 found: "0.8.2".into(),
-                want: "2026.11.0".into(),
+                want: "2026.12.0".into(),
             },
         ),
         ("demo.degrade.watch-dead", DegradedReason::WatchDead),

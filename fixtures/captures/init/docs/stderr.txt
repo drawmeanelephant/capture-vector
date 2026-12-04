@@ -9,9 +9,14 @@ ok: initialized a Boris site in site
 
 verified: starter compiled 3 page(s)
 
-next steps:
-  boris --input content --html-dir dist --theme themes/boris     build the site
-  boris check                                                    graph-health report
+Build from this directory:
+  boris build --profile site/boris.json
+
+HTML preflight from the same directory:
+  boris validate --profile site/boris.json
+
+More commands inside the site directory with Boris on PATH:
+  boris check                                                    analyze the graph
   boris impact guides/getting-started                            dependency impact report
   boris --context --quiet                                        AI Context Bundle
   boris plan --profile boris.json                                inspect the plan

@@ -32,7 +32,7 @@ fn grant() -> PreflightGrant {
         plan_hash: Hash([3; 32]),
         target_cfg_hash: Hash([4; 32]),
         ruleset_hash: Hash([5; 32]),
-        boris_version: "boris/2026.11.0".into(),
+        boris_version: "boris/2026.12.0".into(),
     }
 }
 
@@ -184,7 +184,7 @@ fn inspector_exposes_the_sealed_grant_and_the_runs_evidence() {
     let ins = m.inspector("run-0");
     let f = |k: &str| ins.fields.iter().find(|(n, _)| n == k).unwrap().1.clone();
     assert_eq!(f("plan"), Hash([3; 32]).to_hex());
-    assert_eq!(f("boris"), "boris/2026.11.0");
+    assert_eq!(f("boris"), "boris/2026.12.0");
     assert_eq!(f("destination"), "deployed");
     let list = |t: &str| ins.lists.iter().find(|(n, _)| n == t).unwrap().1.clone();
     assert_eq!(
@@ -523,7 +523,7 @@ fn approval_confirms_the_sealed_hashes_file_count_and_advisory_findings() {
         "{body}"
     );
     assert!(body.contains(&format!("plan: {}…", &Hash([3; 32]).to_hex()[..16])));
-    assert!(body.contains("boris: boris/2026.11.0"));
+    assert!(body.contains("boris: boris/2026.12.0"));
     assert!(body.contains("advisory · SEO-META-DESCRIPTION on index · heuristic"));
     assert!(body.contains("never block"));
     assert!(

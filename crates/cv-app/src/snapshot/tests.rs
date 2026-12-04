@@ -25,7 +25,7 @@ fn unclosed_fence_is_no_frontmatter() {
     assert_eq!(p.id, "a");
 }
 
-/// Frontmatter `id` spelling conformance, probed against Boris 2026.11.0
+/// Frontmatter `id` spelling conformance, probed against Boris 2026.12.0
 /// (`zig-out/bin/boris validate`) as the authoritative oracle in
 /// November 2026: every spelling variant Boris accepts binds exactly as
 /// the scanner reads it, and every spelling the scanner reads

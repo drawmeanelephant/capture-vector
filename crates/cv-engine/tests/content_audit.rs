@@ -201,7 +201,7 @@ fn located_on_path_and_gated_with_build_info_as_evidence_only() {
 
 #[test]
 fn wrong_version_tool_ids_are_typed_mismatches() {
-    for found in ["boris-content-audit/0.1.0", "boris/2026.11.0", ""] {
+    for found in ["boris-content-audit/0.1.0", "boris/2026.12.0", ""] {
         let fake = FakeAudit::new(found);
         match content_audit::gate(EngineSource::Bundled, &fake.bin, fake.dir.path(), PINNED) {
             Err(AuditError::VersionMismatch {

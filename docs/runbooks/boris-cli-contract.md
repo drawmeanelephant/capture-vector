@@ -17,7 +17,7 @@ flags, their order, the exit code, and the first error line are the contract.
 
 ## Run the black-box probe
 
-1. Build or locate Boris 2026.11.0 at vcs `f35954e`.
+1. Build or locate Boris 2026.12.0 at vcs `ebe3ddc`.
 2. Run the probe:
 
    ```sh

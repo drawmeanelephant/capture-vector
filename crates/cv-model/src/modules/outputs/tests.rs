@@ -18,7 +18,7 @@ fn out(path: &str, kind: &str, sha: &str) -> OutputRecord {
 fn snap() -> ProjectSnapshot {
     ProjectSnapshot {
         epoch: 4,
-        compiler: Some("boris/2026.11.0".into()),
+        compiler: Some("boris/2026.12.0".into()),
         target: Some("default".into()),
         outputs: vec![
             out("index.html", "html-page", "a"),
@@ -76,7 +76,7 @@ fn provenance_and_freshness_vs_last_publish() {
             .1
     };
     assert_eq!(f(&m, "index.html", "fresh"), "never published");
-    assert_eq!(f(&m, "index.html", "compiler"), "boris/2026.11.0");
+    assert_eq!(f(&m, "index.html", "compiler"), "boris/2026.12.0");
     assert_eq!(f(&m, "index.html", "profile"), "default");
     assert_eq!(f(&m, "index.html", "snapshot"), "epoch 4");
     assert_eq!(m.inspector("index.html").lists[0].1, ["index.md"]);

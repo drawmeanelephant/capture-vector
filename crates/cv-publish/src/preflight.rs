@@ -95,12 +95,12 @@ pub fn graph_file(run: &StableId) -> Result<String> {
 /// `build --html-dir SITE` and `validate --html-dir SITE` name the same
 /// target configuration, so validation, proof artifacts and the seal all
 /// describe the bytes actually built. Named publication profiles cannot be
-/// redirected into a private output directory by Boris 2026.11.0; refusing them
+/// redirected into a private output directory by Boris 2026.12.0; refusing them
 /// is honest where pretending otherwise would seal a different proof target.
 pub fn verbs(cfg: &TargetConfig, run: &StableId) -> Result<Vec<(&'static str, Verb)>> {
     if cfg.profile.is_some() {
         return Err(PublishError::Refused(
-            "publication-profile preflight cannot redirect Boris 2026.11.0 into a private run dir"
+            "publication-profile preflight cannot redirect Boris 2026.12.0 into a private run dir"
                 .into(),
         ));
     }
