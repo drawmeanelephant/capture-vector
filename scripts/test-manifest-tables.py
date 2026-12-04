@@ -210,7 +210,7 @@ exit 0
 
                     [content_audit]
                     repo = "https://example.invalid/boris-content-audit"
-                    commit = "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216"
+                    commit = "e19720429e13f799434d13c6b03f1047d8db3438"
                     tool_id = "boris-content-audit/0.2.0"
                     implementation_version = "0.2.0"
                     build_info_format = "boris-content-audit-build-info"
@@ -257,7 +257,7 @@ exit 0
             self.assertIn("[lab_captures.files]", rewritten)
             self.assertIn('"captures/lab/mode/report.json" = "abc"', rewritten)
             self.assertIn("[content_audit]", rewritten)
-            self.assertIn('commit = "9dfec1a9cf3d359c83ef24306ffe40cc7a29a216"', rewritten)
+            self.assertIn('commit = "e19720429e13f799434d13c6b03f1047d8db3438"', rewritten)
             self.assertIn("[content_audit_captures.files]", rewritten)
             self.assertIn('"audits/happy/report.json" = "def"', rewritten)
 
