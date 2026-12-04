@@ -92,8 +92,16 @@ impl AuditPort for MemoryPort {
     }
 }
 
+mod policy;
+pub use policy::{
+    ContentAuditPolicyPort, EMPTY_STARTER_POLICY, MemoryPolicyPort, POLICY_IMPORT, POLICY_PATH,
+    POLICY_SETUP, PolicyCollectionHints, PolicyFileState, PolicyStatus, collection_hints,
+    policy_explanation,
+};
+
 thread_local! {
     static SEED: RefCell<Option<Box<dyn AuditPort>>> = const { RefCell::new(None) };
+    static POLICY_SEED: RefCell<Option<Box<dyn ContentAuditPolicyPort>>> = const { RefCell::new(None) };
 }
 
 /// Composition-root hook: the next `register` on this thread uses `port`.
@@ -101,17 +109,24 @@ pub fn install(port: Box<dyn AuditPort>) {
     SEED.with(|s| *s.borrow_mut() = Some(port));
 }
 
+pub fn install_policy(port: Box<dyn ContentAuditPolicyPort>) {
+    POLICY_SEED.with(|s| *s.borrow_mut() = Some(port));
+}
+
 pub fn register(r: &mut Registry) {
     let port = SEED
         .with(|s| s.borrow_mut().take())
         .unwrap_or_else(|| Box::new(MemoryPort::default()));
+    let policy = POLICY_SEED
+        .with(|s| s.borrow_mut().take())
+        .unwrap_or_else(|| Box::new(MemoryPolicyPort::default()));
     r.register(
-        ModuleRegistration::new(AuditModule::new(port, default_ruleset()))
+        ModuleRegistration::new(AuditModule::with_policy(port, default_ruleset(), policy))
             .with_event_ingest()
             .with_snapshot_load()
             .with_noun_projection()
             .with_selection_input()
-            .with_commands()
+            .with_dialogs()
             .with_link_audit_evidence()
             .with_content_audit_evidence()
             .with_row_references()
@@ -255,6 +270,7 @@ pub struct Refresh {
 
 pub struct AuditModule {
     port: Box<dyn AuditPort>,
+    policy: Box<dyn ContentAuditPolicyPort>,
     rules: Ruleset,
     snap: ProjectSnapshot,
     entries: Vec<Entry>,
@@ -284,7 +300,15 @@ const FIXED_VIEWS: &[(&str, &str)] = &[
 ];
 
 impl AuditModule {
-    pub fn new(mut port: Box<dyn AuditPort>, rules: Ruleset) -> Self {
+    pub fn new(port: Box<dyn AuditPort>, rules: Ruleset) -> Self {
+        Self::with_policy(port, rules, Box::new(MemoryPolicyPort::default()))
+    }
+
+    pub fn with_policy(
+        mut port: Box<dyn AuditPort>,
+        rules: Ruleset,
+        policy: Box<dyn ContentAuditPolicyPort>,
+    ) -> Self {
         let mut overrides = BTreeMap::new();
         let store_error = match port.lifecycle() {
             Ok(v) => {
@@ -301,6 +325,7 @@ impl AuditModule {
         };
         let mut m = Self {
             port,
+            policy,
             rules,
             snap: ProjectSnapshot::default(),
             entries: Vec::new(),
@@ -1089,6 +1114,7 @@ impl CommandPort for AuditModule {
                 .then(|| "select a finding first".to_string())
         };
         vec![
+            CommandSpec::new(POLICY_SETUP, "Set up content-audit policy…"),
             CommandSpec::new("audit.snooze", "Snooze finding (ignore)").disabled(no_selection()),
             CommandSpec::new("audit.wontfix", "Mark finding won't fix").disabled(no_selection()),
             CommandSpec::new("audit.reopen", "Reopen finding").disabled(no_selection()),
@@ -1097,6 +1123,7 @@ impl CommandPort for AuditModule {
 
     fn run(&mut self, command: &str) -> Vec<Intent> {
         match command {
+            POLICY_SETUP => self.policy_setup(),
             "audit.snooze" => self.transition(FindingLifecycle::Ignored),
             "audit.wontfix" => self.transition(FindingLifecycle::Wontfix),
             "audit.reopen" => self.transition(FindingLifecycle::Open),

@@ -591,6 +591,9 @@ impl Workbench {
             },
             Intent::MarkDirty => self.windows.set_dirty(PRIMARY, true),
             Intent::Copy(text) => self.requests.push(ShellRequest::Copy(text)),
+            Intent::EditWorkspacePath(path) => {
+                self.requests.push(ShellRequest::EditWorkspacePath(path));
+            }
             Intent::OpenCompanion { key } => {
                 let Some(entry) = self.registry.entry(self.active) else {
                     return;

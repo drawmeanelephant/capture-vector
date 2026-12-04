@@ -193,6 +193,20 @@ instead of silently overwriting it.
 
 ## Research, audit, and evidence
 
+The Audit lane's **Set up content-audit policy…** command authors the
+editorial policy for `boris-content-audit`. The editable file is
+`.cv/content-audit-policy.json`: app-owned state local to this checkout
+because `.cv` is normally gitignored. Copy it deliberately if it should be
+shared. Creating an empty starter or importing an existing file is explicit,
+atomic, and no-clobber; neither action runs an audit. Imports copy bytes
+exactly because audit reports hash the exact policy bytes. Capture Vector
+checks only file existence, type, readability, confinement, and symlink
+safety. It never parses policy schema; malformed policy is the pinned audit
+tool's exit-4 evidence. No policy means nothing is audited. The empty
+starter's empty eligibility and poetry mappings are an intentional zero
+population, never a clean pass.
+
+
 Research notes live under `.cv/research/`; JSONL records are the source
 of truth and the SQLite index is rebuildable. Audit lifecycle state lives
 under `.cv/audit/`. These namespaces carry independent schema stamps, so

@@ -76,6 +76,15 @@ fn under_input(input: &str, page: &str) -> String {
         .join("/")
 }
 
+/// Open a workspace-root-relative file in the editor.
+pub fn edit_workspace_file(wb: &mut Workbench, rel: &str) {
+    let Some(root) = wb.session.workspace.clone() else {
+        wb.outcome_status(format!("open a workspace to edit {rel}"));
+        return;
+    };
+    open_for_editing(wb, &root, rel);
+}
+
 /// `CV_EDIT=<page>` opens that page for editing at launch, relative to
 /// the root boot resolved (else the open workspace, `CV_PROJECT`, or the
 /// working directory). A failure is shown in the status line.
