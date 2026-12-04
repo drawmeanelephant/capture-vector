@@ -162,6 +162,19 @@ fn link_audit_evidence_is_visible_only_on_audit() {
 }
 
 #[test]
+fn content_audit_evidence_is_visible_only_on_audit() {
+    let mut registry = Registry::with_all();
+    for i in 0..registry.len() {
+        let id = registry.get(i).expect("module").spec().id;
+        let exposed = registry
+            .entry_mut(i)
+            .and_then(|entry| entry.content_audit_evidence())
+            .is_some();
+        assert_eq!(exposed, id == "audit", "content-audit exposure for {id}");
+    }
+}
+
+#[test]
 fn stable_noun_lookup_is_visible_only_where_rows_can_move() {
     let registry = Registry::with_all();
     for (i, module) in registry.iter().enumerate() {

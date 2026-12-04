@@ -1,6 +1,9 @@
 use super::*;
-use crate::modules::audit::{self, LinkAuditEvidence};
+use crate::modules::audit::{
+    self, ContentAuditCompleteRun, ContentAuditEvidence, LinkAuditEvidence,
+};
 use crate::modules::migrate::{self, ImportRun, Imports, MemoryPort, RunStatus};
+use cv_contracts::content_audit::ReportV2;
 use cv_core::events::SessionId;
 
 #[test]
@@ -82,6 +85,51 @@ fn link_audit_notices_reclamp_selection_and_clear_rows_that_leave_open() {
     wb.select_key(&selected);
     wb.notice(notice("run-3", &[]));
     assert_eq!(wb.list_len(), 0);
+    assert_eq!(wb.selected_key(), None);
+    assert_eq!(wb.windows.primary.row, None);
+}
+
+fn content_audit_report(rel: &str) -> ReportV2 {
+    let path = cv_fixtures::fixtures_root()
+        .join("captures/content-audit")
+        .join(rel)
+        .join("out/report.v2.json");
+    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    ReportV2::decode(&bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+fn content_audit_notice(workspace: &str, rel: &str, run_id: &str) -> ShellNotice {
+    ShellNotice::ContentAuditEvidence {
+        workspace: PathBuf::from(workspace),
+        evidence: ContentAuditEvidence::complete(ContentAuditCompleteRun::new(
+            run_id,
+            content_audit_report(rel),
+        )),
+    }
+}
+
+#[test]
+fn content_audit_notices_route_to_the_current_workspace_and_reclamp_selection() {
+    audit::install(Box::new(audit::MemoryPort::default()));
+    let mut wb = Workbench::new(Registry::with_all());
+    wb.session.workspace = Some(PathBuf::from("/ws"));
+    let audit_index = wb.registry.index_of(audit::ID).unwrap();
+    wb.activate(audit_index);
+
+    wb.notice(content_audit_notice(
+        "/other",
+        "policy-findings",
+        "foreign-run",
+    ));
+    assert_eq!(wb.list_len(), 0, "foreign evidence must not merge");
+
+    wb.notice(content_audit_notice("/ws", "policy-findings", "run-1"));
+    assert_eq!(wb.list_len(), 5);
+    wb.select_row(0);
+    assert!(wb.selected_key().is_some());
+
+    wb.notice(content_audit_notice("/ws", "duplicate-id", "run-2"));
+    assert_eq!(wb.list_len(), 3);
     assert_eq!(wb.selected_key(), None);
     assert_eq!(wb.windows.primary.row, None);
 }

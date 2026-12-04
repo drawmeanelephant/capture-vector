@@ -118,6 +118,11 @@ pub trait LinkAuditEvidencePort {
     );
 }
 
+/// Decoded boris-content-audit run evidence consumed by Audit.
+pub trait ContentAuditEvidencePort {
+    fn merge_content_audit(&mut self, evidence: crate::modules::audit::ContentAuditEvidence);
+}
+
 /// Cross-module row references: revealability, click-through targets, and
 /// editable sources. `None` is a row-level answer inside a lane that exposes
 /// this port; lanes without the port are not reference participants at all.
