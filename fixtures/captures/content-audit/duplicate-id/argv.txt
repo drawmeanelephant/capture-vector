@@ -1,0 +1,7 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/duplicate-id
+--content-root=content
+--policy=/CAPTURE_ROOT/cases/duplicate-id/policy.json
+--out=/CAPTURE_ROOT/out/duplicate-id
+--format=json
+--quiet

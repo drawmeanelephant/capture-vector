@@ -1,0 +1,7 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/mapping-disagreement
+--content-root=content
+--policy=/CAPTURE_ROOT/cases/mapping-disagreement/policy.json
+--out=/CAPTURE_ROOT/out/mapping-disagreement
+--format=json
+--quiet

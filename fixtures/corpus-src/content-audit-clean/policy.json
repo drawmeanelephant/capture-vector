@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "eligible_collections": {
+    "lorelog": [
+      "haiku"
+    ]
+  },
+  "poetry_collections": {
+    "haikus": "haiku"
+  },
+  "excluded_statuses": [
+    "draft"
+  ],
+  "excluded_ids": [],
+  "placeholder": {
+    "exact_lines": [
+      "Awaiting context"
+    ],
+    "title_prefixes": [
+      "Stub:"
+    ],
+    "case_sensitive": false
+  },
+  "density_bands": {
+    "haiku": [
+      1
+    ]
+  },
+  "exact_mappings": {}
+}

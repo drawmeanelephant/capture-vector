@@ -1,0 +1,7 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/malformed-record
+--content-root=content
+--policy=/CAPTURE_ROOT/cases/malformed-record/policy.json
+--out=/CAPTURE_ROOT/out/malformed-record
+--format=json
+--quiet

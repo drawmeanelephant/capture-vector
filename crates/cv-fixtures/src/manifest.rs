@@ -18,6 +18,8 @@ pub struct Manifest {
     pub migration_lab: Option<MigrationLabPin>,
     /// `[content_audit]`: the pinned `boris-content-audit` build.
     pub content_audit: Option<ContentAuditPin>,
+    /// `[content_audit_captures]`: how `captures/content-audit/` was recorded.
+    pub content_audit_captures: Option<ContentAuditCaptures>,
     /// `[lab_captures]`: how `captures/lab/` was recorded.
     pub lab_captures: Option<LabCaptures>,
     /// `captures/<corpus>/<verb>/<file>`, `corpus-src/…`, or (from
@@ -178,6 +180,35 @@ impl ContentAuditPin {
     }
 }
 
+/// `[content_audit_captures]`, written by
+/// `scripts/capture-content-audit-fixtures.sh`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContentAuditCaptures {
+    /// `--version` of the audit tool that ran; must match `[content_audit]`.
+    pub tool_id: String,
+    pub commit: String,
+    /// The token that replaced each run's scratch root.
+    pub capture_root: String,
+    pub capture_command: String,
+}
+
+impl ContentAuditCaptures {
+    fn parse(t: &toml::Table) -> Self {
+        let get = |k: &str| -> String {
+            t.get(k)
+                .and_then(|v| v.as_str())
+                .unwrap_or_else(|| panic!("MANIFEST.toml [content_audit_captures] missing `{k}`"))
+                .to_string()
+        };
+        Self {
+            tool_id: get("tool_id"),
+            commit: get("commit"),
+            capture_root: get("capture_root"),
+            capture_command: get("capture_command"),
+        }
+    }
+}
+
 /// `[lab_captures]`, written by `scripts/capture-lab-fixtures.sh`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LabCaptures {
@@ -253,6 +284,22 @@ impl Manifest {
             }
             LabCaptures::parse(t)
         });
+        let content_audit_captures = table.get("content_audit_captures").map(|v| {
+            let t = v
+                .as_table()
+                .expect("MANIFEST.toml `content_audit_captures` is not a table");
+            let pinned = t
+                .get("files")
+                .and_then(|f| f.as_table())
+                .expect("MANIFEST.toml [content_audit_captures.files] missing");
+            for (k, v) in pinned {
+                let sha = v.as_str().unwrap_or_else(|| {
+                    panic!("[content_audit_captures.files] {k} is not a string")
+                });
+                files.insert(k.clone(), sha.to_string());
+            }
+            ContentAuditCaptures::parse(t)
+        });
         let schema_version = table
             .get("schema_version")
             .and_then(|v| v.as_integer())
@@ -279,6 +326,7 @@ impl Manifest {
                         .expect("MANIFEST.toml `content_audit` is not a table"),
                 )
             }),
+            content_audit_captures,
             lab_captures,
             files,
         }

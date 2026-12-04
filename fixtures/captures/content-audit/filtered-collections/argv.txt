@@ -1,0 +1,8 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/filtered-collections
+--content-root=content
+--policy=/CAPTURE_ROOT/cases/filtered-collections/policy.json
+--out=/CAPTURE_ROOT/out/filtered-collections
+--format=json
+--quiet
+--collection=alpha

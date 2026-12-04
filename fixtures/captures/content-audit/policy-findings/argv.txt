@@ -1,0 +1,7 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/policy-findings
+--content-root=content
+--policy=/CAPTURE_ROOT/cases/policy-findings/policy.json
+--out=/CAPTURE_ROOT/out/policy-findings
+--format=json
+--quiet
