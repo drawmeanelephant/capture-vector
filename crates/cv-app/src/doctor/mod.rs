@@ -169,6 +169,9 @@ pub struct StoreOpen {
     pub ledger: Opened,
     /// Imports is read-only here; there is no session-long open outcome.
     pub imports: Opened,
+    /// Content-audit evidence is read-only here; run locks are per run, not
+    /// a namespace writer lock held by a window.
+    pub content_audit: Opened,
     /// The `cv_core::store::Store` sidecar (`.cv/store/`).
     pub journal: Opened,
 }
@@ -289,6 +292,12 @@ pub fn store(root: &Path, opened: &StoreOpen) -> Store {
                     imports_store::DIR,
                     imports_store::REVIEW_LOCK
                 )),
+                None,
+            ),
+            ns(
+                &cv_store::content_audit::SCHEMA,
+                &opened.content_audit,
+                None,
                 None,
             ),
             ns(

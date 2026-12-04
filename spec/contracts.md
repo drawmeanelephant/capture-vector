@@ -201,6 +201,59 @@ in captured argv/stderr with `/CAPTURE_ROOT`, and rewrites
 transcript-only (exit 4 creates no report). Zero population with zero
 exceptions is explicitly not evidence of clean content.
 
+## Content-audit run evidence (`cv-store::content_audit`)
+
+Run evidence lives in the sibling namespace `.cv/content-audit/`, not under
+`.cv/audit/`. `.cv/audit/` is the app-owned findings-lifecycle namespace with
+its own schema migration authority; tool-owned report trees must not inherit
+that stamp or force lifecycle migrations when their layout changes.
+`.cv/content-audit/schema.json` is therefore the namespace stamp for this
+evidence layout, currently schema 1.
+
+Each attempt is one plain-segment `<run-id>/` directory. Capture Vector-owned
+`run.json`, `run.lock`, and `stderr.log` sit beside the tool-owned `out/`,
+never inside it: the pinned tool owns `--out` and may atomically replace or
+refuse a tree containing foreign files. Every attempt uses a fresh run
+directory and fresh `out/`; schema-v1 `report.json` bytes needed as a later
+delta input remain in the earlier run's tree and are never copied into or
+mutated in the audited source tree. `run.json` format
+`cv-content-audit-run` schema 1 records the typed invocation and process
+classification: run id, lifecycle, mode/page family, tool identity/source/path
+and optional build-info provenance, source root/content root/revision, policy
+path hash plus byte digest/length, collection filters, format/fail-on/quiet,
+typed argv evidence strings, previous-report linkage, start/finish data, exit class,
+artifact observations, artifact sha256/lengths, and stderr sha256/length.
+Raw stderr is stored only in the sidecar. The sidecar is capped at the
+process adapter's 8 MiB capture bound; larger input is refused rather than
+silently treating a prefix as complete stderr. The typed audit adapter has no
+secret-bearing flag or free-form argv escape hatch, and callers must not
+weaken that boundary by editing secrets into argv.
+
+A record still marked `running` whose per-run lock is no longer held is
+reconstructed as interrupted evidence. Reopening never rewrites it as a
+finish. Missing or malformed `run.json` bytes are corrupt/unreadable evidence,
+not a clean audit. Current tree verification compares regular files under
+`out/` with classification-time hashes without decoding report semantics.
+The explicit report conditions are `intact`, `superseded` (a newer intact
+run exists for the same audit series), `partial` (non-primary artifacts are
+missing), `corrupt` (bytes/types/ownership/publication observations no longer
+match), `missing` (a format-defining primary report or all of `out/` is absent),
+`oversized`, `not_completion_evidence`, and `not_applicable`. For `all`, the
+JSON reports, Markdown report, and HTML index are all primary; secondary HTML
+assets are partial evidence when absent. A missing primary report is absent
+evidence and must never be interpreted as zero findings.
+
+Retention is explicit, never a side effect of scanning. The default policy
+retains at most 32 runs and 256 MiB of report-tree bytes (`out/` plus
+tool-owned stage/backup partial-tree siblings) when prunable;
+a single tree over 64 MiB or 4096 entries is oversized evidence. Oldest
+terminal runs are pruned first, while held locks, malformed/active records,
+the newest run in each audit series, and the newest intact report in each
+series are protected so retention cannot remove the previous report needed
+for delta or make a failed current run look clean. Terminal trees above the
+per-run byte bound forfeit that protection. Directories containing links are
+skipped rather than recursively removed.
+
 ## Migration-lab mirrors (`cv-contracts::lab`)
 
 Mirrors of `boris-migration-lab` output, keyed by `(format, schema_version)`
