@@ -572,6 +572,23 @@ fn schema_v1_previous_report_validates_delta_identity_and_strict_shape() {
 }
 
 #[test]
+fn schema_v1_identity_null_is_rejected_as_malformed_previous_report_input() {
+    let bytes = mutate_v1("clean", |v| {
+        v["identity"] = serde_json::Value::Null;
+    });
+    assert!(
+        matches!(PreviousReport::decode(&bytes), Err(DecodeError::Json(_))),
+        "explicit identity null must not decode as an absent identity"
+    );
+
+    let absent = mutate_v1("clean", |v| {
+        v.as_object_mut().unwrap().remove("identity");
+    });
+    let report = PreviousReport::decode(&absent).unwrap();
+    report.validate_for_delta(&identity_for(&report)).unwrap();
+}
+
+#[test]
 fn schema_v1_strict_input_rejects_missing_keys_unknown_vocabularies_and_duplicate_paths() {
     let missing_key = mutate_v1("clean", |v| {
         v["records"][0].as_object_mut().unwrap().remove("status");

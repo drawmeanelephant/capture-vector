@@ -294,6 +294,22 @@ where
     Option::<T>::deserialize(d)
 }
 
+fn optional_non_null<'de, D, T>(d: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    let value = serde_json::Value::deserialize(d)?;
+    if value.is_null() {
+        return Err(serde::de::Error::custom(
+            "explicit null is not valid for a conditional key; omit the key instead",
+        ));
+    }
+    T::deserialize(value)
+        .map(Some)
+        .map_err(serde::de::Error::custom)
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToolProvenance {
     pub id: String,
@@ -690,7 +706,11 @@ pub struct PreviousReport {
     pub source_revision: Option<String>,
     pub policy_digest: String,
     pub collection_filter: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "optional_non_null",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub identity: Option<Identity>,
     pub scope: Scope,
     pub totals: Totals,
