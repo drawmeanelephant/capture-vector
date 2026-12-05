@@ -202,10 +202,14 @@ authority.
 
 Capture Vector currently integrates the pinned implementation
 `boris-content-audit/0.2.0` (upstream commit
-`e19720429e13f799434d13c6b03f1047d8db3438`, Boris grammar pin
+`b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3`, Boris grammar pin
 `v2026.11.0`, built with the Zig 0.17 series). macOS and Linux are the only
 supported platforms for this integration. Windows is unsupported until a
 native Windows pass produces evidence.
+
+The pinned binary also contains upstream's generic source-audit mode. Capture
+Vector currently uses that mode only for contract fixtures and headless
+ingestion tests; generic execution is not exposed as an app workflow yet.
 
 ### Fresh workspace to first report
 
@@ -260,10 +264,10 @@ mappings are an intentional zero population, never a clean pass.
 
 The report schema and policy vocabulary belong to the upstream pinned tool.
 Use the pinned upstream documentation when interpreting rule semantics:
-the [policy schema](https://github.com/drawmeanelephant/boris-content-audit/blob/e19720429e13f799434d13c6b03f1047d8db3438/README.md#policy-file),
-[report contracts](https://github.com/drawmeanelephant/boris-content-audit/blob/e19720429e13f799434d13c6b03f1047d8db3438/README.md#reports),
-[delta mode](https://github.com/drawmeanelephant/boris-content-audit/blob/e19720429e13f799434d13c6b03f1047d8db3438/README.md#delta-mode),
-and [output-ownership rules](https://github.com/drawmeanelephant/boris-content-audit/blob/e19720429e13f799434d13c6b03f1047d8db3438/README.md#safety-and-output-ownership).
+the [policy schema](https://github.com/drawmeanelephant/boris-content-audit/blob/b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3/README.md#policy-file),
+[report contracts](https://github.com/drawmeanelephant/boris-content-audit/blob/b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3/README.md#reports),
+[delta mode](https://github.com/drawmeanelephant/boris-content-audit/blob/b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3/README.md#delta-mode),
+and [output-ownership rules](https://github.com/drawmeanelephant/boris-content-audit/blob/b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3/README.md#safety-and-output-ownership).
 Capture Vector mirrors only the typed report contract needed for evidence
 and does not copy upstream policy documentation into this repository.
 

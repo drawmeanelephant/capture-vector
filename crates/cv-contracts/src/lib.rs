@@ -12,6 +12,7 @@ pub mod graph;
 pub mod lab;
 pub mod profile;
 pub mod proof;
+pub mod source_audit;
 pub mod watch;
 
 /// Every mirror carries its `format` discriminator + `schema_version`.

@@ -1,0 +1,46 @@
+{
+  "format": "boris-content-audit-rule-pack",
+  "schema_version": 3,
+  "pack_id": "filed-generic-sample",
+  "pack_version": "2026.12.2",
+  "description": "The sample pack after a deliberate migration of the dash rule.",
+  "rules": [
+    {
+      "id": "aphorism-generic-endings",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "severity": "warning",
+      "blocking": true,
+      "scope": { "collections": ["aphorisms"], "blocks": ["paragraph"] },
+      "params": { "min_words": 4, "min_records": 3, "position": "block_final" }
+    },
+    {
+      "id": "dashes",
+      "description": "Dashes only, outside the mascot record.",
+      "module": "text.punctuation-inventory",
+      "module_version": 1,
+      "scope": { "blocks": ["heading", "paragraph", "blockquote", "list_item"], "exclude_records": ["mascots/MAS-0001"] },
+      "params": { "characters": ["\u2014", "\u2013"] }
+    },
+    {
+      "id": "containment-vocabulary",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "params": { "literals": ["breach", "containment", "contained", "quarantine", "sealed"] }
+    }
+  ],
+  "continuity": [
+    {
+      "id": "dash-rule-split",
+      "rule": "dashes",
+      "from_instance_digest": "sha256:bd5fb8ff7932d32bd3eee30b9570edf8911ca1b531bb79fb627c602908976b28",
+      "reason": "Semicolons moved to a separate review; the mascot record is reviewed by hand."
+    },
+    {
+      "id": "never-measured",
+      "rule": "containment-vocabulary",
+      "from_instance_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "reason": "Names an instance the previous findings do not contain."
+    }
+  ]
+}

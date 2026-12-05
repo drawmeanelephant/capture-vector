@@ -1,0 +1,6 @@
+--mode=generic
+--root=/CAPTURE_ROOT/cases/generic
+--content-root=content
+--rules=/CAPTURE_ROOT/cases/generic/filed-sample-reviewed.rules.json
+--out=/CAPTURE_ROOT/out/generic-reviewed
+--quiet

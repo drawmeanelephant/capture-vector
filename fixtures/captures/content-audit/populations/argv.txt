@@ -1,0 +1,6 @@
+--mode=generic
+--root=/CAPTURE_ROOT/cases/populations
+--content-root=content
+--rules=/CAPTURE_ROOT/cases/populations/filed-populations.rules.json
+--out=/CAPTURE_ROOT/out/populations
+--quiet

@@ -1,0 +1,104 @@
+{
+  "format": "boris-content-audit-rule-pack",
+  "schema_version": 2,
+  "pack_id": "filed-populations-sample",
+  "pack_version": "2026.12.0",
+  "description": "Companion populations derived from Filed (filed.fyi af5233a8): mascot and lorelog hosts with embedded poetry, standalone poetry records, and the evidence that associates them.",
+  "populations": [
+    {
+      "id": "mascot-aphorisms",
+      "description": "Standalone aphorism records and the copies embedded under a mascot's Aphorisms heading.",
+      "standalone_collections": ["aphorisms"],
+      "host_collections": ["mascots"],
+      "host_sections": ["Aphorisms"],
+      "relation_kinds": ["filed_poetry_ownership"],
+      "mappings": {
+        "aphorisms/APH-0004": "mascots/M-0004",
+        "aphorisms/APH-0013": "mascots/M-0403"
+      }
+    },
+    {
+      "id": "haiku-companions",
+      "description": "Standalone haiku records and the copies embedded in a host's haiku sections.",
+      "standalone_collections": ["haikus"],
+      "host_collections": ["lorelog", "mascots"],
+      "host_sections": ["Haiku Log", "Haikus", "Related Haikus"],
+      "blocks": ["paragraph"],
+      "relation_kinds": ["filed_poetry_ownership"],
+      "mappings": {
+        "haikus/HAI-0004": "mascots/M-0004",
+        "haikus/HAI-0900": "mascots/M-0004",
+        "haikus/HAI-0901": "mascots/M-0999",
+        "haikus/HAI-0999": "mascots/M-0004"
+      }
+    },
+    {
+      "id": "limerick-companions",
+      "description": "Standalone limerick records and the copies embedded in a host's limerick sections.",
+      "standalone_collections": ["limericks"],
+      "host_collections": ["lorelog", "mascots"],
+      "host_sections": ["Limerick Log", "Related Limericks"],
+      "blocks": ["paragraph"],
+      "relation_kinds": ["filed_poetry_ownership", "relates_to"],
+      "mappings": {
+        "limericks/LIM-LC-0004-SOFT-GREEN-SEAL": "mascots/M-0084"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "companion-copies",
+      "description": "Every declared population with its association status and copy comparison.",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "params": { "populations": ["haiku-companions", "limerick-companions", "mascot-aphorisms"], "report": "all" }
+    },
+    {
+      "id": "divergent-companions",
+      "description": "Populations that are ambiguous, unresolved, or whose embedded copy differs.",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "severity": "warning",
+      "params": { "populations": ["haiku-companions", "limerick-companions", "mascot-aphorisms"] }
+    },
+    {
+      "id": "cross-record-verse",
+      "description": "Exact verse passages repeated in at least two records, with each occurrence's population membership.",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "scope": { "blocks": ["paragraph"] },
+      "params": { "min_lines": 3, "min_records": 2 }
+    },
+    {
+      "id": "lorelog-refrains",
+      "description": "Sentences repeated three or more times inside lorelog records.",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "scope": { "collections": ["lorelog"], "blocks": ["paragraph"] },
+      "params": { "min_words": 3, "min_records": 1, "min_occurrences": 3 }
+    },
+    {
+      "id": "host-outlines",
+      "description": "Host records that share their level-2 section organization.",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "scope": { "collections": ["lorelog", "mascots"] },
+      "params": { "min_level": 2, "max_level": 2, "min_records": 2 }
+    },
+    {
+      "id": "record-shapes",
+      "description": "Heading-level shapes (titles ignored) shared by at least three records.",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "params": { "min_level": 1, "max_level": 3, "min_records": 3, "titles": false }
+    }
+  ],
+  "exceptions": [
+    {
+      "id": "standing-refrain",
+      "rule": "lorelog-refrains",
+      "finding_id": "sha256:7928f66e5d6a116aa8cc17d7899b9099583bd744d2eaeb8f0a0ded838cf2ce2f",
+      "reason": "Deliberate refrain that closes every entry of the record. Kept visible as evidence."
+    }
+  ]
+}

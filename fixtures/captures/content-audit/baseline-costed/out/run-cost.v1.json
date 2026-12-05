@@ -1,0 +1,35 @@
+{
+  "format": "boris-content-audit-run-cost",
+  "schema_version": 1,
+  "canonical": false,
+  "tool": {"release_id": "boris-content-audit/0.2.0", "version": "0.2.0"},
+  "volume": {"sources": 12, "inspected": 11, "source_bytes": 3663, "rules": 4, "findings": 10, "previous_findings": 11},
+  "total": {"wall_ns": 1177000, "cpu_ns": 1177000, "alloc_bytes": 770157, "peak_rss_bytes": 3325952},
+  "phases": [
+    {"kind": "input", "name": "rule_pack", "wall_ns": 122000, "cpu_ns": 122000, "alloc_bytes": 33443, "peak_rss_bytes": 2359296},
+    {"kind": "input", "name": "previous_findings", "wall_ns": 317792, "cpu_ns": 317000, "alloc_bytes": 530231, "peak_rss_bytes": 2752512},
+    {"kind": "catalog", "name": "load", "wall_ns": 508625, "cpu_ns": 509000, "alloc_bytes": 14360, "peak_rss_bytes": 2818048},
+    {"kind": "index", "name": "blocks", "wall_ns": 8875, "cpu_ns": 9000, "alloc_bytes": 3600, "peak_rss_bytes": 2916352},
+    {"kind": "index", "name": "content_mask", "wall_ns": 7958, "cpu_ns": 8000, "alloc_bytes": 3541, "peak_rss_bytes": 2916352},
+    {"kind": "index", "name": "passages", "wall_ns": 2292, "cpu_ns": 2000, "alloc_bytes": 2394, "peak_rss_bytes": 2916352},
+    {"kind": "index", "name": "sentences", "wall_ns": 16042, "cpu_ns": 16000, "alloc_bytes": 10243, "peak_rss_bytes": 2932736},
+    {"kind": "rule", "name": "aphorism-endings", "wall_ns": 6042, "cpu_ns": 6000, "alloc_bytes": 2664, "peak_rss_bytes": 2981888},
+    {"kind": "rule", "name": "cross-record-verse", "wall_ns": 1000, "cpu_ns": 1000, "alloc_bytes": 1088, "peak_rss_bytes": 2981888},
+    {"kind": "rule", "name": "containment-vocabulary", "wall_ns": 12209, "cpu_ns": 12000, "alloc_bytes": 8188, "peak_rss_bytes": 3047424},
+    {"kind": "rule", "name": "aphorism-outlines", "wall_ns": 1458, "cpu_ns": 1000, "alloc_bytes": 1213, "peak_rss_bytes": 3047424},
+    {"kind": "emit", "name": "findings.v1.json", "wall_ns": 78083, "cpu_ns": 78000, "alloc_bytes": 129640, "peak_rss_bytes": 3276800},
+    {"kind": "emit", "name": "baseline.v1.json", "wall_ns": 28250, "cpu_ns": 28000, "alloc_bytes": 26474, "peak_rss_bytes": 3325952}
+  ],
+  "modules": [
+    {"module": "text.repeated-sentences", "rules": 1, "wall_ns": 6042, "cpu_ns": 6000, "alloc_bytes": 2664},
+    {"module": "text.exact-duplicate-passages", "rules": 1, "wall_ns": 1000, "cpu_ns": 1000, "alloc_bytes": 1088},
+    {"module": "text.literal-inventory", "rules": 1, "wall_ns": 12209, "cpu_ns": 12000, "alloc_bytes": 8188},
+    {"module": "structure.section-fingerprints", "rules": 1, "wall_ns": 1458, "cpu_ns": 1000, "alloc_bytes": 1213}
+  ],
+  "indexes": [
+    {"index": "blocks", "builds": 1, "consumers": 4},
+    {"index": "content_mask", "builds": 1, "consumers": 2},
+    {"index": "passages", "builds": 1, "consumers": 1},
+    {"index": "sentences", "builds": 1, "consumers": 1}
+  ]
+}

@@ -1,0 +1,1557 @@
+{
+  "format": "boris-content-audit-findings",
+  "schema_version": 1,
+  "tool": {"release_id": "boris-content-audit/0.2.0", "version": "0.2.0"},
+  "invocation": "boris-content-audit --mode=generic --root=<project-root> --content-root=content --rules=<rule-pack> --out=<output-dir>",
+  "source": {
+    "content_root": "content",
+    "page_family": "markdown",
+    "revision": null
+  },
+  "rule_pack": {
+    "pack_id": "mechanisms-sample",
+    "pack_version": "2026.12.0",
+    "schema_version": 1,
+    "digest": "sha256:dea20cf23cbc64350a23d891d8764fc581669da7c08d1089864cc3175f25fd1e"
+  },
+  "inputs": {
+    "discovered": 6,
+    "audited": 6,
+    "inspected": 6,
+    "discovery_truncated": false,
+    "corpus_truncated": false,
+    "corpus_digest": "sha256:3c6e09ea5c094e55c3f1a4ca36aed6a3d3c5543ad40feead6780a0fbd79e9903",
+    "not_inspected_count": 0,
+    "not_inspected": [],
+    "skipped_entry_count": 0,
+    "skipped_entries": [],
+    "inspection_issue_count": 0,
+    "inspection_issues": []
+  },
+  "indexes": ["blocks", "content_mask", "words", "inlines"],
+  "bounds": {
+    "max_discovered_files": 50000,
+    "max_source_bytes": 1048576,
+    "max_corpus_bytes": 536870912,
+    "max_blocks_per_source": 20000,
+    "max_sections_per_source": 4096,
+    "max_sentence_bytes": 1024,
+    "max_occurrences_per_finding": 500,
+    "max_findings_per_rule": 5000,
+    "max_listed_inputs": 1000,
+    "max_listed_populations": 50000,
+    "max_listed_divergences": 500,
+    "max_alignment_cells": 4000000,
+    "max_words_per_source": 250000,
+    "max_distinct_phrases": 1000000,
+    "max_phrase_bytes": 256,
+    "max_placeholder_bytes": 128,
+    "max_passage_words": 2000,
+    "near_sketch_size": 32,
+    "max_bucket_texts": 64,
+    "max_candidate_pairs": 1000000,
+    "max_compared_pairs": 200000,
+    "max_listed_matches": 128
+  },
+  "rules": [
+    {
+      "id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 27,
+      "candidate_count": 27,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "placeholders",
+      "module": "text.placeholder-literals",
+      "module_version": 1,
+      "instance_digest": "sha256:410144f6fd62abcfb805e32b5316d58a2533a3f46cd9ca0fd2a8e867cabc5cea",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 7,
+      "candidate_count": 7,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "near-duplicate-passages",
+      "module": "text.near-duplicate-passages",
+      "module_version": 1,
+      "instance_digest": "sha256:18d223ffb64d44c69bc2aece4ee40890acdacba0352c54b98f42ff6363f6ad63",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 1,
+      "candidate_count": 1,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "link-targets",
+      "module": "text.link-inventory",
+      "module_version": 1,
+      "instance_digest": "sha256:2caa4ec8903c4fd66f78568edf445957af7d73b4618eabb55f5bedb99a55a333",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 6,
+      "candidate_count": 6,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 19,
+      "candidate_count": 19,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    }
+  ],
+  "summary": {
+    "findings": 60,
+    "blocking_intent_findings": 0,
+    "truncated_rules": 0,
+    "excepted_findings": 0,
+    "unmatched_exceptions": 0
+  },
+  "findings": [
+    {
+      "finding_id": "sha256:735c7d150f9bcbbfa90f6646d6cdb02c936c85d61dc1255b76a1dd709e6a1efd",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "form was filed in"},
+      "measurements": {"occurrences": 5, "records": 4, "collections": 2, "words": 4, "bytes": 17, "inspected_bytes": 1515, "per_million_bytes": 3300},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 4, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 3457},
+        {"collection": "posts", "occurrences": 1, "records": 1, "inspected_bytes": 345, "per_million_bytes": 2898}
+      ],
+      "occurrence_count": 5,
+      "occurrences_listed": 5,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 64, "byte_end": 81, "line_start": 8, "line_end": 8, "column": 5, "memberships": []},
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 178, "byte_end": 195, "line_start": 9, "line_end": 9, "column": 44, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 213, "byte_end": 230, "line_start": 11, "line_end": 11, "column": 5, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 111, "byte_end": 128, "line_start": 8, "line_end": 8, "column": 52, "memberships": []},
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "blockquote", "section": ["Roster"], "byte_start": 216, "byte_end": 233, "line_start": 16, "line_end": 16, "column": 7, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9d815c1b60f73e042c2fa8c657a0432731a5f24150490dd0bc4d21a4ccc9bcde"
+    },
+    {
+      "finding_id": "sha256:2f37df036385622d8ba19b9cef04714e0eedb8071a8fe82a05ddcc2fe6247ca2",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "the form was filed"},
+      "measurements": {"occurrences": 5, "records": 4, "collections": 2, "words": 4, "bytes": 18, "inspected_bytes": 1515, "per_million_bytes": 3300},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 4, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 3457},
+        {"collection": "posts", "occurrences": 1, "records": 1, "inspected_bytes": 345, "per_million_bytes": 2898}
+      ],
+      "occurrence_count": 5,
+      "occurrences_listed": 5,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 60, "byte_end": 78, "line_start": 8, "line_end": 8, "column": 1, "memberships": []},
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 174, "byte_end": 192, "line_start": 9, "line_end": 9, "column": 40, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 209, "byte_end": 227, "line_start": 11, "line_end": 11, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 107, "byte_end": 125, "line_start": 8, "line_end": 8, "column": 48, "memberships": []},
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "blockquote", "section": ["Roster"], "byte_start": 212, "byte_end": 230, "line_start": 16, "line_end": 16, "column": 3, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:19608931eaa96298fcfe5fd79e79d09c18cdf44dfc18718ef5a43fb6d2dbc017"
+    },
+    {
+      "finding_id": "sha256:6160a51443250b7c59bb5d795dc5bd300726721cc09a05e7dbed9f281d6f0202",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "was filed in triplicate"},
+      "measurements": {"occurrences": 5, "records": 4, "collections": 2, "words": 4, "bytes": 23, "inspected_bytes": 1515, "per_million_bytes": 3300},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 4, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 3457},
+        {"collection": "posts", "occurrences": 1, "records": 1, "inspected_bytes": 345, "per_million_bytes": 2898}
+      ],
+      "occurrence_count": 5,
+      "occurrences_listed": 5,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 69, "byte_end": 92, "line_start": 8, "line_end": 8, "column": 10, "memberships": []},
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 183, "byte_end": 206, "line_start": 9, "line_end": 9, "column": 49, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 218, "byte_end": 241, "line_start": 11, "line_end": 11, "column": 10, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 116, "byte_end": 139, "line_start": 8, "line_end": 9, "column": 57, "memberships": []},
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "blockquote", "section": ["Roster"], "byte_start": 221, "byte_end": 244, "line_start": 16, "line_end": 16, "column": 12, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:409e8800160f11e69f0a41ab2cae11ea2d1d92bf879d08fc22e13fba914f95fb"
+    },
+    {
+      "finding_id": "sha256:834e9fa120b1fad4d569200493a7ac66776fd29b50753beb4c957f3c84883a45",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "the night shift closes"},
+      "measurements": {"occurrences": 4, "records": 3, "collections": 1, "words": 4, "bytes": 22, "inspected_bytes": 1515, "per_million_bytes": 2640},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 4, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 3457},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 4,
+      "occurrences_listed": 4,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 330, "byte_end": 352, "line_start": 12, "line_end": 12, "column": 46, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 181, "byte_end": 203, "line_start": 9, "line_end": 9, "column": 44, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 60, "byte_end": 82, "line_start": 8, "line_end": 8, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 336, "byte_end": 358, "line_start": 16, "line_end": 16, "column": 46, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:d82dfbec83c3475550b798e8e3e3f3ad91c90146dfc4af787af91ed0b7cebc46"
+    },
+    {
+      "finding_id": "sha256:88447be7d1b874403c00e50f9603b0991da8c9d5e875a79c453b2b8fc8dafde3",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "after the night shift"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 21, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 324, "byte_end": 345, "line_start": 12, "line_end": 12, "column": 40, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 175, "byte_end": 196, "line_start": 9, "line_end": 9, "column": 38, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 330, "byte_end": 351, "line_start": 16, "line_end": 16, "column": 40, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9d64ebd8bbd24f9bd0feef1eb873cdb9e53dd18d68780bb31046aaf21a379817"
+    },
+    {
+      "finding_id": "sha256:512aa638445f7edb73a9ac079becc7bafca586e13475d845af8541f909eaba8f",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "and nothing in the"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 18, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 270, "byte_end": 288, "line_start": 11, "line_end": 12, "column": 62, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 123, "byte_end": 141, "line_start": 8, "line_end": 9, "column": 62, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 276, "byte_end": 294, "line_start": 15, "line_end": 16, "column": 62, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:0441109f1d323607d3ca01813ac15d0ec9a82d7d5fc172904d35550d326f105d"
+    },
+    {
+      "finding_id": "sha256:6ad549b610539e1744454bcc3608bfea985806338facd3ea7b85d30308b29d9b",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "by hand one line"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 16, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 239, "byte_end": 256, "line_start": 11, "line_end": 11, "column": 31, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 92, "byte_end": 109, "line_start": 8, "line_end": 8, "column": 31, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 245, "byte_end": 262, "line_start": 15, "line_end": 15, "column": 31, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:2d8d68d8a34ed02017bb402034701f7b066e41a2f7ae5bcb9455f306d2dc70d7"
+    },
+    {
+      "finding_id": "sha256:19656d644ad4dbac96ab7de3724787ce6e0f4ba4772b271c846787b1a4e8821a",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "every intake by hand"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 20, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 226, "byte_end": 246, "line_start": 11, "line_end": 11, "column": 18, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 79, "byte_end": 99, "line_start": 8, "line_end": 8, "column": 18, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 232, "byte_end": 252, "line_start": 15, "line_end": 15, "column": 18, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:5ff96272773e8a3f89c87afdc409407baf6a0c28590f78a29f1fc076abf22ced"
+    },
+    {
+      "finding_id": "sha256:988594202ba5341466d3c658a1d8f4e3689be118e08b14af85718b5743f81389",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "hand one line per"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 17, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 242, "byte_end": 260, "line_start": 11, "line_end": 11, "column": 34, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 95, "byte_end": 113, "line_start": 8, "line_end": 8, "column": 34, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 248, "byte_end": 266, "line_start": 15, "line_end": 15, "column": 34, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:630504362d20b73784f7ea96646a814b5704837f558f82804eb1b91f59ad023f"
+    },
+    {
+      "finding_id": "sha256:7a51746c05b6b34c6c6cbb354731e7f0def490df4f8749798ad816305a9209e1",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "in the ledger is"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 16, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 282, "byte_end": 298, "line_start": 11, "line_end": 12, "column": 74, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 135, "byte_end": 151, "line_start": 8, "line_end": 9, "column": 74, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 288, "byte_end": 304, "line_start": 15, "line_end": 16, "column": 74, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:2d8d68d8a34ed02017bb402034701f7b066e41a2f7ae5bcb9455f306d2dc70d7"
+    },
+    {
+      "finding_id": "sha256:5279d905c35b773b38783e366a3669bb383884f51577be2ce423630c01c226a3",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "intake by hand one"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 18, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 232, "byte_end": 251, "line_start": 11, "line_end": 11, "column": 24, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 85, "byte_end": 104, "line_start": 8, "line_end": 8, "column": 24, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 238, "byte_end": 257, "line_start": 15, "line_end": 15, "column": 24, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:0441109f1d323607d3ca01813ac15d0ec9a82d7d5fc172904d35550d326f105d"
+    },
+    {
+      "finding_id": "sha256:4f04452d608a2f40ec27d14052f20c4c95948d2faafba8d25faf98745dbaa907",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "is ever erased or"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 17, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 296, "byte_end": 313, "line_start": 12, "line_end": 12, "column": 12, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 149, "byte_end": 166, "line_start": 9, "line_end": 9, "column": 12, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 302, "byte_end": 319, "line_start": 16, "line_end": 16, "column": 12, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:630504362d20b73784f7ea96646a814b5704837f558f82804eb1b91f59ad023f"
+    },
+    {
+      "finding_id": "sha256:74307d11b55d2db5f1da5234f39c40a2a34a59cd27a6796a18d6eac464dbc433",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "ledger is ever erased"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 21, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 289, "byte_end": 310, "line_start": 12, "line_end": 12, "column": 5, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 142, "byte_end": 163, "line_start": 9, "line_end": 9, "column": 5, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 295, "byte_end": 316, "line_start": 16, "line_end": 16, "column": 5, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9d64ebd8bbd24f9bd0feef1eb873cdb9e53dd18d68780bb31046aaf21a379817"
+    },
+    {
+      "finding_id": "sha256:ee66776f5eb681fabb6855542b5e1b1eb10cf7c653bd978d546d303849ec0b5a",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "ledger lists every intake"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 25, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 213, "byte_end": 238, "line_start": 11, "line_end": 11, "column": 5, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 66, "byte_end": 91, "line_start": 8, "line_end": 8, "column": 5, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 219, "byte_end": 244, "line_start": 15, "line_end": 15, "column": 5, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:e0b33a4c319cda07a3bd37d1a9bb9a7f099e7cd50329f05634647bc7b223ca05"
+    },
+    {
+      "finding_id": "sha256:666859a8bc14301e3ce2703ab6387088d725a3e71f05f5bec1cef1b0b3614437",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "line per visitor and"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 20, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 252, "byte_end": 273, "line_start": 11, "line_end": 11, "column": 44, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 105, "byte_end": 126, "line_start": 8, "line_end": 8, "column": 44, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 258, "byte_end": 279, "line_start": 15, "line_end": 15, "column": 44, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:5ff96272773e8a3f89c87afdc409407baf6a0c28590f78a29f1fc076abf22ced"
+    },
+    {
+      "finding_id": "sha256:361062d3dd918111c27826d851f2648cf15b546a46418a5f5bbcccf05aaf460a",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "lists every intake by"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 21, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 220, "byte_end": 241, "line_start": 11, "line_end": 11, "column": 12, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 73, "byte_end": 94, "line_start": 8, "line_end": 8, "column": 12, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 226, "byte_end": 247, "line_start": 15, "line_end": 15, "column": 12, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9d64ebd8bbd24f9bd0feef1eb873cdb9e53dd18d68780bb31046aaf21a379817"
+    },
+    {
+      "finding_id": "sha256:7ed86466adde7b000107b21c6a083d9656153c9ea1f1d905c903f4614786b421",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "night shift closes it"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 21, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 334, "byte_end": 355, "line_start": 12, "line_end": 12, "column": 50, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 185, "byte_end": 206, "line_start": 9, "line_end": 9, "column": 48, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 340, "byte_end": 361, "line_start": 16, "line_end": 16, "column": 50, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9d64ebd8bbd24f9bd0feef1eb873cdb9e53dd18d68780bb31046aaf21a379817"
+    },
+    {
+      "finding_id": "sha256:f8c36a5f20988575c1cfcc5f2a9d7aeb4a0d921da58c77d92db0b8bef6aaa988",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "nothing in the ledger"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 21, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 274, "byte_end": 295, "line_start": 11, "line_end": 12, "column": 66, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 127, "byte_end": 148, "line_start": 8, "line_end": 9, "column": 66, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 280, "byte_end": 301, "line_start": 15, "line_end": 16, "column": 66, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9d64ebd8bbd24f9bd0feef1eb873cdb9e53dd18d68780bb31046aaf21a379817"
+    },
+    {
+      "finding_id": "sha256:116c31b65564332f3ff92d0afca2bc482bd78049fe77ae89ed7fcca712a17a8b",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "one line per visitor"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 20, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 248, "byte_end": 268, "line_start": 11, "line_end": 11, "column": 40, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 101, "byte_end": 121, "line_start": 8, "line_end": 8, "column": 40, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 254, "byte_end": 274, "line_start": 15, "line_end": 15, "column": 40, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:5ff96272773e8a3f89c87afdc409407baf6a0c28590f78a29f1fc076abf22ced"
+    },
+    {
+      "finding_id": "sha256:b495e64ebb4cda449edf673fd9b13e965b2895f5acc20d2861a49caabd188966",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "per visitor and nothing"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 23, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 257, "byte_end": 281, "line_start": 11, "line_end": 11, "column": 49, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 110, "byte_end": 134, "line_start": 8, "line_end": 8, "column": 49, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 263, "byte_end": 287, "line_start": 15, "line_end": 15, "column": 49, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:aa7e6eefbce2173c6e5a0953b3547df7b0a31d98dbb50d487c2b74078a21fdcd"
+    },
+    {
+      "finding_id": "sha256:6e29e27a106f4fbdd016ff246098a5c085be45b39c2cb9328618ce71ee44ef11",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "the ledger is ever"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 18, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 285, "byte_end": 303, "line_start": 12, "line_end": 12, "column": 1, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 138, "byte_end": 156, "line_start": 9, "line_end": 9, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 291, "byte_end": 309, "line_start": 16, "line_end": 16, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:0441109f1d323607d3ca01813ac15d0ec9a82d7d5fc172904d35550d326f105d"
+    },
+    {
+      "finding_id": "sha256:3a6eeaccbdf894b69a7102408276c350e6751a60e0ff839e6424ecba53fa63f3",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "the ledger lists every"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 22, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 209, "byte_end": 231, "line_start": 11, "line_end": 11, "column": 1, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 62, "byte_end": 84, "line_start": 8, "line_end": 8, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 215, "byte_end": 237, "line_start": 15, "line_end": 15, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:a0e17d1d0fdc330450d3bdcb9f53f850be691be8201556ce579b5ee4635146e5"
+    },
+    {
+      "finding_id": "sha256:df003719c5d91da3e47b64f87173fd92a48b0b26263b01d714b0150e41217da5",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "visitor and nothing in"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 22, "inspected_bytes": 1515, "per_million_bytes": 1980},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1157, "per_million_bytes": 2592},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 261, "byte_end": 284, "line_start": 11, "line_end": 11, "column": 53, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 114, "byte_end": 137, "line_start": 8, "line_end": 8, "column": 53, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 267, "byte_end": 290, "line_start": 15, "line_end": 15, "column": 53, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:a0e17d1d0fdc330450d3bdcb9f53f850be691be8201556ce579b5ee4635146e5"
+    },
+    {
+      "finding_id": "sha256:076829c0ddb7a9693fac0ac66fec0eb5f74952c54a5ac5668692da8a3d726aa0",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "corrected after the night"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 1, "words": 4, "bytes": 25, "inspected_bytes": 1515, "per_million_bytes": 1320},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 2, "records": 2, "inspected_bytes": 1157, "per_million_bytes": 1728},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 314, "byte_end": 339, "line_start": 12, "line_end": 12, "column": 30, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 320, "byte_end": 345, "line_start": 16, "line_end": 16, "column": 30, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:8e8a5babaa32bb91e183bd8347b2657e523483d40c634adbc27c7cd0ebd5de85"
+    },
+    {
+      "finding_id": "sha256:6ba97bc482b96aadc2b897bc9e3b0034f71a02b150ecb338c38b1640e2830e4e",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "erased or corrected after"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 1, "words": 4, "bytes": 25, "inspected_bytes": 1515, "per_million_bytes": 1320},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 2, "records": 2, "inspected_bytes": 1157, "per_million_bytes": 1728},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 304, "byte_end": 329, "line_start": 12, "line_end": 12, "column": 20, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 310, "byte_end": 335, "line_start": 16, "line_end": 16, "column": 20, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:8e8a5babaa32bb91e183bd8347b2657e523483d40c634adbc27c7cd0ebd5de85"
+    },
+    {
+      "finding_id": "sha256:089b99ed5f1e9254e7407b6ee9106757f319b0662408170a5c007ee2f4bf5601",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "ever erased or corrected"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 1, "words": 4, "bytes": 24, "inspected_bytes": 1515, "per_million_bytes": 1320},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 2, "records": 2, "inspected_bytes": 1157, "per_million_bytes": 1728},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 299, "byte_end": 323, "line_start": 12, "line_end": 12, "column": 15, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 305, "byte_end": 329, "line_start": 16, "line_end": 16, "column": 15, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:a4819a8c2556943e5a80c3d81186255125852892e3ac938497be1caf11ac9380"
+    },
+    {
+      "finding_id": "sha256:2449b2805a8955b40e8568d3b44df709e3a3ba68964fea4a4271f2a897a4d0c7",
+      "rule_id": "repeated-phrases",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:94287293c15efbe500119e8572e37befb2671113fabec6122645bff0550a90b2",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "phrase", "text": "or corrected after the"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 1, "words": 4, "bytes": 22, "inspected_bytes": 1515, "per_million_bytes": 1320},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 2, "records": 2, "inspected_bytes": 1157, "per_million_bytes": 1728},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 345, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 311, "byte_end": 333, "line_start": 12, "line_end": 12, "column": 27, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 317, "byte_end": 339, "line_start": 16, "line_end": 16, "column": 27, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:3a1cfc194232c7987f1fe5bab0d0aeace4a60c17e3a7decb12bde2f48488859f"
+    },
+    {
+      "finding_id": "sha256:2fdaf23ec531bd2bb867e631d2c1aec4efa729bce178d8408f20823018ff72fb",
+      "rule_id": "placeholders",
+      "module": "text.placeholder-literals",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:410144f6fd62abcfb805e32b5316d58a2533a3f46cd9ca0fd2a8e867cabc5cea",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "placeholder", "text": "FIXME"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 5},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 416, "byte_end": 421, "line_start": 18, "line_end": 18, "column": 53, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:51ba6483144b038769acdb29ad846016af15522b07dfa2d181adeabc2403b0ea"
+    },
+    {
+      "finding_id": "sha256:798a88234b83210f1aa98f59e45549c6e239c1296a9fb06d9effb30f556686a5",
+      "rule_id": "placeholders",
+      "module": "text.placeholder-literals",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:410144f6fd62abcfb805e32b5316d58a2533a3f46cd9ca0fd2a8e867cabc5cea",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "placeholder", "text": "Lorem ipsum"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 11},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 315, "byte_end": 326, "line_start": 14, "line_end": 14, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:10d4760b45d923de6adf80125251f66b53f9fbaed2f57bae123d8622d2332a80"
+    },
+    {
+      "finding_id": "sha256:5ba176fdcd77f386873658a271947b4acca99937ed9a5368379b8ca12ba8729b",
+      "rule_id": "placeholders",
+      "module": "text.placeholder-literals",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:410144f6fd62abcfb805e32b5316d58a2533a3f46cd9ca0fd2a8e867cabc5cea",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "placeholder", "text": "TBD"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 3},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "index.md", "record_id": "index", "collection": "", "block": "paragraph", "section": [], "byte_start": 40, "byte_end": 43, "line_start": 6, "line_end": 6, "column": 10, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:a9d7a29e4f8b7865819f7703b34bdf3edd4193b0d1ebe7d68ce8635e17f0d03c"
+    },
+    {
+      "finding_id": "sha256:206677507b7b61bd898bec0e3f363316b8558d414f545b8b992aa492779df8a2",
+      "rule_id": "placeholders",
+      "module": "text.placeholder-literals",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:410144f6fd62abcfb805e32b5316d58a2533a3f46cd9ca0fd2a8e867cabc5cea",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "placeholder", "text": "TODO"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 4},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 358, "byte_end": 362, "line_start": 14, "line_end": 14, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:d0910c1d87bc2fc35a117cf4c908cf9c88fa1888d97f909747a88f786d617b68"
+    },
+    {
+      "finding_id": "sha256:d0f030f02de735fd24829df24a6a4d41bc10c5df4ed454f38cb1b3b071761b70",
+      "rule_id": "placeholders",
+      "module": "text.placeholder-literals",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:410144f6fd62abcfb805e32b5316d58a2533a3f46cd9ca0fd2a8e867cabc5cea",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "placeholder", "text": "[INSERT NUMBER]"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 15},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 512, "byte_end": 527, "line_start": 17, "line_end": 17, "column": 40, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:7e67ce98e550d8df3cd53125b9685afcbb8067d4f3f0ef46beff81797e82c59e"
+    },
+    {
+      "finding_id": "sha256:57c561e487e0ad50028100c8e3e5b17d2444c746d9adf0965df32b1403fd033e",
+      "rule_id": "placeholders",
+      "module": "text.placeholder-literals",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:410144f6fd62abcfb805e32b5316d58a2533a3f46cd9ca0fd2a8e867cabc5cea",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "placeholder", "text": "[TK]"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 4},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 343, "byte_end": 347, "line_start": 14, "line_end": 14, "column": 29, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:11b19056557208f6b7b7c803c9dd04608093e25ab08457219cfd8497662939ed"
+    },
+    {
+      "finding_id": "sha256:0a85789d28a18fdcd43a64c487b1be9ccdd127bab691f98182c8c47dd7b7f553",
+      "rule_id": "placeholders",
+      "module": "text.placeholder-literals",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:410144f6fd62abcfb805e32b5316d58a2533a3f46cd9ca0fd2a8e867cabc5cea",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "placeholder", "text": "{{ visitor_name }}"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 18},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 479, "byte_end": 497, "line_start": 17, "line_end": 17, "column": 7, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:698fb3b3151369d15ec60ec3f9163a2d0d308962f517cb4ed6977cb6abde59df"
+    },
+    {
+      "finding_id": "sha256:0f96e3e445a86bc16c2c41ad40a268af12ef4b4fc0a331ef6757d02486e1f86b",
+      "rule_id": "near-duplicate-passages",
+      "module": "text.near-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:18d223ffb64d44c69bc2aece4ee40890acdacba0352c54b98f42ff6363f6ad63",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage_pair", "text": "the ledger lists every intake by hand one line per visitor and nothing in the ledger is ever erased or amended after the night shift closes it\n≈\nthe ledger lists every intake by hand one line per visitor and nothing in the ledger is ever erased or corrected after the night shift closes it"},
+      "measurements": {"occurrences": 3, "records": 3, "words_a": 27, "words_b": 27, "shingles_a": 24, "shingles_b": 24, "shared_shingles": 20, "similarity_percent": 71, "containment_percent": 83},
+      "match_count": 4,
+      "matches_listed": 4,
+      "matches": [
+        {"side": "a", "words": 20, "path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 62, "byte_end": 166, "line_start": 8, "line_end": 9, "column": 1},
+        {"side": "a", "words": 6, "path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 175, "byte_end": 206, "line_start": 9, "line_end": 9, "column": 38},
+        {"side": "b", "words": 20, "path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 209, "byte_end": 313, "line_start": 11, "line_end": 12, "column": 1},
+        {"side": "b", "words": 6, "path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 324, "byte_end": 355, "line_start": 12, "line_end": 12, "column": 40}
+      ],
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 209, "byte_end": 356, "line_start": 11, "line_end": 12, "column": 1, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 62, "byte_end": 207, "line_start": 8, "line_end": 9, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 215, "byte_end": 362, "line_start": 15, "line_end": 16, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:13f57da61205079aa35cb780b9f7afccc35cb572fd225f3281337cbfb6217cb2"
+    },
+    {
+      "finding_id": "sha256:0d1b391685e8ea7c31ae9417b859d00240ec14f93759f83aa38584c0f3e5af73",
+      "rule_id": "link-targets",
+      "module": "text.link-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2caa4ec8903c4fd66f78568edf445957af7d73b4618eabb55f5bedb99a55a333",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "link_target", "text": "../posts/p-001.md"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 1, "bytes": 17, "link": 2, "image": 0, "autolink": 0, "wiki_link": 0, "reference_link": 0, "reference_definition": 0},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 394, "byte_end": 425, "line_start": 14, "line_end": 14, "column": 37, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "list_item", "section": ["Archive Room"], "byte_start": 413, "byte_end": 444, "line_start": 17, "line_end": 17, "column": 7, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:728acfa5a1df57698d636a3bd776e79bdc620f25c65ff3ba72dd550b2139b88d"
+    },
+    {
+      "finding_id": "sha256:1e06b38cd3a1aa2bb723861cc420ccd26464ab2580be42a8efb812cba6ceb303",
+      "rule_id": "link-targets",
+      "module": "text.link-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2caa4ec8903c4fd66f78568edf445957af7d73b4618eabb55f5bedb99a55a333",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "link_target", "text": "desk"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 4, "link": 0, "image": 0, "autolink": 0, "wiki_link": 0, "reference_link": 1, "reference_definition": 0},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "paragraph", "section": ["Roster"], "byte_start": 155, "byte_end": 173, "line_start": 12, "line_end": 12, "column": 50, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:24a9321135700f614b704aea0640e68eac02ef7da8695036e402687ec281900a"
+    },
+    {
+      "finding_id": "sha256:a2430e9578df2e22b91ceb83098e3214ecab1057b31a6e880a873d3193bd1c34",
+      "rule_id": "link-targets",
+      "module": "text.link-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2caa4ec8903c4fd66f78568edf445957af7d73b4618eabb55f5bedb99a55a333",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "link_target", "text": "https://example.com/archive"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 27, "link": 0, "image": 0, "autolink": 1, "wiki_link": 0, "reference_link": 0, "reference_definition": 0},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "list_item", "section": ["Archive Room"], "byte_start": 355, "byte_end": 384, "line_start": 16, "line_end": 16, "column": 7, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:4045561bb6df28af0a96ea9dc0204e32d9be5aac8d49f78ccdaacb8418e47275"
+    },
+    {
+      "finding_id": "sha256:6e318a229216a842f0fb6864430899aa712f732d2080b3f49a9975d901383b91",
+      "rule_id": "link-targets",
+      "module": "text.link-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2caa4ec8903c4fd66f78568edf445957af7d73b4618eabb55f5bedb99a55a333",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "link_target", "text": "https://example.com/desk"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 24, "link": 0, "image": 0, "autolink": 0, "wiki_link": 0, "reference_link": 0, "reference_definition": 1},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "paragraph", "section": ["Roster"], "byte_start": 176, "byte_end": 208, "line_start": 14, "line_end": 14, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9e60b859650e2a17179d940216564d57fb9f20d57b7151067ed643a4520b7751"
+    },
+    {
+      "finding_id": "sha256:86a66de5bf573a7c49b1830b31dd0d9db29a690e3e6140ea7d0ccb5feeabcf19",
+      "rule_id": "link-targets",
+      "module": "text.link-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2caa4ec8903c4fd66f78568edf445957af7d73b4618eabb55f5bedb99a55a333",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "link_target", "text": "notes/N-0002"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 12, "link": 0, "image": 0, "autolink": 0, "wiki_link": 1, "reference_link": 0, "reference_definition": 0},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 430, "byte_end": 458, "line_start": 15, "line_end": 15, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:8a9535ecc450c8c72f22c27bd5324aadae23f285ced511032e65b10ce1ebe5bb"
+    },
+    {
+      "finding_id": "sha256:00179984878d54dccb5c2e32dc3d034fd6b6d753e4949999ff603087c1b4a211",
+      "rule_id": "link-targets",
+      "module": "text.link-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2caa4ec8903c4fd66f78568edf445957af7d73b4618eabb55f5bedb99a55a333",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "link_target", "text": "stamp.png"},
+      "measurements": {"occurrences": 1, "records": 1, "collections": 1, "bytes": 9, "link": 0, "image": 1, "autolink": 0, "wiki_link": 0, "reference_link": 0, "reference_definition": 0},
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 364, "byte_end": 383, "line_start": 18, "line_end": 18, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:52afee0a5dce596eb7164af3e2957b39e75ff44f5136290bea00d277bd169e32"
+    },
+    {
+      "finding_id": "sha256:7cc18f8c69a7adf6fb057eabd28486a98b9c811adcdc99a79030300b636cc85c",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "block.paragraph"},
+      "measurements": {"occurrences": 15, "records": 6, "inspected_bytes": 1667, "per_million_bytes": 8998},
+      "distribution": [
+        {"collection": "", "occurrences": 1, "records": 1, "inspected_bytes": 13, "per_million_bytes": 76923},
+        {"collection": "notes", "occurrences": 10, "records": 3, "inspected_bytes": 1239, "per_million_bytes": 8071},
+        {"collection": "posts", "occurrences": 4, "records": 2, "inspected_bytes": 415, "per_million_bytes": 9638}
+      ],
+      "occurrence_count": 15,
+      "occurrences_listed": 15,
+      "occurrences": [
+        {"path": "index.md", "record_id": "index", "collection": "", "block": "paragraph", "section": [], "byte_start": 31, "byte_end": 44, "line_start": 6, "line_end": 6, "column": 1, "memberships": []},
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 60, "byte_end": 207, "line_start": 8, "line_end": 9, "column": 1, "memberships": []},
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 209, "byte_end": 356, "line_start": 11, "line_end": 12, "column": 1, "memberships": []},
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 358, "byte_end": 471, "line_start": 14, "line_end": 15, "column": 1, "memberships": []},
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 473, "byte_end": 528, "line_start": 17, "line_end": 17, "column": 1, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 62, "byte_end": 207, "line_start": 8, "line_end": 9, "column": 1, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 209, "byte_end": 313, "line_start": 11, "line_end": 12, "column": 1, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 315, "byte_end": 347, "line_start": 14, "line_end": 14, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 60, "byte_end": 169, "line_start": 8, "line_end": 9, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 215, "byte_end": 362, "line_start": 15, "line_end": 16, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 364, "byte_end": 421, "line_start": 18, "line_end": 18, "column": 1, "memberships": []},
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "paragraph", "section": ["Roster"], "byte_start": 106, "byte_end": 174, "line_start": 12, "line_end": 12, "column": 1, "memberships": []},
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "paragraph", "section": ["Roster"], "byte_start": 176, "byte_end": 208, "line_start": 14, "line_end": 14, "column": 1, "memberships": []},
+        {"path": "posts/p-002.md", "record_id": "posts/P-0002", "collection": "posts", "block": "paragraph", "section": ["Notice"], "byte_start": 50, "byte_end": 173, "line_start": 8, "line_end": 9, "column": 1, "memberships": []},
+        {"path": "posts/p-002.md", "record_id": "posts/P-0002", "collection": "posts", "block": "paragraph", "section": ["Notice"], "byte_start": 175, "byte_end": 223, "line_start": 11, "line_end": 11, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:2e72fc1aa560e6ed1366af3ecbf575bcc572f9b27add12c13952c2d473993ba3"
+    },
+    {
+      "finding_id": "sha256:a22273818f30f9fbf3d10163789b655deb9c0300bbd892ec6aa6b68e46d4c7c4",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "block.heading"},
+      "measurements": {"occurrences": 5, "records": 5, "inspected_bytes": 1667, "per_million_bytes": 2999},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 3, "records": 3, "inspected_bytes": 1239, "per_million_bytes": 2421},
+        {"collection": "posts", "occurrences": 2, "records": 2, "inspected_bytes": 415, "per_million_bytes": 4819}
+      ],
+      "occurrence_count": 5,
+      "occurrences_listed": 5,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "heading", "section": ["Intake Desk"], "byte_start": 45, "byte_end": 58, "line_start": 6, "line_end": 6, "column": 1, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "heading", "section": ["Archive Room"], "byte_start": 46, "byte_end": 60, "line_start": 6, "line_end": 6, "column": 1, "memberships": []},
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "heading", "section": ["Night Shift"], "byte_start": 45, "byte_end": 58, "line_start": 6, "line_end": 6, "column": 1, "memberships": []},
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "heading", "section": ["Roster"], "byte_start": 40, "byte_end": 48, "line_start": 6, "line_end": 6, "column": 1, "memberships": []},
+        {"path": "posts/p-002.md", "record_id": "posts/P-0002", "collection": "posts", "block": "heading", "section": ["Notice"], "byte_start": 40, "byte_end": 48, "line_start": 6, "line_end": 6, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:39b586367f517d3a9c5c276e2abe942ab893e7d12861880985c54252f5d70e10"
+    },
+    {
+      "finding_id": "sha256:efa2b6647184fd5875f4a9ce9161f97907af980ea34fe16c1ae71cbf6b2553c9",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "block.blockquote"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 0, "records": 0, "inspected_bytes": 1239, "per_million_bytes": 0},
+        {"collection": "posts", "occurrences": 1, "records": 1, "inspected_bytes": 415, "per_million_bytes": 2409}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "blockquote", "section": ["Roster"], "byte_start": 210, "byte_end": 284, "line_start": 16, "line_end": 16, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:fe3eda90d8a6a54e00ed4ebbbf4483e2516036c58292c4134a49664da139ab2e"
+    },
+    {
+      "finding_id": "sha256:ba300e37a25a8f08a764a0e5cd20e2b4e4c2a000233a70243d3024acd52d5ad7",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "block.list_item"},
+      "measurements": {"occurrences": 2, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 1199},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 2, "records": 1, "inspected_bytes": 1239, "per_million_bytes": 1614},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "list_item", "section": ["Archive Room"], "byte_start": 349, "byte_end": 406, "line_start": 16, "line_end": 16, "column": 1, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "list_item", "section": ["Archive Room"], "byte_start": 407, "byte_end": 451, "line_start": 17, "line_end": 17, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:3d3f68232d0db5c84fc107be490a9a0dd58e37a90e9cf539b556b8d5ac3b6993"
+    },
+    {
+      "finding_id": "sha256:745b6deac56fc518c31d4fe2962076d7003fa0e0f1b3e6c2d173a9b64c696d6d",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "block.table"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 0, "records": 0, "inspected_bytes": 1239, "per_million_bytes": 0},
+        {"collection": "posts", "occurrences": 1, "records": 1, "inspected_bytes": 415, "per_million_bytes": 2409}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "table", "section": ["Roster"], "byte_start": 50, "byte_end": 104, "line_start": 8, "line_end": 10, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:513b7dc9cdff3a5e27055106b3012919fb3fcffbeb847f1f0f2de97070e83ab5"
+    },
+    {
+      "finding_id": "sha256:9c54e47155ada71b6a5f5bf8a4bd80980d1e1c11a5cff15ee3ede4998a428688",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "block.code"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 1, "records": 1, "inspected_bytes": 1239, "per_million_bytes": 807},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "code", "section": ["Night Shift"], "byte_start": 171, "byte_end": 213, "line_start": 11, "line_end": 13, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:189a42bdab3ea1ab30e306314b6a492d70af70c1d6ee378073e2b640fd636d02"
+    },
+    {
+      "finding_id": "sha256:c557d336b4eb47e9309238d2e4eb962a3c18e37e686ccbc4e78d18e0ae608645",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "block.html"},
+      "measurements": {"occurrences": 0, "records": 0, "inspected_bytes": 1667, "per_million_bytes": 0},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 0, "records": 0, "inspected_bytes": 1239, "per_million_bytes": 0},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 0,
+      "occurrences_listed": 0,
+      "occurrences": [],
+      "exception": null,
+      "evidence_digest": "sha256:d8f412cb6630b6b93c821f8f777b1528e3731c652b0919873b7904ea8aa84054"
+    },
+    {
+      "finding_id": "sha256:f4ee65bf68126ebd64723c45a5bb6bec0353b2a45ab2b776325584de197ad237",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "block.comment"},
+      "measurements": {"occurrences": 0, "records": 0, "inspected_bytes": 1667, "per_million_bytes": 0},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 0, "records": 0, "inspected_bytes": 1239, "per_million_bytes": 0},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 0,
+      "occurrences_listed": 0,
+      "occurrences": [],
+      "exception": null,
+      "evidence_digest": "sha256:d8f412cb6630b6b93c821f8f777b1528e3731c652b0919873b7904ea8aa84054"
+    },
+    {
+      "finding_id": "sha256:95c364dbec3bb566a07f76d4a3ff91f74eefa71eca5fa98cc88149b74ea37dd4",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.emphasis"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 1, "records": 1, "inspected_bytes": 1239, "per_million_bytes": 807},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 254, "byte_end": 262, "line_start": 11, "line_end": 11, "column": 46, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:c48fa180d6542c69ca29cb74df5fb6232bae591a5b029f7604d3eed4bfdb2391"
+    },
+    {
+      "finding_id": "sha256:32ea8d7e39bc268a9491572d380f8b81f4f4ad63de70d8804e4069a8b6c7405b",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.strong"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 1, "records": 1, "inspected_bytes": 1239, "per_million_bytes": 807},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "paragraph", "section": ["Archive Room"], "byte_start": 285, "byte_end": 295, "line_start": 12, "line_end": 12, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:c48fa180d6542c69ca29cb74df5fb6232bae591a5b029f7604d3eed4bfdb2391"
+    },
+    {
+      "finding_id": "sha256:ce6c73e0866ab7441db194e9d78eaa8a4a71be749d6cdfc992b401269c1f98df",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.strikethrough"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 1, "records": 1, "inspected_bytes": 1239, "per_million_bytes": 807},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 398, "byte_end": 409, "line_start": 18, "line_end": 18, "column": 35, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:f6852dab324f5f6cd5b8fdf7975034f26db2a7eadca760d5cc926e67e95c3077"
+    },
+    {
+      "finding_id": "sha256:2bec988889b8e7a7d9e6291567a13d0f631700af20de96deaa1d27f96edeeb54",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.code_span"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 0, "records": 0, "inspected_bytes": 1239, "per_million_bytes": 0},
+        {"collection": "posts", "occurrences": 1, "records": 1, "inspected_bytes": 415, "per_million_bytes": 2409}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "posts/p-002.md", "record_id": "posts/P-0002", "collection": "posts", "block": "paragraph", "section": ["Notice"], "byte_start": 132, "byte_end": 153, "line_start": 9, "line_end": 9, "column": 7, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:7609315080af9d0da8439ce7df6b9df28f3094e20031fe1afb4c901c5219620f"
+    },
+    {
+      "finding_id": "sha256:932caf5ffa3dfd11c94ba36f1212a04ff3fd6ef724c195a82eca690bcb25d322",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.link"},
+      "measurements": {"occurrences": 2, "records": 2, "inspected_bytes": 1667, "per_million_bytes": 1199},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 2, "records": 2, "inspected_bytes": 1239, "per_million_bytes": 1614},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 394, "byte_end": 425, "line_start": 14, "line_end": 14, "column": 37, "memberships": []},
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "list_item", "section": ["Archive Room"], "byte_start": 413, "byte_end": 444, "line_start": 17, "line_end": 17, "column": 7, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:00013252d0bf5b18077e2e0ecb2af7589715e796459f5c1e8e1652976284c042"
+    },
+    {
+      "finding_id": "sha256:52ef5a670b1ce11076994aceb9cf57aed984c3e231fbb579d3e782563f855561",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.image"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 1, "records": 1, "inspected_bytes": 1239, "per_million_bytes": 807},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-003.md", "record_id": "notes/N-0003", "collection": "notes", "block": "paragraph", "section": ["Night Shift"], "byte_start": 364, "byte_end": 383, "line_start": 18, "line_end": 18, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:f6852dab324f5f6cd5b8fdf7975034f26db2a7eadca760d5cc926e67e95c3077"
+    },
+    {
+      "finding_id": "sha256:4651334b5908d536926419a465d132929f07dd96d98b03039cf33b4db4a65934",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.autolink"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 1, "records": 1, "inspected_bytes": 1239, "per_million_bytes": 807},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-002.md", "record_id": "notes/N-0002", "collection": "notes", "block": "list_item", "section": ["Archive Room"], "byte_start": 355, "byte_end": 384, "line_start": 16, "line_end": 16, "column": 7, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:022571f916dab15b5b52fa0ef1fb7f8611f0a6e877198bffdf2ebf3f988a0a78"
+    },
+    {
+      "finding_id": "sha256:209e6771593e9c1ee45f8bdcaf8ff6a3afd3d661475d1c0dd0a1e8805070a85b",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.wiki_link"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 1, "records": 1, "inspected_bytes": 1239, "per_million_bytes": 807},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "notes/n-001.md", "record_id": "notes/N-0001", "collection": "notes", "block": "paragraph", "section": ["Intake Desk"], "byte_start": 430, "byte_end": 458, "line_start": 15, "line_end": 15, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:c8f9d487a9c96741716b964e03aad83977726576c74f80e36adc22a4070af618"
+    },
+    {
+      "finding_id": "sha256:02342c96a58d5662aef250503e8bff1bd5abb5d254a3f5437ec51ad78d2a3435",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.reference_link"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 1667, "per_million_bytes": 599},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 0, "records": 0, "inspected_bytes": 1239, "per_million_bytes": 0},
+        {"collection": "posts", "occurrences": 1, "records": 1, "inspected_bytes": 415, "per_million_bytes": 2409}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "posts/p-001.md", "record_id": "posts/P-0001", "collection": "posts", "block": "paragraph", "section": ["Roster"], "byte_start": 155, "byte_end": 173, "line_start": 12, "line_end": 12, "column": 50, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:89d3742ca026f41869fc1648ba2d0da408469a0973212820dcc67c6c3430251c"
+    },
+    {
+      "finding_id": "sha256:9a7f484621456efdee62be492ae1149c8b7161c4cb120af2c504943c66383e71",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.html"},
+      "measurements": {"occurrences": 0, "records": 0, "inspected_bytes": 1667, "per_million_bytes": 0},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 0, "records": 0, "inspected_bytes": 1239, "per_million_bytes": 0},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 0,
+      "occurrences_listed": 0,
+      "occurrences": [],
+      "exception": null,
+      "evidence_digest": "sha256:d8f412cb6630b6b93c821f8f777b1528e3731c652b0919873b7904ea8aa84054"
+    },
+    {
+      "finding_id": "sha256:efc56ef7208e76fee9ea5f7f2077897d65c0d5302a2f93f71315d92825bcdf9c",
+      "rule_id": "formatting",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:434b0199d84b129aded8406e258c2b20a86fe98396e4d9dbc879fea017960157",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "feature", "text": "inline.hard_break"},
+      "measurements": {"occurrences": 0, "records": 0, "inspected_bytes": 1667, "per_million_bytes": 0},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 13, "per_million_bytes": 0},
+        {"collection": "notes", "occurrences": 0, "records": 0, "inspected_bytes": 1239, "per_million_bytes": 0},
+        {"collection": "posts", "occurrences": 0, "records": 0, "inspected_bytes": 415, "per_million_bytes": 0}
+      ],
+      "occurrence_count": 0,
+      "occurrences_listed": 0,
+      "occurrences": [],
+      "exception": null,
+      "evidence_digest": "sha256:d8f412cb6630b6b93c821f8f777b1528e3731c652b0919873b7904ea8aa84054"
+    }
+  ],
+  "exceptions": [],
+  "populations": {
+    "declarations": [],
+    "population_count": 0,
+    "populations_listed": 0,
+    "list": []
+  },
+  "provenance": {
+    "catalog_digest": "sha256:710912bde4c3d24b318504b4983579dd0189bd84c95a36d43b2a5f3505369966",
+    "content_digest": "sha256:b93777cabce5ceac442c33b9e7796ee2beb726796015de9d3c78961efe1e9d09",
+    "rule_pack_digest": "sha256:dea20cf23cbc64350a23d891d8764fc581669da7c08d1089864cc3175f25fd1e",
+    "engine": {
+      "release_id": "boris-content-audit/0.2.0",
+      "findings_revision": 8,
+      "inspection_semantics": 1,
+      "modules": [
+        {"module": "text.exact-duplicate-passages", "version": 1},
+        {"module": "text.repeated-sentences", "version": 1},
+        {"module": "text.literal-inventory", "version": 1},
+        {"module": "text.punctuation-inventory", "version": 1},
+        {"module": "population.companion-copies", "version": 1},
+        {"module": "structure.section-fingerprints", "version": 1},
+        {"module": "text.phrase-frequency", "version": 1},
+        {"module": "text.placeholder-literals", "version": 1},
+        {"module": "text.near-duplicate-passages", "version": 1},
+        {"module": "text.link-inventory", "version": 1},
+        {"module": "structure.formatting-composition", "version": 1}
+      ]
+    }
+  }
+}

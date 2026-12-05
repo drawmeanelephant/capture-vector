@@ -166,22 +166,24 @@ running the pinned binary against the real happy corpus, and its embedded
 engine version/vcs must equal the engine pin before any output candidate
 is validated.
 
-## Content-audit pin decision (2026-12-04)
+## Content-audit pin decision (2026-12-04, amended 2026-12-05)
 
 This section is the owner-facing record of the compatibility decision required
 by issue #377. Capture Vector ratifies exactly one upstream
-`boris-content-audit` commit for the initial poetry-report integration. The
-commit is the upstream slice-0 security and compatibility baseline. It is not
-a floating `main` pin, and this decision does not ratify later generic-audit
-work.
+`boris-content-audit` commit for the pinned poetry-report integration and for contract-level
+consumption of the generic source-audit artifacts. The commit contains the
+upstream slice-0 security and compatibility baseline plus the merged generic
+findings/baseline slices through upstream slice 4. It is not a floating
+`main` pin. Generic mode is contract evidence only at this stage: Capture
+Vector does not yet expose generic-mode execution or a generic audit UI.
 
 | Decision field | Ratified value |
 |---|---|
-| upstream commit | `e19720429e13f799434d13c6b03f1047d8db3438` |
+| upstream commit | `b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3` |
 | `--version` stdout | exactly `boris-content-audit/0.2.0` plus one LF |
 | implementation version | `0.2.0`; schema-v2 `tool.version` is `0.2.0`, and `tool.release_id` is `boris-content-audit/0.2.0` |
 | build provenance | one-line `boris-content-audit-build-info` JSON with schema version `1`; acquisition passes the full commit as `vcs-revision` and requires that exact document |
-| report contract | format id `boris-content-audit`; schema-v2 `report.v2.json` is the product evidence input, and schema-v1 `report.json` is retained only as the previous-report input for delta comparison |
+| report contract | poetry reports use format id `boris-content-audit`; schema-v2 `report.v2.json` is the product evidence input, and schema-v1 `report.json` is retained only as the previous-report input for delta comparison. Generic source-audit artifacts use the separate versioned format ids `boris-content-audit-findings`, `boris-content-audit-baseline`, and noncanonical `boris-content-audit-run-cost` |
 | Boris grammar provenance | `v2026.11.0` in schema-v2 `tool.boris_grammar_pin` |
 | Zig compiler | series `0.17`, with Zig `0.17.1` as the recorded evidence and the upstream minimum at the pin |
 | platforms | macOS and Linux only; Windows is unsupported until upstream and Capture Vector each have native evidence |
@@ -194,16 +196,15 @@ checks out the pinned commit, passes that commit to the upstream build as
 the binary source, path, and raw build-info document without treating short or
 dirty local revision spellings as a gate.
 
-The pin is `e19720429e13f799434d13c6b03f1047d8db3438`, not the earlier
-`9dfec1a9cf3d359c83ef24306ffe40cc7a29a216` candidate, because upstream merged
-security hardening, bounded-input behavior, path-ownership fixes, robustness
-fixes, package metadata, and compatibility goldens between those commits. The
-selected commit precedes the generic-audit slices, so the binary does not carry
-generic-mode code that the initial Capture Vector integration does not consume.
-The schema-v1 and schema-v2 fixture report bytes are identical under both
-commits for the pinned poetry-report matrix. The only Capture Vector fixture
-byte change is the missing-policy transcript, which now carries upstream's
-`FileNotFound` detail.
+The pin is `b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3`. It retains the
+slice-0 security, bounded-input, path-ownership, robustness, metadata, and
+compatibility baseline ratified for poetry mode and adds upstream's merged
+generic findings/population/mechanism/baseline work through slice 4. The
+schema-v1 and schema-v2 poetry fixture report bytes are byte-identical under
+this pin, which is the compatibility evidence that makes the pin advancement
+safe for the existing integration. Generic mode is used to produce real
+contract fixtures and headless-ingestion evidence only; Capture Vector does
+not yet spawn it as a user-facing audit mode.
 
 ### Scope answers
 
@@ -267,20 +268,20 @@ Upstream
 [boris-content-audit#22](https://github.com/drawmeanelephant/boris-content-audit/issues/22),
 and
 [boris-content-audit#23](https://github.com/drawmeanelephant/boris-content-audit/issues/23)
-are closed generic-mode slices on later upstream `main`. They are not part of
-the selected commit, do not block the poetry integration, and are not a reason
-to substitute current `main` for the exact pin.
+are closed generic-mode slices included in the selected commit. They do not
+block the poetry integration and are the upstream evidence base for the
+generic artifact mirrors consumed here.
 
 Current open upstream issues are non-blocking for this initial integration:
 
 | Upstream issue | Disposition |
 |---|---|
-| [boris-content-audit#18](https://github.com/drawmeanelephant/boris-content-audit/issues/18), extensible audit-engine epic | Non-blocking future direction; Capture Vector's extensible findings contract is tracked separately in #395 |
+| [boris-content-audit#18](https://github.com/drawmeanelephant/boris-content-audit/issues/18), extensible audit-engine epic | Non-blocking for the merged findings/baseline artifact foundation; upstream slices 5-7, including the future canonical run-manifest/overflow contract, remain open coordination. Capture Vector's consumer contract is tracked separately in #395 |
 | [boris-content-audit#24](https://github.com/drawmeanelephant/boris-content-audit/issues/24), Textile and Cooklang source-aware inspection | Non-blocking; it concerns deeper generic-mode inspection, while the pinned legacy poetry modes already select `.textile` and `.cook` families explicitly |
 | [boris-content-audit#25](https://github.com/drawmeanelephant/boris-content-audit/issues/25), standalone-first consumer integration contract | Non-blocking; the initial integration consumes the pinned schema-v1 and schema-v2 poetry reports directly |
 | [boris-content-audit#26](https://github.com/drawmeanelephant/boris-content-audit/issues/26), legacy poetry convergence | Non-blocking; the pin isolates Capture Vector until upstream proves a compatible replacement |
 | [boris-content-audit#28](https://github.com/drawmeanelephant/boris-content-audit/issues/28), release plumbing and the missing `v0.2.0` tag | Non-blocking; Capture Vector pins a full commit and verifies exact build provenance rather than depending on a tag or release artifact |
-| [boris-content-audit#59](https://github.com/drawmeanelephant/boris-content-audit/issues/59), generic-mode peak memory | Non-blocking; the pin predates generic mode, and Capture Vector does not expose generic mode in this integration |
+| [boris-content-audit#59](https://github.com/drawmeanelephant/boris-content-audit/issues/59), generic-mode peak memory | Non-blocking for contract decode/fixtures on small pinned corpora, but a blocker to treat generic execution as production-ready at scale; Capture Vector does not expose generic mode in this integration |
 
 ## Content-audit mirrors (`cv-contracts::content_audit`)
 
@@ -306,6 +307,66 @@ unique `source_path` values, source-only coverage strings) and exposes typed
 compatibility validation for mode, source-root label, policy digest, and
 collection-filter identity. Passing the original bytes to the pinned tool
 remains the authoritative validation.
+
+
+### Generic source-audit mirrors (`cv-contracts::source_audit`)
+
+`findings.v1.json` is keyed exactly to format id
+`boris-content-audit-findings` schema 1 and is the generic evidence envelope:
+tool provenance, invocation, source identity, rule-pack identity, input
+completeness/truncation evidence, index and bound declarations, per-rule
+execution facts, findings, reviewed exceptions, logical populations, and
+engine provenance. Because upstream evolves additive revisions inside schema
+1, decoding records both schema version and `provenance.engine.findings_revision`;
+newer additive keys are retained in `extra`, while required envelope shape,
+digest syntax, listed-count consistency, exact format/schema keying, and tool
+release consistency fail closed.
+
+Findings are upstream observations, not Capture Vector workflow state.
+`finding_id` is the stable identity input for Capture Vector deduplication;
+`evidence_digest` is evidence-change input, not identity. Rule ids, modules,
+and pack display names are grouping evidence rather than lifecycle identity;
+when schema-3 continuity links a new finding id to a previous id, Capture
+Vector carries owner lifecycle across that declared edge. Physical occurrences
+remain a separate list from logical population declarations/members. Every
+physical occurrence preserves upstream's repository path, record id,
+collection, block, section path, byte span, line span, column, and population
+memberships without reimplementing inspection semantics. `blocking_intent`
+is preserved as repository data only; Capture Vector's ingestion represents
+it beside an explicit enforcement object whose current policy is
+`advisory_only` and whose `blocks_publish` value is false. Any future blocking
+behavior requires a Capture Vector/workspace policy and must not be inferred
+from the upstream bit.
+
+`baseline.v1.json` is keyed exactly to format id
+`boris-content-audit-baseline` schema 1. It mirrors factual rule and finding
+delta rows, continuity declarations, evidence digests, and composition data.
+`no_longer_observed` is the only delta class that may be mapped to Capture
+Vector `fixed`; `introduced`, `unchanged`, and `evidence_changed` are open
+observation evidence; `excluded_by_rulepack`, `beyond_finding_cap`, and unknown future classes
+produce no lifecycle inference. `rule_instance_changed` and `rule_added` are
+open observation evidence when they link a current finding, but produce no
+fixed inference for previous-only rows. Capture Vector-owned `open`, `fixed`, `snoozed`
+(`ignored` internally), and `wontfix` states remain owner-controlled and are
+never written back into upstream artifacts.
+
+`run-cost.v1.json` is keyed exactly to format id `boris-content-audit-run-cost`
+schema 1 and requires `canonical: false`. It is a per-run diagnostic manifest
+for volume, wall/cpu/allocation/RSS measurements, phases, modules, and index
+use. Its timings are not byte-stable, are not finding identity, and must not
+be used as correctness or blocking evidence. A future upstream canonical run
+manifest or occurrence-overflow artifact is not yet ratified because upstream
+slice 6 remains open.
+
+Generic fixtures are real output from the pinned binary over upstream contract
+corpora copied into `fixtures/corpus-src/content-audit-{generic,populations,mechanisms,baseline}`.
+The baseline capture passes the same script run's real generic
+`findings.v1.json` as `--previous-findings`; no previous-findings or baseline
+JSON is hand-authored. The headless ingestion fixture lives in
+`crates/cv-model/tests/source_audit_ingestion.rs` and proves exact navigation,
+physical/logical separation, worklist grouping by rule/pack/collection/
+logical population/participant/delta class, conservative lifecycle mapping,
+and advisory enforcement representation before any UI expansion.
 
 Fixtures are real output from the pinned binary only, under
 `fixtures/captures/content-audit/`, with authoring inputs in

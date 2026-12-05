@@ -1,0 +1,101 @@
+{
+  "format": "boris-content-audit-rule-pack",
+  "schema_version": 2,
+  "pack_id": "filed-generic-sample-reviewed",
+  "pack_version": "2026.12.0",
+  "description": "The sample pack in schema 2, with a scoped exclusion and reviewed exceptions. The compat suite checks it against the schema 1 golden.",
+  "rules": [
+    {
+      "id": "aphorism-generic-endings",
+      "description": "Paragraph-final aphorism sentences reused across at least three records.",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "severity": "warning",
+      "blocking": true,
+      "scope": {
+        "collections": [
+          "aphorisms"
+        ],
+        "blocks": [
+          "paragraph"
+        ]
+      },
+      "params": {
+        "min_words": 4,
+        "min_records": 3,
+        "position": "block_final"
+      }
+    },
+    {
+      "id": "cross-record-verse",
+      "description": "Exact verse passages (paragraphs of three or more lines) repeated in at least three records.",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "scope": {
+        "blocks": [
+          "paragraph"
+        ]
+      },
+      "params": {
+        "min_lines": 3,
+        "min_records": 3
+      }
+    },
+    {
+      "id": "containment-vocabulary",
+      "description": "Occurrence map of containment vocabulary that needs scoped exceptions.",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "params": {
+        "literals": [
+          "containment",
+          "contained",
+          "quarantine",
+          "sealed"
+        ]
+      }
+    },
+    {
+      "id": "dash-distribution",
+      "description": "Em dash, en dash, and semicolon distribution by collection.",
+      "module": "text.punctuation-inventory",
+      "module_version": 1,
+      "scope": {
+        "blocks": [
+          "heading",
+          "paragraph",
+          "blockquote",
+          "list_item"
+        ],
+        "exclude_paths": [
+          "index.md",
+          "lorelog/retired.md"
+        ],
+        "exclude_records": [
+          "mascots/MAS-0001"
+        ]
+      },
+      "params": {
+        "characters": [
+          "\u2014",
+          "\u2013",
+          ";"
+        ]
+      }
+    }
+  ],
+  "exceptions": [
+    {
+      "id": "ritual-ending-reviewed",
+      "rule": "aphorism-generic-endings",
+      "finding_id": "sha256:05d082bc5e01344f3c6917a0c00c0deec560d22af0ba200a6bd5d9b6d1fa3565",
+      "reason": "Deliberate house refrain across aphorism records; kept visible as evidence."
+    },
+    {
+      "id": "stale-verse-review",
+      "rule": "cross-record-verse",
+      "finding_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "reason": "Reviewed a passage that no longer repeats."
+    }
+  ]
+}

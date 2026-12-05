@@ -1,0 +1,1339 @@
+{
+  "format": "boris-content-audit-findings",
+  "schema_version": 1,
+  "tool": {"release_id": "boris-content-audit/0.2.0", "version": "0.2.0"},
+  "invocation": "boris-content-audit --mode=generic --root=<project-root> --content-root=content --rules=<rule-pack> --out=<output-dir>",
+  "source": {
+    "content_root": "content",
+    "page_family": "markdown",
+    "revision": null
+  },
+  "rule_pack": {
+    "pack_id": "filed-populations-sample",
+    "pack_version": "2026.12.0",
+    "schema_version": 2,
+    "digest": "sha256:e84f865a2fa8f80d143c56193c55a33e0ac3c1696a26a196a3a509cb1e93a668"
+  },
+  "inputs": {
+    "discovered": 16,
+    "audited": 16,
+    "inspected": 16,
+    "discovery_truncated": false,
+    "corpus_truncated": false,
+    "corpus_digest": "sha256:75961e12b1a90e199fb312f95e74157aeade53c5898cf0d693c8a3def72cc9a3",
+    "not_inspected_count": 0,
+    "not_inspected": [],
+    "skipped_entry_count": 0,
+    "skipped_entries": [],
+    "inspection_issue_count": 0,
+    "inspection_issues": []
+  },
+  "indexes": ["blocks", "content_mask", "passages", "sentences", "populations"],
+  "bounds": {
+    "max_discovered_files": 50000,
+    "max_source_bytes": 1048576,
+    "max_corpus_bytes": 536870912,
+    "max_blocks_per_source": 20000,
+    "max_sections_per_source": 4096,
+    "max_sentence_bytes": 1024,
+    "max_occurrences_per_finding": 500,
+    "max_findings_per_rule": 5000,
+    "max_listed_inputs": 1000,
+    "max_listed_populations": 50000,
+    "max_listed_divergences": 500,
+    "max_alignment_cells": 4000000,
+    "max_words_per_source": 250000,
+    "max_distinct_phrases": 1000000,
+    "max_phrase_bytes": 256,
+    "max_placeholder_bytes": 128,
+    "max_passage_words": 2000,
+    "near_sketch_size": 32,
+    "max_bucket_texts": 64,
+    "max_candidate_pairs": 1000000,
+    "max_compared_pairs": 200000,
+    "max_listed_matches": 128
+  },
+  "rules": [
+    {
+      "id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 8,
+      "candidate_count": 8,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "divergent-companions",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "instance_digest": "sha256:c56b8cdaedf0b0e6c15c156d2ec7868e8dd6a78184834e61e8e92a8f87e12992",
+      "severity": "warning",
+      "blocking_intent": false,
+      "finding_count": 7,
+      "candidate_count": 7,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 22,
+      "candidate_count": 22,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "lorelog-refrains",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "instance_digest": "sha256:64b0ce74047fcf2add6059ba02d5f750d8e7b747f2febc88fcdd5222999e7b8c",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 2,
+      "candidate_count": 2,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "host-outlines",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "instance_digest": "sha256:64db223eb43e13ae6fdf846aafc1e2037fd7a74acda53a800da58b664094b354",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 1,
+      "candidate_count": 1,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "record-shapes",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "instance_digest": "sha256:5e030be06380c6cc9d4e1851009e452a19026d0534a7fe41d3b6a2aacf506b95",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 2,
+      "candidate_count": 2,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    }
+  ],
+  "summary": {
+    "findings": 42,
+    "blocking_intent_findings": 0,
+    "truncated_rules": 0,
+    "excepted_findings": 1,
+    "unmatched_exceptions": 0
+  },
+  "findings": [
+    {
+      "finding_id": "sha256:e844930abaffa0a2839013e3eea6cce11e505402b64f9654e540c1ba6d63bd88",
+      "rule_id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "haiku-companions:haikus/HAI-0004"},
+      "measurements": {"members": 2, "standalone_blocks": 10, "exact": 10, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "haiku-companions:haikus/HAI-0004", "status": "resolved", "reason": null, "copy": "exact"},
+      "divergence_count": 0,
+      "divergences_listed": 0,
+      "divergences": [],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 188, "byte_end": 965, "line_start": 14, "line_end": 70, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 2593, "byte_end": 3370, "line_start": 84, "line_end": 140, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:d000f78c036e3601733e205712dcd993e7fc1984f1c377f1bcc7ddf54799f99d"
+    },
+    {
+      "finding_id": "sha256:fb46704d74512d930e8ac6a13e79b5d7c9e8d768ac57e1e4afa8a49caa3c4e65",
+      "rule_id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "haiku-companions:haikus/HAI-0900"},
+      "measurements": {"members": 1, "standalone_blocks": 0, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "haiku-companions:haikus/HAI-0900", "status": "ambiguous", "reason": "conflicting_hosts", "copy": null},
+      "divergence_count": 0,
+      "divergences_listed": 0,
+      "divergences": [],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "haikus/hai-0900-conflicting-claims.md", "record_id": "haikus/HAI-0900", "collection": "haikus", "block": "paragraph", "section": ["Conflicting Claims", "Haikus"], "byte_start": 175, "byte_end": 252, "line_start": 14, "line_end": 16, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0900", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:ef749c5a3ade4ba4dcc7d556a0d790df23327bf4a145c9a612df8da1ea7d51b0"
+    },
+    {
+      "finding_id": "sha256:845915b45bcc75ef4d297d44f7bee224f12d0405a3172f892daa44fa8972bbc7",
+      "rule_id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "haiku-companions:haikus/HAI-0901"},
+      "measurements": {"members": 1, "standalone_blocks": 0, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "haiku-companions:haikus/HAI-0901", "status": "unresolved", "reason": "missing_host", "copy": null},
+      "divergence_count": 0,
+      "divergences_listed": 0,
+      "divergences": [],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "haikus/hai-0901-missing-host.md", "record_id": "haikus/HAI-0901", "collection": "haikus", "block": "paragraph", "section": ["Missing Host", "Haikus"], "byte_start": 112, "byte_end": 182, "line_start": 13, "line_end": 15, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0901", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:d3e11c3e04a41e567eda631485cf45753a755fccab0f5a8f987361a2eeb275d1"
+    },
+    {
+      "finding_id": "sha256:7aa5229e3f80793043d4635f003063cac4e17db297fb5565244e128c7b85d9b9",
+      "rule_id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "limerick-companions:limericks/LIM-0903"},
+      "measurements": {"members": 1, "standalone_blocks": 0, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "limerick-companions:limericks/LIM-0903", "status": "ambiguous", "reason": "duplicate_host_id", "copy": null},
+      "divergence_count": 0,
+      "divergences_listed": 0,
+      "divergences": [],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "limericks/lim-0903-duplicate-host.md", "record_id": "limericks/LIM-0903", "collection": "limericks", "block": "paragraph", "section": ["Twin Ledger"], "byte_start": 146, "byte_end": 301, "line_start": 12, "line_end": 16, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-0903", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:6467ec7ea3b081bb4a94d39ac7f2f657fe9effd67cf38c6e24d8cccaab1a8e20"
+    },
+    {
+      "finding_id": "sha256:a1605c0cab38afe531b5b57a8150d724a83b5b5d6c1b20a664af6c5d3805f9a3",
+      "rule_id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL"},
+      "measurements": {"members": 2, "standalone_blocks": 8, "exact": 7, "formatting_differs": 0, "text_differs": 1, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "status": "resolved", "reason": null, "copy": "diverged"},
+      "divergence_count": 1,
+      "divergences_listed": 1,
+      "divergences": [
+        {
+          "kind": "text_differs",
+          "standalone": {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 657, "byte_end": 800, "line_start": 38, "line_end": 42, "column": 1},
+          "embedded": {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 761, "byte_end": 906, "line_start": 42, "line_end": 46, "column": 1}
+        }
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 192, "byte_end": 1365, "line_start": 12, "line_end": 74, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 296, "byte_end": 1471, "line_start": 16, "line_end": 78, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:e0774dda25ee625e053bd8a09188e6d6a6b651f190e6c67560a6a38280ccb395"
+    },
+    {
+      "finding_id": "sha256:3bc6f272322cdde8652aeb2811b1f2badf5117c8620b0672705bf723ee1ff66b",
+      "rule_id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "limerick-companions:limericks/LIM-LLG-0941-VEST-QUORUM"},
+      "measurements": {"members": 1, "standalone_blocks": 1, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 1, "extra_in_embedded": 0},
+      "population": {"population_id": "limerick-companions:limericks/LIM-LLG-0941-VEST-QUORUM", "status": "resolved", "reason": null, "copy": "not_located"},
+      "divergence_count": 1,
+      "divergences_listed": 1,
+      "divergences": [
+        {
+          "kind": "missing_from_embedded",
+          "standalone": {"path": "limericks/LIM-LLG-0941-VEST-QUORUM.md", "record_id": "limericks/LIM-LLG-0941-VEST-QUORUM", "collection": "limericks", "block": "paragraph", "section": ["Badge Reader Deduplication at Founder Run Club"], "byte_start": 316, "byte_end": 490, "line_start": 13, "line_end": 17, "column": 1},
+          "embedded": null
+        }
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "limericks/LIM-LLG-0941-VEST-QUORUM.md", "record_id": "limericks/LIM-LLG-0941-VEST-QUORUM", "collection": "limericks", "block": "paragraph", "section": ["Badge Reader Deduplication at Founder Run Club"], "byte_start": 316, "byte_end": 490, "line_start": 13, "line_end": 17, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LLG-0941-VEST-QUORUM", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:d2c41aaa523c94df95280f65237358e89aa0879db147ddc53564f947922329ae"
+    },
+    {
+      "finding_id": "sha256:f5c89f1e72520f4c9a2a8c3f8b8d8af7f32259158a47b9d29897ba9430be2fe5",
+      "rule_id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "mascot-aphorisms:aphorisms/APH-0004"},
+      "measurements": {"members": 2, "standalone_blocks": 11, "exact": 6, "formatting_differs": 5, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "mascot-aphorisms:aphorisms/APH-0004", "status": "resolved", "reason": null, "copy": "formatting_differs"},
+      "divergence_count": 5,
+      "divergences_listed": 5,
+      "divergences": [
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 341, "byte_end": 450, "line_start": 16, "line_end": 16, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1348, "byte_end": 1455, "line_start": 38, "line_end": 38, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 454, "byte_end": 579, "line_start": 20, "line_end": 20, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1459, "byte_end": 1582, "line_start": 42, "line_end": 42, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 712, "byte_end": 848, "line_start": 28, "line_end": 28, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1715, "byte_end": 1849, "line_start": 50, "line_end": 50, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 1118, "byte_end": 1241, "line_start": 40, "line_end": 40, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 2119, "byte_end": 2238, "line_start": 62, "line_end": 62, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 1245, "byte_end": 1345, "line_start": 44, "line_end": 44, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 2242, "byte_end": 2340, "line_start": 66, "line_end": 66, "column": 1}
+        }
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 216, "byte_end": 1523, "line_start": 12, "line_end": 52, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1223, "byte_end": 2518, "line_start": 34, "line_end": 74, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:b1fec366939e975458e3126286e598392109304c6c794a2c401d29c1c0f77d17"
+    },
+    {
+      "finding_id": "sha256:4ddd5d8ad535c25d4151e33fdc35eb204a805edc67481ee1eb1a947f3f45d2b3",
+      "rule_id": "companion-copies",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:4c56e51083de8c775d94b1571530ec0ca78153298fff126848306de19639b4f8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "mascot-aphorisms:aphorisms/APH-0013"},
+      "measurements": {"members": 2, "standalone_blocks": 9, "exact": 4, "formatting_differs": 5, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "mascot-aphorisms:aphorisms/APH-0013", "status": "resolved", "reason": null, "copy": "formatting_differs"},
+      "divergence_count": 5,
+      "divergences_listed": 5,
+      "divergences": [
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 214, "byte_end": 331, "line_start": 12, "line_end": 12, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 384, "byte_end": 499, "line_start": 16, "line_end": 16, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 597, "byte_end": 725, "line_start": 24, "line_end": 24, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 765, "byte_end": 891, "line_start": 28, "line_end": 28, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 729, "byte_end": 865, "line_start": 28, "line_end": 28, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 895, "byte_end": 1029, "line_start": 32, "line_end": 32, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 869, "byte_end": 1011, "line_start": 32, "line_end": 32, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 1033, "byte_end": 1171, "line_start": 36, "line_end": 36, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 1146, "byte_end": 1275, "line_start": 40, "line_end": 40, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 1306, "byte_end": 1433, "line_start": 44, "line_end": 44, "column": 1}
+        }
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 214, "byte_end": 1394, "line_start": 12, "line_end": 44, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0013", "role": "standalone"}]},
+        {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 384, "byte_end": 1552, "line_start": 16, "line_end": 48, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0013", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:fa128b33a3378eef5bf906fc5d61ef1911488136c6906b7b4b472c0e0206cd82"
+    },
+    {
+      "finding_id": "sha256:c0f626762f07c501b61e59f87cbcb1231e85f61065f836a80c168056d30f105d",
+      "rule_id": "divergent-companions",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:c56b8cdaedf0b0e6c15c156d2ec7868e8dd6a78184834e61e8e92a8f87e12992",
+      "severity": "warning",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "haiku-companions:haikus/HAI-0900"},
+      "measurements": {"members": 1, "standalone_blocks": 0, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "haiku-companions:haikus/HAI-0900", "status": "ambiguous", "reason": "conflicting_hosts", "copy": null},
+      "divergence_count": 0,
+      "divergences_listed": 0,
+      "divergences": [],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "haikus/hai-0900-conflicting-claims.md", "record_id": "haikus/HAI-0900", "collection": "haikus", "block": "paragraph", "section": ["Conflicting Claims", "Haikus"], "byte_start": 175, "byte_end": 252, "line_start": 14, "line_end": 16, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0900", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:ef749c5a3ade4ba4dcc7d556a0d790df23327bf4a145c9a612df8da1ea7d51b0"
+    },
+    {
+      "finding_id": "sha256:e9be458d5548656113c3836b70f831f8337f62b60d499465bb18c82e6595d7ff",
+      "rule_id": "divergent-companions",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:c56b8cdaedf0b0e6c15c156d2ec7868e8dd6a78184834e61e8e92a8f87e12992",
+      "severity": "warning",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "haiku-companions:haikus/HAI-0901"},
+      "measurements": {"members": 1, "standalone_blocks": 0, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "haiku-companions:haikus/HAI-0901", "status": "unresolved", "reason": "missing_host", "copy": null},
+      "divergence_count": 0,
+      "divergences_listed": 0,
+      "divergences": [],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "haikus/hai-0901-missing-host.md", "record_id": "haikus/HAI-0901", "collection": "haikus", "block": "paragraph", "section": ["Missing Host", "Haikus"], "byte_start": 112, "byte_end": 182, "line_start": 13, "line_end": 15, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0901", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:d3e11c3e04a41e567eda631485cf45753a755fccab0f5a8f987361a2eeb275d1"
+    },
+    {
+      "finding_id": "sha256:2bfd8656fc759f4f074684eb6689bf7a6d99b2442d88b4cd4f422ec8f39392f7",
+      "rule_id": "divergent-companions",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:c56b8cdaedf0b0e6c15c156d2ec7868e8dd6a78184834e61e8e92a8f87e12992",
+      "severity": "warning",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "limerick-companions:limericks/LIM-0903"},
+      "measurements": {"members": 1, "standalone_blocks": 0, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "limerick-companions:limericks/LIM-0903", "status": "ambiguous", "reason": "duplicate_host_id", "copy": null},
+      "divergence_count": 0,
+      "divergences_listed": 0,
+      "divergences": [],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "limericks/lim-0903-duplicate-host.md", "record_id": "limericks/LIM-0903", "collection": "limericks", "block": "paragraph", "section": ["Twin Ledger"], "byte_start": 146, "byte_end": 301, "line_start": 12, "line_end": 16, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-0903", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:6467ec7ea3b081bb4a94d39ac7f2f657fe9effd67cf38c6e24d8cccaab1a8e20"
+    },
+    {
+      "finding_id": "sha256:c8011bdf8d9d41c35e8970ce13e991bb6d666b5f653334bed878f453a0ef9919",
+      "rule_id": "divergent-companions",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:c56b8cdaedf0b0e6c15c156d2ec7868e8dd6a78184834e61e8e92a8f87e12992",
+      "severity": "warning",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL"},
+      "measurements": {"members": 2, "standalone_blocks": 8, "exact": 7, "formatting_differs": 0, "text_differs": 1, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "status": "resolved", "reason": null, "copy": "diverged"},
+      "divergence_count": 1,
+      "divergences_listed": 1,
+      "divergences": [
+        {
+          "kind": "text_differs",
+          "standalone": {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 657, "byte_end": 800, "line_start": 38, "line_end": 42, "column": 1},
+          "embedded": {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 761, "byte_end": 906, "line_start": 42, "line_end": 46, "column": 1}
+        }
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 192, "byte_end": 1365, "line_start": 12, "line_end": 74, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 296, "byte_end": 1471, "line_start": 16, "line_end": 78, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:e0774dda25ee625e053bd8a09188e6d6a6b651f190e6c67560a6a38280ccb395"
+    },
+    {
+      "finding_id": "sha256:396dafc3775a9ff9fe43bcef0bf758d312fae751251bbb1f14edf14881d06ed6",
+      "rule_id": "divergent-companions",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:c56b8cdaedf0b0e6c15c156d2ec7868e8dd6a78184834e61e8e92a8f87e12992",
+      "severity": "warning",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "limerick-companions:limericks/LIM-LLG-0941-VEST-QUORUM"},
+      "measurements": {"members": 1, "standalone_blocks": 1, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 1, "extra_in_embedded": 0},
+      "population": {"population_id": "limerick-companions:limericks/LIM-LLG-0941-VEST-QUORUM", "status": "resolved", "reason": null, "copy": "not_located"},
+      "divergence_count": 1,
+      "divergences_listed": 1,
+      "divergences": [
+        {
+          "kind": "missing_from_embedded",
+          "standalone": {"path": "limericks/LIM-LLG-0941-VEST-QUORUM.md", "record_id": "limericks/LIM-LLG-0941-VEST-QUORUM", "collection": "limericks", "block": "paragraph", "section": ["Badge Reader Deduplication at Founder Run Club"], "byte_start": 316, "byte_end": 490, "line_start": 13, "line_end": 17, "column": 1},
+          "embedded": null
+        }
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "limericks/LIM-LLG-0941-VEST-QUORUM.md", "record_id": "limericks/LIM-LLG-0941-VEST-QUORUM", "collection": "limericks", "block": "paragraph", "section": ["Badge Reader Deduplication at Founder Run Club"], "byte_start": 316, "byte_end": 490, "line_start": 13, "line_end": 17, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LLG-0941-VEST-QUORUM", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:d2c41aaa523c94df95280f65237358e89aa0879db147ddc53564f947922329ae"
+    },
+    {
+      "finding_id": "sha256:9119b51cf65e9a4b9f79d92080644a078b74a9dc974a5ae80a4580f5275ccf09",
+      "rule_id": "divergent-companions",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:c56b8cdaedf0b0e6c15c156d2ec7868e8dd6a78184834e61e8e92a8f87e12992",
+      "severity": "warning",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "mascot-aphorisms:aphorisms/APH-0004"},
+      "measurements": {"members": 2, "standalone_blocks": 11, "exact": 6, "formatting_differs": 5, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "mascot-aphorisms:aphorisms/APH-0004", "status": "resolved", "reason": null, "copy": "formatting_differs"},
+      "divergence_count": 5,
+      "divergences_listed": 5,
+      "divergences": [
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 341, "byte_end": 450, "line_start": 16, "line_end": 16, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1348, "byte_end": 1455, "line_start": 38, "line_end": 38, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 454, "byte_end": 579, "line_start": 20, "line_end": 20, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1459, "byte_end": 1582, "line_start": 42, "line_end": 42, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 712, "byte_end": 848, "line_start": 28, "line_end": 28, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1715, "byte_end": 1849, "line_start": 50, "line_end": 50, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 1118, "byte_end": 1241, "line_start": 40, "line_end": 40, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 2119, "byte_end": 2238, "line_start": 62, "line_end": 62, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 1245, "byte_end": 1345, "line_start": 44, "line_end": 44, "column": 1},
+          "embedded": {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 2242, "byte_end": 2340, "line_start": 66, "line_end": 66, "column": 1}
+        }
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 216, "byte_end": 1523, "line_start": 12, "line_end": 52, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1223, "byte_end": 2518, "line_start": 34, "line_end": 74, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:b1fec366939e975458e3126286e598392109304c6c794a2c401d29c1c0f77d17"
+    },
+    {
+      "finding_id": "sha256:26c81072243998629969c8e1f2ce90fa59d53a234d2b6fd67390b414f7890b43",
+      "rule_id": "divergent-companions",
+      "module": "population.companion-copies",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:c56b8cdaedf0b0e6c15c156d2ec7868e8dd6a78184834e61e8e92a8f87e12992",
+      "severity": "warning",
+      "blocking_intent": false,
+      "subject": {"kind": "population", "text": "mascot-aphorisms:aphorisms/APH-0013"},
+      "measurements": {"members": 2, "standalone_blocks": 9, "exact": 4, "formatting_differs": 5, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+      "population": {"population_id": "mascot-aphorisms:aphorisms/APH-0013", "status": "resolved", "reason": null, "copy": "formatting_differs"},
+      "divergence_count": 5,
+      "divergences_listed": 5,
+      "divergences": [
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 214, "byte_end": 331, "line_start": 12, "line_end": 12, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 384, "byte_end": 499, "line_start": 16, "line_end": 16, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 597, "byte_end": 725, "line_start": 24, "line_end": 24, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 765, "byte_end": 891, "line_start": 28, "line_end": 28, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 729, "byte_end": 865, "line_start": 28, "line_end": 28, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 895, "byte_end": 1029, "line_start": 32, "line_end": 32, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 869, "byte_end": 1011, "line_start": 32, "line_end": 32, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 1033, "byte_end": 1171, "line_start": 36, "line_end": 36, "column": 1}
+        },
+        {
+          "kind": "formatting_differs",
+          "standalone": {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 1146, "byte_end": 1275, "line_start": 40, "line_end": 40, "column": 1},
+          "embedded": {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 1306, "byte_end": 1433, "line_start": 44, "line_end": 44, "column": 1}
+        }
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "paragraph", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 214, "byte_end": 1394, "line_start": 12, "line_end": 44, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0013", "role": "standalone"}]},
+        {"path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "block": "paragraph", "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 384, "byte_end": 1552, "line_start": 16, "line_end": 48, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0013", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:fa128b33a3378eef5bf906fc5d61ef1911488136c6906b7b4b472c0e0206cd82"
+    },
+    {
+      "finding_id": "sha256:7c9fd75d1a3d3d890b110fc70f9ac4e3b87ecfc632d81254f1ef654fbbd46285",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "A seal made of meaningless wax\nIs hiding all of the cracks\nThe server is broke\nThe manual a joke\nWe pay the procedural tax"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 5, "bytes": 122},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 804, "byte_end": 936, "line_start": 46, "line_end": 50, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Limerick Log", "LC-04 Soft Green Seal"], "byte_start": 4288, "byte_end": 4420, "line_start": 202, "line_end": 206, "column": 1, "memberships": []},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 910, "byte_end": 1042, "line_start": 50, "line_end": 54, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:0db25576415f88e292afb278c44b70d2d7bd8b972cfaf4d0345ba143e9617631"
+    },
+    {
+      "finding_id": "sha256:33af46ad436832a4fc8d5a8b3d43e0fec24f007098c4e19a3fec74eaddc16aff",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "A seal with a soft shade of green,\nTo keep the discrepancies clean.\nIt covers the gaps\nWith a series of taps,\nSo failures remain unforeseen."},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 5, "bytes": 140},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 192, "byte_end": 342, "line_start": 12, "line_end": 16, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Limerick Log", "LC-04 Soft Green Seal"], "byte_start": 3674, "byte_end": 3824, "line_start": 168, "line_end": 172, "column": 1, "memberships": []},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 296, "byte_end": 446, "line_start": 16, "line_end": 20, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:e248dcbcab0bf58444870d31ae45487086fbd85fc678695143b2eb5bbb351611"
+    },
+    {
+      "finding_id": "sha256:161b2d76e7ce4ab2d7f17232ca2e0635e171fe8aa3fc5c940f7ab3d821e8d309",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "The absence is managed with care,\nBy making it seem like it's there.\nLC-04's glow\nPuts on quite a show,\nTo soften the archival air."},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 5, "bytes": 131},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 346, "byte_end": 487, "line_start": 20, "line_end": 24, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Limerick Log", "LC-04 Soft Green Seal"], "byte_start": 3828, "byte_end": 3969, "line_start": 176, "line_end": 180, "column": 1, "memberships": []},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 450, "byte_end": 591, "line_start": 24, "line_end": 28, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:eeaf91c866054320f7a7227ddf1a13cedb336a4ee7bf7a3649b64fcf8eec7915"
+    },
+    {
+      "finding_id": "sha256:184211c24cccca2f03c98f093a31abfe441eba475be0f04a170c40d20e65cda9",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "The ledger was kept in a pair,\nWith one of them labelled \"the spare.\"\nBoth answered to one,\nSo the audit was done\nBy asking which one wasn't there."},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 5, "bytes": 147},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "limericks/lim-0903-duplicate-host.md", "record_id": "limericks/LIM-0903", "collection": "limericks", "block": "paragraph", "section": ["Twin Ledger"], "byte_start": 146, "byte_end": 301, "line_start": 12, "line_end": 16, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-0903", "role": "standalone"}]},
+        {"path": "lorelog/llg-twin-a.md", "record_id": "lorelog/LLG-TWIN", "collection": "lorelog", "block": "paragraph", "section": ["Twin Ledger (a)", "Related Limericks"], "byte_start": 130, "byte_end": 285, "line_start": 12, "line_end": 16, "column": 1, "memberships": []},
+        {"path": "lorelog/llg-twin-b.md", "record_id": "lorelog/LLG-TWIN", "collection": "lorelog", "block": "paragraph", "section": ["Twin Ledger (b)", "Related Limericks"], "byte_start": 130, "byte_end": 285, "line_start": 12, "line_end": 16, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:bb777de29543f4c4e53b1c71365a6afab2b95d058f0450ed01dd3b472f7baf96"
+    },
+    {
+      "finding_id": "sha256:4f02179ca1bbf0f9eabaf186702c0e0d2c24799006396d884585564df6e3fb2a",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "The seal is incredibly soft\nWe threw the old server aloft\nThe error was vast\nThe future is past\nThe humans continuously coughed"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 5, "bytes": 127},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 1087, "byte_end": 1224, "line_start": 62, "line_end": 66, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Limerick Log", "LC-04 Soft Green Seal"], "byte_start": 4571, "byte_end": 4708, "line_start": 218, "line_end": 222, "column": 1, "memberships": []},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 1193, "byte_end": 1330, "line_start": 66, "line_end": 70, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:552cc19c424730290087f3cf107a735de599feac4e48685b013dd2ecf7333a17"
+    },
+    {
+      "finding_id": "sha256:c6a9c4fe7493bdc991680203e8b862a6978ddbcf8e16850f10502e9b5defca56",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "The service was missing a beat,\nBut the green makes the record complete.\nIt isn't quite true,\nBut the comforting hue\nMakes the missing data look neat."},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 5, "bytes": 150},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 491, "byte_end": 651, "line_start": 28, "line_end": 32, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Limerick Log", "LC-04 Soft Green Seal"], "byte_start": 3973, "byte_end": 4133, "line_start": 184, "line_end": 188, "column": 1, "memberships": []},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 595, "byte_end": 755, "line_start": 32, "line_end": 36, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:8cf1e765ae4099272eaf94c3cd5292b13b36d121ccdfe508da2ddf30d2aa053d"
+    },
+    {
+      "finding_id": "sha256:30cbc3a5e1ba45eb9691c0bfc7198ff49a8c8bb636be48ac5084486eed786ebe",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "The soft green seal is a lie\nThe network continues to die\nWe route all the pain\nRight down the big drain\nAnd nobody ever asks why"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 5, "bytes": 129},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 1228, "byte_end": 1365, "line_start": 70, "line_end": 74, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Limerick Log", "LC-04 Soft Green Seal"], "byte_start": 4712, "byte_end": 4849, "line_start": 226, "line_end": 230, "column": 1, "memberships": []},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 1334, "byte_end": 1471, "line_start": 74, "line_end": 78, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:bc7c4440ac77fc264459ac6cf479a8c9bec6e342de3fd87f64efad11fb726f17"
+    },
+    {
+      "finding_id": "sha256:1ff29f106ca3bbf9337a98b093756a28e9dae28abd8b2bbb99fd530db86a0663",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "We stamped it with delicate green\nIt never arrived on the screen\nThe human is flawed\nThe logic outlawed\nThe vacuum is perfectly clean"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 5, "bytes": 133},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "paragraph", "section": ["LC-04 Soft Green Seal"], "byte_start": 940, "byte_end": 1083, "line_start": 54, "line_end": 58, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Limerick Log", "LC-04 Soft Green Seal"], "byte_start": 4424, "byte_end": 4567, "line_start": 210, "line_end": 214, "column": 1, "memberships": []},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 1046, "byte_end": 1189, "line_start": 58, "line_end": 62, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:4c6e33728f3710799ad5f68f551dd0b371b3993c5e254c3bcca9f647e97ed2a4"
+    },
+    {
+      "finding_id": "sha256:2bc082de0cb379f8a6f8e4f12e4d7928f43857aba64f56f2709c261d55ec9411",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Core begins to melt\nstyled as deep and quiet thought\npaperwork is done"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 70},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 891, "byte_end": 965, "line_start": 68, "line_end": 70, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 3296, "byte_end": 3370, "line_start": 138, "line_end": 140, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:bebddc863a6586b9d8f3c919f7dae297fc0363b67610d40b50f406c05eb2ef0d"
+    },
+    {
+      "finding_id": "sha256:20828b7e1df85b0da0b2e3f6b164f774d36b6d1314d089ed87b1e417c5037921",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Fan is screaming now\nthrotling is a state of mind\nmeltdown is the goal"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 70},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 342, "byte_end": 418, "line_start": 26, "line_end": 28, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 2747, "byte_end": 2823, "line_start": 96, "line_end": 98, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:bebddc863a6586b9d8f3c919f7dae297fc0363b67610d40b50f406c05eb2ef0d"
+    },
+    {
+      "finding_id": "sha256:25a39e14d3e4060df0a7fb9bf0bb9a8c3a2bc08d7fea42dfce25f50fb868119c",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Fans reduce the spin\nstagnant air is now the rule\nquiet stays intact"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 68},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 736, "byte_end": 808, "line_start": 56, "line_end": 58, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 3141, "byte_end": 3213, "line_start": 126, "line_end": 128, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:633e975fe0660765771f5404d24e449882be53a5fbc925ad60b953c2d35a7460"
+    },
+    {
+      "finding_id": "sha256:6b5b69fab1806d3aa01fe87addbb178d4edcb6c06b62bb3c2af4dc3facf16d78",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Heat becomes the norm\nsystems pause to contemplate\nfailure is delayed"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 69},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 659, "byte_end": 732, "line_start": 50, "line_end": 52, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 3064, "byte_end": 3137, "line_start": 120, "line_end": 122, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:cc546ccb89f5313a6d646378b20aef4fea9599722a0625482b2113ad3c5a3d1e"
+    },
+    {
+      "finding_id": "sha256:ca1cf70547ba67721dc01f3e179b084677d2c79c94de3ce603e1948a851f6933",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Metal holds the warmth\nsealed within the heavy shell\nstatus is approved"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 71},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 812, "byte_end": 887, "line_start": 62, "line_end": 64, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 3217, "byte_end": 3292, "line_start": 132, "line_end": 134, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9da25ff1cbbc70f448a71fddf43bd9ec3c9c5e32f3c953bbcf518928e3c36bc2"
+    },
+    {
+      "finding_id": "sha256:35899252cc4b2ccf5919dc84382a6d24caf3fbe88499c608b90daa3bbed81350",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Morse code in the logs\nheat translates to prophecy\nsystem says goodbye"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 70},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 496, "byte_end": 572, "line_start": 38, "line_end": 40, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 2901, "byte_end": 2977, "line_start": 108, "line_end": 110, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:bebddc863a6586b9d8f3c919f7dae297fc0363b67610d40b50f406c05eb2ef0d"
+    },
+    {
+      "finding_id": "sha256:3ab09d444e97db9b9aa0710376d8f7dc3db38e9a85d66149528445d0737bdf39",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "No paste required\nBoily runs on pure belief\nand ancient circuits"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 64},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 422, "byte_end": 492, "line_start": 32, "line_end": 34, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 2827, "byte_end": 2897, "line_start": 102, "line_end": 104, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:f0593671077e05feda49bb20b18bce25d1966c48f59cb1ad5dafeeffb5acd707"
+    },
+    {
+      "finding_id": "sha256:279e9696b143e0ba7b958137b87fc5cf332edb17628951622144264d9f05aa7f",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "No words will be said\nJust a gentle quiet form\nLintcore is at peace"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 67},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-0902-unclaimed-copy.md", "record_id": "haikus/HAI-0902", "collection": "haikus", "block": "paragraph", "section": ["Velv", "Haikus"], "byte_start": 168, "byte_end": 241, "line_start": 19, "line_end": 21, "column": 1, "memberships": []},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus {#haikus-2}"], "byte_start": 3478, "byte_end": 3551, "line_start": 153, "line_end": 155, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:a6feeedb4da77175ca2bdeb7f7d6df59f52b46485f2a796d3ec213355549e32a"
+    },
+    {
+      "finding_id": "sha256:6eb59a29feb8f7b1637edc2c533fd56af528eb1d2934aca14016b7f2848a0106",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Protocol active\ncooldown is a holy chant\nsmoke begins to rise"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 61},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 271, "byte_end": 338, "line_start": 20, "line_end": 22, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 2676, "byte_end": 2743, "line_start": 90, "line_end": 92, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:cfbf2e4f4f89bf55bb44417aa1a6b0b1a2ba3ade20a4f35f1f2ed9714154845c"
+    },
+    {
+      "finding_id": "sha256:e766728b794ddc92b59c4560cc3fe240d1807f1aca084ba1afaa466ff8945c19",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Softness in the grid\nI align with how you feel\nStability stays"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 62},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-0902-unclaimed-copy.md", "record_id": "haikus/HAI-0902", "collection": "haikus", "block": "paragraph", "section": ["Velv", "Haikus"], "byte_start": 96, "byte_end": 164, "line_start": 13, "line_end": 15, "column": 1, "memberships": []},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus {#haikus-2}"], "byte_start": 3406, "byte_end": 3474, "line_start": 147, "line_end": 149, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:442a9468148859bd67ccdeec11a4fa6cd9d406cbc2babfd84693b7b842fefa86"
+    },
+    {
+      "finding_id": "sha256:8a6c91308c0673c247cda49f516cd569b1bea5af59197966c616aededc3b2f48",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "The soft green seal was a sham\nThe data was caught in a jam\nWe sealed up the text\nAnd wondered what’s next\nAnd printed a useless exam"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 1, "lines": 5, "bytes": 135},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Limerick Log", "LC-04 Soft Green Seal"], "byte_start": 4139, "byte_end": 4284, "line_start": 194, "line_end": 198, "column": 1, "memberships": []},
+        {"path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "block": "paragraph", "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 761, "byte_end": 906, "line_start": 42, "line_end": 46, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:61feb0a64af2c16909099bb9a1a9290b107913a462c7309f3efe2725ea4009f1"
+    },
+    {
+      "finding_id": "sha256:bbb799457f6ab5ccb341ff5f90945fe842cf6cbfd710fc57fbc8ccf82476f775",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Thermal spike is high\nmeaning bends around the heat\ncasing starts to warp"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 73},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 188, "byte_end": 267, "line_start": 14, "line_end": 16, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 2593, "byte_end": 2672, "line_start": 84, "line_end": 86, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:8bcc120cc83e35e09c1862813acf46108a3b768414d3451eb965f5e801b479ae"
+    },
+    {
+      "finding_id": "sha256:40102fef7e69edd87916eb95d6dbb4703f06b23020d7f2c6b897bf818f8f76d6",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Throttle slows the pace\nchassis cools in silent thought\nnothing is resolved"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 75},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 576, "byte_end": 655, "line_start": 44, "line_end": 46, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus"], "byte_start": 2981, "byte_end": 3060, "line_start": 114, "line_end": 116, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "embedded"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:3bfff3051f46a0757e8d47d9935b77e73c69720bd879d9991f292f89457d6f8c"
+    },
+    {
+      "finding_id": "sha256:4fa39eeedd125a08da8be47e3c54e4bb06c02370e55cf17d444524f1e20fc967",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b6ab04ea6dc02abeae8ba231bc94c42fb69dbd218252313eb81ccb4f460f6b61",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Value does not drop\nAnchored by the heavy calm\nVelv remains the same"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 2, "lines": 3, "bytes": 68},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "haikus/hai-0902-unclaimed-copy.md", "record_id": "haikus/HAI-0902", "collection": "haikus", "block": "paragraph", "section": ["Velv", "Haikus"], "byte_start": 245, "byte_end": 317, "line_start": 25, "line_end": 27, "column": 1, "memberships": []},
+        {"path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "block": "paragraph", "section": ["Boily McPlaterton", "Haikus {#haikus-2}"], "byte_start": 3555, "byte_end": 3627, "line_start": 159, "line_end": 161, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:521848bb15fb9e9d811679b3a1ee468740437af0bec9fe605c08a2b6c392db7d"
+    },
+    {
+      "finding_id": "sha256:658e2ee27ad959aded44152804f8dea5fb2bbff4c1f5c2f3c088db5be3264e94",
+      "rule_id": "lorelog-refrains",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:64b0ce74047fcf2add6059ba02d5f750d8e7b747f2febc88fcdd5222999e7b8c",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "sentence", "text": "Nothing was resolved."},
+      "measurements": {"occurrences": 3, "records": 1, "collections": 1, "words": 3, "bytes": 21},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "lorelog/LLG-0950-STANDING-REFRAIN.md", "record_id": "lorelog/LLG-0950-STANDING-REFRAIN", "collection": "lorelog", "block": "paragraph", "section": ["Standing Refrain", "Entry 01"], "byte_start": 174, "byte_end": 195, "line_start": 12, "line_end": 12, "column": 35, "memberships": []},
+        {"path": "lorelog/LLG-0950-STANDING-REFRAIN.md", "record_id": "lorelog/LLG-0950-STANDING-REFRAIN", "collection": "lorelog", "block": "paragraph", "section": ["Standing Refrain", "Entry 02"], "byte_start": 277, "byte_end": 298, "line_start": 16, "line_end": 16, "column": 37, "memberships": []},
+        {"path": "lorelog/LLG-0950-STANDING-REFRAIN.md", "record_id": "lorelog/LLG-0950-STANDING-REFRAIN", "collection": "lorelog", "block": "paragraph", "section": ["Standing Refrain", "Entry 03"], "byte_start": 389, "byte_end": 410, "line_start": 20, "line_end": 20, "column": 46, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:8978defd9f872d605a118ddbc1748630c2a68b2667036be88054df47c1141170"
+    },
+    {
+      "finding_id": "sha256:7928f66e5d6a116aa8cc17d7899b9099583bd744d2eaeb8f0a0ded838cf2ce2f",
+      "rule_id": "lorelog-refrains",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:64b0ce74047fcf2add6059ba02d5f750d8e7b747f2febc88fcdd5222999e7b8c",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "sentence", "text": "The record now looks official."},
+      "measurements": {"occurrences": 3, "records": 1, "collections": 1, "words": 5, "bytes": 30},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "lorelog/LLG-0950-STANDING-REFRAIN.md", "record_id": "lorelog/LLG-0950-STANDING-REFRAIN", "collection": "lorelog", "block": "paragraph", "section": ["Standing Refrain", "Entry 01"], "byte_start": 196, "byte_end": 226, "line_start": 12, "line_end": 12, "column": 57, "memberships": []},
+        {"path": "lorelog/LLG-0950-STANDING-REFRAIN.md", "record_id": "lorelog/LLG-0950-STANDING-REFRAIN", "collection": "lorelog", "block": "paragraph", "section": ["Standing Refrain", "Entry 02"], "byte_start": 299, "byte_end": 329, "line_start": 16, "line_end": 16, "column": 59, "memberships": []},
+        {"path": "lorelog/LLG-0950-STANDING-REFRAIN.md", "record_id": "lorelog/LLG-0950-STANDING-REFRAIN", "collection": "lorelog", "block": "paragraph", "section": ["Standing Refrain", "Entry 03"], "byte_start": 411, "byte_end": 441, "line_start": 20, "line_end": 20, "column": 68, "memberships": []}
+      ],
+      "exception": {"id": "standing-refrain", "reason": "Deliberate refrain that closes every entry of the record. Kept visible as evidence."},
+      "evidence_digest": "sha256:260790e70115d91b3dd6a7f208e33bdc74cd4554d5bd0372e51a26bf0051842b"
+    },
+    {
+      "finding_id": "sha256:c15422d47422d30872258daf136dfba6dd97984f1c15fce6c3be17a0307dc52a",
+      "rule_id": "host-outlines",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:64db223eb43e13ae6fdf846aafc1e2037fd7a74acda53a800da58b664094b354",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "outline", "text": "## Related Limericks"},
+      "measurements": {"occurrences": 2, "records": 2, "collections": 1, "headings": 1, "bytes": 20},
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "lorelog/llg-twin-a.md", "record_id": "lorelog/LLG-TWIN", "collection": "lorelog", "block": "heading", "section": ["Twin Ledger (a)", "Related Limericks"], "byte_start": 108, "byte_end": 128, "line_start": 10, "line_end": 10, "column": 1, "memberships": []},
+        {"path": "lorelog/llg-twin-b.md", "record_id": "lorelog/LLG-TWIN", "collection": "lorelog", "block": "heading", "section": ["Twin Ledger (b)", "Related Limericks"], "byte_start": 108, "byte_end": 128, "line_start": 10, "line_end": 10, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:e7f596b42a8c44dbd12a1b613d9f311faa4c7572a160dcf106c89b363adb03c1"
+    },
+    {
+      "finding_id": "sha256:cc3be85939a3bb55d6217776d0afb8dc7846c93637e9391e9d38f5513e330d34",
+      "rule_id": "record-shapes",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:5e030be06380c6cc9d4e1851009e452a19026d0534a7fe41d3b6a2aacf506b95",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "outline", "text": "#\n##"},
+      "measurements": {"occurrences": 6, "records": 6, "collections": 2, "headings": 2, "bytes": 4},
+      "occurrence_count": 6,
+      "occurrences_listed": 6,
+      "occurrences": [
+        {"path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "block": "heading", "section": ["Boily McPlaterton"], "byte_start": 155, "byte_end": 185, "line_start": 9, "line_end": 11, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0004", "role": "standalone"}]},
+        {"path": "haikus/hai-0900-conflicting-claims.md", "record_id": "haikus/HAI-0900", "collection": "haikus", "block": "heading", "section": ["Conflicting Claims"], "byte_start": 141, "byte_end": 172, "line_start": 9, "line_end": 11, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0900", "role": "standalone"}]},
+        {"path": "haikus/hai-0901-missing-host.md", "record_id": "haikus/HAI-0901", "collection": "haikus", "block": "heading", "section": ["Missing Host"], "byte_start": 84, "byte_end": 109, "line_start": 8, "line_end": 10, "column": 1, "memberships": [{"population_id": "haiku-companions:haikus/HAI-0901", "role": "standalone"}]},
+        {"path": "haikus/hai-0902-unclaimed-copy.md", "record_id": "haikus/HAI-0902", "collection": "haikus", "block": "heading", "section": ["Velv"], "byte_start": 76, "byte_end": 93, "line_start": 8, "line_end": 10, "column": 1, "memberships": []},
+        {"path": "lorelog/llg-twin-a.md", "record_id": "lorelog/LLG-TWIN", "collection": "lorelog", "block": "heading", "section": ["Twin Ledger (a)"], "byte_start": 89, "byte_end": 128, "line_start": 8, "line_end": 10, "column": 1, "memberships": []},
+        {"path": "lorelog/llg-twin-b.md", "record_id": "lorelog/LLG-TWIN", "collection": "lorelog", "block": "heading", "section": ["Twin Ledger (b)"], "byte_start": 89, "byte_end": 128, "line_start": 8, "line_end": 10, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:fb7070c70d10b13dff39ac2e892a28d5f4fb57a8a0e4ca399b30c90e68be11d1"
+    },
+    {
+      "finding_id": "sha256:c6dd0d8253c7b412680f85e91ef6251b2ab15a3aad8446ffd74ae021bf7092e0",
+      "rule_id": "record-shapes",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:5e030be06380c6cc9d4e1851009e452a19026d0534a7fe41d3b6a2aacf506b95",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "outline", "text": "#"},
+      "measurements": {"occurrences": 5, "records": 5, "collections": 2, "headings": 1, "bytes": 1},
+      "occurrence_count": 5,
+      "occurrences_listed": 5,
+      "occurrences": [
+        {"path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "heading", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 184, "byte_end": 213, "line_start": 9, "line_end": 9, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0004", "role": "standalone"}]},
+        {"path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "block": "heading", "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 176, "byte_end": 211, "line_start": 9, "line_end": 9, "column": 1, "memberships": [{"population_id": "mascot-aphorisms:aphorisms/APH-0013", "role": "standalone"}]},
+        {"path": "limericks/LIM-LLG-0941-VEST-QUORUM.md", "record_id": "limericks/LIM-LLG-0941-VEST-QUORUM", "collection": "limericks", "block": "heading", "section": ["Badge Reader Deduplication at Founder Run Club"], "byte_start": 265, "byte_end": 313, "line_start": 10, "line_end": 10, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LLG-0941-VEST-QUORUM", "role": "standalone"}]},
+        {"path": "limericks/lim-0903-duplicate-host.md", "record_id": "limericks/LIM-0903", "collection": "limericks", "block": "heading", "section": ["Twin Ledger"], "byte_start": 130, "byte_end": 143, "line_start": 9, "line_end": 9, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-0903", "role": "standalone"}]},
+        {"path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "block": "heading", "section": ["LC-04 Soft Green Seal"], "byte_start": 166, "byte_end": 189, "line_start": 9, "line_end": 9, "column": 1, "memberships": [{"population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "role": "standalone"}]}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:3868c1a6367f4011d5da9622a55bbaa8471c813f19a7a375a0a6930b722ad876"
+    }
+  ],
+  "exceptions": [
+    {"id": "standing-refrain", "rule_id": "lorelog-refrains", "finding_id": "sha256:7928f66e5d6a116aa8cc17d7899b9099583bd744d2eaeb8f0a0ded838cf2ce2f", "matched": true}
+  ],
+  "populations": {
+    "declarations": [
+      {
+        "id": "haiku-companions",
+        "standalone_records": 4,
+        "populations": 3,
+        "resolved": 1,
+        "ambiguous": 1,
+        "unresolved": 1,
+        "copies": {"exact": 1, "formatting_differs": 0, "diverged": 0, "not_located": 0, "comparison_limit": 0},
+        "stale_mapping_count": 1,
+        "stale_mappings": ["haikus/HAI-0999"]
+      },
+      {
+        "id": "limerick-companions",
+        "standalone_records": 3,
+        "populations": 3,
+        "resolved": 2,
+        "ambiguous": 1,
+        "unresolved": 0,
+        "copies": {"exact": 0, "formatting_differs": 0, "diverged": 1, "not_located": 1, "comparison_limit": 0},
+        "stale_mapping_count": 0,
+        "stale_mappings": []
+      },
+      {
+        "id": "mascot-aphorisms",
+        "standalone_records": 2,
+        "populations": 2,
+        "resolved": 2,
+        "ambiguous": 0,
+        "unresolved": 0,
+        "copies": {"exact": 0, "formatting_differs": 2, "diverged": 0, "not_located": 0, "comparison_limit": 0},
+        "stale_mapping_count": 0,
+        "stale_mappings": []
+      }
+    ],
+    "population_count": 8,
+    "populations_listed": 8,
+    "list": [
+      {
+        "population_id": "haiku-companions:haikus/HAI-0004",
+        "status": "resolved",
+        "reason": null,
+        "copy": "exact",
+        "declaration": "haiku-companions",
+        "standalone_id": "haikus/HAI-0004",
+        "measurements": {"standalone_blocks": 10, "exact": 10, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+        "evidence": [
+          {"kind": "mapping", "host_id": "mascots/M-0004", "declared_by": null, "relation": null}
+        ],
+        "members": [
+          {"role": "standalone", "path": "haikus/hai-004-boily-mcplaterton.md", "record_id": "haikus/HAI-0004", "collection": "haikus", "blocks": 10, "section": ["Boily McPlaterton", "Haikus"], "byte_start": 188, "byte_end": 965, "line_start": 14, "line_end": 70},
+          {"role": "embedded", "path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "blocks": 10, "section": ["Boily McPlaterton", "Haikus"], "byte_start": 2593, "byte_end": 3370, "line_start": 84, "line_end": 140}
+        ]
+      },
+      {
+        "population_id": "haiku-companions:haikus/HAI-0900",
+        "status": "ambiguous",
+        "reason": "conflicting_hosts",
+        "copy": null,
+        "declaration": "haiku-companions",
+        "standalone_id": "haikus/HAI-0900",
+        "measurements": null,
+        "evidence": [
+          {"kind": "mapping", "host_id": "mascots/M-0004", "declared_by": null, "relation": null},
+          {"kind": "relation", "host_id": "mascots/M-0084", "declared_by": "haikus/hai-0900-conflicting-claims.md", "relation": "filed_poetry_ownership"}
+        ],
+        "members": [
+          {"role": "standalone", "path": "haikus/hai-0900-conflicting-claims.md", "record_id": "haikus/HAI-0900", "collection": "haikus", "blocks": 1, "section": ["Conflicting Claims", "Haikus"], "byte_start": 175, "byte_end": 252, "line_start": 14, "line_end": 16}
+        ]
+      },
+      {
+        "population_id": "haiku-companions:haikus/HAI-0901",
+        "status": "unresolved",
+        "reason": "missing_host",
+        "copy": null,
+        "declaration": "haiku-companions",
+        "standalone_id": "haikus/HAI-0901",
+        "measurements": null,
+        "evidence": [
+          {"kind": "mapping", "host_id": "mascots/M-0999", "declared_by": null, "relation": null}
+        ],
+        "members": [
+          {"role": "standalone", "path": "haikus/hai-0901-missing-host.md", "record_id": "haikus/HAI-0901", "collection": "haikus", "blocks": 1, "section": ["Missing Host", "Haikus"], "byte_start": 112, "byte_end": 182, "line_start": 13, "line_end": 15}
+        ]
+      },
+      {
+        "population_id": "limerick-companions:limericks/LIM-0903",
+        "status": "ambiguous",
+        "reason": "duplicate_host_id",
+        "copy": null,
+        "declaration": "limerick-companions",
+        "standalone_id": "limericks/LIM-0903",
+        "measurements": null,
+        "evidence": [
+          {"kind": "relation", "host_id": "lorelog/LLG-TWIN", "declared_by": "limericks/lim-0903-duplicate-host.md", "relation": "relates_to"}
+        ],
+        "members": [
+          {"role": "standalone", "path": "limericks/lim-0903-duplicate-host.md", "record_id": "limericks/LIM-0903", "collection": "limericks", "blocks": 1, "section": ["Twin Ledger"], "byte_start": 146, "byte_end": 301, "line_start": 12, "line_end": 16}
+        ]
+      },
+      {
+        "population_id": "limerick-companions:limericks/LIM-LC-0004-SOFT-GREEN-SEAL",
+        "status": "resolved",
+        "reason": null,
+        "copy": "diverged",
+        "declaration": "limerick-companions",
+        "standalone_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL",
+        "measurements": {"standalone_blocks": 8, "exact": 7, "formatting_differs": 0, "text_differs": 1, "missing_from_embedded": 0, "extra_in_embedded": 0},
+        "evidence": [
+          {"kind": "mapping", "host_id": "mascots/M-0084", "declared_by": null, "relation": null}
+        ],
+        "members": [
+          {"role": "standalone", "path": "limericks/lim-lc-04-soft-green-seal.md", "record_id": "limericks/LIM-LC-0004-SOFT-GREEN-SEAL", "collection": "limericks", "blocks": 8, "section": ["LC-04 Soft Green Seal"], "byte_start": 192, "byte_end": 1365, "line_start": 12, "line_end": 74},
+          {"role": "embedded", "path": "mascots/084.lc-04-soft-green-seal.md", "record_id": "mascots/M-0084", "collection": "mascots", "blocks": 8, "section": ["LC-04 Soft Green Seal", "Limerick Log", "LC-04 Soft Green Seal {#lc-04-soft-green-seal-4}"], "byte_start": 296, "byte_end": 1471, "line_start": 16, "line_end": 78}
+        ]
+      },
+      {
+        "population_id": "limerick-companions:limericks/LIM-LLG-0941-VEST-QUORUM",
+        "status": "resolved",
+        "reason": null,
+        "copy": "not_located",
+        "declaration": "limerick-companions",
+        "standalone_id": "limericks/LIM-LLG-0941-VEST-QUORUM",
+        "measurements": {"standalone_blocks": 1, "exact": 0, "formatting_differs": 0, "text_differs": 0, "missing_from_embedded": 1, "extra_in_embedded": 0},
+        "evidence": [
+          {"kind": "relation", "host_id": "lorelog/LLG-0941-VEST-QUORUM", "declared_by": "limericks/LIM-LLG-0941-VEST-QUORUM.md", "relation": "relates_to"},
+          {"kind": "relation", "host_id": "lorelog/LLG-0941-VEST-QUORUM", "declared_by": "lorelog/LLG-0941-VEST-QUORUM.md", "relation": "relates_to"}
+        ],
+        "members": [
+          {"role": "standalone", "path": "limericks/LIM-LLG-0941-VEST-QUORUM.md", "record_id": "limericks/LIM-LLG-0941-VEST-QUORUM", "collection": "limericks", "blocks": 1, "section": ["Badge Reader Deduplication at Founder Run Club"], "byte_start": 316, "byte_end": 490, "line_start": 13, "line_end": 17}
+        ]
+      },
+      {
+        "population_id": "mascot-aphorisms:aphorisms/APH-0004",
+        "status": "resolved",
+        "reason": null,
+        "copy": "formatting_differs",
+        "declaration": "mascot-aphorisms",
+        "standalone_id": "aphorisms/APH-0004",
+        "measurements": {"standalone_blocks": 11, "exact": 6, "formatting_differs": 5, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+        "evidence": [
+          {"kind": "mapping", "host_id": "mascots/M-0004", "declared_by": null, "relation": null}
+        ],
+        "members": [
+          {"role": "standalone", "path": "aphorisms/APH-004.boily-mcplaterton.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "blocks": 11, "section": ["Boily McPlaterton Aphorisms"], "byte_start": 216, "byte_end": 1523, "line_start": 12, "line_end": 52},
+          {"role": "embedded", "path": "mascots/004.boily-mcplaterton.md", "record_id": "mascots/M-0004", "collection": "mascots", "blocks": 11, "section": ["Boily McPlaterton", "Aphorisms", "Boily McPlaterton {#boily-mcplaterton-2}"], "byte_start": 1223, "byte_end": 2518, "line_start": 34, "line_end": 74}
+        ]
+      },
+      {
+        "population_id": "mascot-aphorisms:aphorisms/APH-0013",
+        "status": "resolved",
+        "reason": null,
+        "copy": "formatting_differs",
+        "declaration": "mascot-aphorisms",
+        "standalone_id": "aphorisms/APH-0013",
+        "measurements": {"standalone_blocks": 9, "exact": 4, "formatting_differs": 5, "text_differs": 0, "missing_from_embedded": 0, "extra_in_embedded": 0},
+        "evidence": [
+          {"kind": "mapping", "host_id": "mascots/M-0403", "declared_by": null, "relation": null}
+        ],
+        "members": [
+          {"role": "standalone", "path": "aphorisms/APH-013.htaccessius-the-doorman.md", "record_id": "aphorisms/APH-0013", "collection": "aphorisms", "blocks": 9, "section": ["Htaccessius the Doorman Aphorisms"], "byte_start": 214, "byte_end": 1394, "line_start": 12, "line_end": 44},
+          {"role": "embedded", "path": "mascots/403.htaccessius-the-doorman.md", "record_id": "mascots/M-0403", "collection": "mascots", "blocks": 9, "section": ["Htaccessius The Doorman", "Aphorisms", "Htaccessius The Doorman {#htaccessius-the-doorman-2}"], "byte_start": 384, "byte_end": 1552, "line_start": 16, "line_end": 48}
+        ]
+      }
+    ]
+  },
+  "provenance": {
+    "catalog_digest": "sha256:4a6b88bed6ffac5b6089b0ad9ad8b3bfc3b8c5894141791c169795cf3fae7c41",
+    "content_digest": "sha256:477937ea3c8880a2d575e7745cc681d671421c9f95371e504f5017b3604f53a4",
+    "rule_pack_digest": "sha256:e84f865a2fa8f80d143c56193c55a33e0ac3c1696a26a196a3a509cb1e93a668",
+    "engine": {
+      "release_id": "boris-content-audit/0.2.0",
+      "findings_revision": 8,
+      "inspection_semantics": 1,
+      "modules": [
+        {"module": "text.exact-duplicate-passages", "version": 1},
+        {"module": "text.repeated-sentences", "version": 1},
+        {"module": "text.literal-inventory", "version": 1},
+        {"module": "text.punctuation-inventory", "version": 1},
+        {"module": "population.companion-copies", "version": 1},
+        {"module": "structure.section-fingerprints", "version": 1},
+        {"module": "text.phrase-frequency", "version": 1},
+        {"module": "text.placeholder-literals", "version": 1},
+        {"module": "text.near-duplicate-passages", "version": 1},
+        {"module": "text.link-inventory", "version": 1},
+        {"module": "structure.formatting-composition", "version": 1}
+      ]
+    }
+  }
+}

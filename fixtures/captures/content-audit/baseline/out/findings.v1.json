@@ -1,0 +1,394 @@
+{
+  "format": "boris-content-audit-findings",
+  "schema_version": 1,
+  "tool": {"release_id": "boris-content-audit/0.2.0", "version": "0.2.0"},
+  "invocation": "boris-content-audit --mode=generic --root=<project-root> --content-root=content --rules=<rule-pack> --out=<output-dir>",
+  "source": {
+    "content_root": "content",
+    "page_family": "markdown",
+    "revision": null
+  },
+  "rule_pack": {
+    "pack_id": "filed-generic-sample",
+    "pack_version": "2026.12.1",
+    "schema_version": 1,
+    "digest": "sha256:1dbc44b2f2cae689de5350f3192cc71ea399c9df88e9acb25d7d6e3b2b23aab2"
+  },
+  "inputs": {
+    "discovered": 12,
+    "audited": 12,
+    "inspected": 11,
+    "discovery_truncated": false,
+    "corpus_truncated": false,
+    "corpus_digest": "sha256:23fb43abb0a86f94e94106eb17ab6bea2418637ec7a0c1941cfd305eb675a696",
+    "not_inspected_count": 1,
+    "not_inspected": [
+      {"path": "lorelog/bad-utf8.md", "status": "malformed", "reason": "invalid_utf8"}
+    ],
+    "skipped_entry_count": 0,
+    "skipped_entries": [],
+    "inspection_issue_count": 1,
+    "inspection_issues": [
+      {"path": "lorelog/llg-0002.md", "issues": ["unclosed_fence"]}
+    ]
+  },
+  "indexes": ["blocks", "content_mask", "passages", "sentences"],
+  "bounds": {
+    "max_discovered_files": 50000,
+    "max_source_bytes": 1048576,
+    "max_corpus_bytes": 536870912,
+    "max_blocks_per_source": 20000,
+    "max_sections_per_source": 4096,
+    "max_sentence_bytes": 1024,
+    "max_occurrences_per_finding": 500,
+    "max_findings_per_rule": 5000,
+    "max_listed_inputs": 1000,
+    "max_listed_populations": 50000,
+    "max_listed_divergences": 500,
+    "max_alignment_cells": 4000000,
+    "max_words_per_source": 250000,
+    "max_distinct_phrases": 1000000,
+    "max_phrase_bytes": 256,
+    "max_placeholder_bytes": 128,
+    "max_passage_words": 2000,
+    "near_sketch_size": 32,
+    "max_bucket_texts": 64,
+    "max_candidate_pairs": 1000000,
+    "max_compared_pairs": 200000,
+    "max_listed_matches": 128
+  },
+  "rules": [
+    {
+      "id": "aphorism-endings",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "instance_digest": "sha256:b248dbc04adb1febf19029acd14ea8281f0a3558d124d6bc58d40d9b4e9b214f",
+      "severity": "warning",
+      "blocking_intent": true,
+      "finding_count": 3,
+      "candidate_count": 3,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "instance_digest": "sha256:3fb98b78081174ce2b819381f86f354ed08eea03eae5172557e671719c6a3db1",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 1,
+      "candidate_count": 1,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "containment-vocabulary",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "instance_digest": "sha256:2e9294a998c89b5e1d2d9e92b28bf5ec9508f65ec662fd1180197c8ecc8f85d8",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 5,
+      "candidate_count": 5,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    },
+    {
+      "id": "aphorism-outlines",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "instance_digest": "sha256:a5c45cde53cda1b7e28387552a36017b16a6815dd935d75858bcbdb9a8eca34c",
+      "severity": "info",
+      "blocking_intent": false,
+      "finding_count": 1,
+      "candidate_count": 1,
+      "findings_truncated": false,
+      "excluded_sources": 0,
+      "stale_exclusions": [],
+      "limits_reached": []
+    }
+  ],
+  "summary": {
+    "findings": 10,
+    "blocking_intent_findings": 3,
+    "truncated_rules": 0,
+    "excepted_findings": 0,
+    "unmatched_exceptions": 0
+  },
+  "findings": [
+    {
+      "finding_id": "sha256:05d082bc5e01344f3c6917a0c00c0deec560d22af0ba200a6bd5d9b6d1fa3565",
+      "rule_id": "aphorism-endings",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b248dbc04adb1febf19029acd14ea8281f0a3558d124d6bc58d40d9b4e9b214f",
+      "severity": "warning",
+      "blocking_intent": true,
+      "subject": {"kind": "sentence", "text": "The system kept the ritual and misplaced the function."},
+      "measurements": {"occurrences": 4, "records": 4, "collections": 1, "words": 9, "bytes": 54},
+      "occurrence_count": 4,
+      "occurrences_listed": 4,
+      "occurrences": [
+        {"path": "aphorisms/aph-001.md", "record_id": "aphorisms/APH-0001", "collection": "aphorisms", "block": "paragraph", "section": ["Blamey McTypoface Aphorisms"], "byte_start": 212, "byte_end": 270, "line_start": 10, "line_end": 10, "column": 87, "memberships": []},
+        {"path": "aphorisms/aph-002.md", "record_id": "aphorisms/APH-0002", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 183, "byte_end": 241, "line_start": 10, "line_end": 10, "column": 58, "memberships": []},
+        {"path": "aphorisms/aph-003.md", "record_id": "aphorisms/APH-0003", "collection": "aphorisms", "block": "paragraph", "section": ["Bricky Goldbricksworth Aphorisms"], "byte_start": 371, "byte_end": 429, "line_start": 18, "line_end": 18, "column": 23, "memberships": []},
+        {"path": "aphorisms/aph-004.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Stampy McLedger Aphorisms"], "byte_start": 146, "byte_end": 204, "line_start": 10, "line_end": 10, "column": 25, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:49f89ca6daa7fc0c4a30699e96321fcd1d90bbdef9d4ecfbb0ce23b57114e950"
+    },
+    {
+      "finding_id": "sha256:7fd19b2828a7aba606b0524e599216086ff11d2e6eba382e6a1080e56993b7bd",
+      "rule_id": "aphorism-endings",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b248dbc04adb1febf19029acd14ea8281f0a3558d124d6bc58d40d9b4e9b214f",
+      "severity": "warning",
+      "blocking_intent": true,
+      "subject": {"kind": "sentence", "text": "Relief remained outside scope."},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 4, "bytes": 30},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "aphorisms/aph-001.md", "record_id": "aphorisms/APH-0001", "collection": "aphorisms", "block": "paragraph", "section": ["Blamey McTypoface Aphorisms"], "byte_start": 333, "byte_end": 365, "line_start": 12, "line_end": 12, "column": 62, "memberships": []},
+        {"path": "aphorisms/aph-002.md", "record_id": "aphorisms/APH-0002", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 259, "byte_end": 289, "line_start": 12, "line_end": 12, "column": 17, "memberships": []},
+        {"path": "aphorisms/aph-003.md", "record_id": "aphorisms/APH-0003", "collection": "aphorisms", "block": "paragraph", "section": ["Bricky Goldbricksworth Aphorisms"], "byte_start": 247, "byte_end": 279, "line_start": 12, "line_end": 12, "column": 25, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:9954330ed953414809be04741eab493f808fca276840a3d58240a781c9317de6"
+    },
+    {
+      "finding_id": "sha256:1285b209bbb1a31d024fcb623b39f09cb48c62e92e34372cc56bf976448a5a10",
+      "rule_id": "aphorism-endings",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:b248dbc04adb1febf19029acd14ea8281f0a3558d124d6bc58d40d9b4e9b214f",
+      "severity": "warning",
+      "blocking_intent": true,
+      "subject": {"kind": "sentence", "text": "Silence entered the record with full procedural honors."},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 1, "words": 8, "bytes": 55},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "aphorisms/aph-001.md", "record_id": "aphorisms/APH-0001", "collection": "aphorisms", "block": "paragraph", "section": ["Blamey McTypoface Aphorisms"], "byte_start": 435, "byte_end": 490, "line_start": 14, "line_end": 14, "column": 69, "memberships": []},
+        {"path": "aphorisms/aph-002.md", "record_id": "aphorisms/APH-0002", "collection": "aphorisms", "block": "paragraph", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 340, "byte_end": 395, "line_start": 14, "line_end": 14, "column": 50, "memberships": []},
+        {"path": "aphorisms/aph-004.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "paragraph", "section": ["Stampy McLedger Aphorisms"], "byte_start": 235, "byte_end": 290, "line_start": 12, "line_end": 12, "column": 30, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:41c847f526a7c3dda052e252dd8cffe5689288304b0cd0a83fee40c955679668"
+    },
+    {
+      "finding_id": "sha256:06e8d3a4a9ced4be1b0da9361217a1428c17c9cd22a79583002572e1704f411d",
+      "rule_id": "cross-record-verse",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:3fb98b78081174ce2b819381f86f354ed08eea03eae5172557e671719c6a3db1",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "passage", "text": "Binding by the word\nSystem waits for compliance\nNever fully works"},
+      "measurements": {"occurrences": 3, "records": 3, "collections": 2, "lines": 3, "bytes": 65},
+      "occurrence_count": 3,
+      "occurrences_listed": 3,
+      "occurrences": [
+        {"path": "haikus/hai-0030.md", "record_id": "haikus/HAI-0030", "collection": "haikus", "block": "paragraph", "section": ["Binding"], "byte_start": 90, "byte_end": 159, "line_start": 10, "line_end": 12, "column": 1, "memberships": []},
+        {"path": "haikus/hai-0031.md", "record_id": "haikus/HAI-0031", "collection": "haikus", "block": "paragraph", "section": ["Binding Again"], "byte_start": 111, "byte_end": 182, "line_start": 10, "line_end": 12, "column": 1, "memberships": []},
+        {"path": "lorelog/llg-0001.md", "record_id": "lorelog/LLG-0001", "collection": "lorelog", "block": "paragraph", "section": ["Form DS-404", "Marginalia"], "byte_start": 333, "byte_end": 402, "line_start": 24, "line_end": 26, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:d19ef14b427c30ce306343295c467c67c30012e420d03b1d853c9a920e716139"
+    },
+    {
+      "finding_id": "sha256:5e4ea73969b1ffe67ce9288b86d24841382809c22bfd27e8144150b445972b13",
+      "rule_id": "containment-vocabulary",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2e9294a998c89b5e1d2d9e92b28bf5ec9508f65ec662fd1180197c8ecc8f85d8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "literal", "text": "breach"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 2072, "per_million_bytes": 482},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 32, "per_million_bytes": 0},
+        {"collection": "aphorisms", "occurrences": 0, "records": 0, "inspected_bytes": 1012, "per_million_bytes": 0},
+        {"collection": "haikus", "occurrences": 0, "records": 0, "inspected_bytes": 140, "per_million_bytes": 0},
+        {"collection": "limericks", "occurrences": 0, "records": 0, "inspected_bytes": 191, "per_million_bytes": 0},
+        {"collection": "lorelog", "occurrences": 0, "records": 0, "inspected_bytes": 460, "per_million_bytes": 0},
+        {"collection": "mascots", "occurrences": 1, "records": 1, "inspected_bytes": 237, "per_million_bytes": 4219}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "mascots/mascot-0001.md", "record_id": "mascots/MAS-0001", "collection": "mascots", "block": "paragraph", "section": ["Archive Mascot", "Containment"], "byte_start": 144, "byte_end": 150, "line_start": 12, "line_end": 12, "column": 23, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:52dcbdc05e824703fcdcc74c2e2b1ffb0c5c6379c90e3f6e5964f6b5961ebac5"
+    },
+    {
+      "finding_id": "sha256:b033f19038a2cc5477ff09f39d157bde6c5310bb79686f7c2b2a35a36c1a075e",
+      "rule_id": "containment-vocabulary",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2e9294a998c89b5e1d2d9e92b28bf5ec9508f65ec662fd1180197c8ecc8f85d8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "literal", "text": "contained"},
+      "measurements": {"occurrences": 1, "records": 1, "inspected_bytes": 2072, "per_million_bytes": 482},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 32, "per_million_bytes": 0},
+        {"collection": "aphorisms", "occurrences": 0, "records": 0, "inspected_bytes": 1012, "per_million_bytes": 0},
+        {"collection": "haikus", "occurrences": 0, "records": 0, "inspected_bytes": 140, "per_million_bytes": 0},
+        {"collection": "limericks", "occurrences": 0, "records": 0, "inspected_bytes": 191, "per_million_bytes": 0},
+        {"collection": "lorelog", "occurrences": 0, "records": 0, "inspected_bytes": 460, "per_million_bytes": 0},
+        {"collection": "mascots", "occurrences": 1, "records": 1, "inspected_bytes": 237, "per_million_bytes": 4219}
+      ],
+      "occurrence_count": 1,
+      "occurrences_listed": 1,
+      "occurrences": [
+        {"path": "mascots/mascot-0001.md", "record_id": "mascots/MAS-0001", "collection": "mascots", "block": "paragraph", "section": ["Archive Mascot", "Containment"], "byte_start": 155, "byte_end": 164, "line_start": 12, "line_end": 12, "column": 34, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:52dcbdc05e824703fcdcc74c2e2b1ffb0c5c6379c90e3f6e5964f6b5961ebac5"
+    },
+    {
+      "finding_id": "sha256:0b1e63d1d475624a600a3264efd0966713c7bb6fcd0fe39e6b242248836c9f3d",
+      "rule_id": "containment-vocabulary",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2e9294a998c89b5e1d2d9e92b28bf5ec9508f65ec662fd1180197c8ecc8f85d8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "literal", "text": "containment"},
+      "measurements": {"occurrences": 2, "records": 1, "inspected_bytes": 2072, "per_million_bytes": 965},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 32, "per_million_bytes": 0},
+        {"collection": "aphorisms", "occurrences": 0, "records": 0, "inspected_bytes": 1012, "per_million_bytes": 0},
+        {"collection": "haikus", "occurrences": 0, "records": 0, "inspected_bytes": 140, "per_million_bytes": 0},
+        {"collection": "limericks", "occurrences": 0, "records": 0, "inspected_bytes": 191, "per_million_bytes": 0},
+        {"collection": "lorelog", "occurrences": 0, "records": 0, "inspected_bytes": 460, "per_million_bytes": 0},
+        {"collection": "mascots", "occurrences": 2, "records": 1, "inspected_bytes": 237, "per_million_bytes": 8438}
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "mascots/mascot-0001.md", "record_id": "mascots/MAS-0001", "collection": "mascots", "block": "paragraph", "section": ["Archive Mascot", "Containment"], "byte_start": 122, "byte_end": 133, "line_start": 12, "line_end": 12, "column": 1, "memberships": []},
+        {"path": "mascots/mascot-0001.md", "record_id": "mascots/MAS-0001", "collection": "mascots", "block": "list_item", "section": ["Archive Mascot", "Containment"], "byte_start": 400, "byte_end": 411, "line_start": 23, "line_end": 23, "column": 3, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:0ba6d3ade2cc28f9cbf478f840999f833519d5c122508b39f70783a8d91ab26b"
+    },
+    {
+      "finding_id": "sha256:46c05cf719d3fc56a3087b653b65cd54d7af3bb0b02cdc99ecf7e49ecac43dfa",
+      "rule_id": "containment-vocabulary",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2e9294a998c89b5e1d2d9e92b28bf5ec9508f65ec662fd1180197c8ecc8f85d8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "literal", "text": "quarantine"},
+      "measurements": {"occurrences": 2, "records": 2, "inspected_bytes": 2072, "per_million_bytes": 965},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 32, "per_million_bytes": 0},
+        {"collection": "aphorisms", "occurrences": 0, "records": 0, "inspected_bytes": 1012, "per_million_bytes": 0},
+        {"collection": "haikus", "occurrences": 0, "records": 0, "inspected_bytes": 140, "per_million_bytes": 0},
+        {"collection": "limericks", "occurrences": 0, "records": 0, "inspected_bytes": 191, "per_million_bytes": 0},
+        {"collection": "lorelog", "occurrences": 1, "records": 1, "inspected_bytes": 460, "per_million_bytes": 2173},
+        {"collection": "mascots", "occurrences": 1, "records": 1, "inspected_bytes": 237, "per_million_bytes": 4219}
+      ],
+      "occurrence_count": 2,
+      "occurrences_listed": 2,
+      "occurrences": [
+        {"path": "lorelog/llg-0002.md", "record_id": "lorelog/LLG-0002", "collection": "lorelog", "block": "paragraph", "section": ["Unclosed Fence"], "byte_start": 110, "byte_end": 120, "line_start": 10, "line_end": 10, "column": 5, "memberships": []},
+        {"path": "mascots/mascot-0001.md", "record_id": "mascots/MAS-0001", "collection": "mascots", "block": "list_item", "section": ["Archive Mascot", "Containment"], "byte_start": 345, "byte_end": 355, "line_start": 22, "line_end": 22, "column": 3, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:4f984dc27b5cdfc576604ca3310771f969adba8bc073f8754f38ba65fc10e64b"
+    },
+    {
+      "finding_id": "sha256:3d6959e70039584197aa1bce2672da9a487fead4be5d9e5efdc11cf014648b42",
+      "rule_id": "containment-vocabulary",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:2e9294a998c89b5e1d2d9e92b28bf5ec9508f65ec662fd1180197c8ecc8f85d8",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "literal", "text": "sealed"},
+      "measurements": {"occurrences": 4, "records": 3, "inspected_bytes": 2072, "per_million_bytes": 1930},
+      "distribution": [
+        {"collection": "", "occurrences": 0, "records": 0, "inspected_bytes": 32, "per_million_bytes": 0},
+        {"collection": "aphorisms", "occurrences": 0, "records": 0, "inspected_bytes": 1012, "per_million_bytes": 0},
+        {"collection": "haikus", "occurrences": 0, "records": 0, "inspected_bytes": 140, "per_million_bytes": 0},
+        {"collection": "limericks", "occurrences": 1, "records": 1, "inspected_bytes": 191, "per_million_bytes": 5235},
+        {"collection": "lorelog", "occurrences": 1, "records": 1, "inspected_bytes": 460, "per_million_bytes": 2173},
+        {"collection": "mascots", "occurrences": 2, "records": 1, "inspected_bytes": 237, "per_million_bytes": 8438}
+      ],
+      "occurrence_count": 4,
+      "occurrences_listed": 4,
+      "occurrences": [
+        {"path": "limericks/lim-0001.md", "record_id": "limericks/LIM-0001", "collection": "limericks", "block": "paragraph", "section": ["Night Record"], "byte_start": 240, "byte_end": 246, "line_start": 14, "line_end": 14, "column": 20, "memberships": []},
+        {"path": "lorelog/llg-0001.md", "record_id": "lorelog/LLG-0001", "collection": "lorelog", "block": "paragraph", "section": ["Form DS-404", "Limerick"], "byte_start": 551, "byte_end": 557, "line_start": 34, "line_end": 34, "column": 20, "memberships": []},
+        {"path": "mascots/mascot-0001.md", "record_id": "mascots/MAS-0001", "collection": "mascots", "block": "list_item", "section": ["Archive Mascot", "Containment"], "byte_start": 366, "byte_end": 372, "line_start": 22, "line_end": 22, "column": 24, "memberships": []},
+        {"path": "mascots/mascot-0001.md", "record_id": "mascots/MAS-0001", "collection": "mascots", "block": "list_item", "section": ["Archive Mascot", "Containment"], "byte_start": 384, "byte_end": 390, "line_start": 22, "line_end": 22, "column": 42, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:71eb248e44d89442342e111af30bdc38563113be453c0ace975b09b005a5ee84"
+    },
+    {
+      "finding_id": "sha256:526f897180fc7fcefa9924bcb85bfbee3d89b4eb379fedf249b53e9c164790a6",
+      "rule_id": "aphorism-outlines",
+      "module": "structure.section-fingerprints",
+      "module_version": 1,
+      "rule_instance_digest": "sha256:a5c45cde53cda1b7e28387552a36017b16a6815dd935d75858bcbdb9a8eca34c",
+      "severity": "info",
+      "blocking_intent": false,
+      "subject": {"kind": "outline", "text": "#"},
+      "measurements": {"occurrences": 4, "records": 4, "collections": 1, "headings": 1, "bytes": 1},
+      "occurrence_count": 4,
+      "occurrences_listed": 4,
+      "occurrences": [
+        {"path": "aphorisms/aph-001.md", "record_id": "aphorisms/APH-0001", "collection": "aphorisms", "block": "heading", "section": ["Blamey McTypoface Aphorisms"], "byte_start": 95, "byte_end": 124, "line_start": 8, "line_end": 8, "column": 1, "memberships": []},
+        {"path": "aphorisms/aph-002.md", "record_id": "aphorisms/APH-0002", "collection": "aphorisms", "block": "heading", "section": ["Boily McPlaterton Aphorisms"], "byte_start": 95, "byte_end": 124, "line_start": 8, "line_end": 8, "column": 1, "memberships": []},
+        {"path": "aphorisms/aph-003.md", "record_id": "aphorisms/APH-0003", "collection": "aphorisms", "block": "heading", "section": ["Bricky Goldbricksworth Aphorisms"], "byte_start": 100, "byte_end": 134, "line_start": 8, "line_end": 8, "column": 1, "memberships": []},
+        {"path": "aphorisms/aph-004.md", "record_id": "aphorisms/APH-0004", "collection": "aphorisms", "block": "heading", "section": ["Stampy McLedger Aphorisms"], "byte_start": 93, "byte_end": 120, "line_start": 8, "line_end": 8, "column": 1, "memberships": []}
+      ],
+      "exception": null,
+      "evidence_digest": "sha256:1015dade6d4aec158cc4dd37920ae863e8ffb9f646c24262c3f8a49d03b00d88"
+    }
+  ],
+  "exceptions": [],
+  "populations": {
+    "declarations": [],
+    "population_count": 0,
+    "populations_listed": 0,
+    "list": []
+  },
+  "provenance": {
+    "catalog_digest": "sha256:ba2cfa40cfdda86fc5a56ba29c54ba72b077f68ab08da7651b59c80c3b96f13b",
+    "content_digest": "sha256:5a33374fca2277a673583e6a1af9a144fa986f667797dd63bfbe0fa43a5c5d27",
+    "rule_pack_digest": "sha256:1dbc44b2f2cae689de5350f3192cc71ea399c9df88e9acb25d7d6e3b2b23aab2",
+    "engine": {
+      "release_id": "boris-content-audit/0.2.0",
+      "findings_revision": 8,
+      "inspection_semantics": 1,
+      "modules": [
+        {"module": "text.exact-duplicate-passages", "version": 1},
+        {"module": "text.repeated-sentences", "version": 1},
+        {"module": "text.literal-inventory", "version": 1},
+        {"module": "text.punctuation-inventory", "version": 1},
+        {"module": "population.companion-copies", "version": 1},
+        {"module": "structure.section-fingerprints", "version": 1},
+        {"module": "text.phrase-frequency", "version": 1},
+        {"module": "text.placeholder-literals", "version": 1},
+        {"module": "text.near-duplicate-passages", "version": 1},
+        {"module": "text.link-inventory", "version": 1},
+        {"module": "structure.formatting-composition", "version": 1}
+      ]
+    }
+  }
+}

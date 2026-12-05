@@ -55,7 +55,7 @@ fn content_audit_pin_table(zig_series: Option<&str>, zig_version: &str) -> Strin
         .unwrap_or_default();
     format!(
         r#"repo = "https://github.com/drawmeanelephant/boris-content-audit"
-commit = "e19720429e13f799434d13c6b03f1047d8db3438"
+commit = "b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3"
 tool_id = "boris-content-audit/0.2.0"
 implementation_version = "0.2.0"
 build_info_format = "boris-content-audit-build-info"
@@ -178,7 +178,7 @@ fn schema_one_migration_lab_rejects_commit_refs_that_are_not_full_lowercase_40he
 
 #[test]
 fn schema_one_content_audit_rejects_commit_refs_that_are_not_full_lowercase_40hex() {
-    let good = "e19720429e13f799434d13c6b03f1047d8db3438";
+    let good = "b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3";
     for bad in [
         "main".to_string(),
         good.to_uppercase(),
@@ -557,7 +557,7 @@ fn content_audit_captures_are_merged_and_provenance_is_exact() {
         .as_ref()
         .expect("[content_audit_captures] missing");
     assert_eq!(captures.tool_id, "boris-content-audit/0.2.0");
-    assert_eq!(captures.commit, "e19720429e13f799434d13c6b03f1047d8db3438");
+    assert_eq!(captures.commit, "b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3");
     assert_eq!(captures.capture_root, "/CAPTURE_ROOT");
     assert_eq!(
         captures.capture_command,
