@@ -1027,6 +1027,35 @@ pub const SCENES: &[Scene] = &[
     ("verb-usage-error", verbs::scene::usage_error),
     ("verb-impact", verbs::scene::impact),
     ("verb-check-audit", verbs::scene::check),
+    ("audit-content-empty", content_audit::scene::empty),
+    ("audit-content-no-policy", content_audit::scene::no_policy),
+    ("audit-content-report", content_audit::scene::report_summary),
+    ("audit-content-findings", content_audit::scene::findings),
+    (
+        "audit-content-zero-population",
+        content_audit::scene::zero_population,
+    ),
+    ("audit-content-running", content_audit::scene::running),
+    (
+        "audit-content-malformed-policy",
+        content_audit::scene::malformed_policy,
+    ),
+    (
+        "audit-content-root-input",
+        content_audit::scene::root_input_refused,
+    ),
+    (
+        "audit-content-absent-binary",
+        content_audit::scene::absent_binary,
+    ),
+    (
+        "audit-content-version-mismatch",
+        content_audit::scene::version_mismatch,
+    ),
+    (
+        "audit-content-stale-report",
+        content_audit::scene::stale_report,
+    ),
 ];
 
 fn import_native(wb: &mut cv_model::workbench::Workbench, job: cv_model::command::ImportJob) {

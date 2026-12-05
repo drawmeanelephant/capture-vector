@@ -667,3 +667,56 @@ fn index_of_key_matches_the_row_scan_in_every_module_and_mailbox() {
         }
     }
 }
+
+#[test]
+fn content_audit_scenes_disclose_the_required_control_and_evidence_states() {
+    for (name, needle) in [
+        ("audit-content-empty", "run content audit"),
+        (
+            "audit-content-no-policy",
+            "without a policy nothing is audited",
+        ),
+        ("audit-content-running", "is running"),
+        ("audit-content-malformed-policy", "InvalidJson"),
+        ("audit-content-absent-binary", "was not found"),
+        (
+            "audit-content-version-mismatch",
+            "pinned boris-content-audit/0.2.0",
+        ),
+        ("audit-content-stale-report", "superseded"),
+        (
+            "audit-content-root-input",
+            "root-input workspaces are unsupported",
+        ),
+        ("audit-content-zero-population", "zero-population report"),
+    ] {
+        let h = scene(name);
+        let texts = h.texts();
+        assert!(
+            texts.iter().any(|t| t.contains(needle)),
+            "{name} does not disclose {needle:?}"
+        );
+    }
+
+    let report = scene("audit-content-report");
+    let texts = report.texts();
+    for needle in [
+        "policy digest",
+        "scope",
+        "records",
+        "missing coverage",
+        "delta basis",
+        ".cv/content-audit/content-audit-scene/out/report.v2.json",
+    ] {
+        assert!(
+            texts.iter().any(|t| t.contains(needle)),
+            "audit-content-report does not show {needle:?}"
+        );
+    }
+
+    let findings = scene("audit-content-findings");
+    assert!(
+        findings.has("follow-link"),
+        "a uniquely attributed finding links to its source page"
+    );
+}
