@@ -84,6 +84,71 @@ fn an_absent_lab_is_disclosed_with_the_injected_search_count() {
 }
 
 #[test]
+fn an_absent_content_audit_is_disclosed_with_the_injected_search_count() {
+    let ws = workspace("happy");
+    let cfg = tempfile::tempdir().unwrap();
+    let empty = tempfile::tempdir().unwrap();
+    let mut env = absent_env(cfg.path());
+    env.content_audit_locator = Some(Locator {
+        path_var: Some(std::env::join_paths([empty.path()]).unwrap()),
+        ..Locator::default()
+    });
+    let mut wb = init();
+    open(&mut wb, ws.path(), &env);
+
+    let status = doctor_row(&wb, "content-audit", "content-audit.status");
+    assert_eq!(status.title, "boris-content-audit not found");
+    assert_eq!(status.detail, "1 searched");
+    assert_eq!(
+        doctor_row(&wb, "content-audit", "content-audit.workspace").detail,
+        "content"
+    );
+}
+
+#[test]
+fn malformed_content_audit_evidence_is_counted_without_rewriting_it() {
+    let ws = workspace("happy");
+    let evidence = ws.path().join(".cv/content-audit");
+    std::fs::create_dir_all(evidence.join("run-1")).unwrap();
+    std::fs::write(
+        evidence.join("schema.json"),
+        r#"{"format":"cv-sidecar","namespace":"content-audit","schema_version":1}"#,
+    )
+    .unwrap();
+    std::fs::write(evidence.join("run-1/run.json"), b"not json").unwrap();
+    let before = std::fs::read(evidence.join("run-1/run.json")).unwrap();
+
+    let cfg = tempfile::tempdir().unwrap();
+    let env = absent_env(cfg.path());
+    let mut wb = init();
+    open(&mut wb, ws.path(), &env);
+
+    let ns = doctor_row(&wb, "store", "store.ns.content-audit");
+    assert_eq!(ns.detail, "schema v1");
+    let runs = doctor_row(&wb, "content-audit", "content-audit.evidence.runs");
+    assert_eq!(runs.detail, "1 run");
+    assert_eq!(
+        runs.badge.as_ref().map(|c| c.text.as_str()),
+        Some("degraded")
+    );
+    assert_eq!(
+        std::fs::read(evidence.join("run-1/run.json")).unwrap(),
+        before
+    );
+
+    wb.run_command(cv_model::modules::doctor::COPY_BUNDLE);
+    let requests = std::mem::take(&mut wb.requests);
+    let [ShellRequest::Copy(text)] = requests.as_slice() else {
+        panic!("expected one copied support bundle, got {requests:?}");
+    };
+    let bundle: serde_json::Value = serde_json::from_str(text).unwrap();
+    assert_eq!(bundle["contentAudit"]["evidence"]["runs"], 1);
+    assert_eq!(bundle["contentAudit"]["evidence"]["unreadableRuns"], 1);
+    assert_eq!(bundle["contentAudit"]["contentRoot"], "content");
+    assert!(!text.contains(ws.path().to_str().unwrap()), "{text}");
+}
+
+#[test]
 fn a_fresh_imports_namespace_is_disclosed_without_creating_it() {
     let ws = workspace("happy");
     let cfg = tempfile::tempdir().unwrap();

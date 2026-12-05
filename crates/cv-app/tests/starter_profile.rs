@@ -24,6 +24,7 @@ fn blog_starter_opens_builds_and_validates_from_the_palette() {
         &WorkspaceEnv {
             locator: Some(cfg.locator),
             lab_locator: Some(Default::default()),
+            content_audit_locator: None,
             recent_file: Some(parent.path().join("recent.json")),
         },
     );

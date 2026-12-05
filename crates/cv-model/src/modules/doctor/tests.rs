@@ -462,6 +462,154 @@ fn a_lab_pin_mismatch_names_found_and_want_without_marking_the_engine_bad() {
     assert_eq!(m.nav().items[1].count, Some(3));
 }
 
+fn content_audit_pin() -> Pin {
+    Pin {
+        version: "boris-content-audit/0.2.0".into(),
+        vcs_revision: "e19720429e13f799434d13c6b03f1047d8db3438".into(),
+    }
+}
+
+fn content_audit(state: ContentAuditState) -> ContentAudit {
+    ContentAudit {
+        state,
+        pin: content_audit_pin(),
+        candidates: vec![(
+            EngineSource::Path,
+            "/opt/homebrew/bin/boris-content-audit".into(),
+        )],
+        grammar_pin: "v2026.11.0".into(),
+        platforms: "macOS and Linux only at the pin; Windows unsupported".into(),
+        content_root: Some("content".into()),
+    }
+}
+
+#[test]
+fn a_located_content_audit_shows_pin_platform_and_evidence_health() {
+    let mut facts = Facts {
+        content_audit: content_audit(ContentAuditState::Located {
+            tool_id: "boris-content-audit/0.2.0".into(),
+            source: "PATH".into(),
+            path: "/opt/homebrew/bin/boris-content-audit".into(),
+            build_info_raw: Some(r#"{"format":"boris-content-audit-build-info"}"#.into()),
+        }),
+        ..Facts::default()
+    };
+    facts.store.content_audit = Some(ContentAuditHealth {
+        runs: Some(4),
+        unreadable_runs: 1,
+        interrupted: 1,
+        finished: 2,
+        intact: 1,
+        superseded: 1,
+        corrupt: 1,
+        missing: 1,
+        report_bytes: 2048,
+        report_entries: 9,
+        latest: Some(ContentAuditLatestRun {
+            run_id: "2026-12-04T20-00-00Z-abcd".into(),
+            lifecycle: ContentAuditRunLifecycle::Finished,
+            report_state: ContentAuditReportState::Corrupt,
+            exit: Some("completed with selected findings (exit 1)".into()),
+            duration_ms: Some(42),
+            missing: vec!["report-v2.json".into()],
+            problems: vec!["unexpected file junk.txt".into()],
+        }),
+        retention_max_runs: 32,
+        retention_max_report_bytes: 256 * 1024 * 1024,
+        retention_max_run_report_bytes: 64 * 1024 * 1024,
+        retention_max_entries: 4096,
+        ..ContentAuditHealth::default()
+    });
+    let m = module(facts);
+    let r = rows(&m, "content-audit");
+    let keys: Vec<_> = r.iter().map(|r| r.key.as_str()).collect();
+    for key in [
+        "content-audit.status",
+        "content-audit.path",
+        "content-audit.source",
+        "content-audit.version",
+        "content-audit.build-info",
+        "content-audit.pin",
+        "content-audit.platforms",
+        "content-audit.search",
+        "content-audit.evidence.runs",
+        "content-audit.evidence.latest",
+        "content-audit.evidence.retention",
+    ] {
+        assert!(keys.contains(&key), "{keys:?}");
+    }
+    assert_eq!(r[0].title, "boris-content-audit/0.2.0");
+    assert_eq!(r[0].badge, Some(Chip::new("OK", Tone::Ok)));
+    let pin = r.iter().find(|r| r.key == "content-audit.pin").unwrap();
+    assert_eq!(pin.badge, Some(Chip::new("match", Tone::Ok)));
+    let runs = r
+        .iter()
+        .find(|r| r.key == "content-audit.evidence.runs")
+        .unwrap();
+    assert_eq!(runs.detail, "4 runs");
+    assert_eq!(runs.badge, Some(Chip::new("degraded", Tone::Warn)));
+    let reading = m.reading("content-audit.evidence.latest");
+    for text in [
+        "completed with selected findings (exit 1)",
+        "report-v2.json",
+        "unexpected file junk.txt",
+    ] {
+        assert!(reading.lines.iter().any(|l| l.text == text), "{reading:?}");
+    }
+    let retention = m.reading("content-audit.evidence.retention");
+    assert!(
+        retention
+            .lines
+            .iter()
+            .any(|l| l.text.contains("at most 32 runs")),
+        "{retention:?}"
+    );
+}
+
+#[test]
+fn absent_and_mismatched_content_audit_are_distinct_doctor_states() {
+    let absent = module(Facts {
+        content_audit: content_audit(ContentAuditState::Absent {
+            searched: vec!["/missing/boris-content-audit".into()],
+        }),
+        ..Facts::default()
+    });
+    let row = rows(&absent, "content-audit").remove(0);
+    assert_eq!(row.title, "boris-content-audit not found");
+    assert_eq!(row.rail, Some(Tone::Error));
+
+    let mismatch = module(Facts {
+        content_audit: content_audit(ContentAuditState::Mismatch {
+            found: "boris-content-audit/0.1.0".into(),
+            want: "boris-content-audit/0.2.0".into(),
+            path: "/opt/homebrew/bin/boris-content-audit".into(),
+            source: "PATH".into(),
+        }),
+        ..Facts::default()
+    });
+    let mismatch_rows = rows(&mismatch, "content-audit");
+    assert_eq!(mismatch_rows[0].title, "boris-content-audit/0.1.0");
+    assert_eq!(mismatch_rows[0].rail, Some(Tone::Warn));
+    let pin = mismatch_rows
+        .iter()
+        .find(|r| r.key == "content-audit.pin")
+        .unwrap();
+    assert_eq!(pin.badge, Some(Chip::new("differs", Tone::Warn)));
+
+    let mut root_input = content_audit(ContentAuditState::NoWorkspace);
+    root_input.content_root = Some(".".into());
+    let m = module(Facts {
+        content_audit: root_input,
+        ..Facts::default()
+    });
+    let row = rows(&m, "content-audit")
+        .into_iter()
+        .find(|r| r.key == "content-audit.workspace")
+        .unwrap();
+    assert_eq!(row.detail, ".");
+    assert_eq!(row.badge, Some(Chip::new("unsupported", Tone::Error)));
+}
+
 #[test]
 fn imports_rows_disclose_empty_degraded_and_review_log_health() {
     let mut facts = Facts {
@@ -485,6 +633,7 @@ fn imports_rows_disclose_empty_degraded_and_review_log_health() {
                 torn_review_bytes: 7,
                 ..ImportsHealth::default()
             }),
+            content_audit: None,
         },
         ..Facts::default()
     };
@@ -509,7 +658,7 @@ fn imports_rows_disclose_empty_degraded_and_review_log_health() {
     for text in ["1", "7"] {
         assert!(reading.lines.iter().any(|l| l.text == text), "{reading:?}");
     }
-    assert_eq!(m.nav().items[4].count, Some(2));
+    assert_eq!(m.nav().items[5].count, Some(2));
 
     facts.store.imports = Some(ImportsHealth {
         runs: Some(0),
@@ -551,6 +700,7 @@ fn store_rows_disclose_stamps_locks_and_index() {
                 },
             ],
             imports: None,
+            content_audit: None,
         },
         ..Facts::default()
     });
@@ -569,7 +719,7 @@ fn store_rows_disclose_stamps_locks_and_index() {
         by("store.ns.ledger").badge,
         Some(Chip::new("too new", Tone::Error))
     );
-    assert_eq!(m.nav().items[4].count, Some(2));
+    assert_eq!(m.nav().items[5].count, Some(2));
 }
 
 #[test]
@@ -648,6 +798,28 @@ fn the_support_bundle_leaves_out_paths_env_values_and_secret_fields() {
             "/home/ana/bin/boris-migration-lab".into(),
         )],
     };
+    f.content_audit = ContentAudit {
+        state: ContentAuditState::Located {
+            tool_id: "boris-content-audit/0.2.0".into(),
+            source: "CV_CONTENT_AUDIT_BIN".into(),
+            path: "/home/ana/bin/boris-content-audit".into(),
+            build_info_raw: Some(r#"{"format":"boris-content-audit-build-info","schemaVersion":"1","vcsRevision":"e19720429e13f799434d13c6b03f1047d8db3438"}"#.into()),
+        },
+        pin: content_audit_pin(),
+        candidates: vec![(
+            EngineSource::EnvOverride,
+            "/home/ana/bin/boris-content-audit".into(),
+        )],
+        grammar_pin: "v2026.11.0".into(),
+        platforms: "macOS and Linux only at the pin; Windows unsupported".into(),
+        content_root: Some("content".into()),
+    };
+    f.store.content_audit = Some(ContentAuditHealth {
+        runs: Some(1),
+        corrupt: 1,
+        retention_max_runs: 32,
+        ..ContentAuditHealth::default()
+    });
     let text = bundle::render(&f, &WatchLog::default());
     assert!(!text.contains("/home/ana"), "{text}");
     assert!(!text.contains("/usr/bin"), "{text}");
@@ -667,6 +839,13 @@ fn the_support_bundle_leaves_out_paths_env_values_and_secret_fields() {
     assert_eq!(v["lab"]["binary"], "boris-migration-lab");
     assert_eq!(v["lab"]["source"], "CV_MIGRATION_LAB_BIN");
     assert_eq!(v["lab"]["pinMatches"], true);
+    assert_eq!(v["contentAudit"]["state"], "located");
+    assert_eq!(v["contentAudit"]["binary"], "boris-content-audit");
+    assert_eq!(v["contentAudit"]["source"], "CV_CONTENT_AUDIT_BIN");
+    assert_eq!(v["contentAudit"]["pinMatches"], true);
+    assert_eq!(v["contentAudit"]["pin"]["borisGrammarPin"], "v2026.11.0");
+    assert_eq!(v["contentAudit"]["evidence"]["runs"], 1);
+    assert_eq!(v["contentAudit"]["evidence"]["reports"]["corrupt"], 1);
     assert_eq!(v["store"]["namespaces"][0]["hasIndex"], true);
     assert_eq!(v["store"]["imports"]["runs"], 2);
     assert_eq!(v["store"]["imports"]["reviewLines"], 1);

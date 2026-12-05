@@ -440,6 +440,7 @@ impl Fake {
                 ..Locator::default()
             }),
             lab_locator: Some(Locator::default()),
+            content_audit_locator: None,
             recent_file: Some(recent.join("recent.json")),
         }
     }
@@ -479,6 +480,7 @@ fn absent_env(recent: &Path) -> WorkspaceEnv {
     WorkspaceEnv {
         locator: Some(Locator::default()),
         lab_locator: Some(Locator::default()),
+        content_audit_locator: None,
         recent_file: Some(recent.join("recent.json")),
     }
 }
@@ -832,6 +834,7 @@ fn live_boris_workspace_boot() {
     let env = WorkspaceEnv {
         locator: None,
         lab_locator: Some(Locator::default()),
+        content_audit_locator: None,
         recent_file: Some(cfg.path().join("recent.json")),
     };
     let mut wb = init();

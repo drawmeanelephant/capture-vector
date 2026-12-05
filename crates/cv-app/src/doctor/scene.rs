@@ -5,8 +5,8 @@ use crate::{mid_watch, open_broken_recovered, snapshot};
 use cv_core::engine::{EngineCaps, EngineSource};
 use cv_core::events::shell::DegradedReason;
 use cv_model::modules::doctor::{
-    self, AppBuild, EngineState, Facts, ImportsHealth, Lab, Located, Lock, LockHolder, Namespace,
-    Probe, Stamp, Store,
+    self, AppBuild, ContentAudit, ContentAuditHealth, ContentAuditState, EngineState, Facts,
+    ImportsHealth, Lab, Located, Lock, LockHolder, Namespace, Probe, Stamp, Store,
 };
 use cv_model::modules::migrate::LabState;
 use cv_model::workbench::Workbench;
@@ -15,6 +15,8 @@ const ROOT: &str = "/Users/ana/sites/happy";
 const BUNDLED: &str = "/Applications/Capture Vector.app/Contents/Resources/engines/boris";
 const LAB_BUNDLED: &str =
     "/Applications/Capture Vector.app/Contents/Resources/engines/boris-migration-lab";
+const AUDIT_BUNDLED: &str =
+    "/Applications/Capture Vector.app/Contents/Resources/engines/boris-content-audit";
 const BUILD_INFO: &str = r#"{"format":"boris-build-info","schemaVersion":"1","version":"boris/2026.12.0","vcsRevision":"ebe3ddc"}"#;
 
 fn candidates() -> Vec<(EngineSource, String)> {
@@ -72,6 +74,26 @@ fn healthy_lab() -> Lab {
     })
 }
 
+fn content_audit(state: ContentAuditState) -> ContentAudit {
+    ContentAudit {
+        state,
+        pin: super::content_audit_pin(),
+        candidates: vec![(EngineSource::Bundled, AUDIT_BUNDLED.into())],
+        grammar_pin: "v2026.11.0".into(),
+        platforms: "macOS and Linux only at the pin; Windows unsupported".into(),
+        content_root: Some("content".into()),
+    }
+}
+
+fn healthy_content_audit() -> ContentAudit {
+    content_audit(ContentAuditState::Located {
+        tool_id: super::content_audit_pin().version,
+        source: "bundled".into(),
+        path: AUDIT_BUNDLED.into(),
+        build_info_raw: Some(r#"{"format":"boris-content-audit-build-info","schemaVersion":"1","version":"boris-content-audit/0.2.0","vcsRevision":"e19720429e13f799434d13c6b03f1047d8db3438"}"#.into()),
+    })
+}
+
 fn store() -> Store {
     let ns = |name: &str, lock: Option<&str>, index: Option<&str>| Namespace {
         name: name.into(),
@@ -107,6 +129,16 @@ fn store() -> Store {
             review_lines: 1,
             ..ImportsHealth::default()
         }),
+        content_audit: Some(ContentAuditHealth {
+            runs: Some(1),
+            finished: 1,
+            intact: 1,
+            retention_max_runs: 32,
+            retention_max_report_bytes: 256 * 1024 * 1024,
+            retention_max_run_report_bytes: 64 * 1024 * 1024,
+            retention_max_entries: 4096,
+            ..ContentAuditHealth::default()
+        }),
     }
 }
 
@@ -116,6 +148,7 @@ fn facts(engine: EngineState, probe: Option<Probe>) -> Facts {
         pin: super::pin(),
         candidates: candidates(),
         lab: healthy_lab(),
+        content_audit: healthy_content_audit(),
         probe,
         store: store(),
         app: AppBuild {

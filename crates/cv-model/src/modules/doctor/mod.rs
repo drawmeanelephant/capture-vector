@@ -9,15 +9,20 @@
 //! support bundle ([`bundle`]) is built from the same two.
 
 pub mod bundle;
+mod content_audit;
 pub mod facts;
 mod sections;
+use content_audit::content_audit_items;
+pub(crate) use content_audit::content_audit_path;
+pub use content_audit::{content_audit_pin_matches, content_audit_source_label};
 use sections::store_items;
 #[cfg(test)]
 mod tests;
 
 pub use facts::{
-    AppBuild, EngineState, Facts, Feed, ImportsHealth, Lab, Located, Lock, LockHolder, Namespace,
-    Pin, Probe, Stamp, Store,
+    AppBuild, ContentAudit, ContentAuditHealth, ContentAuditLatestRun, ContentAuditReportState,
+    ContentAuditRunLifecycle, ContentAuditState, EngineState, Facts, Feed, ImportsHealth, Lab,
+    Located, Lock, LockHolder, Namespace, Pin, Probe, Stamp, Store,
 };
 
 use crate::command::{CommandSpec, Intent};
@@ -241,15 +246,17 @@ impl WatchLog {
 enum Section {
     Engine,
     Lab,
+    ContentAudit,
     Probe,
     Watch,
     Store,
     App,
 }
 
-const SECTIONS: [(Section, &str, &str); 6] = [
+const SECTIONS: [(Section, &str, &str); 7] = [
     (Section::Engine, "engine", "Engine"),
     (Section::Lab, "lab", "Migration lab"),
+    (Section::ContentAudit, "content-audit", "Content audit"),
     (Section::Probe, "probe", "Capabilities"),
     (Section::Watch, "watch", "Watch session"),
     (Section::Store, "store", ".cv/ store"),
@@ -928,7 +935,7 @@ fn app_items(f: &Facts) -> Vec<Item> {
         Item::new("app.bundle", "Support bundle", "palette")
             .say("Run Copy Doctor support bundle from the command palette (mod+K).")
             .say("Copies a JSON report of every section here to the clipboard, for an issue or a support thread.")
-            .say("Left out: page bodies, absolute paths of the engine, migration lab and their search order (they come from PATH, CV_BORIS_BIN and CV_MIGRATION_LAB_BIN), environment values, and any field whose name looks like a secret. The workspace root and home directory are replaced by placeholders."),
+            .say("Left out: page bodies, absolute paths of the engine, migration lab, content audit and their search order (they come from PATH, CV_BORIS_BIN, CV_MIGRATION_LAB_BIN and CV_CONTENT_AUDIT_BIN), environment values, and any field whose name looks like a secret. The workspace root and home directory are replaced by placeholders."),
     ]
 }
 
@@ -954,6 +961,7 @@ impl DoctorModule {
         match s {
             Section::Engine => engine_items(&f),
             Section::Lab => lab_items(&f),
+            Section::ContentAudit => content_audit_items(&f),
             Section::Probe => probe_items(&f),
             Section::Watch => watch_items(&f, &self.watch),
             Section::Store => store_items(&f),
