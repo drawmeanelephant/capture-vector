@@ -114,6 +114,7 @@ stage_case mapping-disagreement mapping-disagreement
 stage_case duplicate-id duplicate-id
 stage_case filtered-collections filtered-collections
 stage_case clean delta
+stage_case e2e e2e
 
 run_capture clean "$scratch/cases/clean" default 0 "$scratch/out/clean"
 run_capture policy-findings "$scratch/cases/policy-findings" default 0 "$scratch/out/policy-findings"
@@ -122,6 +123,18 @@ run_capture mapping-disagreement "$scratch/cases/mapping-disagreement" default 1
 run_capture duplicate-id "$scratch/cases/duplicate-id" default 1 "$scratch/out/duplicate-id"
 run_capture filtered-collections "$scratch/cases/filtered-collections" default 0 "$scratch/out/filtered-collections" "--collection=alpha"
 run_capture zero-no-policy "$scratch/cases/clean" none 0 "$scratch/out/zero-no-policy"
+
+# The end-to-end workspace is a Capture Vector workspace as well as audit
+# input: publication profile, theme, named content root, substantive and
+# placeholder coverage, missing coverage, explicit parent/policy/relation
+# mapping evidence, malformed records (including a path-like id Boris rejects),
+# a Textile page outside the Markdown audit family, and a structural mapping
+# disagreement. Its delta mutation removes the substantive poem after the
+# baseline and scoped runs.
+run_capture e2e/baseline "$scratch/cases/e2e" default 1 "$scratch/out/e2e"
+run_capture e2e/scoped "$scratch/cases/e2e" default 1 "$scratch/out/e2e-scoped" "--collection=lorelog"
+rm "$scratch/cases/e2e/content/haikus/hai-substantive.md"
+run_capture e2e/delta "$scratch/cases/e2e" default 1 "$scratch/out/e2e" "--previous-report=$scratch/out/e2e/report.json"
 
 # The delta pair uses the same output directory twice. The baseline copy is
 # committed before the mutated rerun atomically replaces it, so both halves of

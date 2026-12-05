@@ -299,6 +299,22 @@ mutation lock. A run while another audit or workspace mutation holds the
 relevant lock is refused before spawn. Retrying always creates a fresh run
 directory; output trees are never merged.
 
+### Live conformance verification
+
+The default test suite uses checked-in captures and never requires a network
+or a local audit binary. On macOS or Linux, the ignored live conformance test
+runs the real pinned binaries through the production discovery path,
+including a rerun delta and the Boris `validate`/`check` authority boundary:
+
+```sh
+CV_CONTENT_AUDIT_BIN="$PWD/vendor/boris-content-audit/zig-out/bin/boris-content-audit" \
+CV_BORIS_BIN="$PWD/vendor/boris/zig-out/bin/boris" \
+cargo test -p cv-app --test content_audit_e2e live_pinned -- --ignored --nocapture
+```
+
+Both environment variables are required for that test. They are not required
+for ordinary development or CI fixture tests.
+
 ### Workspace-shape limits
 
 The audit needs a named content root below the workspace root. Root-input

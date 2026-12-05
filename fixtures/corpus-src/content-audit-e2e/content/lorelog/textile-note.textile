@@ -1,0 +1,4 @@
+h1. Textile note
+
+This Textile page is outside the Markdown audit family. Boris remains the
+authority that diagnoses the mixed input tree.
