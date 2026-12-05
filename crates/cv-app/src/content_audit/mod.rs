@@ -379,6 +379,42 @@ fn write_refusal(
     Ok((rec, out))
 }
 
+fn workspace_instance_matches(
+    root: &Path,
+    expected: &cv_engine::adopt::ExpectedWorkspaceInstance,
+    held_lock: &cv_store::workspace_mutation::WorkspaceMutationLock,
+) -> bool {
+    let current_file = cv_engine::file_identity::identity(root);
+    let Ok(current_token) = cv_store::workspace_instance::read(root) else {
+        return false;
+    };
+    let Ok(current_lock) = cv_store::workspace_mutation::current_identity(root) else {
+        return false;
+    };
+    let Ok(held_lock) = held_lock.identity() else {
+        return false;
+    };
+    current_token.as_deref() == Some(expected.token.as_str())
+        && current_file == expected.file
+        && matches!(
+            (current_lock, held_lock),
+            (Some(current), Some(held))
+                if current == held && expected.mutation_lock == Some(current)
+        )
+}
+
+fn identity_changed_outcome(actual: &str) -> WorkerOutcome {
+    WorkerOutcome {
+        actual_run_id: Some(actual.into()),
+        summary: summary(
+            actual,
+            ContentAuditTerminal::WorkerFailed,
+            "the workspace identity changed during the audit; completion evidence was not written or merged",
+        ),
+        evidence: None,
+    }
+}
+
 fn execute(
     job: &ContentAuditJob,
     audit_override: Option<ContentAuditIdentity>,
@@ -404,16 +440,17 @@ fn execute(
         Some(audit) => audit,
         None => {
             let locator = engine::locator_from_env(&root);
-            match engine::locate(&locator, &root, engine::PINNED) {
+            match engine::locate_with_cancel(&locator, &root, engine::PINNED, &job.cancel) {
                 Ok(audit) => audit,
                 Err(e) => {
+                    let terminal = if job.cancel.is_cancelled() {
+                        ContentAuditTerminal::Cancelled
+                    } else {
+                        ContentAuditTerminal::WorkerFailed
+                    };
                     return WorkerOutcome {
                         actual_run_id: None,
-                        summary: summary(
-                            &requested,
-                            ContentAuditTerminal::WorkerFailed,
-                            e.to_string(),
-                        ),
+                        summary: summary(&requested, terminal, e.to_string()),
                         evidence: None,
                     };
                 }
@@ -516,6 +553,12 @@ fn execute(
         }
     };
 
+    let expected_instance = cv_engine::adopt::ExpectedWorkspaceInstance::new(
+        workspace_instance.clone(),
+        cv_engine::file_identity::identity(&root),
+        _workspace_mutation.identity().ok().flatten(),
+    );
+
     let input = crate::snapshot::content_input(&root);
     let input_path = PathBuf::from(&input);
     let page_family = match job.page_family {
@@ -595,6 +638,9 @@ fn execute(
         .iter()
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
+    if !workspace_instance_matches(&root, &expected_instance, &_workspace_mutation) {
+        return identity_changed_outcome(&actual);
+    }
     if let Err(e) = store::write(&lock, &rec) {
         return WorkerOutcome {
             actual_run_id: Some(actual.clone()),
@@ -614,6 +660,9 @@ fn execute(
     let output = match engine::run(&audit, &run, &job.cancel) {
         Ok(output) => output,
         Err(AuditError::Engine(e)) => {
+            if !workspace_instance_matches(&root, &expected_instance, &_workspace_mutation) {
+                return identity_changed_outcome(&actual);
+            }
             let cancelled = matches!(e, EngineError::Cancelled) && job.cancel.is_cancelled();
             let classification = if cancelled {
                 ExitClassification::Cancelled
@@ -647,6 +696,9 @@ fn execute(
         Err(e) => return finish_refusal(rec, e.to_string()),
     };
 
+    if !workspace_instance_matches(&root, &expected_instance, &_workspace_mutation) {
+        return identity_changed_outcome(&actual);
+    }
     let (len, sha256) = match store::write_stderr(&lock, &output.stderr_bytes) {
         Ok(done) => done,
         Err(e) => {

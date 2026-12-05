@@ -382,6 +382,63 @@ fn a_second_audit_is_conflict_refused_while_the_first_is_running() {
 }
 
 #[test]
+fn deleting_and_recreating_the_workspace_never_receives_completion_evidence() {
+    let (_t, root) = workspace("happy");
+    write_policy(&root);
+    let original_instance = cv_store::workspace_instance::ensure(&root).unwrap();
+    let fake = FakeAudit::new();
+    fake.replay("policy-findings");
+    fake.set("hold-release", "hold\n");
+    let mut h = harness(&root);
+    let job = job(&root, "content-audit-1");
+    let worker = cv_app::content_audit::spawn_content_audit_with(
+        h.state_mut(),
+        job.clone(),
+        Some(fake.identity.clone()),
+    )
+    .expect("worker spawned");
+    for _ in 0..100 {
+        if fake.dir.path().join("ready").exists() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(
+        fake.dir.path().join("ready").exists(),
+        "audit child did not start"
+    );
+
+    std::fs::remove_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&root).unwrap();
+    let recreated_instance = cv_store::workspace_instance::ensure(&root).unwrap();
+    assert_ne!(original_instance, recreated_instance);
+    fake.set("release", "release\n");
+    worker.join().unwrap();
+    h.settle();
+
+    let scanned = store::scan(&root).unwrap();
+    assert!(
+        scanned
+            .iter()
+            .all(|r| r.id != "content-audit-1" || r.record.is_err()),
+        "foreign run evidence was scanned: {scanned:?}"
+    );
+    assert!(
+        !root
+            .join(".cv/content-audit/content-audit-1/run.json")
+            .exists()
+    );
+    assert!(
+        h.state()
+            .chrome
+            .status
+            .contains("workspace identity changed"),
+        "{}",
+        h.state().chrome.status
+    );
+}
+
+#[test]
 fn cancellation_kills_the_process_tree_and_records_cancelled() {
     let (_t, root) = workspace("happy");
     write_policy(&root);
