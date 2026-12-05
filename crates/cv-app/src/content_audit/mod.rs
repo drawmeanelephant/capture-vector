@@ -805,4 +805,3 @@ pub fn spawn_content_audit_with(
 pub fn spawn_content_audit(wb: &mut Workbench, job: ContentAuditJob) -> Option<JoinHandle<()>> {
     spawn_content_audit_with(wb, job, None)
 }
-
