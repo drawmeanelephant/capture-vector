@@ -761,7 +761,7 @@ impl Module for ActivityModule {
                     "stderr",
                     format!(
                         "{} bytes · sha256 {} · {}",
-                        r.stderr_bytes.map_or(0, |b| b),
+                        r.stderr_bytes.unwrap_or(0),
                         r.stderr_sha256.as_deref().unwrap_or("—"),
                         r.stderr_path.as_deref().unwrap_or("—")
                     ),
@@ -858,7 +858,7 @@ impl Module for ActivityModule {
                     "stderr".into(),
                     format!(
                         "{} bytes · sha256 {} · {}",
-                        r.stderr_bytes.map_or(0, |b| b),
+                        r.stderr_bytes.unwrap_or(0),
                         r.stderr_sha256.as_deref().unwrap_or("—"),
                         r.stderr_path.as_deref().unwrap_or("—")
                     ),
