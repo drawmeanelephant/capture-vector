@@ -135,6 +135,22 @@ pub enum ShellNotice {
         run_id: String,
         findings: Vec<crate::modules::audit::LinkAuditEvidence>,
     },
+    /// A content-audit worker atomically claimed its actual run id.
+    ContentAuditStarted {
+        /// The candidate id requested before collision resolution.
+        requested: String,
+        /// The job whose id was actually claimed and is now running.
+        job: crate::command::ContentAuditJob,
+    },
+    /// A content-audit worker reached a terminal state. This notice is
+    /// sent exactly once even for refusal, cancellation, panic, or a failed
+    /// worker spawn; `summary` carries the Activity evidence then known.
+    ContentAuditFinished {
+        job: crate::command::ContentAuditJob,
+        /// The collision-resolved run once claiming succeeded.
+        actual_run_id: Option<String>,
+        summary: cv_core::events::shell::ContentAuditRunSummary,
+    },
     /// Decoded content-audit evidence from one finished run. Complete
     /// report-producing runs merge into Audit; failed runs are a no-op there.
     ContentAuditEvidence {
@@ -161,6 +177,46 @@ impl Notices {
         {
             w();
         }
+    }
+}
+
+fn content_audit_terminal_text(summary: &cv_core::events::shell::ContentAuditRunSummary) -> String {
+    use cv_core::events::shell::ContentAuditTerminal as T;
+    let base = match summary.terminal {
+        T::CompletedNoSelectedFindings => format!(
+            "content audit {} finished with no selected findings",
+            summary.run_id
+        ),
+        T::CompletedWithSelectedFindings => format!(
+            "content audit {} finished with selected findings",
+            summary.run_id
+        ),
+        T::UsageError => format!("content audit {} ended in a usage error", summary.run_id),
+        T::IoOrOwnershipError => format!(
+            "content audit {} ended in an I/O or ownership error",
+            summary.run_id
+        ),
+        T::ContractInputError => format!(
+            "content audit {} rejected its policy or previous-report input",
+            summary.run_id
+        ),
+        T::SystemFailure => format!("content audit {} ended abnormally", summary.run_id),
+        T::ArtifactInconsistent => format!(
+            "content audit {} finished but its report artifacts are inconsistent",
+            summary.run_id
+        ),
+        T::ReportDecodeFailure => format!(
+            "content audit {} finished but its report failed typed decoding",
+            summary.run_id
+        ),
+        T::Cancelled => format!("content audit {} was cancelled", summary.run_id),
+        T::Refused => format!("content audit {} was refused before it ran", summary.run_id),
+        T::WorkerFailed => format!("content audit {} could not be completed", summary.run_id),
+    };
+    if summary.detail.is_empty() {
+        format!("{base} · see Activity")
+    } else {
+        format!("{base}: {} · see Activity", summary.detail)
     }
 }
 
@@ -609,6 +665,34 @@ impl Workbench {
                 {
                     port.merge_link_audit(&run_id, &findings);
                 }
+            }
+            ShellNotice::ContentAuditStarted { job, .. } => {
+                if self.session.workspace.as_ref() != Some(&job.workspace) {
+                    return;
+                }
+                self.set_status_notice(StatusNotice::operation_progress(
+                    job.operation,
+                    format!("content audit {} is running", job.run_id),
+                ));
+            }
+            ShellNotice::ContentAuditFinished {
+                job,
+                actual_run_id: _,
+                summary,
+            } => {
+                if self.session.workspace.as_ref() != Some(&job.workspace) {
+                    self.bookkeeping_status(
+                        "content audit finished for a workspace that is no longer open",
+                    );
+                    return;
+                }
+                self.record_shell_event(cv_core::events::shell::ShellEvent::ContentAuditRun(
+                    summary.clone(),
+                ));
+                self.set_status_notice(StatusNotice::operation_outcome(
+                    job.operation,
+                    content_audit_terminal_text(&summary),
+                ));
             }
             ShellNotice::ContentAuditEvidence {
                 workspace,

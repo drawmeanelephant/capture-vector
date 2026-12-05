@@ -35,7 +35,7 @@ pub mod evidence;
 
 pub use evidence::{
     ReportEvidence, ReportState, RetentionOutcome, RetentionPolicy, RunInspection,
-    enforce_retention, hash_tool_artifacts, inspect,
+    enforce_retention, hash_tool_artifacts, inspect, series_key,
 };
 
 pub const DIR: &str = ".cv/content-audit";
@@ -403,10 +403,12 @@ fn validate_record_shape(record: &RunRecord) -> Result<(), std::io::Error> {
     if !matches!(record.mode.as_str(), "poetry") {
         return Err(invalid(format!("unknown audit mode {:?}", record.mode)));
     }
-    if !matches!(
+    let resolved_family = matches!(
         record.page_family.as_str(),
         "markdown" | "textile" | "cooklang"
-    ) {
+    );
+    let unresolved_refusal = record.page_family == "unknown" && record.refused.is_some();
+    if !resolved_family && !unresolved_refusal {
         return Err(invalid(format!(
             "unknown audit page family {:?}",
             record.page_family

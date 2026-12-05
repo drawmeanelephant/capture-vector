@@ -58,6 +58,12 @@ fi
 if [ -f "$D/signal.txt" ]; then
   kill -TERM $$
 fi
+if [ -f "$D/hold-release" ]; then
+  touch "$D/ready"
+  while [ ! -f "$D/release" ]; do
+    sleep 0.05 2>/dev/null || sleep 1
+  done
+fi
 if [ -f "$D/hold" ]; then
   # A grandchild holding the pipes: only a process-tree kill ends the run.
   sleep 300 &

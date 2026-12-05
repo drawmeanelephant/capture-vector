@@ -103,6 +103,51 @@ pub struct ImportJob {
     pub operation: StatusOperation,
 }
 
+/// The source page family one content-audit run audits. Boris never mixes
+/// families in one compile; the worker passes this choice explicitly instead
+/// of letting non-Markdown input masquerade as an empty Markdown population.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentAuditPageFamily {
+    Markdown,
+    Textile,
+    Cooklang,
+}
+
+/// One user-requested content-audit run. The composition root resolves the
+/// workspace-owned content root, canonical policy, output claim, and delta
+/// input; the module remains path-free except for the workspace the shell
+/// fills in when it accepts the intent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContentAuditJob {
+    pub workspace: PathBuf,
+    /// Candidate id; the evidence claim can retarget it on collision.
+    pub run_id: String,
+    /// `None` resolves the workspace publication profile; `Some` is an
+    /// explicit one-family run for a future caller, never a silent default.
+    pub page_family: Option<ContentAuditPageFamily>,
+    /// Repeatable collection filters in user-supplied order.
+    pub collections: Vec<String>,
+    /// Stderr transcription choice for the tool run.
+    pub quiet: bool,
+    pub cancel: CancelToken,
+    /// Causal shell-status identity for the worker's progress/completion.
+    pub operation: StatusOperation,
+}
+
+impl ContentAuditJob {
+    pub fn new(run_id: impl Into<String>) -> Self {
+        Self {
+            workspace: PathBuf::new(),
+            run_id: run_id.into(),
+            page_family: None,
+            collections: Vec::new(),
+            quiet: true,
+            cancel: CancelToken::new(),
+            operation: StatusOperation::mint(),
+        }
+    }
+}
+
 /// What a module asks the shell to do. Modules emit intents; the shell
 /// performs them (UI never spawns, reads stores, or imports lanes).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,6 +214,10 @@ pub enum Intent {
     /// composition root owns the worker and reports completion as a shell
     /// notice; process execution remains inside `cv-engine`.
     RunImport(ImportJob),
+    /// Run one pinned content audit in the background. The composition root
+    /// owns workspace/path/policy/evidence resolution and reports terminal
+    /// state plus typed evidence as shell notices.
+    RunContentAudit(ContentAuditJob),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]

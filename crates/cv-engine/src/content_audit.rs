@@ -195,8 +195,18 @@ pub fn locate(
     cwd: &Path,
     pin: ContentAuditPin,
 ) -> Result<ContentAuditIdentity, AuditError> {
+    let never = CancelToken::new();
+    locate_with_cancel(loc, cwd, pin, &never)
+}
+
+pub fn locate_with_cancel(
+    loc: &Locator,
+    cwd: &Path,
+    pin: ContentAuditPin,
+    cancel: &CancelToken,
+) -> Result<ContentAuditIdentity, AuditError> {
     let (source, path) = find(loc)?;
-    gate(source, &path, cwd, pin)
+    gate_with_cancel(source, &path, cwd, pin, cancel)
 }
 
 /// `--version` must exit 0 and print exactly `pin.tool_id`. Like the Boris
@@ -210,9 +220,19 @@ pub fn gate(
     pin: ContentAuditPin,
 ) -> Result<ContentAuditIdentity, AuditError> {
     let never = CancelToken::new();
+    gate_with_cancel(source, path, cwd, pin, &never)
+}
+
+pub fn gate_with_cancel(
+    source: EngineSource,
+    path: &Path,
+    cwd: &Path,
+    pin: ContentAuditPin,
+    cancel: &CancelToken,
+) -> Result<ContentAuditIdentity, AuditError> {
     let mut cmd = boris_command(path, cwd);
     cmd.arg("--version");
-    let out = run_captured(cmd, None, &never)?;
+    let out = run_captured(cmd, None, cancel)?;
     if !matches!(out.outcome, ExitOutcome::Exited { code: 0 }) {
         return Err(EngineError::Abnormal(out.outcome).into());
     }
@@ -236,7 +256,7 @@ pub fn gate(
 
     let mut build_info = boris_command(path, cwd);
     build_info.arg("--build-info");
-    let build_info_raw = run_captured(build_info, None, &never)
+    let build_info_raw = run_captured(build_info, None, cancel)
         .ok()
         .filter(|out| matches!(out.outcome, ExitOutcome::Exited { code: 0 }))
         .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())

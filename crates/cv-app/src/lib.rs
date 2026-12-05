@@ -4,6 +4,7 @@
 
 pub mod audit;
 pub mod build_info;
+pub mod content_audit;
 pub mod content_audit_policy;
 pub mod dialogs;
 pub mod doctor;
@@ -1026,6 +1027,13 @@ fn import_native(wb: &mut cv_model::workbench::Workbench, job: cv_model::command
     let _ = migrate::spawn_import(wb, job);
 }
 
+fn content_audit_native(
+    wb: &mut cv_model::workbench::Workbench,
+    job: cv_model::command::ContentAuditJob,
+) {
+    let _ = content_audit::spawn_content_audit(wb, job);
+}
+
 pub fn launch() -> Launch {
     Launch {
         title: "Capture Vector",
@@ -1037,6 +1045,7 @@ pub fn launch() -> Launch {
         edit: editor::edit_page,
         edit_workspace: editor::edit_workspace_file,
         import: import_native,
+        content_audit: content_audit_native,
         scenes: SCENES,
     }
 }

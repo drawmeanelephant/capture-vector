@@ -260,6 +260,24 @@ fn version_gate_requires_exact_pinned_stdout_bytes() {
 }
 
 #[test]
+fn a_pre_cancelled_gate_never_spawns_the_version_probe() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    fake.clear_invocations();
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    let err = content_audit::gate_with_cancel(
+        EngineSource::EnvOverride,
+        &fake.bin,
+        fake.dir.path(),
+        PINNED,
+        &cancel,
+    )
+    .unwrap_err();
+    assert!(matches!(err, AuditError::Engine(EngineError::Cancelled)));
+    assert!(fake.read("argv.log").is_none());
+}
+
+#[test]
 fn nonzero_version_probe_never_passes_the_gate() {
     let fake = FakeAudit::new(PINNED.tool_id);
     fake.set("version-exit-code.txt", "3");

@@ -513,6 +513,19 @@ impl Workbench {
         self.drain();
     }
 
+    /// Journal one local shell fact through the normal sequenced commit path.
+    /// Long-running workers report on shell notices; recording here keeps the
+    /// journal owned by the UI-loop store actor rather than letting workers
+    /// write `.cv` shell evidence directly.
+    pub fn record_shell_event(&mut self, event: ShellEvent) {
+        let Some(env) = self.local_envelope(AppEvent::Shell(event)) else {
+            return;
+        };
+        let seq = self.events.mint();
+        let _ = self.events.send_stamped(seq, Inbound::Envelope(env));
+        self.drain();
+    }
+
     fn local_envelope(&mut self, payload: AppEvent) -> Option<Envelope> {
         match self
             .journal
@@ -680,6 +693,17 @@ impl Workbench {
                 }
                 self.register_status_operation(job.operation, StatusOperationScope::Workspace);
                 self.requests.push(ShellRequest::RunImport(job));
+            }
+            Intent::RunContentAudit(mut job) => {
+                if job.workspace.as_os_str().is_empty() {
+                    let Some(root) = self.session.workspace.clone() else {
+                        self.outcome_status("no workspace open; the content audit cannot start");
+                        return;
+                    };
+                    job.workspace = root;
+                }
+                self.register_status_operation(job.operation, StatusOperationScope::Workspace);
+                self.requests.push(ShellRequest::RunContentAudit(job));
             }
         }
     }
