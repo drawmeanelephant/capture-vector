@@ -113,10 +113,10 @@ fn first_stderr_line(stderr: &str) -> String {
         .map(str::trim)
         .find(|line| !line.is_empty())
         .unwrap_or("");
-    if line.len() <= MAX {
+    if line.chars().count() <= MAX {
         line.to_string()
     } else {
-        format!("{}…", &line[..MAX])
+        format!("{}…", line.chars().take(MAX).collect::<String>())
     }
 }
 
@@ -461,53 +461,10 @@ fn execute(
         }
     };
 
-    let input = crate::snapshot::content_input(&root);
-    let input_path = PathBuf::from(&input);
-    let page_family = match job.page_family {
-        Some(family) => family,
-        None => match workspace_page_family(&root) {
-            Ok(family) => family,
-            Err(reason) => {
-                let mut rec = RunRecord::started(
-                    &actual,
-                    AuditMode::Poetry.cli_name(),
-                    "unknown",
-                    RecordedTool {
-                        tool_id: audit.tool_id.clone(),
-                        source: source_label(&audit.source).into(),
-                        path: audit.path.display().to_string(),
-                        build_info_raw: audit.build_info_raw.clone(),
-                    },
-                    RecordedSource {
-                        root_sha256: store::path_sha256(&root.display().to_string()),
-                        root: root.display().to_string(),
-                        content_root: input.clone(),
-                        revision: None,
-                    },
-                    now_ms(),
-                );
-                rec.report_format = "json".into();
-                rec.fail_on = "structural".into();
-                rec.quiet = true;
-                return finish_refusal(rec, reason);
-            }
-        },
-    };
-    let root_input = input_path
-        .components()
-        .all(|c| c == std::path::Component::CurDir);
-    let content_identity = cv_store::workspace_instance::ensure(&root)
-        .ok()
-        .map(|instance| {
-            format!(
-                "cv-instance:{instance}:input:{}",
-                store::path_sha256(&input)
-            )
-        });
-    let mut rec = RunRecord::started(
+    let mut seed_rec = RunRecord::started(
         &actual,
         AuditMode::Poetry.cli_name(),
-        family_name(page_family),
+        job.page_family.map(family_name).unwrap_or("unknown"),
         RecordedTool {
             tool_id: audit.tool_id.clone(),
             source: source_label(&audit.source).into(),
@@ -517,15 +474,71 @@ fn execute(
         RecordedSource {
             root_sha256: store::path_sha256(&root.display().to_string()),
             root: root.display().to_string(),
-            content_root: input.clone(),
+            content_root: String::new(),
             revision: None,
         },
         now_ms(),
     );
-    rec.collections = job.collections.clone();
-    rec.report_format = "json".into();
-    rec.fail_on = "structural".into();
-    rec.quiet = job.quiet;
+    seed_rec.collections = job.collections.clone();
+    seed_rec.report_format = "json".into();
+    seed_rec.fail_on = "structural".into();
+    seed_rec.quiet = job.quiet;
+
+    if cfg!(windows) {
+        return finish_refusal(
+            seed_rec,
+            "boris-content-audit is unsupported on Windows at the ratified pin; macOS and Linux are the supported platforms".into(),
+        );
+    }
+
+    let workspace_instance = match cv_store::workspace_instance::ensure(&root) {
+        Ok(instance) => instance,
+        Err(e) => {
+            return finish_refusal(
+                seed_rec,
+                format!("workspace instance evidence is unusable; the run was not started: {e}"),
+            );
+        }
+    };
+    let _workspace_mutation = match cv_store::workspace_mutation::lock(&root) {
+        Ok(lock) => lock,
+        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+            return finish_refusal(
+                seed_rec,
+                "workspace is busy with another mutation, migration adoption, or content audit; try again when it completes".into(),
+            );
+        }
+        Err(e) => {
+            return finish_refusal(
+                seed_rec,
+                format!("workspace mutation evidence could not be locked: {e}"),
+            );
+        }
+    };
+
+    let input = crate::snapshot::content_input(&root);
+    let input_path = PathBuf::from(&input);
+    let page_family = match job.page_family {
+        Some(family) => family,
+        None => match workspace_page_family(&root) {
+            Ok(family) => family,
+            Err(reason) => {
+                let mut rec = seed_rec;
+                rec.source.content_root = input.clone();
+                return finish_refusal(rec, reason);
+            }
+        },
+    };
+    let root_input = input_path
+        .components()
+        .all(|c| c == std::path::Component::CurDir);
+    let content_identity = Some(format!(
+        "cv-instance:{workspace_instance}:input:{}",
+        store::path_sha256(&input)
+    ));
+    let mut rec = seed_rec;
+    rec.page_family = family_name(page_family).into();
+    rec.source.content_root = input.clone();
 
     if root_input {
         return finish_refusal(

@@ -240,6 +240,36 @@ fn root_input_workspace_is_refused_before_spawn() {
 }
 
 #[test]
+fn unknown_workspace_input_format_is_recorded_as_a_truthful_refusal() {
+    let (_t, root) = workspace("happy");
+    let profile = root.join("boris.json");
+    let text = std::fs::read_to_string(&profile).unwrap();
+    std::fs::write(
+        &profile,
+        text.replace(
+            "\"input\": \"content\",",
+            "\"input\": \"content\",\n  \"input_format\": \"parchment\",",
+        ),
+    )
+    .unwrap();
+    write_policy(&root);
+    let fake = FakeAudit::new();
+    let mut h = harness(&root);
+    let job = job(&root, "content-audit-1");
+    run(&mut h, &job, &fake);
+
+    let rec = record(&root, "content-audit-1");
+    assert_eq!(rec.page_family, "unknown");
+    assert!(
+        rec.refused
+            .as_ref()
+            .is_some_and(|reason| reason.contains("cannot audit truthfully")),
+        "{rec:?}"
+    );
+    assert!(!fake.argv().contains("--mode="));
+}
+
+#[test]
 fn textile_workspace_input_format_selects_the_textile_family_explicitly() {
     let (_t, root) = workspace("happy-textile");
     write_policy(&root);
@@ -252,6 +282,103 @@ fn textile_workspace_input_format_selects_the_textile_family_explicitly() {
 
     assert!(fake.argv().contains("--textile"), "{}", fake.argv());
     assert_eq!(record(&root, "content-audit-1").page_family, "textile");
+}
+
+#[test]
+fn held_workspace_mutation_lock_refuses_before_spawn() {
+    let (_t, root) = workspace("happy");
+    write_policy(&root);
+    cv_store::workspace_instance::ensure(&root).unwrap();
+    let _held = cv_store::workspace_mutation::lock(&root).unwrap();
+    let fake = FakeAudit::new();
+    fake.replay("policy-findings");
+    let mut h = harness(&root);
+    let job = job(&root, "content-audit-1");
+    run(&mut h, &job, &fake);
+
+    let rec = record(&root, "content-audit-1");
+    assert!(
+        rec.refused
+            .as_ref()
+            .is_some_and(|reason| reason.contains("workspace is busy")),
+        "{rec:?}"
+    );
+    assert!(!fake.argv().contains("--mode="));
+}
+
+#[test]
+fn running_audit_holds_workspace_mutation_critical_section() {
+    let (_t, root) = workspace("happy");
+    write_policy(&root);
+    let fake = FakeAudit::new();
+    fake.set("hold", "hold\n");
+    let mut h = harness(&root);
+    let job = job(&root, "content-audit-1");
+    let worker = cv_app::content_audit::spawn_content_audit_with(
+        h.state_mut(),
+        job.clone(),
+        Some(fake.identity.clone()),
+    )
+    .expect("worker spawned");
+    for _ in 0..100 {
+        if fake.argv().contains("--mode=") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+
+    let contention = cv_store::workspace_mutation::lock(&root).err();
+    job.cancel.cancel();
+    worker.join().unwrap();
+    h.settle();
+
+    assert_eq!(
+        contention.map(|e| e.kind()),
+        Some(std::io::ErrorKind::WouldBlock)
+    );
+}
+
+#[test]
+fn a_second_audit_is_conflict_refused_while_the_first_is_running() {
+    let (_t, root) = workspace("happy");
+    write_policy(&root);
+    let fake = FakeAudit::new();
+    fake.set("hold", "hold\n");
+    let mut h = harness(&root);
+    let first = job(&root, "content-audit-1");
+    let worker = cv_app::content_audit::spawn_content_audit_with(
+        h.state_mut(),
+        first.clone(),
+        Some(fake.identity.clone()),
+    )
+    .expect("first worker spawned");
+    for _ in 0..100 {
+        if fake.argv().contains("--mode=") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+
+    let second = job(&root, "content-audit-2");
+    let second_worker = cv_app::content_audit::spawn_content_audit_with(
+        h.state_mut(),
+        second.clone(),
+        Some(fake.identity.clone()),
+    )
+    .expect("second worker spawned");
+    second_worker.join().unwrap();
+    first.cancel.cancel();
+    worker.join().unwrap();
+    h.settle();
+
+    let second_rec = record(&root, "content-audit-2");
+    assert!(
+        second_rec
+            .refused
+            .as_ref()
+            .is_some_and(|reason| reason.contains("workspace is busy")),
+        "{second_rec:?}"
+    );
 }
 
 #[test]
@@ -281,6 +408,26 @@ fn cancellation_kills_the_process_tree_and_records_cancelled() {
     let rec = record(&root, "content-audit-1");
     assert_eq!(rec.finished.unwrap().exit, ExitClassification::Cancelled);
     assert!(h.state().chrome.status.contains("cancelled"));
+}
+
+#[test]
+fn multibyte_stderr_detail_does_not_panic_or_drop_report_evidence() {
+    let (_t, root) = workspace("happy");
+    write_policy(&root);
+    let fake = FakeAudit::new();
+    fake.replay("policy-findings");
+    let mut line = "a".repeat(179);
+    line.push('é');
+    fake.set("stderr.txt", format!("{line}\n"));
+    let mut h = harness(&root);
+    let job = job(&root, "content-audit-1");
+    run(&mut h, &job, &fake);
+
+    assert!(
+        h.state().chrome.status.contains("no selected findings"),
+        "{}",
+        h.state().chrome.status
+    );
 }
 
 #[test]
