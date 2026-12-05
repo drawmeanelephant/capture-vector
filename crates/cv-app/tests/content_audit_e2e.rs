@@ -13,7 +13,7 @@
 mod common;
 
 use cv_contracts::content_audit::{DeltaKind, EvidenceKind, PageFamily, ReportV2};
-use cv_core::engine::EngineSource;
+use cv_core::engine::{CancelToken, EngineSource, ExitClass, Verb};
 use cv_engine::content_audit::{self as engine, ContentAuditIdentity, PINNED};
 use cv_model::command::ContentAuditJob;
 use cv_model::module::{ProjectSnapshot, Registry, RowModel};
@@ -409,6 +409,25 @@ fn captured_workspace_full_run_projects_rows_persists_lifecycle_and_rerun_delta(
     assert_delta_rows(&h, missing_key);
 }
 
+fn assert_boris_authority(root: &Path, code: &str, subject: &str) {
+    let engine = cv_engine::ProcessEngine::start(cv_engine::EngineConfig::new(root))
+        .expect("pinned Boris engine");
+    let cancel = CancelToken::new();
+    for verb in [Verb::Validate, Verb::Check] {
+        let output = engine
+            .run_verb(&verb, &cancel)
+            .unwrap_or_else(|e| panic!("boris {}: {e}", verb.name()));
+        let text = format!("{}{}", output.stdout, output.stderr);
+        assert!(
+            output.outcome.class() != Some(ExitClass::Ok)
+                && text.contains(code)
+                && text.contains(subject),
+            "boris {} did not remain the compiler-diagnostic authority: {text}",
+            verb.name()
+        );
+    }
+}
+
 fn run_live(h: &mut Harness, job: &ContentAuditJob) {
     let worker = cv_app::content_audit::spawn_content_audit(h.state_mut(), job.clone())
         .expect("live worker spawned");
@@ -444,35 +463,11 @@ fn live_pinned_binaries_run_end_to_end_and_keep_boris_the_publication_authority(
     assert!(boris_bin.is_file(), "{} is not a file", boris_bin.display());
 
     let (_t, root) = workspace();
-    for verb in ["validate", "check"] {
-        let output = std::process::Command::new(&boris_bin)
-            .arg(verb)
-            .current_dir(&root)
-            .output()
-            .unwrap_or_else(|e| panic!("boris {verb}: {e}"));
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            !output.status.success() && stderr.contains("ETEXTILE"),
-            "boris {verb} did not disclose the mixed Textile input tree: {stderr}"
-        );
-    }
+    assert_boris_authority(&root, "ETEXTILE", "content root mixes Textile");
 
     let (_compiler_t, compiler_root) = workspace();
     std::fs::remove_file(compiler_root.join("content/lorelog/textile-note.textile")).unwrap();
-    for verb in ["validate", "check"] {
-        let output = std::process::Command::new(&boris_bin)
-            .arg(verb)
-            .current_dir(&compiler_root)
-            .output()
-            .unwrap_or_else(|e| panic!("boris {verb}: {e}"));
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            !output.status.success()
-                && stderr.contains("EINVALIDPATH")
-                && stderr.contains("lorelog/invalid-path-id.md"),
-            "boris {verb} did not remain the path-identity authority: {stderr}"
-        );
-    }
+    assert_boris_authority(&compiler_root, "EINVALIDPATH", "lorelog/invalid-path-id.md");
 
     let mut h = harness(&root);
     let first = job(&root, "content-audit-live-1");
