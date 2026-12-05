@@ -35,7 +35,7 @@ pub mod evidence;
 
 pub use evidence::{
     ReportEvidence, ReportState, RetentionOutcome, RetentionPolicy, RunInspection,
-    enforce_retention, hash_tool_artifacts, inspect,
+    enforce_retention, hash_tool_artifacts, inspect, series_key,
 };
 
 pub const DIR: &str = ".cv/content-audit";

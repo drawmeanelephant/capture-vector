@@ -536,7 +536,7 @@ fn report_for(run: &RunDir) -> ReportEvidence {
 /// bytes are not part of the key: changed content is exactly why a newer run
 /// supersedes older evidence for the same source root. `fail_on`, `quiet`, and
 /// revision likewise do not change the report artifact shape.
-fn series_key(record: &RunRecord) -> String {
+pub fn series_key(record: &RunRecord) -> String {
     let policy = record
         .policy
         .as_ref()

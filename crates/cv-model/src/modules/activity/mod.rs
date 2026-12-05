@@ -14,7 +14,9 @@ use crate::module::{
 use cv_core::diagnostic::{Diagnostic, Severity, StderrDiagnostic};
 use cv_core::engine::ExitClass;
 use cv_core::events::engine::{BuildPhase, EngineEvent, VerbReport, WatchEndReason};
-use cv_core::events::shell::{DegradedReason, ShellEvent};
+use cv_core::events::shell::{
+    ContentAuditRunSummary, ContentAuditTerminal, DegradedReason, ShellEvent,
+};
 use cv_core::events::{AppEvent, Envelope};
 use cv_core::id::{AccountId, AttrValue, NounAttrRow, NounId, NounKind, StableId, noun_kind};
 use std::cell::{Cell, RefCell};
@@ -103,6 +105,8 @@ pub enum EntryKind {
     },
     /// One user-requested run, never folded: each is its own noun.
     Run(Box<VerbReport>),
+    /// One terminal boris-content-audit attempt, with app-owned evidence paths.
+    ContentAuditRun(Box<ContentAuditRunSummary>),
     WatchEnded(WatchEndReason),
     Malformed(String),
     Degraded(DegradedReason),
@@ -134,6 +138,28 @@ impl Entry {
             | EntryKind::Malformed(_) => Some(Severity::Error),
             EntryKind::Verb { exit, .. } if exit != "Ok" => Some(Severity::Error),
             EntryKind::Run(r) if r.exit != ExitClass::Ok => Some(Severity::Error),
+            EntryKind::ContentAuditRun(r)
+                if matches!(
+                    r.terminal,
+                    ContentAuditTerminal::UsageError
+                        | ContentAuditTerminal::IoOrOwnershipError
+                        | ContentAuditTerminal::ContractInputError
+                        | ContentAuditTerminal::SystemFailure
+                        | ContentAuditTerminal::ArtifactInconsistent
+                        | ContentAuditTerminal::ReportDecodeFailure
+                        | ContentAuditTerminal::WorkerFailed
+                ) =>
+            {
+                Some(Severity::Error)
+            }
+            EntryKind::ContentAuditRun(r)
+                if matches!(
+                    r.terminal,
+                    ContentAuditTerminal::Cancelled | ContentAuditTerminal::Refused
+                ) =>
+            {
+                Some(Severity::Warning)
+            }
             EntryKind::Degraded(_) => Some(Severity::Warning),
             _ => None,
         }
@@ -159,6 +185,9 @@ impl Entry {
             EntryKind::VerbFailed { verb, .. } => format!("{} failed", verb.to_lowercase()),
             EntryKind::Run(r) if r.exit == ExitClass::Ok => format!("{} finished", r.verb),
             EntryKind::Run(r) => format!("{} failed ({})", r.verb, exit_code(r)),
+            EntryKind::ContentAuditRun(r) => {
+                format!("content audit {} · {:?}", r.run_id, r.terminal)
+            }
             EntryKind::WatchEnded(r) => format!("Watch session ended ({r:?})"),
             EntryKind::Malformed(_) => "Malformed engine line".into(),
             EntryKind::Degraded(r) => format!("Degraded: {r:?}"),
@@ -186,6 +215,14 @@ impl Entry {
                 exit_code(r),
                 r.duration_ms,
                 r.command()
+            ),
+            EntryKind::ContentAuditRun(r) => format!(
+                "{:?} · {} · {} ms · {}",
+                r.terminal,
+                r.exit_code
+                    .map_or("no exit".into(), |c| format!("exit {c}")),
+                r.duration_ms.map_or("—".into(), |d| d.to_string()),
+                r.command.join(" ")
             ),
             EntryKind::Malformed(raw) => raw.clone(),
             _ => String::new(),
@@ -337,6 +374,16 @@ impl ActivityModule {
             | EntryKind::VerbFailed { .. } => true,
             EntryKind::Verb { exit, .. } => exit != "Ok",
             EntryKind::Run(r) => r.exit != ExitClass::Ok,
+            EntryKind::ContentAuditRun(r) => matches!(
+                r.terminal,
+                ContentAuditTerminal::UsageError
+                    | ContentAuditTerminal::IoOrOwnershipError
+                    | ContentAuditTerminal::ContractInputError
+                    | ContentAuditTerminal::SystemFailure
+                    | ContentAuditTerminal::ArtifactInconsistent
+                    | ContentAuditTerminal::ReportDecodeFailure
+                    | ContentAuditTerminal::WorkerFailed
+            ),
             _ => false,
         };
         if error_entry {
@@ -539,6 +586,9 @@ impl ActivityModule {
             AppEvent::Shell(ShellEvent::Degraded { reason }) => {
                 boundary(self, EntryKind::Degraded(reason.clone()))
             }
+            AppEvent::Shell(ShellEvent::ContentAuditRun(summary)) => {
+                boundary(self, EntryKind::ContentAuditRun(Box::new(summary.clone())))
+            }
             AppEvent::Pages(ev) => boundary(self, EntryKind::Other(ev.summary())),
             AppEvent::Shell(_) => return false,
             other => {
@@ -688,6 +738,53 @@ impl Module for ActivityModule {
                 line("message", d.message.clone(), Tone::Normal, false),
             ];
         }
+        if let EntryKind::ContentAuditRun(r) = &e.kind {
+            lines = vec![
+                line("run", r.run_id.clone(), Tone::Normal, true),
+                line("terminal", format!("{:?}", r.terminal), Tone::Normal, false),
+                line("detail", r.detail.clone(), Tone::Normal, false),
+                line("command", r.command.join(" "), Tone::Normal, true),
+                line(
+                    "exit",
+                    r.exit_code.map_or("none".into(), |c| format!("exit {c}")),
+                    Tone::Normal,
+                    false,
+                ),
+                line(
+                    "duration",
+                    r.duration_ms
+                        .map_or("unknown".into(), |d| format!("{d} ms")),
+                    Tone::Normal,
+                    false,
+                ),
+                line(
+                    "stderr",
+                    format!(
+                        "{} bytes · sha256 {} · {}",
+                        r.stderr_bytes.map_or(0, |b| b),
+                        r.stderr_sha256.as_deref().unwrap_or("—"),
+                        r.stderr_path.as_deref().unwrap_or("—")
+                    ),
+                    Tone::Normal,
+                    true,
+                ),
+                line(
+                    "report",
+                    r.report_path
+                        .as_deref()
+                        .unwrap_or("no new completion report")
+                        .into(),
+                    Tone::Normal,
+                    true,
+                ),
+                line(
+                    "evidence",
+                    r.evidence_path.as_deref().unwrap_or("—").into(),
+                    Tone::Normal,
+                    true,
+                ),
+            ];
+        }
         if let EntryKind::Run(r) = &e.kind {
             let tone = if r.exit == ExitClass::Ok {
                 Tone::Ok
@@ -743,6 +840,41 @@ impl Module for ActivityModule {
             ("first".into(), first),
             ("last".into(), last),
         ];
+        if let EntryKind::ContentAuditRun(r) = &e.kind {
+            fields.extend([
+                ("run".into(), r.run_id.clone()),
+                ("terminal".into(), format!("{:?}", r.terminal)),
+                ("command".into(), r.command.join(" ")),
+                (
+                    "exit".into(),
+                    r.exit_code.map_or("none".into(), |c| format!("exit {c}")),
+                ),
+                (
+                    "duration".into(),
+                    r.duration_ms
+                        .map_or("unknown".into(), |d| format!("{d} ms")),
+                ),
+                (
+                    "stderr".into(),
+                    format!(
+                        "{} bytes · sha256 {} · {}",
+                        r.stderr_bytes.map_or(0, |b| b),
+                        r.stderr_sha256.as_deref().unwrap_or("—"),
+                        r.stderr_path.as_deref().unwrap_or("—")
+                    ),
+                ),
+                (
+                    "report".into(),
+                    r.report_path
+                        .clone()
+                        .unwrap_or_else(|| "no new completion report".into()),
+                ),
+                (
+                    "evidence".into(),
+                    r.evidence_path.clone().unwrap_or_else(|| "—".into()),
+                ),
+            ]);
+        }
         if let EntryKind::Run(r) = &e.kind {
             fields.extend([
                 ("verb".into(), r.verb.clone()),

@@ -1,6 +1,6 @@
 use super::Workbench;
 use crate::adoption::AdoptionJob;
-use crate::command::{CommandSpec, ImportJob};
+use crate::command::{CommandSpec, ContentAuditJob, ImportJob};
 use crate::dialog::{FileFilter, PickPurpose};
 use crate::new_workspace::{self, WorkspaceCreation};
 use std::path::PathBuf;
@@ -28,6 +28,8 @@ pub enum ShellRequest {
     AdoptRun(AdoptionJob),
     /// Run a migration inventory or import in the background for Migrate.
     RunImport(ImportJob),
+    /// Run a content audit in the background for Audit.
+    RunContentAudit(ContentAuditJob),
     /// Open a page (relative to the content input) in an editor window.
     EditPage(String),
     /// Open a workspace-root-relative file in an editor window.

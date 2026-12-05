@@ -4,7 +4,7 @@
 use crate::editor;
 use crate::shell::view;
 use cv_model::adoption::AdoptionJob;
-use cv_model::command::ImportJob;
+use cv_model::command::{ContentAuditJob, ImportJob};
 use cv_model::dialog::PickPurpose;
 use cv_model::module::ReadingModel;
 use cv_model::new_workspace::WorkspaceCreation;
@@ -40,6 +40,8 @@ pub struct Launch {
     pub edit_workspace: fn(&mut Workbench, &str),
     /// Run a migration inventory/import in the background.
     pub import: fn(&mut Workbench, ImportJob),
+    /// Run a content audit in the background.
+    pub content_audit: fn(&mut Workbench, ContentAuditJob),
     pub scenes: &'static [Scene],
 }
 
@@ -51,6 +53,7 @@ static ADOPT: OnceLock<fn(&mut Workbench, AdoptionJob)> = OnceLock::new();
 static EDIT: OnceLock<fn(&mut Workbench, &str)> = OnceLock::new();
 static EDIT_WORKSPACE: OnceLock<fn(&mut Workbench, &str)> = OnceLock::new();
 static IMPORT: OnceLock<fn(&mut Workbench, ImportJob)> = OnceLock::new();
+static CONTENT_AUDIT: OnceLock<fn(&mut Workbench, ContentAuditJob)> = OnceLock::new();
 static WAKE: OnceLock<Waker> = OnceLock::new();
 static BOOTED: AtomicBool = AtomicBool::new(false);
 
@@ -342,6 +345,15 @@ fn serve_requests(s: &mut Workbench, tx: &mut Tx) -> bool {
                     s.outcome_status("this build cannot run migration imports");
                 }
             },
+            ShellRequest::RunContentAudit(job) => match CONTENT_AUDIT.get() {
+                Some(audit) => audit(s, job),
+                None if cfg!(feature = "harness") => {
+                    s.requests.push(ShellRequest::RunContentAudit(job));
+                }
+                None => {
+                    s.outcome_status("this build cannot run content audits");
+                }
+            },
             ShellRequest::Copy(text) => tx.copy(text),
         }
     }
@@ -459,6 +471,7 @@ pub fn run(l: Launch) {
     let _ = EDIT.set(l.edit);
     let _ = EDIT_WORKSPACE.set(l.edit_workspace);
     let _ = IMPORT.set(l.import);
+    let _ = CONTENT_AUDIT.set(l.content_audit);
     // `rune::run` without the hooks: quitting must stop the engine watch.
     let app = rune::App::new(AppSpec {
         fonts: crate::fonts::FONTS,
