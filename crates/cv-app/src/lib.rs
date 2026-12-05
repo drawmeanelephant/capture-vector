@@ -463,7 +463,13 @@ pub fn open_workspace(
                     cv_model::modules::audit::install(Box::new(audit::DiskPort::ephemeral()));
                 }
                 cv_model::modules::audit::install_policy(Box::new(
-                    content_audit_policy::DiskPort::workspace(effect_root.clone()),
+                    content_audit_policy::DiskPort::workspace_with_control(
+                        effect_root.clone(),
+                        content_audit_policy::control_from_doctor_state(
+                            &effect_root,
+                            &content_audit.state,
+                        ),
+                    ),
                 ));
                 cv_model::modules::publish::install(Box::new(prepared.publish));
                 wb.set_store(Box::new(EphemeralStore::new()));

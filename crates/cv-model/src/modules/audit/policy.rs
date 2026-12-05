@@ -8,6 +8,11 @@ use std::path::{Path, PathBuf};
 pub const POLICY_PATH: &str = ".cv/content-audit-policy.json";
 pub const POLICY_SETUP: &str = "audit.policy.setup";
 pub const POLICY_IMPORT: &str = "audit.policy.import";
+pub const RUN_CONTENT_AUDIT: &str = "audit.content.run";
+pub const RUN_CONTENT_AUDIT_SCOPED: &str = "audit.content.run_scoped";
+pub const OPEN_CONTENT_AUDIT_REPORT: &str = "audit.content.open_report";
+pub const CANCEL_CONTENT_AUDIT: &str = "audit.content.cancel";
+pub const CONTENT_AUDIT_COLLECTIONS: &str = "audit.content.collections";
 pub const EMPTY_STARTER_POLICY: &str = "{\n  \"schema_version\": 1,\n  \"eligible_collections\": {},\n  \"poetry_collections\": {}\n}\n";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -38,10 +43,66 @@ impl PolicyStatus {
     }
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum ContentAuditToolState {
+    #[default]
+    NoWorkspace,
+    Ready {
+        source: String,
+    },
+    Absent {
+        reason: String,
+    },
+    Mismatch {
+        found: String,
+        want: String,
+    },
+    Failed {
+        reason: String,
+    },
+}
+
+/// Product-facing summary of the newest content-audit evidence the
+/// composition root knows about. It is evidence metadata only; report
+/// semantics remain in the typed schema-v2 mirror.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LatestContentAudit {
+    pub run_id: String,
+    pub lifecycle: String,
+    pub report_state: String,
+    pub terminal: String,
+    pub detail: String,
+    pub evidence_path: Option<String>,
+    pub report_path: Option<String>,
+    pub stderr_path: Option<String>,
+    pub page_family: String,
+    pub collections: Vec<String>,
+    pub policy_digest: Option<String>,
+    pub scope: Option<String>,
+    pub records: Option<u64>,
+    pub exceptions: Option<u64>,
+    pub missing_coverage: Option<u64>,
+    pub malformed_records: Option<u64>,
+    pub delta_basis: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ContentAuditControl {
+    pub tool: ContentAuditToolState,
+    pub latest: Option<LatestContentAudit>,
+    pub scan_error: Option<String>,
+}
+
 pub trait ContentAuditPolicyPort {
     fn status(&mut self) -> Result<PolicyStatus, String>;
     fn create_starter(&mut self) -> Result<PolicyStatus, String>;
     fn import(&mut self, source: &Path) -> Result<PolicyStatus, String>;
+    /// Composition-root evidence for command enablement and the latest run.
+    /// Implementations may cache it; workers hand fresher terminal state back
+    /// through the shell notice path.
+    fn control(&mut self) -> ContentAuditControl {
+        ContentAuditControl::default()
+    }
 }
 
 #[derive(Debug, Default)]
@@ -49,6 +110,7 @@ pub struct MemoryPolicyPort {
     pub state: PolicyFileState,
     pub creates: usize,
     pub imports: Vec<PathBuf>,
+    pub control: ContentAuditControl,
 }
 
 impl MemoryPolicyPort {
@@ -85,6 +147,10 @@ impl ContentAuditPolicyPort for MemoryPolicyPort {
 
     fn import(&mut self, source: &Path) -> Result<PolicyStatus, String> {
         self.write(Some(source))
+    }
+
+    fn control(&mut self) -> ContentAuditControl {
+        self.control.clone()
     }
 }
 
@@ -193,6 +259,7 @@ impl AuditModule {
                 ))];
             }
         };
+        self.policy_status = status.clone();
         let body = policy_explanation(&status, &collection_hints(&self.snap.pages));
         let mut spec = DialogSpec::new(POLICY_SETUP, "Content-audit policy", DialogKind::Confirm)
             .body(body)
@@ -217,17 +284,118 @@ impl AuditModule {
         verb: &str,
     ) -> Vec<Intent> {
         match result {
-            Ok(status) => vec![
-                Intent::outcome(format!(
-                    "{verb} {}; opening it for editing. The policy is local to this checkout.",
-                    status.path
-                )),
-                Intent::EditWorkspacePath(status.path),
-            ],
+            Ok(status) => {
+                self.policy_status = status.clone();
+                vec![
+                    Intent::outcome(format!(
+                        "{verb} {}; opening it for editing. The policy is local to this checkout.",
+                        status.path
+                    )),
+                    Intent::EditWorkspacePath(status.path),
+                ]
+            }
             Err(e) => vec![Intent::outcome(format!(
                 "content-audit policy was not written: {e}"
             ))],
         }
+    }
+
+    pub(crate) fn tool_ready(&self) -> Result<(), String> {
+        match &self.control.tool {
+            ContentAuditToolState::NoWorkspace => Err("open a workspace first".into()),
+            ContentAuditToolState::Ready { .. } => Ok(()),
+            ContentAuditToolState::Absent { reason } => Err(reason.clone()),
+            ContentAuditToolState::Mismatch { found, want } => {
+                Err(format!("boris-content-audit is {found}; pinned {want}"))
+            }
+            ContentAuditToolState::Failed { reason } => Err(reason.clone()),
+        }
+    }
+
+    pub(crate) fn run_unavailable(&self) -> Option<String> {
+        if self.running.is_some() {
+            return Some("finish or cancel the content audit already running".into());
+        }
+        if let Err(reason) = self.tool_ready() {
+            return Some(reason);
+        }
+        match self.policy_status.state {
+            PolicyFileState::Present { .. } => None,
+            PolicyFileState::NoWorkspace => Some("open a workspace first".into()),
+            PolicyFileState::Absent => Some(format!(
+                "set up {POLICY_PATH} first; without a policy nothing is audited"
+            )),
+            PolicyFileState::Unusable { ref reason } => Some(reason.clone()),
+        }
+    }
+
+    pub(crate) fn start_content_audit(&mut self, collections: Vec<String>) -> Vec<Intent> {
+        if let Some(why) = self.run_unavailable() {
+            return vec![Intent::Outcome(format!(
+                "content audit is unavailable: {why}"
+            ))];
+        }
+        let sequence = self.next_run_sequence;
+        self.next_run_sequence += 1;
+        let mut job = crate::command::ContentAuditJob::new(format!("content-audit-{sequence}"));
+        job.collections = collections;
+        job.quiet = true;
+        self.running = Some(job.clone());
+        vec![
+            Intent::BeginStatusOperation {
+                operation: job.operation,
+                scope: crate::status::StatusOperationScope::Workspace,
+            },
+            Intent::RunContentAudit(job),
+        ]
+    }
+
+    pub(crate) fn scoped_dialog(&mut self) -> Vec<Intent> {
+        if let Some(why) = self.run_unavailable() {
+            return vec![Intent::Outcome(format!(
+                "content audit is unavailable: {why}"
+            ))];
+        }
+        vec![Intent::dialog(
+            DialogSpec::new(
+                CONTENT_AUDIT_COLLECTIONS,
+                "Run content audit with collections",
+                DialogKind::Prompt(
+                    crate::dialog::Field::text("collections", "Collections", "")
+                        .placeholder("haikus, lorelog")
+                        .hint("Optional comma-separated collection filters. Empty audits the whole eligible policy population."),
+                ),
+            )
+            .body("Collection filters narrow this run only. A scoped report never fixes findings from a different population.")
+            .action("run", "Run audit", ActionTone::Primary)
+            .cancel("Cancel"),
+        )]
+    }
+
+    pub(crate) fn open_latest_report(&self) -> Vec<Intent> {
+        let Some(latest) = &self.control.latest else {
+            return vec![Intent::Outcome(
+                "no completed content-audit report is available".into(),
+            )];
+        };
+        let Some(path) = &latest.report_path else {
+            return vec![Intent::Outcome(format!(
+                "content audit {} has no complete report.v2.json to open",
+                latest.run_id
+            ))];
+        };
+        vec![Intent::EditWorkspacePath(path.clone())]
+    }
+
+    pub(crate) fn cancel_content_audit(&mut self) -> Vec<Intent> {
+        let Some(job) = &self.running else {
+            return vec![Intent::Outcome("no content audit is running".into())];
+        };
+        job.cancel.cancel();
+        vec![Intent::progress(format!(
+            "cancelling content audit {}…",
+            job.run_id
+        ))]
     }
 }
 
@@ -246,6 +414,19 @@ impl DialogPort for AuditModule {
                 Some("open") => vec![Intent::EditWorkspacePath(POLICY_PATH.into())],
                 _ => Vec::new(),
             };
+        }
+        if command == CONTENT_AUDIT_COLLECTIONS {
+            if !answer.is("run") {
+                return Vec::new();
+            }
+            let raw = answer.text("collections").unwrap_or_default();
+            let collections: Vec<String> = raw
+                .split(',')
+                .map(str::trim)
+                .filter(|part| !part.is_empty())
+                .map(str::to_string)
+                .collect();
+            return self.start_content_audit(collections);
         }
         if command == POLICY_IMPORT {
             if !answer.is(crate::dialog::PATH) {

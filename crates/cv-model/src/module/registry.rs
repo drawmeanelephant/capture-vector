@@ -11,6 +11,7 @@ use super::{
     NounProjectionPort, RailBadgePort, ReadingLinkPort, RowReferencePort, SelectionInputPort,
     SnapshotLoadPort, StableNounProjectionPort, ViewportPort,
 };
+use crate::command::ContentAuditJob;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -176,6 +177,18 @@ impl<T: LinkAuditEvidencePort> LinkAuditEvidencePort for Shared<T> {
 impl<T: ContentAuditEvidencePort> ContentAuditEvidencePort for Shared<T> {
     fn merge_content_audit(&mut self, evidence: crate::modules::audit::ContentAuditEvidence) {
         self.0.borrow_mut().merge_content_audit(evidence);
+    }
+
+    fn content_audit_started(&mut self, requested: &str, job: &ContentAuditJob) {
+        self.0.borrow_mut().content_audit_started(requested, job);
+    }
+
+    fn content_audit_finished(
+        &mut self,
+        job: &ContentAuditJob,
+        summary: &cv_core::events::shell::ContentAuditRunSummary,
+    ) {
+        self.0.borrow_mut().content_audit_finished(job, summary);
     }
 }
 

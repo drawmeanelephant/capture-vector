@@ -193,18 +193,134 @@ instead of silently overwriting it.
 
 ## Research, audit, and evidence
 
-The Audit lane's **Set up content-audit policy…** command authors the
-editorial policy for `boris-content-audit`. The editable file is
-`.cv/content-audit-policy.json`: app-owned state local to this checkout
-because `.cv` is normally gitignored. Copy it deliberately if it should be
-shared. Creating an empty starter or importing an existing file is explicit,
-atomic, and no-clobber; neither action runs an audit. Imports copy bytes
-exactly because audit reports hash the exact policy bytes. Capture Vector
-checks only file existence, type, readability, confinement, and symlink
-safety. It never parses policy schema; malformed policy is the pinned audit
-tool's exit-4 evidence. No policy means nothing is audited. The empty
-starter's empty eligibility and poetry mappings are an intentional zero
-population, never a clean pass.
+## Content audit
+
+`boris-content-audit` checks editorial coverage and poetry/source alignment.
+Its findings are advisory: they appear in Audit and never block validation,
+building, or publishing. Boris `validate`/`check` remains the publication
+authority.
+
+Capture Vector currently integrates the pinned implementation
+`boris-content-audit/0.2.0` (upstream commit
+`e19720429e13f799434d13c6b03f1047d8db3438`, Boris grammar pin
+`v2026.11.0`, built with the Zig 0.17 series). macOS and Linux are the only
+supported platforms for this integration. Windows is unsupported until a
+native Windows pass produces evidence.
+
+### Set up the policy
+
+1. Open the Audit lane.
+2. Run **Set up content-audit policy…** from the command palette (`mod+K`).
+3. Create the empty starter policy or import an existing JSON policy.
+
+The canonical policy is `.cv/content-audit-policy.json`. It is app-owned
+state local to this checkout because `.cv` is normally gitignored. Copy it
+deliberately if it should be shared. Creation and import are explicit,
+atomic, no-clobber operations; neither runs an audit. Import copies bytes
+exactly because reports hash the exact policy bytes.
+
+Capture Vector checks only that the policy is confined to the workspace,
+present, a regular non-symlinked file, readable, and no larger than 1 MiB.
+It never parses the policy's JSON schema. If the schema is malformed, the
+pinned audit tool reports that as exit-4 evidence. An absent policy means
+nothing is audited. The empty starter's empty eligibility and poetry
+mappings are an intentional zero population, never a clean pass.
+
+The report schema and policy vocabulary belong to the upstream pinned tool;
+link to upstream documentation when interpreting rule semantics. Capture
+Vector mirrors only the typed report contract needed for evidence and does
+not copy upstream policy documentation into this repository.
+
+### Run an audit
+
+The audit binary is optional. Build the pinned copy with:
+
+```sh
+./scripts/fetch-content-audit.sh
+```
+
+That leaves it under `vendor/boris-content-audit/zig-out/bin/` and prints
+the expected version. Discovery order is `CV_CONTENT_AUDIT_BIN` → bundled
+binary → `PATH` → opt-in sibling checkout (`CV_CONTENT_AUDIT_SIBLING=1`).
+An explicit missing override never falls through to another binary. A
+version mismatch is disclosed rather than silently accepted because report
+and build-info contracts are pinned.
+
+From the Audit lane's **Content audit** mailbox or the palette:
+
+- **Run content audit** audits the policy's whole eligible population.
+- **Run content audit with collections…** runs one scoped audit using the
+  comma-separated collection filter entered in the dialog.
+- **Cancel content audit** asks the running worker to stop. Cancellation is
+  recorded as interrupted/cancelled evidence; it is never rewritten as a
+  finished report.
+- **Open latest content-audit report** opens the newest intact
+  `report.v2.json` when one exists. Degraded, missing, malformed, and
+  interrupted evidence does not masquerade as a readable report.
+
+Runs are serialized through `.cv/content-audit/` evidence and the workspace
+mutation lock. A run while another audit or workspace mutation holds the
+relevant lock is refused before spawn. Retrying always creates a fresh run
+directory; output trees are never merged.
+
+### Workspace-shape limits
+
+The audit needs a named content root below the workspace root. Root-input
+workspaces (the whole project directory as Boris input) are unsupported and
+are refused before the tool starts. This avoids auditing `.cv`, build
+artifacts, and other non-content files as if they were content.
+
+The page family comes from `boris.json`'s publication `input_format`. An
+absent `boris.json` uses the Markdown family. Markdown, Textile, and
+Cooklang are explicit one-family runs. A Markdown audit never treats
+Textile or Cooklang files as empty Markdown populations; a Textile or
+Cooklang workspace audits that one family. Unknown input formats are
+refused as not truthfully auditable.
+
+### Read findings and reports
+
+A completed schema-v2 report is projected into the existing Audit findings
+mailboxes. Rows expose severity, rule, subject, source path, evidence class,
+and lifecycle state; they never change publish authority. A missing report
+or zero-population result is not evidence of clean content.
+
+The **Content audit** mailbox summarizes the run control and newest known
+evidence: terminal state, report state, page family, collection filter,
+policy digest, record/exception counts, malformed-record count,
+missing-coverage count, delta basis, report path, stderr path, and evidence
+directory. A report older than the newest intact report in the same series
+is superseded evidence, not the current answer. Corrupt or foreign bytes
+remain on disk as degraded evidence; Capture Vector does not rewrite them
+into a clean state.
+
+The raw completion report is `.cv/content-audit/<run-id>/out/report.v2.json`.
+Tool-owned output lives under `out/`; Capture Vector's `run.json`, `run.lock`,
+and `stderr.log` sit beside it rather than inside the tool-owned output tree.
+Schema-v2 is the typed evidence surface. Schema-v1 `report.json` is retained
+only as byte-preserving input for a later delta comparison; product behavior
+must not build on its legacy encoding.
+
+### Delta and lifecycle semantics
+
+Delta comparison is automatic when the newest intact completed prior report
+belongs to the same audit series. A series is scoped by audit mode, page
+family, source/content root identity, exact policy digest, exact collection
+filter, and report format. Editing the policy bytes or changing the
+collection filter starts a different series, so an unrelated prior report is
+never used as a false baseline.
+
+Findings use the same Audit lifecycle as other advisory findings: open,
+ignored/snoozed, won't-fix, and fixed on a newer merge. Lifecycle state is
+local evidence under `.cv/audit/`, separate from `.cv/content-audit/` run
+evidence. It does not alter the upstream report or publication authority.
+
+### Doctor and troubleshooting
+
+Doctor includes content-audit tool health, discovery paths, version and
+build-info against the pin, platform compatibility, evidence-run counts,
+latest evidence state, and retention pressure. Use **Copy Doctor support
+bundle** before reporting a tool-discovery or evidence problem; review the
+bundle first because paths can be sensitive.
 
 
 Research notes live under `.cv/research/`; JSONL records are the source
@@ -223,10 +339,11 @@ degraded state as a crash:
 The Doctor shows the facts behind each one. Click the engine chip in the
 status bar, or run **Open Doctor** from the palette. Its sections cover
 the engine (binary, how it was found, version and build info against the
-pin, the search order), the migration lab (the same locate, version/pin
-and search-order facts), the capability probe, the watch session, the
-`.cv/` store's schema stamps, locks and `.cv/imports/` evidence health,
-and this app build.
+pin, the search order), the migration lab and content-audit tool (the
+same locate, version/pin and search-order facts plus audit evidence
+health), the capability probe, the watch session, the `.cv/` store's
+schema stamps, locks and `.cv/imports/` evidence health, and this app
+build.
 
 The runbook has the diagnostic flow for each: `docs/runbooks/desktop-app.md`.
 

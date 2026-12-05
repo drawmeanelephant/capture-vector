@@ -6,7 +6,7 @@ spec remains normative.
 ## Use the app
 
 - [`user-guide.md`](user-guide.md) — install/run, workspaces, shell,
-  editing, evidence, platform status.
+  editing, advisory content audits, evidence, platform status.
 - [`filed-tour.md`](filed-tour.md) — guided scale walkthrough on the
   real filed.fyi corpus, with its production-parity limits.
 - [`runbooks/desktop-app.md`](runbooks/desktop-app.md) — symptom-first

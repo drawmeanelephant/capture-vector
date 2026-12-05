@@ -666,9 +666,17 @@ impl Workbench {
                     port.merge_link_audit(&run_id, &findings);
                 }
             }
-            ShellNotice::ContentAuditStarted { job, .. } => {
+            ShellNotice::ContentAuditStarted { requested, job } => {
                 if self.session.workspace.as_ref() != Some(&job.workspace) {
                     return;
+                }
+                if let Some(i) = self.registry.index_of(crate::modules::audit::ID)
+                    && let Some(port) = self
+                        .registry
+                        .entry_mut(i)
+                        .and_then(|m| m.content_audit_evidence())
+                {
+                    port.content_audit_started(&requested, &job);
                 }
                 self.set_status_notice(StatusNotice::operation_progress(
                     job.operation,
@@ -685,6 +693,14 @@ impl Workbench {
                         "content audit finished for a workspace that is no longer open",
                     );
                     return;
+                }
+                if let Some(i) = self.registry.index_of(crate::modules::audit::ID)
+                    && let Some(port) = self
+                        .registry
+                        .entry_mut(i)
+                        .and_then(|m| m.content_audit_evidence())
+                {
+                    port.content_audit_finished(&job, &summary);
                 }
                 self.record_shell_event(cv_core::events::shell::ShellEvent::ContentAuditRun(
                     summary.clone(),
