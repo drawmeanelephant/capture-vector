@@ -33,13 +33,11 @@ for f in "${files[@]}"; do
     continue
   fi
 
-  # Lockfiles and captured goldens are generated and legitimately long.
-  # The Audit mailbox/test pair is temporarily exempt while issue #385
-  # finishes splitting its control surface out of the original findings
-  # module; both files still have to stay under the byte limit.
+  # Lockfiles and captured goldens are generated and legitimately long;
+  # they still have to stay under the byte limit.
   line_check=1
   case "$f" in
-    Cargo.lock|*/Cargo.lock|*.lock|fixtures/ui/golden/tree/*|fixtures/ui/golden/editor/*|fixtures/captures/*|fixtures/ir/captures/*|crates/cv-model/src/modules/audit/mod.rs|crates/cv-model/src/modules/audit/tests.rs)
+    Cargo.lock|*/Cargo.lock|*.lock|fixtures/ui/golden/tree/*|fixtures/ui/golden/editor/*|fixtures/captures/*|fixtures/ir/captures/*)
       line_check=0
       ;;
   esac
