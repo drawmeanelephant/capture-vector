@@ -207,6 +207,38 @@ Capture Vector currently integrates the pinned implementation
 supported platforms for this integration. Windows is unsupported until a
 native Windows pass produces evidence.
 
+### Fresh workspace to first report
+
+1. Build the pinned tool and make this shell use it:
+
+   ```sh
+   ./scripts/fetch-content-audit.sh
+   export CV_CONTENT_AUDIT_BIN="$PWD/vendor/boris-content-audit/zig-out/bin/boris-content-audit"
+   ```
+
+   Building it does not put the binary on `PATH`; the exported override is
+   the explicit discovery path for the app launched from the same shell.
+2. Open a workspace whose Boris input is a named directory below the
+   project root. For a disposable first run:
+
+   ```sh
+   CV_DEMO_DIR=/tmp/cv-audit-demo ./scripts/demo.sh
+   ```
+
+   The happy corpus uses `content` as its input. `CV_DEMO_DIR` keeps the
+   copied workspace and its `.cv` evidence inspectable after the app exits.
+3. Open the Audit lane, run **Set up content-audit policy…** from the
+   palette, and create the empty starter or import an existing policy.
+   Creation/import does not run anything. The empty starter is a valid
+   zero-population policy, so its report cannot establish clean content.
+4. Run **Run content audit** from the palette. Wait for the status
+   operation to finish, then use **Open latest content-audit report** or
+   inspect `.cv/content-audit/<run-id>/out/report.v2.json` in the workspace.
+
+If any step is unavailable, the palette command carries the reason. Doctor
+shows whether the cause is tool discovery, the pin gate, workspace shape,
+policy state, or degraded evidence.
+
 ### Set up the policy
 
 1. Open the Audit lane.
@@ -226,10 +258,14 @@ pinned audit tool reports that as exit-4 evidence. An absent policy means
 nothing is audited. The empty starter's empty eligibility and poetry
 mappings are an intentional zero population, never a clean pass.
 
-The report schema and policy vocabulary belong to the upstream pinned tool;
-link to upstream documentation when interpreting rule semantics. Capture
-Vector mirrors only the typed report contract needed for evidence and does
-not copy upstream policy documentation into this repository.
+The report schema and policy vocabulary belong to the upstream pinned tool.
+Use the pinned upstream documentation when interpreting rule semantics:
+the [policy schema](https://github.com/drawmeanelephant/boris-content-audit/blob/e19720429e13f799434d13c6b03f1047d8db3438/README.md#policy-file),
+[report contracts](https://github.com/drawmeanelephant/boris-content-audit/blob/e19720429e13f799434d13c6b03f1047d8db3438/README.md#reports),
+[delta mode](https://github.com/drawmeanelephant/boris-content-audit/blob/e19720429e13f799434d13c6b03f1047d8db3438/README.md#delta-mode),
+and [output-ownership rules](https://github.com/drawmeanelephant/boris-content-audit/blob/e19720429e13f799434d13c6b03f1047d8db3438/README.md#safety-and-output-ownership).
+Capture Vector mirrors only the typed report contract needed for evidence
+and does not copy upstream policy documentation into this repository.
 
 ### Run an audit
 

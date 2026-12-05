@@ -1,7 +1,9 @@
 # Capture Vector documentation
 
 The documentation is split by audience so the README stays short and the
-spec remains normative.
+spec remains normative. When GitHub Pages is enabled for the repository,
+pushes to `main` that touch this directory deploy it as the public
+documentation site; the Pages workflow can also be dispatched manually.
 
 ## Use the app
 
