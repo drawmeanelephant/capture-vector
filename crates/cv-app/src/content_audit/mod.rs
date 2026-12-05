@@ -422,6 +422,69 @@ fn identity_changed_outcome(actual: &str) -> WorkerOutcome {
     }
 }
 
+fn discover_audit(
+    job: &ContentAuditJob,
+    root: &Path,
+    requested: &str,
+    audit_override: Option<ContentAuditIdentity>,
+) -> Result<ContentAuditIdentity, Box<WorkerOutcome>> {
+    let discovery_instance = match cv_store::workspace_instance::ensure(root) {
+        Ok(instance) => instance,
+        Err(e) => {
+            return Err(Box::new(WorkerOutcome {
+                actual_run_id: None,
+                summary: summary(
+                    requested,
+                    ContentAuditTerminal::WorkerFailed,
+                    format!("workspace instance evidence is unusable: {e}"),
+                ),
+                evidence: None,
+            }));
+        }
+    };
+    let discovery_expected = cv_engine::adopt::ExpectedWorkspaceInstance::new(
+        discovery_instance,
+        cv_engine::file_identity::identity(root),
+        cv_store::workspace_mutation::current_identity(root)
+            .ok()
+            .flatten(),
+    );
+    let audit = match audit_override {
+        Some(audit) => audit,
+        None => {
+            let locator = engine::locator_from_env(root);
+            match engine::locate_with_cancel(&locator, root, engine::PINNED, &job.cancel) {
+                Ok(audit) => audit,
+                Err(e) => {
+                    let terminal = if job.cancel.is_cancelled() {
+                        ContentAuditTerminal::Cancelled
+                    } else {
+                        ContentAuditTerminal::WorkerFailed
+                    };
+                    return Err(Box::new(WorkerOutcome {
+                        actual_run_id: None,
+                        summary: summary(requested, terminal, e.to_string()),
+                        evidence: None,
+                    }));
+                }
+            }
+        }
+    };
+    if workspace_identity_evidence_matches(root, &discovery_expected) {
+        Ok(audit)
+    } else {
+        Err(Box::new(WorkerOutcome {
+            actual_run_id: None,
+            summary: summary(
+                requested,
+                ContentAuditTerminal::WorkerFailed,
+                "the workspace identity changed during content-audit binary discovery; the stale run was not started",
+            ),
+            evidence: None,
+        }))
+    }
+}
+
 fn execute(
     job: &ContentAuditJob,
     audit_override: Option<ContentAuditIdentity>,
@@ -443,60 +506,10 @@ fn execute(
             };
         }
     };
-    let discovery_instance = match cv_store::workspace_instance::ensure(&root) {
-        Ok(instance) => instance,
-        Err(e) => {
-            return WorkerOutcome {
-                actual_run_id: None,
-                summary: summary(
-                    &requested,
-                    ContentAuditTerminal::WorkerFailed,
-                    format!("workspace instance evidence is unusable: {e}"),
-                ),
-                evidence: None,
-            };
-        }
+    let audit = match discover_audit(job, &root, &requested, audit_override) {
+        Ok(audit) => audit,
+        Err(outcome) => return *outcome,
     };
-    let discovery_expected = cv_engine::adopt::ExpectedWorkspaceInstance::new(
-        discovery_instance,
-        cv_engine::file_identity::identity(&root),
-        cv_store::workspace_mutation::current_identity(&root)
-            .ok()
-            .flatten(),
-    );
-
-    let audit = match audit_override {
-        Some(audit) => audit,
-        None => {
-            let locator = engine::locator_from_env(&root);
-            match engine::locate_with_cancel(&locator, &root, engine::PINNED, &job.cancel) {
-                Ok(audit) => audit,
-                Err(e) => {
-                    let terminal = if job.cancel.is_cancelled() {
-                        ContentAuditTerminal::Cancelled
-                    } else {
-                        ContentAuditTerminal::WorkerFailed
-                    };
-                    return WorkerOutcome {
-                        actual_run_id: None,
-                        summary: summary(&requested, terminal, e.to_string()),
-                        evidence: None,
-                    };
-                }
-            }
-        }
-    };
-    if !workspace_identity_evidence_matches(&root, &discovery_expected) {
-        return WorkerOutcome {
-            actual_run_id: None,
-            summary: summary(
-                &requested,
-                ContentAuditTerminal::WorkerFailed,
-                "the workspace identity changed during content-audit binary discovery; the stale run was not started",
-            ),
-            evidence: None,
-        };
-    }
     let (lock, actual) = match claim_content_audit_run(&root, &requested) {
         Ok(claimed) => claimed,
         Err(e) => {
