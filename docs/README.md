@@ -1,12 +1,14 @@
 # Capture Vector documentation
 
 The documentation is split by audience so the README stays short and the
-spec remains normative.
+spec remains normative. When GitHub Pages is enabled for the repository,
+pushes to `main` that touch this directory deploy it as the public
+documentation site; the Pages workflow can also be dispatched manually.
 
 ## Use the app
 
 - [`user-guide.md`](user-guide.md) — install/run, workspaces, shell,
-  editing, evidence, platform status.
+  editing, advisory content audits, evidence, platform status.
 - [`filed-tour.md`](filed-tour.md) — guided scale walkthrough on the
   real filed.fyi corpus, with its production-parity limits.
 - [`runbooks/desktop-app.md`](runbooks/desktop-app.md) — symptom-first

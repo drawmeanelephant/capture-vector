@@ -9,7 +9,7 @@
 //! Heuristic-tier findings are advisory: they never count as blocking
 //! (`AuditFinding::blocks_publish` → `AuthorityTier::may_block`).
 
-use crate::command::{CommandSpec, Intent};
+use crate::command::{CommandSpec, ContentAuditJob, Intent};
 use crate::module::{
     Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
     OutputRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
@@ -30,6 +30,8 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod content_audit;
+mod control;
+mod evidence_merge;
 
 pub use content_audit::{
     CONTENT_AUDIT_AUTHORITY, CONTENT_AUDIT_PACK, ContentAuditCompleteRun, ContentAuditDeltaBasis,
@@ -37,6 +39,9 @@ pub use content_audit::{
 };
 
 pub const ID: &str = "audit";
+pub const CONTENT_AUDIT_NAV: &str = "content-audit";
+pub const CONTENT_AUDIT_RUN_KEY: &str = "content-audit:run";
+pub const CONTENT_AUDIT_REPORT_KEY: &str = "content-audit:latest";
 
 /// Packs evaluated on every build: the full shipped v1 set minus
 /// `targets`, whose canonical/parity checks need a deploy profile
@@ -94,8 +99,10 @@ impl AuditPort for MemoryPort {
 
 mod policy;
 pub use policy::{
-    ContentAuditPolicyPort, EMPTY_STARTER_POLICY, MemoryPolicyPort, POLICY_IMPORT, POLICY_PATH,
-    POLICY_SETUP, PolicyCollectionHints, PolicyFileState, PolicyStatus, collection_hints,
+    CANCEL_CONTENT_AUDIT, CONTENT_AUDIT_COLLECTIONS, ContentAuditControl, ContentAuditPolicyPort,
+    ContentAuditToolState, EMPTY_STARTER_POLICY, LatestContentAudit, MemoryPolicyPort,
+    OPEN_CONTENT_AUDIT_REPORT, POLICY_IMPORT, POLICY_PATH, POLICY_SETUP, PolicyCollectionHints,
+    PolicyFileState, PolicyStatus, RUN_CONTENT_AUDIT, RUN_CONTENT_AUDIT_SCOPED, collection_hints,
     policy_explanation,
 };
 
@@ -198,52 +205,6 @@ pub const LINK_AUDIT_PACK: &str = "migration-lab-link-audit";
 
 const MERGE_DRIVEN_PACKS: &[&str] = &[boris_check::PACK, LINK_AUDIT_PACK, CONTENT_AUDIT_PACK];
 
-fn link_audit_finding(run_id: &str, f: &LinkAuditEvidence) -> AuditFinding {
-    let subject = NounId {
-        account: AccountId("local".into()),
-        kind: NounKind::register(noun_kind::ARTIFACT),
-        stable: StableId(format!("link-audit:{}", f.source)),
-    };
-    let target = format!("{}:{}:{}", f.source, f.line, f.target);
-    let code = format!("link_audit_{}", f.kind);
-    AuditFinding {
-        pack: LINK_AUDIT_PACK.into(),
-        finding: cv_core::rules::Finding {
-            code: code.clone(),
-            tier: AuthorityTier::Heuristic,
-            severity: Severity::Error,
-            status: CheckStatus::Failed,
-            key: DedupKey {
-                code,
-                subject: subject.clone(),
-                target_hash: cv_rules::sha256(target.as_bytes()),
-            },
-            subject,
-            evidence: cv_core::rules::Evidence {
-                summary: format!(
-                    "Migration-lab link audit found {} in {} at line {}: {}. Heuristic/advisory evidence only; it cannot block publish.",
-                    f.kind, f.source, f.line, f.reason
-                ),
-                detail: Some(serde_json::json!({
-                    "run_id": run_id,
-                    "source": f.source,
-                    "target": f.target,
-                    "line": f.line,
-                    "kind": f.kind,
-                    "reason": f.reason,
-                    "authority": "heuristic advisory; never blocks preflight or publish",
-                })),
-            },
-            fix: Some(cv_core::rules::FixIt {
-                description: "Review the rendered local link or fragment in the built output."
-                    .into(),
-                replacement: None,
-            }),
-            lifecycle: FindingLifecycle::Open,
-        },
-    }
-}
-
 pub struct Entry {
     pub id: String,
     pub af: AuditFinding,
@@ -271,6 +232,10 @@ pub struct Refresh {
 pub struct AuditModule {
     port: Box<dyn AuditPort>,
     policy: Box<dyn ContentAuditPolicyPort>,
+    control: ContentAuditControl,
+    policy_status: PolicyStatus,
+    running: Option<ContentAuditJob>,
+    next_run_sequence: u64,
     rules: Ruleset,
     snap: ProjectSnapshot,
     entries: Vec<Entry>,
@@ -307,7 +272,7 @@ impl AuditModule {
     pub fn with_policy(
         mut port: Box<dyn AuditPort>,
         rules: Ruleset,
-        policy: Box<dyn ContentAuditPolicyPort>,
+        mut policy: Box<dyn ContentAuditPolicyPort>,
     ) -> Self {
         let mut overrides = BTreeMap::new();
         let store_error = match port.lifecycle() {
@@ -323,9 +288,17 @@ impl AuditModule {
             }
             Err(e) => Some(e),
         };
+        let control = policy.control();
+        let policy_status = policy
+            .status()
+            .unwrap_or_else(|_| PolicyStatus::new(PolicyFileState::Absent));
         let mut m = Self {
             port,
             policy,
+            control,
+            policy_status,
+            running: None,
+            next_run_sequence: 1,
             rules,
             snap: ProjectSnapshot::default(),
             entries: Vec::new(),
@@ -521,90 +494,6 @@ impl AuditModule {
         sort_entries(&mut next);
         self.entries = next;
         self.refresh = Some(r);
-        self.reindex();
-    }
-
-    /// Replace utility link-audit findings with the newest run's rows.
-    /// They are constructed as Heuristic even at Error severity, so the
-    /// authority boundary — never blocking — is structural rather than a
-    /// severity convention.
-    pub fn merge_link_audit(&mut self, run_id: &str, findings: &[LinkAuditEvidence]) {
-        let (mut prev, mut next): (Vec<Entry>, Vec<Entry>) = std::mem::take(&mut self.entries)
-            .into_iter()
-            .partition(|e| e.af.pack == LINK_AUDIT_PACK);
-        for f in findings {
-            let af = link_audit_finding(run_id, f);
-            let id = key_id(&af.finding.key);
-            let state = match prev.iter().position(|e| e.id == id) {
-                Some(i) if prev[i].state != FindingLifecycle::Fixed => prev.remove(i).state,
-                Some(i) => {
-                    prev.remove(i);
-                    self.overrides
-                        .get(&id)
-                        .copied()
-                        .unwrap_or(FindingLifecycle::Open)
-                }
-                None => self
-                    .overrides
-                    .get(&id)
-                    .copied()
-                    .unwrap_or(FindingLifecycle::Open),
-            };
-            next.push(Entry { id, af, state });
-        }
-        for mut e in prev {
-            e.state = FindingLifecycle::Fixed;
-            next.push(e);
-        }
-        sort_entries(&mut next);
-        self.entries = next;
-        self.reindex();
-    }
-
-    pub fn merge_content_audit(&mut self, evidence: ContentAuditEvidence) {
-        let ContentAuditEvidence::Complete(run) = evidence else {
-            return;
-        };
-        let projection = content_audit::project_content_audit(&run);
-        let (previous_pack, mut next): (Vec<Entry>, Vec<Entry>) = std::mem::take(&mut self.entries)
-            .into_iter()
-            .partition(|e| e.af.pack == CONTENT_AUDIT_PACK);
-        let mut previous_by_id: BTreeMap<String, Entry> = BTreeMap::new();
-        for e in previous_pack {
-            previous_by_id.entry(e.id.clone()).or_insert(e);
-        }
-        for mut af in projection.findings {
-            let id = key_id(&af.finding.key);
-            let state = match previous_by_id.remove(&id) {
-                Some(prior) => {
-                    preserve_content_audit_population(&mut af, &prior.af);
-                    if prior.state != FindingLifecycle::Fixed {
-                        prior.state
-                    } else {
-                        self.overrides
-                            .get(&id)
-                            .copied()
-                            .unwrap_or(FindingLifecycle::Open)
-                    }
-                }
-                None => self
-                    .overrides
-                    .get(&id)
-                    .copied()
-                    .unwrap_or(FindingLifecycle::Open),
-            };
-            next.push(Entry { id, af, state });
-        }
-        for (_, mut e) in previous_by_id {
-            if !projection.zero_population
-                && content_audit_population_key(&e.af) == Some(projection.population_key.as_str())
-            {
-                e.state = FindingLifecycle::Fixed;
-            }
-            next.push(e);
-        }
-        sort_entries(&mut next);
-        self.entries = next;
         self.reindex();
     }
 
@@ -833,6 +722,14 @@ impl Module for AuditModule {
                 count: count(k),
             })
             .collect();
+        items.insert(
+            1,
+            NavItem {
+                key: CONTENT_AUDIT_NAV.into(),
+                label: "Content audit".into(),
+                count: Some(2),
+            },
+        );
         for (prefix, label) in [("pack:", "Pack"), ("rule:", "Rule"), ("noun:", "Page")] {
             for k in self.views.keys().filter(|k| k.starts_with(prefix)) {
                 items.push(NavItem {
@@ -846,10 +743,20 @@ impl Module for AuditModule {
     }
 
     fn list_len(&self, nav: Option<&str>) -> usize {
+        if nav == Some(CONTENT_AUDIT_NAV) {
+            return 2;
+        }
         self.view(nav).len()
     }
 
     fn row(&self, nav: Option<&str>, i: usize) -> RowModel {
+        if nav == Some(CONTENT_AUDIT_NAV) {
+            return match i {
+                0 => self.control_row(),
+                1 => self.report_row(),
+                _ => RowModel::default(),
+            };
+        }
         let Some(e) = self.view(nav).get(i).map(|&j| &self.entries[j]) else {
             return RowModel::default();
         };
@@ -888,12 +795,25 @@ impl Module for AuditModule {
     }
 
     fn index_of_key(&self, nav: Option<&str>, key: &str) -> Option<usize> {
+        if nav == Some(CONTENT_AUDIT_NAV) {
+            return match key {
+                CONTENT_AUDIT_RUN_KEY => Some(0),
+                CONTENT_AUDIT_REPORT_KEY => Some(1),
+                _ => None,
+            };
+        }
         self.view(nav)
             .iter()
             .position(|&j| self.entries[j].id == key)
     }
 
     fn reading(&self, key: &str) -> ReadingModel {
+        if key == CONTENT_AUDIT_RUN_KEY {
+            return self.control_reading();
+        }
+        if key == CONTENT_AUDIT_REPORT_KEY {
+            return self.report_reading();
+        }
         let Some(e) = self.entry(key) else {
             return ReadingModel {
                 title: key.into(),
@@ -988,6 +908,23 @@ impl Module for AuditModule {
     }
 
     fn inspector(&self, key: &str) -> InspectorModel {
+        if key == CONTENT_AUDIT_RUN_KEY || key == CONTENT_AUDIT_REPORT_KEY {
+            let row = if key == CONTENT_AUDIT_RUN_KEY {
+                self.control_row()
+            } else {
+                self.report_row()
+            };
+            return InspectorModel {
+                badges: row.badge.into_iter().collect(),
+                fields: vec![
+                    ("state".into(), row.title),
+                    ("detail".into(), row.detail),
+                    ("policy".into(), POLICY_PATH.into()),
+                ],
+                diagnostics: vec![],
+                lists: vec![],
+            };
+        }
         let Some(e) = self.entry(key) else {
             return InspectorModel::default();
         };
@@ -1106,47 +1043,15 @@ impl SelectionInputPort for AuditModule {
     }
 }
 
-impl CommandPort for AuditModule {
-    fn commands(&self) -> Vec<CommandSpec> {
-        let no_selection = || {
-            self.selected
-                .is_none()
-                .then(|| "select a finding first".to_string())
-        };
-        vec![
-            CommandSpec::new(POLICY_SETUP, "Set up content-audit policy…"),
-            CommandSpec::new("audit.snooze", "Snooze finding (ignore)").disabled(no_selection()),
-            CommandSpec::new("audit.wontfix", "Mark finding won't fix").disabled(no_selection()),
-            CommandSpec::new("audit.reopen", "Reopen finding").disabled(no_selection()),
-        ]
-    }
-
-    fn run(&mut self, command: &str) -> Vec<Intent> {
-        match command {
-            POLICY_SETUP => self.policy_setup(),
-            "audit.snooze" => self.transition(FindingLifecycle::Ignored),
-            "audit.wontfix" => self.transition(FindingLifecycle::Wontfix),
-            "audit.reopen" => self.transition(FindingLifecycle::Open),
-            _ => Vec::new(),
-        }
-    }
-}
-
 impl LinkAuditEvidencePort for AuditModule {
     fn merge_link_audit(&mut self, run_id: &str, findings: &[LinkAuditEvidence]) {
         self.merge_link_audit(run_id, findings);
     }
 }
 
-impl ContentAuditEvidencePort for AuditModule {
-    fn merge_content_audit(&mut self, evidence: ContentAuditEvidence) {
-        self.merge_content_audit(evidence);
-    }
-}
-
 impl RowReferencePort for AuditModule {
     fn contains(&self, key: &str) -> bool {
-        self.entry(key).is_some()
+        key == CONTENT_AUDIT_RUN_KEY || key == CONTENT_AUDIT_REPORT_KEY || self.entry(key).is_some()
     }
 
     fn link(&self, key: &str) -> Option<Link> {

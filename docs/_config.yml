@@ -1,0 +1,7 @@
+title: Capture Vector
+description: Native authoring, audit, and publishing shell for Boris content
+theme: jekyll-theme-minimal
+include:
+  - README.md
+exclude:
+  - runbooks/archive

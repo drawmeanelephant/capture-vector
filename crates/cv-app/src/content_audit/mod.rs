@@ -27,6 +27,8 @@ use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
+pub mod scene;
+
 const MAX_POLICY_BYTES: u64 = 1024 * 1024;
 
 pub fn now_ms() -> i64 {

@@ -13,8 +13,9 @@ bar, or run **Open Doctor** (`shell.doctor`) from the command palette
 - **Engine**: which Boris binary this window runs, how it was found
   (`CV_BORIS_BIN`, bundled, `PATH`, sibling checkout), its `--version`
   and `--build-info` against the pin, and every path the search tried.
-- **Migration lab**: the same locate, version/pin and search-order facts
-  for `boris-migration-lab`.
+- **Migration lab and content audit**: the same locate, version/pin and
+  search-order facts for `boris-migration-lab` and `boris-content-audit`,
+  plus content-audit evidence health and retention pressure.
 - **Capabilities**: what the probe saw on this OS (watch, serve,
   validate, content writes) and whether the watch is native or one-shot.
 - **Watch session**: live or dead, the last cursor and exit, and the last
@@ -71,6 +72,36 @@ the folder picker; the recent list lives under the platform config dir
   pinned engine. Do not "fix" it by editing the version string; build the
   pinned tag (`v2026.12.0`) or point `CV_BORIS_BIN` at it.
 - A sibling checkout is only considered with `CV_BORIS_SIBLING=1`.
+
+## Symptom: content audit unavailable or evidence degraded
+
+Doctor → Content audit is the first authority for tool discovery. Check
+whether the state is absent, override-missing, version mismatch, gate
+failure, unsupported platform, or located. The pinned tool is
+`boris-content-audit/0.2.0` at commit
+`e19720429e13f799434d13c6b03f1047d8db3438`; macOS and Linux are the only
+supported platforms.
+
+- Build it with `./scripts/fetch-content-audit.sh`, put it on `PATH`, or
+  set `CV_CONTENT_AUDIT_BIN` to the executable. An explicit override that
+  is missing or not executable never falls through to another binary.
+- Sibling-checkout discovery is opt-in only (`CV_CONTENT_AUDIT_SIBLING=1`).
+- A version/build-info mismatch means the binary is not the pinned contract;
+  do not patch version strings. Build or point at the pinned tool.
+- Root-input workspaces are unsupported. Use a workspace with a named
+  content root below the project root.
+- `.cv/content-audit-policy.json` must exist before a run. Capture Vector
+  refuses symlinked, non-regular, unreadable, or over-1-MiB policy files
+  before spawn. Malformed JSON/schema is different: it is upstream exit-4
+  evidence, not a local file-boundary refusal.
+- If the tool reports an output-ownership error, inspect
+  `.cv/content-audit/<run-id>/out/`. Capture Vector creates a fresh output
+  tree per run and must not write into foreign or pre-existing tool output.
+  Preserve the tree as evidence rather than hand-editing it.
+- A missing `report.v2.json`, decode failure, interrupted lockless run, or
+  oversized/corrupt artifact is degraded evidence. It is not zero findings
+  and not a clean pass. Doctor shows the latest evidence state and scan
+  degradation without rewriting the bytes.
 
 ## Symptom: migration lab absent / version mismatch
 

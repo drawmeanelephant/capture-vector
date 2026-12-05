@@ -6,7 +6,7 @@
 //! other port simply does not present that trait object to the registry.
 
 use super::{Link, ProjectSnapshot};
-use crate::command::{CommandSpec, ImportJob, Intent};
+use crate::command::{CommandSpec, ContentAuditJob, ImportJob, Intent};
 use crate::dialog::DialogAnswer;
 use crate::viewport::{ViewportInput, ViewportInputOutcome, ViewportModel};
 use cv_core::events::Envelope;
@@ -121,6 +121,18 @@ pub trait LinkAuditEvidencePort {
 /// Decoded boris-content-audit run evidence consumed by Audit.
 pub trait ContentAuditEvidencePort {
     fn merge_content_audit(&mut self, evidence: crate::modules::audit::ContentAuditEvidence);
+
+    /// A workspace content-audit worker atomically claimed its run id.
+    fn content_audit_started(&mut self, _requested: &str, _job: &ContentAuditJob) {}
+
+    /// A workspace content-audit worker reached a terminal state, including
+    /// refusal or failure before report evidence existed.
+    fn content_audit_finished(
+        &mut self,
+        _job: &ContentAuditJob,
+        _summary: &cv_core::events::shell::ContentAuditRunSummary,
+    ) {
+    }
 }
 
 /// Cross-module row references: revealability, click-through targets, and

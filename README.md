@@ -27,6 +27,9 @@ in [`spec/`](spec/README.md). Packaging and release:
   `obsidian`, `wordpress`) into a new or existing workspace, with
   provenance under `.cv/imports/` and a validate/build gate after the
   copy.
+- Run advisory `boris-content-audit` editorial audits from the Audit lane,
+  with policy setup, scoped runs, cancellation, report evidence, and
+  findings that never block publishing.
 - Run `static-dist` copy-to-folder publishes through preflight, approval,
   dispatch, and reconciliation, with ledger evidence under `.cv/ledger/`.
 - Verify the shell headlessly through element-tree/layout JSON goldens.
@@ -44,6 +47,9 @@ Still ahead: signed installers and Windows proof. The user-facing guide is
 - `git` (the pinned rune checkout is vendored by script).
 - A Boris `2026.12.0` binary is optional at launch. Without one the app still
   browses a workspace and discloses `engine absent` in the status line.
+- `boris-content-audit` is likewise optional. Build the pinned macOS/Linux
+  tool with `./scripts/fetch-content-audit.sh` or point `CV_CONTENT_AUDIT_BIN`
+  at it. Windows is not claimed for this integration.
 - Linux: `libvulkan-dev`, `mesa-vulkan-drivers`, `libxkbcommon-dev`.
 - macOS: Xcode command line tools.
 
@@ -120,12 +126,18 @@ recorded.
    CV_EDIT=content/index.md ./scripts/demo.sh
    ```
 
-2. Expect a native window titled **Capture Vector** with the Pages
+2. For the content-audit path, first build the pinned audit tool with
+   `./scripts/fetch-content-audit.sh` (macOS/Linux only), open the Audit
+   lane, run **Set up content-audit policy…**, create or import a policy,
+   then run **Run content audit** and open the latest report. Findings are
+   advisory and must not alter publish availability.
+
+3. Expect a native window titled **Capture Vector** with the Pages
    mailbox selected and `index.md` listed. The status line names the
    workspace. Without a Boris binary it also says the engine is absent;
    browsing still works.
 
-3. Drive at least one interaction:
+4. Drive at least one interaction:
    - `mod+K` opens the command palette; run **Go to Outputs**.
    - `mod+1` … `mod+9` switch the first nine mailboxes.
    - `mod+O` follows the selected linked noun.
@@ -133,7 +145,7 @@ recorded.
    - With `CV_EDIT`, type in the editor and press `mod+S`; the status
      line confirms the save.
 
-4. Run a Boris verb from the palette (needs Boris 2026.12.0; set
+5. Run a Boris verb from the palette (needs Boris 2026.12.0; set
    `CV_BORIS_BIN` when it is not on `PATH`):
    - `mod+K`, type `build`, run **Boris: Build site**. A progress
      dialog with **Cancel** shows `boris build` until Boris exits.
@@ -145,7 +157,7 @@ recorded.
      **Pack · boris-check**. Without a located engine, every **Boris:**
      command is listed dimmed with the reason.
 
-5. Headless fallback (no display): skip step 1 and run
+6. Headless fallback (no display): skip step 1 and run
    `cargo run -p cv-app -- --scene canary --tree target/qa.tree.json`,
    then confirm the JSON contains the shell tree.
 

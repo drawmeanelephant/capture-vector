@@ -1,6 +1,6 @@
 use super::*;
 use crate::dialog::{DialogAnswer, Pick};
-use crate::module::{DialogPort, OutputRecord, PageRecord};
+use crate::module::{CommandPort, DialogPort, OutputRecord, PageRecord};
 use crate::modules::activity::tests::env;
 use cv_contracts::content_audit::{CoverageState, ReportV2, ScopeTotals, ScopeType};
 use cv_core::events::engine::BuildPhase;
@@ -1170,3 +1170,5 @@ fn a_real_zero_no_policy_report_is_disclosed_as_zero_population() {
         "a policy-population mismatch must not fix even the report-scope disclosure"
     );
 }
+
+mod control_tests;
