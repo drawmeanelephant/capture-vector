@@ -1,0 +1,6 @@
+--mode=generic
+--root=/CAPTURE_ROOT/cases/mechanisms
+--content-root=content
+--rules=/CAPTURE_ROOT/cases/mechanisms/mechanisms.rules.json
+--out=/CAPTURE_ROOT/out/mechanisms
+--quiet

@@ -108,7 +108,7 @@ Tech-debt ledger: `docs/tech-debt.md`.
 | Rust | 1.99.1 — pinned by `rust-toolchain.toml` |
 | rune | `dev` revision pinned by `rune-pin.toml`, vendored |
 | boris | **2026.12.0** (vcs `ebe3ddc`) — calendar version, built w/ zig 0.17.x; product version is provenance/recency only, contracts carry compatibility |
-| boris-content-audit | `e19720429e13f799434d13c6b03f1047d8db3438` — implementation `boris-content-audit/0.2.0`, Boris grammar provenance `v2026.11.0`, zig 0.17.x, macOS and Linux only |
+| boris-content-audit | `b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3` — implementation `boris-content-audit/0.2.0`, Boris grammar provenance `v2026.11.0`, zig 0.17.x, macOS and Linux only |
 | oliver | 1.3.0 (`967bfdf`) |
 | PNG goldens | Lavapipe software rasterizer on Linux CI = canonical config |
 | signature graph | approved — boris nostr/atproto signing surface, secrets via stdin only |
@@ -128,7 +128,10 @@ Tech-debt ledger: `docs/tech-debt.md`.
   boris-content-audit commit. The normative pin and scope decision lives in
   `spec/contracts.md`: schema v2 is evidence, schema v1 is delta input only,
   root-input workspaces are unsupported, Textile and Cooklang are explicit
-  one-family runs, and audit findings never block publishing.
+  one-family runs, and audit findings never block publishing. Generic
+  `findings.v1`/`baseline.v1`/noncanonical `run-cost.v1` captures are contract
+  fixtures for headless ingestion only; Capture Vector does not expose
+  generic-mode execution or a generic audit UI yet.
 
 ## Hard rules (violations = wrong work)
 

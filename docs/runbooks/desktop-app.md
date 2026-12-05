@@ -79,7 +79,7 @@ Doctor → Content audit is the first authority for tool discovery. Check
 whether the state is absent, override-missing, version mismatch, gate
 failure, unsupported platform, or located. The pinned tool is
 `boris-content-audit/0.2.0` at commit
-`e19720429e13f799434d13c6b03f1047d8db3438`; macOS and Linux are the only
+`b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3`; macOS and Linux are the only
 supported platforms.
 
 - Build it with `./scripts/fetch-content-audit.sh`, put it on `PATH`, or

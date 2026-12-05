@@ -1,0 +1,7 @@
+--mode=generic
+--root=/CAPTURE_ROOT/cases/baseline
+--content-root=content
+--rules=/CAPTURE_ROOT/cases/baseline/continued.rules.json
+--out=/CAPTURE_ROOT/out/baseline-continued
+--quiet
+--previous-findings=/CAPTURE_ROOT/out/generic/findings.v1.json

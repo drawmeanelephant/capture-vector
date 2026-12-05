@@ -1,0 +1,295 @@
+//! Headless ingestion fixture for the generic source-audit contract. All
+//! upstream JSON comes from real pinned captures under fixtures/.
+
+use cv_contracts::source_audit::{BaselineClass, BaselineV1, FindingsV1};
+use cv_core::id::AccountId;
+use cv_core::rules::{AuthorityTier, FindingLifecycle};
+use cv_model::modules::audit::{
+    AuditModule, MemoryPort, SOURCE_AUDIT_CODE, SOURCE_AUDIT_PACK, SourceAuditEnforcement,
+    default_ruleset, merge_source_audit, project_source_audit,
+};
+use std::path::{Path, PathBuf};
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/captures/content-audit")
+}
+
+fn findings(rel: &str) -> FindingsV1 {
+    FindingsV1::decode(&std::fs::read(root().join(rel)).unwrap()).unwrap()
+}
+
+fn baseline(rel: &str) -> BaselineV1 {
+    BaselineV1::decode(&std::fs::read(root().join(rel)).unwrap()).unwrap()
+}
+
+#[test]
+fn headless_fixture_projects_navigation_grouping_and_advisory_enforcement() {
+    let doc = findings("populations/out/findings.v1.json");
+    let projection = project_source_audit(
+        &AccountId("local".into()),
+        &doc,
+        None,
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+
+    assert!(!projection.findings.is_empty());
+    assert!(
+        projection
+            .run_population_key
+            .starts_with("source-audit:content:sha256:")
+    );
+    assert!(
+        projection
+            .worklists
+            .by_pack
+            .contains_key("filed-populations-sample")
+    );
+    assert!(
+        projection
+            .worklists
+            .by_rule
+            .contains_key("companion-copies")
+    );
+    assert!(projection.worklists.by_collection.contains_key("haikus"));
+    assert!(
+        projection
+            .worklists
+            .by_logical_population
+            .contains_key("haiku-companions:haikus/HAI-0004")
+    );
+    assert!(
+        projection
+            .worklists
+            .by_participant
+            .keys()
+            .any(|k| k.starts_with("record:haikus/"))
+    );
+    assert!(
+        projection
+            .logical_populations
+            .contains_key("haiku-companions:haikus/HAI-0004")
+    );
+
+    let population_row = projection
+        .findings
+        .iter()
+        .find(|af| af.finding.evidence.detail.as_ref().unwrap()["subject_kind"] == "population")
+        .unwrap();
+    let detail = population_row.finding.evidence.detail.as_ref().unwrap();
+    let occurrences = detail["physical_occurrences"].as_array().unwrap();
+    assert_eq!(occurrences.len(), 2);
+    assert!(occurrences.iter().all(|o| {
+        o["byte_start"].as_u64().unwrap() < o["byte_end"].as_u64().unwrap()
+            && o["line_start"].as_u64().unwrap() >= 1
+            && o["column"].as_u64().unwrap() >= 1
+            && o["path"].as_str().unwrap().ends_with(".md")
+    }));
+    assert_eq!(
+        detail["enforcement"]["capture_vector_policy"],
+        "advisory_only"
+    );
+    assert_eq!(detail["enforcement"]["blocks_publish"], false);
+    assert_eq!(population_row.finding.tier, AuthorityTier::Heuristic);
+    assert!(!population_row.blocks_publish());
+}
+
+#[test]
+fn merge_preserves_owner_lifecycle_and_marks_only_no_longer_observed_fixed() {
+    let account = AccountId("local".into());
+    let previous = findings("generic/out/findings.v1.json");
+    let current = findings("baseline/out/findings.v1.json");
+    let delta = baseline("baseline/out/baseline.v1.json");
+
+    let first = project_source_audit(
+        &account,
+        &previous,
+        None,
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let ignored_key = first
+        .findings
+        .iter()
+        .find(|af| {
+            af.finding.evidence.detail.as_ref().unwrap()["upstream"]["rule_id"]
+                == "aphorism-generic-endings"
+        })
+        .unwrap()
+        .finding
+        .key
+        .clone();
+    let mut m = AuditModule::new(
+        Box::new(MemoryPort {
+            files: Default::default(),
+            records: vec![(ignored_key.clone(), FindingLifecycle::Ignored)],
+        }),
+        default_ruleset(),
+    );
+
+    merge_source_audit(&mut m, &first);
+    assert!(m.entries().iter().all(|e| e.af.pack == SOURCE_AUDIT_PACK));
+    assert!(
+        m.entries()
+            .iter()
+            .any(|e| e.state == FindingLifecycle::Ignored)
+    );
+
+    let second = project_source_audit(
+        &account,
+        &current,
+        Some(&delta),
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    assert!(
+        second
+            .worklists
+            .by_delta_class
+            .contains_key("evidence_changed")
+    );
+    let refresh = merge_source_audit(&mut m, &second);
+
+    assert_eq!(
+        refresh.fixed, 1,
+        "only the explicit no_longer_observed row becomes fixed"
+    );
+    let fixed: Vec<_> = m
+        .entries()
+        .iter()
+        .filter(|e| e.state == FindingLifecycle::Fixed)
+        .collect();
+    assert_eq!(fixed.len(), 1);
+    let fixed_digest =
+        fixed[0].af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+    assert!(delta.findings.iter().any(|row| {
+        row.class == BaselineClass::NoLongerObserved
+            && row.previous_finding_id.as_ref().map(|d| d.as_str()) == Some(fixed_digest.as_str())
+    }));
+
+    // A persisted snooze survives re-emission because identity is upstream's
+    // stable finding_id digest, not a byte/line span.
+    let ignored_id = cv_model::modules::audit::key_id(&ignored_key);
+    let ignored_entry = m.entries().iter().find(|e| e.id == ignored_id).unwrap();
+    assert_eq!(ignored_entry.state, FindingLifecycle::Ignored);
+    assert_eq!(ignored_entry.af.finding.code, SOURCE_AUDIT_CODE);
+    assert_eq!(
+        ignored_entry.af.finding.evidence.detail.as_ref().unwrap()["upstream"]["rule_id"],
+        "aphorism-endings"
+    );
+
+    // Rule-pack exclusions and rule-instance changes are configuration facts,
+    // not proof of resolution; their rows are not silently marked fixed.
+    let open_or_owned = m
+        .entries()
+        .iter()
+        .filter(|e| e.state != FindingLifecycle::Fixed)
+        .count();
+    assert!(open_or_owned > current.findings.len());
+}
+
+#[test]
+fn declared_continuity_transfers_owner_lifecycle_across_rule_and_finding_id_changes() {
+    let account = AccountId("local".into());
+    let previous = findings("generic/out/findings.v1.json");
+    let current = findings("baseline-continued/out/findings.v1.json");
+    let delta = baseline("baseline-continued/out/baseline.v1.json");
+    let previous_projection = project_source_audit(
+        &account,
+        &previous,
+        None,
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let continued = delta
+        .findings
+        .iter()
+        .find(|row| {
+            row.continuity.as_deref() == Some("dash-rule-split") && row.finding_id.is_some()
+        })
+        .unwrap();
+    let previous_digest = continued.previous_finding_id.as_ref().unwrap().as_str();
+    let previous_row = previous_projection
+        .findings
+        .iter()
+        .find(|af| {
+            af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"]
+                == previous_digest
+        })
+        .unwrap();
+    let previous_key = previous_row.finding.key.clone();
+    let mut m = AuditModule::new(
+        Box::new(MemoryPort {
+            files: Default::default(),
+            records: vec![(previous_key, FindingLifecycle::Ignored)],
+        }),
+        default_ruleset(),
+    );
+    merge_source_audit(&mut m, &previous_projection);
+
+    let current_projection = project_source_audit(
+        &account,
+        &current,
+        Some(&delta),
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    merge_source_audit(&mut m, &current_projection);
+
+    let current_digest = continued.finding_id.as_ref().unwrap().as_str();
+    let transferred: Vec<_> = m
+        .entries()
+        .iter()
+        .filter(|e| {
+            e.af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"]
+                == current_digest
+        })
+        .collect();
+    assert_eq!(transferred.len(), 1);
+    assert_eq!(transferred[0].state, FindingLifecycle::Ignored);
+    assert_eq!(transferred[0].af.finding.code, SOURCE_AUDIT_CODE);
+    assert!(
+        !m.entries().iter().any(|e| {
+            e.af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"]
+                == previous_digest
+        }),
+        "the continuity predecessor row is replaced rather than duplicated"
+    );
+
+    // The same transfer works from the persisted lifecycle sidecar alone,
+    // which is the restart path: no previous in-memory rows exist yet.
+    let mut restarted = AuditModule::new(
+        Box::new(MemoryPort {
+            files: Default::default(),
+            records: vec![(previous_row.finding.key.clone(), FindingLifecycle::Ignored)],
+        }),
+        default_ruleset(),
+    );
+    merge_source_audit(&mut restarted, &current_projection);
+    assert!(restarted.entries().iter().any(|e| {
+        e.state == FindingLifecycle::Ignored
+            && e.af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"]
+                == current_digest
+    }));
+}
+
+#[test]
+fn blocking_intent_never_becomes_publication_blocking_without_workspace_policy() {
+    let doc = findings("generic/out/findings.v1.json");
+    let projection = project_source_audit(
+        &AccountId("local".into()),
+        &doc,
+        None,
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let blocking_intent = projection
+        .findings
+        .iter()
+        .filter(|af| af.finding.evidence.detail.as_ref().unwrap()["blocking_intent"] == true)
+        .count();
+    assert!(blocking_intent > 0);
+    assert!(
+        projection
+            .findings
+            .iter()
+            .all(|af| !af.blocks_publish() && af.finding.tier == AuthorityTier::Heuristic)
+    );
+}

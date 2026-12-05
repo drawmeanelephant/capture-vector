@@ -1,0 +1,6 @@
+The content-audit-generic, content-audit-populations, content-audit-mechanisms,
+and content-audit-baseline fixture inputs are copied from the upstream
+boris-content-audit contract fixtures at commit
+b71ebd348cd41b7dbd017f3cdc8e911cd3ef6ee3. They are used as real pinned tool
+inputs for Capture Vector's consumer-contract captures. See the adjacent
+content-audit-upstream-LICENSE file for the upstream MIT license.

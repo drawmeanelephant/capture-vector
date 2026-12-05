@@ -1,0 +1,42 @@
+{
+  "format": "boris-content-audit-rule-pack",
+  "schema_version": 1,
+  "pack_id": "filed-generic-sample",
+  "pack_version": "2026.12.0",
+  "description": "Sample generic rule pack derived from the Filed prototype discoveries. Filed owns its real pack (drawmeanelephant/filed.fyi#1085).",
+  "rules": [
+    {
+      "id": "aphorism-generic-endings",
+      "description": "Paragraph-final aphorism sentences reused across at least three records.",
+      "module": "text.repeated-sentences",
+      "module_version": 1,
+      "severity": "warning",
+      "blocking": true,
+      "scope": { "collections": ["aphorisms"], "blocks": ["paragraph"] },
+      "params": { "min_words": 4, "min_records": 3, "position": "block_final" }
+    },
+    {
+      "id": "cross-record-verse",
+      "description": "Exact verse passages (paragraphs of three or more lines) repeated in at least three records.",
+      "module": "text.exact-duplicate-passages",
+      "module_version": 1,
+      "scope": { "blocks": ["paragraph"] },
+      "params": { "min_lines": 3, "min_records": 3 }
+    },
+    {
+      "id": "containment-vocabulary",
+      "description": "Occurrence map of containment vocabulary that needs scoped exceptions.",
+      "module": "text.literal-inventory",
+      "module_version": 1,
+      "params": { "literals": ["containment", "contained", "quarantine", "sealed"] }
+    },
+    {
+      "id": "dash-distribution",
+      "description": "Em dash, en dash, and semicolon distribution by collection.",
+      "module": "text.punctuation-inventory",
+      "module_version": 1,
+      "scope": { "blocks": ["heading", "paragraph", "blockquote", "list_item"] },
+      "params": { "characters": ["\u2014", "\u2013", ";"] }
+    }
+  ]
+}

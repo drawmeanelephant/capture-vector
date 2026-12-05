@@ -1,0 +1,42 @@
+{
+  "format": "boris-content-audit-rule-pack",
+  "schema_version": 1,
+  "pack_id": "mechanisms-sample",
+  "pack_version": "2026.12.0",
+  "description": "Exercises the slice 4 mechanisms over fixtures/mechanisms/content.",
+  "rules": [
+    {
+      "id": "repeated-phrases",
+      "description": "Four-word phrases used in at least two records.",
+      "module": "text.phrase-frequency",
+      "module_version": 1,
+      "params": { "n": 4, "min_occurrences": 2, "min_records": 2 }
+    },
+    {
+      "id": "placeholders",
+      "description": "Placeholder text left in prose.",
+      "module": "text.placeholder-literals",
+      "module_version": 1
+    },
+    {
+      "id": "near-duplicate-passages",
+      "description": "Paragraphs that are close but not exact copies across records.",
+      "module": "text.near-duplicate-passages",
+      "module_version": 1,
+      "params": { "min_words": 12, "min_similarity": 60 }
+    },
+    {
+      "id": "link-targets",
+      "description": "Every link and reference target as written.",
+      "module": "text.link-inventory",
+      "module_version": 1
+    },
+    {
+      "id": "formatting",
+      "description": "Block and inline formatting composition by collection.",
+      "module": "structure.formatting-composition",
+      "module_version": 1,
+      "scope": { "blocks": ["heading", "paragraph", "blockquote", "list_item", "table", "code"] }
+    }
+  ]
+}

@@ -107,6 +107,47 @@ run_capture() {
   fi
 }
 
+
+# run_generic_capture <capture-dir> <case-root> <rules-file> <expected-exit> <out> [extra args]
+# Generic mode has no poetry policy/format inputs. Its byte-stable artifacts are
+# findings.v1.json and, when --previous-findings is passed, baseline.v1.json.
+run_generic_capture() {
+  capture_rel=$1
+  case_root=$2
+  rules_file=$3
+  expected=$4
+  out=$5
+  shift 5
+
+  cap="$DEST/$capture_rel"
+  mkdir -p "$cap"
+  args=(
+    "--mode=generic"
+    "--root=$case_root"
+    "--content-root=content"
+    "--rules=$rules_file"
+    "--out=$out"
+    "--quiet"
+  )
+  args+=("$@")
+
+  printf '%s\n' "${args[@]}" > "$cap/argv.txt"
+  set +e
+  "$AUDIT" "${args[@]}" > "$cap/stdout.txt" 2> "$cap/stderr.txt"
+  code=$?
+  set -e
+  printf '%s\n' "$code" > "$cap/exit-code.txt"
+  if [ "$code" -ne "$expected" ]; then
+    echo "capture-content-audit-fixtures: $capture_rel exited $code, expected $expected" >&2
+    cat "$cap/stderr.txt" >&2
+    exit 1
+  fi
+  if [ -d "$out" ]; then
+    mkdir -p "$cap/out"
+    cp -R "$out/." "$cap/out/"
+  fi
+}
+
 stage_case clean clean
 stage_case policy-findings policy-findings
 stage_case malformed-record malformed-record
@@ -115,6 +156,10 @@ stage_case duplicate-id duplicate-id
 stage_case filtered-collections filtered-collections
 stage_case clean delta
 stage_case e2e e2e
+stage_case generic generic
+stage_case populations populations
+stage_case mechanisms mechanisms
+stage_case baseline baseline
 
 run_capture clean "$scratch/cases/clean" default 0 "$scratch/out/clean"
 run_capture policy-findings "$scratch/cases/policy-findings" default 0 "$scratch/out/policy-findings"
@@ -149,6 +194,17 @@ run_capture delta/result "$scratch/cases/delta" default 0 "$scratch/out/delta" "
 run_capture missing-policy "$scratch/cases/clean" "$scratch/cases/clean/no-such-policy.json" 4 "$scratch/out/missing-policy"
 run_capture malformed-policy "$scratch/cases/clean" "$scratch/policy-controls/malformed-policy.json" 4 "$scratch/out/malformed-policy"
 
+# Generic source-audit captures use the upstream contract corpora copied into
+# corpus-src. The baseline comparison consumes the real generic capture from
+# this same script run, never a hand-written previous-findings document.
+run_generic_capture generic "$scratch/cases/generic" "$scratch/cases/generic/filed-sample.rules.json" 0 "$scratch/out/generic"
+run_generic_capture generic-reviewed "$scratch/cases/generic" "$scratch/cases/generic/filed-sample-reviewed.rules.json" 0 "$scratch/out/generic-reviewed"
+run_generic_capture populations "$scratch/cases/populations" "$scratch/cases/populations/filed-populations.rules.json" 0 "$scratch/out/populations"
+run_generic_capture mechanisms "$scratch/cases/mechanisms" "$scratch/cases/mechanisms/mechanisms.rules.json" 0 "$scratch/out/mechanisms"
+run_generic_capture baseline "$scratch/cases/baseline" "$scratch/cases/baseline/current.rules.json" 0 "$scratch/out/baseline" "--previous-findings=$scratch/out/generic/findings.v1.json"
+run_generic_capture baseline-continued "$scratch/cases/baseline" "$scratch/cases/baseline/continued.rules.json" 0 "$scratch/out/baseline-continued" "--previous-findings=$scratch/out/generic/findings.v1.json"
+run_generic_capture baseline-costed "$scratch/cases/baseline" "$scratch/cases/baseline/current.rules.json" 0 "$scratch/out/baseline-costed" "--previous-findings=$scratch/out/generic/findings.v1.json" "--run-cost"
+
 # Reports themselves carry no host paths, but argv and contract-error stderr
 # do. Replace the canonical scratch root in every captured text byte. The
 # output tree contains only UTF-8 JSON/text/marker files in this matrix.
@@ -178,7 +234,8 @@ tmp="$MANIFEST.tmp"
   echo '# The files table pins both the generated captures and the'
   echo '# corpus-src/content-audit-* inputs that produced them. Each run gets a'
   echo '# fresh canonical scratch root; occurrences of that root in captured text'
-  echo '# are replaced with capture_root.'
+  echo '# are replaced with capture_root. run-cost.v1.json is upstream'
+  echo '# noncanonical diagnostic evidence, so timing values are not byte-stable.'
   echo "tool_id = \"$tool_id\""
   echo "commit = \"$pin_commit\""
   echo 'capture_root = "/CAPTURE_ROOT"'

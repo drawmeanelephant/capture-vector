@@ -32,10 +32,16 @@ use std::collections::{BTreeMap, BTreeSet};
 mod content_audit;
 mod control;
 mod evidence_merge;
+mod source_audit;
 
 pub use content_audit::{
     CONTENT_AUDIT_AUTHORITY, CONTENT_AUDIT_PACK, ContentAuditCompleteRun, ContentAuditDeltaBasis,
     ContentAuditEvidence, ContentAuditFailedRun, ContentAuditStaleness,
+};
+pub use source_audit::{
+    LifecycleEvidence, SOURCE_AUDIT_CODE, SOURCE_AUDIT_PACK, SourceAuditEnforcement,
+    SourceAuditProjection, SourceAuditWorklists, lifecycle_evidence_for_row, merge_source_audit,
+    project_source_audit,
 };
 
 pub const ID: &str = "audit";
