@@ -379,10 +379,9 @@ fn write_refusal(
     Ok((rec, out))
 }
 
-fn workspace_instance_matches(
+fn workspace_identity_evidence_matches(
     root: &Path,
     expected: &cv_engine::adopt::ExpectedWorkspaceInstance,
-    held_lock: &cv_store::workspace_mutation::WorkspaceMutationLock,
 ) -> bool {
     let current_file = cv_engine::file_identity::identity(root);
     let Ok(current_token) = cv_store::workspace_instance::read(root) else {
@@ -391,15 +390,23 @@ fn workspace_instance_matches(
     let Ok(current_lock) = cv_store::workspace_mutation::current_identity(root) else {
         return false;
     };
+    current_token.as_deref() == Some(expected.token.as_str())
+        && current_file == expected.file
+        && expected.mutation_lock == current_lock
+}
+
+fn workspace_instance_matches(
+    root: &Path,
+    expected: &cv_engine::adopt::ExpectedWorkspaceInstance,
+    held_lock: &cv_store::workspace_mutation::WorkspaceMutationLock,
+) -> bool {
     let Ok(held_lock) = held_lock.identity() else {
         return false;
     };
-    current_token.as_deref() == Some(expected.token.as_str())
-        && current_file == expected.file
+    workspace_identity_evidence_matches(root, expected)
         && matches!(
-            (current_lock, held_lock),
-            (Some(current), Some(held))
-                if current == held && expected.mutation_lock == Some(current)
+            (expected.mutation_lock, held_lock),
+            (Some(expected), Some(held)) if expected == held
         )
 }
 
@@ -436,6 +443,28 @@ fn execute(
             };
         }
     };
+    let discovery_instance = match cv_store::workspace_instance::ensure(&root) {
+        Ok(instance) => instance,
+        Err(e) => {
+            return WorkerOutcome {
+                actual_run_id: None,
+                summary: summary(
+                    &requested,
+                    ContentAuditTerminal::WorkerFailed,
+                    format!("workspace instance evidence is unusable: {e}"),
+                ),
+                evidence: None,
+            };
+        }
+    };
+    let discovery_expected = cv_engine::adopt::ExpectedWorkspaceInstance::new(
+        discovery_instance,
+        cv_engine::file_identity::identity(&root),
+        cv_store::workspace_mutation::current_identity(&root)
+            .ok()
+            .flatten(),
+    );
+
     let audit = match audit_override {
         Some(audit) => audit,
         None => {
@@ -457,6 +486,17 @@ fn execute(
             }
         }
     };
+    if !workspace_identity_evidence_matches(&root, &discovery_expected) {
+        return WorkerOutcome {
+            actual_run_id: None,
+            summary: summary(
+                &requested,
+                ContentAuditTerminal::WorkerFailed,
+                "the workspace identity changed during content-audit binary discovery; the stale run was not started",
+            ),
+            evidence: None,
+        };
+    }
     let (lock, actual) = match claim_content_audit_run(&root, &requested) {
         Ok(claimed) => claimed,
         Err(e) => {
@@ -735,6 +775,9 @@ fn execute(
             };
         }
     };
+    if !workspace_instance_matches(&root, &expected_instance, &_workspace_mutation) {
+        return identity_changed_outcome(&actual);
+    }
     let exit_code = match output.outcome {
         cv_engine::exit::ExitOutcome::Exited { code } => Some(code),
         cv_engine::exit::ExitOutcome::Signaled { .. } | cv_engine::exit::ExitOutcome::Killed => {
@@ -766,6 +809,9 @@ fn execute(
         };
     }
 
+    if !workspace_instance_matches(&root, &expected_instance, &_workspace_mutation) {
+        return identity_changed_outcome(&actual);
+    }
     let report_path = (output.process_exit.completed()
         && matches!(
             rec.finished.as_ref().map(|f| &f.artifacts.consistency),
