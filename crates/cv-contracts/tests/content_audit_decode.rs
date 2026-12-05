@@ -50,6 +50,9 @@ fn every_captured_report_decodes_with_pinned_tool_provenance() {
         "zero-no-policy",
         "delta/baseline",
         "delta/result",
+        "e2e/baseline",
+        "e2e/scoped",
+        "e2e/delta",
     ] {
         let report = v2(rel);
         assert_eq!(report.format_id, FORMAT_ID, "{rel}");
@@ -630,6 +633,9 @@ fn captured_reports_and_success_transcripts_carry_no_host_paths() {
         "zero-no-policy",
         "delta/baseline",
         "delta/result",
+        "e2e/baseline",
+        "e2e/scoped",
+        "e2e/delta",
     ] {
         for file in [
             "out/report.json",

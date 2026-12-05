@@ -1,0 +1,8 @@
+--mode=poetry
+--root=/CAPTURE_ROOT/cases/e2e
+--content-root=content
+--policy=/CAPTURE_ROOT/cases/e2e/policy.json
+--out=/CAPTURE_ROOT/out/e2e
+--format=json
+--quiet
+--previous-report=/CAPTURE_ROOT/out/e2e/report.json
