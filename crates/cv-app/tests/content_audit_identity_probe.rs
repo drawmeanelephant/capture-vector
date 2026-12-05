@@ -390,10 +390,8 @@ fn cancellation_during_version_gating_kills_the_probe_before_claiming_evidence()
     h.settle();
 
     let pid = std::fs::read_to_string(fake.dir.path().join("version.pid")).unwrap();
-    let alive = std::process::Command::new("kill")
-        .args(["-0", pid.trim()])
-        .status()
-        .is_ok_and(|s| s.success());
+    let pid = pid.trim().parse::<libc::pid_t>().unwrap();
+    let alive = unsafe { libc::kill(pid, 0) } == 0;
     assert!(
         !alive,
         "cancelled version probe process {pid} is still alive"
