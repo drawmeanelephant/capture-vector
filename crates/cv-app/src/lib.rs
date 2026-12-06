@@ -144,6 +144,8 @@ pub struct WorkspaceEnv {
     pub lab_locator: Option<cv_engine::locate::Locator>,
     /// Same meaning for `boris-content-audit`.
     pub content_audit_locator: Option<cv_engine::locate::Locator>,
+    /// Same meaning for pinned Oliver; tests inject a fake/missing locator.
+    pub oliver_locator: Option<cv_engine::locate::Locator>,
     pub recent_file: Option<PathBuf>,
 }
 
@@ -153,6 +155,7 @@ impl WorkspaceEnv {
             locator: None,
             lab_locator: None,
             content_audit_locator: None,
+            oliver_locator: None,
             recent_file: workspace::config_dir().map(|d| d.join(workspace::RECENT_FILE)),
         }
     }
@@ -258,6 +261,7 @@ pub fn open_workspace(
     let locator = env.locator.clone();
     let lab_locator = env.lab_locator.clone();
     let content_audit_locator = env.content_audit_locator.clone();
+    let oliver_locator = env.oliver_locator.clone();
     let recent_file = env.recent_file.clone();
 
     // The worker owns every blocking open/scan/rebuild, serialized on the
@@ -363,6 +367,8 @@ pub fn open_workspace(
                     (None, Some(format!("shell journal not persisted: {e}")))
                 }
             };
+            let oliver_renderer =
+                research::ProductionOliver::locate(&root, oliver_locator.as_ref());
             let lab = migrate::locate_detailed(&root, lab_locator.as_ref());
             let content_audit =
                 doctor::locate_content_audit_detailed(&root, content_audit_locator.as_ref());
@@ -451,6 +457,7 @@ pub fn open_workspace(
                     } else {
                         r.port
                     };
+                    cv_model::modules::research::install_renderer(Box::new(oliver_renderer));
                     cv_model::modules::research::install_in(
                         Box::new(port),
                         r.notebook,
@@ -1089,6 +1096,11 @@ pub const SCENES: &[Scene] = &[
     ("research-empty", research::empty),
     ("research-promote", research::promote),
     ("research-degraded", research::degraded),
+    ("research-missing-oliver", research::missing_oliver),
+    ("research-textile", research::textile),
+    ("research-cooklang", research::cooklang),
+    ("research-search-no-results", research::search_no_results),
+    ("research-restart", research::restart),
     ("audit-empty", audit_empty),
     ("audit", audit),
     ("audit-detail", audit_detail),

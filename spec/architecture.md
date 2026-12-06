@@ -84,7 +84,7 @@ Production in-workspace edges (normal dependencies, optional included):
 | `cv-store` | `cv-core` |
 | `cv-rules` | `cv-core` |
 | `cv-ledger` | `cv-contracts`, `cv-core`, `cv-store` |
-| `cv-publish` | `cv-core`, `cv-ledger`, `cv-store` |
+| `cv-publish` | `cv-contracts`, `cv-core`, `cv-ledger`, `cv-store` |
 | `cv-notes` | `cv-contracts`, `cv-core`, `cv-store` |
 | `cv-model` | `cv-contracts`, `cv-core`, `cv-notes`, `cv-rules` |
 | `cv-widgets` | `cv-core`, `cv-model`, `cv-ui-editor` |

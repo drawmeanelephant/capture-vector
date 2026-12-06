@@ -15,6 +15,7 @@ fn absent_env(recent: &Path) -> WorkspaceEnv {
         locator: Some(Locator::default()),
         lab_locator: Some(Locator::default()),
         content_audit_locator: None,
+        oliver_locator: None,
         recent_file: Some(recent.join("recent.json")),
     }
 }

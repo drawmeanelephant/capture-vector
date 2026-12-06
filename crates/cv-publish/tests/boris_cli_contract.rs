@@ -7,7 +7,7 @@ use cv_core::engine::Verb;
 use cv_core::id::StableId;
 use cv_publish::adapters::{Delivery, DeliveryAdapter, RUN_COMMAND, RunCommand};
 use cv_publish::plan::SealedPlan;
-use cv_publish::preflight::verbs;
+use cv_publish::preflight::{profile_verbs, verbs};
 use cv_publish::secrets::NoSecrets;
 use cv_publish::{Target, TargetConfig};
 use std::path::Path;
@@ -71,6 +71,32 @@ fn preflight_shapes_match_checked_in_contract() {
     }
 }
 
+#[test]
+fn profile_preflight_shapes_match_black_box_contract() {
+    let run = StableId("run-1".into());
+    let plan = cv_contracts::publication_plan::decode_publication_plan(
+        &cv_fixtures::corpus(cv_fixtures::VERBS).file("happy/plan-html-dir/stdout.txt"),
+    )
+    .unwrap();
+    let got = profile_verbs(&plan, &run).unwrap();
+    let expected = [
+        ("build", "profile.explicit-target-build"),
+        ("validate", "profile.explicit-target-validate"),
+        ("check", "profile.explicit-input-check"),
+        ("proof-verify", "publish.preflight.proof-verify"),
+        ("ir", "profile.explicit-input-ir"),
+    ];
+    assert_eq!(got.len(), expected.len());
+    for ((step, verb), (want_step, id)) in got.iter().zip(expected) {
+        assert_eq!(*step, want_step);
+        assert_eq!(
+            contract_shape(id),
+            verb_argv(verb),
+            "{id} drifted from the checked-in Boris CLI contract"
+        );
+    }
+}
+
 fn run_command_shape(cfg: &TargetConfig) -> Vec<String> {
     let dir = tempfile::tempdir().unwrap();
     let engine = FakeEngine::new(dir.path());
@@ -80,6 +106,7 @@ fn run_command_shape(cfg: &TargetConfig) -> Vec<String> {
         adapter: cfg.adapter.clone(),
         destination: cfg.destination.clone(),
         site: SITE.into(),
+        proof_target: None,
         files: vec![],
     };
     let delivery = Delivery {
@@ -126,4 +153,30 @@ fn run_command_shapes_match_checked_in_contract() {
         run_command_shape(&named_profile),
         "run-command shape with a profile drifted"
     );
+}
+
+#[test]
+fn unproven_or_unredirected_plan_shapes_fail_closed() {
+    let run = StableId("run-1".into());
+    let base: serde_json::Value = serde_json::from_slice(
+        &cv_fixtures::corpus(cv_fixtures::VERBS).file("happy/plan-html-dir/stdout.txt"),
+    )
+    .unwrap();
+    let decode = |mut value: serde_json::Value| {
+        value["targets"][0]["output"] = serde_json::Value::String(SITE.into());
+        cv_contracts::publication_plan::decode_publication_plan(
+            serde_json::to_string(&value).unwrap().as_bytes(),
+        )
+        .unwrap()
+    };
+
+    let mut sitemap = base.clone();
+    sitemap["targets"][0]["projections"]["sitemap"] = serde_json::json!({"path":"sitemap.xml"});
+    let err = profile_verbs(&decode(sitemap), &run).unwrap_err();
+    assert!(err.to_string().contains("target projections"), "{err}");
+
+    let mut unchanged = decode(base);
+    unchanged.targets[0].output = "dist".into();
+    let err = profile_verbs(&unchanged, &run).unwrap_err();
+    assert!(err.to_string().contains("private run site"), "{err}");
 }

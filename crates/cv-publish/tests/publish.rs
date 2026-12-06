@@ -192,6 +192,7 @@ fn sealed_inventory_rejects_escaping_file_names() {
             adapter: COPY_TO_FOLDER.into(),
             destination: "out".into(),
             site: "site".into(),
+            proof_target: None,
             files: vec![PlanFile {
                 kind: None,
                 advertised: None,
@@ -820,6 +821,7 @@ fn copy_to_folder_never_clobbers_siblings() {
         adapter: COPY_TO_FOLDER.into(),
         destination: c.destination.clone(),
         site: "site".into(),
+        proof_target: None,
         files: vec![files[0].0.clone()],
     };
     let eng = FakeEngine::new(dir.path());
@@ -878,6 +880,7 @@ fn copy_to_folder_accepts_names_at_the_length_limit() {
         adapter: COPY_TO_FOLDER.into(),
         destination: c.destination.clone(),
         site: "site".into(),
+        proof_target: None,
         files: vec![files[0].0.clone()],
     };
     let eng = FakeEngine::new(dir.path());
@@ -909,6 +912,7 @@ fn copy_to_folder_refuses_absolute_destinations_before_contact() {
         adapter: COPY_TO_FOLDER.into(),
         destination: config.destination.clone(),
         site: "site".into(),
+        proof_target: None,
         files: vec![],
     };
     let result = adapter.deliver(&Delivery {

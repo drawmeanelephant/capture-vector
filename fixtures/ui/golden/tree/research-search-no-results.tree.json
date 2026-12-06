@@ -1,0 +1,2597 @@
+{
+  "nodes": [
+    {
+      "fill": "#0e1014ff",
+      "key": "shell",
+      "opacity": 1.0,
+      "path": "shell",
+      "rect": [
+        0.0,
+        0.0,
+        1280.0,
+        800.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "body",
+      "opacity": 1.0,
+      "path": "shell/body",
+      "rect": [
+        0.0,
+        0.0,
+        1280.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail",
+      "opacity": 1.0,
+      "path": "shell/body/rail",
+      "rect": [
+        0.0,
+        0.0,
+        88.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-pages",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-pages",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        28.0,
+        80.0,
+        48.3
+      ],
+      "role": "tab"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-pages/#0",
+      "rect": [
+        12.0,
+        34.0,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "rail-pages-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-pages/#0/rail-pages-icon",
+      "rect": [
+        12.0,
+        34.0,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-pages/#1",
+      "rect": [
+        12.0,
+        54.0,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Pages"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-research",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-research",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        80.3,
+        80.0,
+        48.3
+      ],
+      "role": "tab",
+      "selected": true
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-research/#0",
+      "rect": [
+        12.0,
+        86.3,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#00d1ffff",
+      "key": "rail-research-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-research/#0/rail-research-icon",
+      "rect": [
+        12.0,
+        86.3,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-research/#1",
+      "rect": [
+        12.0,
+        106.3,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Research"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-audit",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-audit",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        132.5,
+        80.0,
+        48.3
+      ],
+      "role": "tab"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-audit/#0",
+      "rect": [
+        12.0,
+        138.5,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "rail-audit-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-audit/#0/rail-audit-icon",
+      "rect": [
+        12.0,
+        138.5,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-audit/#0/#1",
+      "rect": [
+        28.0,
+        146.5,
+        29.1,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#00d1ffff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-audit/#0/#2",
+      "radius": 999.0,
+      "rect": [
+        57.1,
+        139.6,
+        18.9,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#001018ff",
+      "key": "rail-audit-badge",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-audit/#0/#2/rail-audit-badge",
+      "rect": [
+        63.1,
+        139.6,
+        6.9,
+        13.8
+      ],
+      "role": "text",
+      "text": "8"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-audit/#1",
+      "rect": [
+        12.0,
+        158.5,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Audit"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-publish",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-publish",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        184.8,
+        80.0,
+        48.3
+      ],
+      "role": "tab"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-publish/#0",
+      "rect": [
+        12.0,
+        190.8,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "rail-publish-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-publish/#0/rail-publish-icon",
+      "rect": [
+        12.0,
+        190.8,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-publish/#1",
+      "rect": [
+        12.0,
+        210.8,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Publish"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-outputs",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-outputs",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        237.0,
+        80.0,
+        48.3
+      ],
+      "role": "tab"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-outputs/#0",
+      "rect": [
+        12.0,
+        243.0,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "rail-outputs-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-outputs/#0/rail-outputs-icon",
+      "rect": [
+        12.0,
+        243.0,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-outputs/#1",
+      "rect": [
+        12.0,
+        263.0,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Outputs"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-activity",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-activity",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        289.3,
+        80.0,
+        48.3
+      ],
+      "role": "tab"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-activity/#0",
+      "rect": [
+        12.0,
+        295.3,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "rail-activity-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-activity/#0/rail-activity-icon",
+      "rect": [
+        12.0,
+        295.3,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-activity/#1",
+      "rect": [
+        12.0,
+        315.3,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Activity"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-demo",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-demo",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        341.5,
+        80.0,
+        48.3
+      ],
+      "role": "tab"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-demo/#0",
+      "rect": [
+        12.0,
+        347.5,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "rail-demo-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-demo/#0/rail-demo-icon",
+      "rect": [
+        12.0,
+        347.5,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-demo/#1",
+      "rect": [
+        12.0,
+        367.5,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Demo"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-graph",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-graph",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        393.8,
+        80.0,
+        48.3
+      ],
+      "role": "tab"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-graph/#0",
+      "rect": [
+        12.0,
+        399.8,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "rail-graph-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-graph/#0/rail-graph-icon",
+      "rect": [
+        12.0,
+        399.8,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-graph/#1",
+      "rect": [
+        12.0,
+        419.8,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Graph"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/#8",
+      "rect": [
+        4.0,
+        446.0,
+        80.0,
+        250.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "rail-group-utilities",
+      "label": "Utilities",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-group-utilities",
+      "rect": [
+        4.0,
+        700.0,
+        80.0,
+        17.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-group-utilities/#0",
+      "rect": [
+        12.0,
+        704.0,
+        64.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "Utilities"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "rail-migrate",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-migrate",
+      "radius": 6.0,
+      "rect": [
+        4.0,
+        721.8,
+        80.0,
+        48.3
+      ],
+      "role": "tab"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-migrate/#0",
+      "rect": [
+        12.0,
+        727.8,
+        64.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "rail-migrate-icon",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-migrate/#0/rail-migrate-icon",
+      "rect": [
+        12.0,
+        727.8,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/rail/rail-migrate/#1",
+      "rect": [
+        12.0,
+        747.8,
+        64.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Migrate"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "nav",
+      "opacity": 1.0,
+      "path": "shell/body/nav",
+      "rect": [
+        88.0,
+        0.0,
+        180.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "nav-scroll",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll",
+      "rect": [
+        88.0,
+        0.0,
+        180.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "nav-head",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/nav-head",
+      "rect": [
+        88.0,
+        0.0,
+        180.0,
+        32.3
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/nav-head/#0",
+      "rect": [
+        96.0,
+        8.0,
+        164.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Research"
+    },
+    {
+      "key": "nav-top-inset",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/nav-top-inset",
+      "rect": [
+        88.0,
+        32.3,
+        180.0,
+        8.0
+      ],
+      "role": "group"
+    },
+    {
+      "label": "Mailboxes",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2",
+      "rect": [
+        88.0,
+        40.3,
+        180.0,
+        164.0
+      ],
+      "role": "listbox"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "nav-inbox",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-inbox",
+      "radius": 4.0,
+      "rect": [
+        96.0,
+        40.3,
+        164.0,
+        28.0
+      ],
+      "role": "option"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-inbox/#0",
+      "rect": [
+        104.0,
+        46.8,
+        31.1,
+        15.0
+      ],
+      "role": "text",
+      "text": "Inbox"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-inbox/#1",
+      "rect": [
+        139.1,
+        54.3,
+        90.1,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#ffffff14",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-inbox/#2",
+      "radius": 999.0,
+      "rect": [
+        233.2,
+        47.4,
+        18.8,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-inbox/#2/#0",
+      "rect": [
+        239.2,
+        47.4,
+        6.8,
+        13.8
+      ],
+      "role": "text",
+      "text": "2"
+    },
+    {
+      "fill": "#ffffff14",
+      "key": "nav-all",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-all",
+      "radius": 4.0,
+      "rect": [
+        96.0,
+        72.3,
+        164.0,
+        28.0
+      ],
+      "role": "option",
+      "selected": true
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-all/#0",
+      "rect": [
+        104.0,
+        78.8,
+        50.5,
+        15.0
+      ],
+      "role": "text",
+      "text": "All notes"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-all/#1",
+      "rect": [
+        158.5,
+        86.3,
+        70.6,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#ffffff14",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-all/#2",
+      "radius": 999.0,
+      "rect": [
+        233.1,
+        79.4,
+        18.9,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-all/#2/#0",
+      "rect": [
+        239.1,
+        79.4,
+        6.9,
+        13.8
+      ],
+      "role": "text",
+      "text": "3"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "nav-nb:graphs",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-nb:graphs",
+      "radius": 4.0,
+      "rect": [
+        96.0,
+        104.3,
+        164.0,
+        28.0
+      ],
+      "role": "option"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-nb:graphs/#0",
+      "rect": [
+        104.0,
+        110.8,
+        105.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "Notebook · graphs"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-nb:graphs/#1",
+      "rect": [
+        213.0,
+        118.3,
+        18.5,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#ffffff14",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-nb:graphs/#2",
+      "radius": 999.0,
+      "rect": [
+        235.4,
+        111.4,
+        16.6,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-nb:graphs/#2/#0",
+      "rect": [
+        241.4,
+        111.4,
+        4.6,
+        13.8
+      ],
+      "role": "text",
+      "text": "1"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "nav-search",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-search",
+      "radius": 4.0,
+      "rect": [
+        96.0,
+        136.3,
+        164.0,
+        28.0
+      ],
+      "role": "option"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-search/#0",
+      "rect": [
+        104.0,
+        142.8,
+        120.9,
+        15.0
+      ],
+      "role": "text",
+      "text": "Search · no such research needle"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-search/#1",
+      "rect": [
+        228.9,
+        150.3,
+        0.0,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#ffffff14",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-search/#2",
+      "radius": 999.0,
+      "rect": [
+        232.9,
+        143.4,
+        19.1,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-search/#2/#0",
+      "rect": [
+        238.9,
+        143.4,
+        7.1,
+        13.8
+      ],
+      "role": "text",
+      "text": "0"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "nav-filter",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-filter",
+      "radius": 4.0,
+      "rect": [
+        96.0,
+        168.3,
+        164.0,
+        28.0
+      ],
+      "role": "option"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-filter/#0",
+      "rect": [
+        104.0,
+        174.8,
+        59.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "Filter · any"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-filter/#1",
+      "rect": [
+        167.0,
+        182.3,
+        62.1,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#ffffff14",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-filter/#2",
+      "radius": 999.0,
+      "rect": [
+        233.1,
+        175.4,
+        18.9,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-filter/#2/#0",
+      "rect": [
+        239.1,
+        175.4,
+        6.9,
+        13.8
+      ],
+      "role": "text",
+      "text": "3"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "list-pane",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane",
+      "rect": [
+        268.0,
+        0.0,
+        320.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "list-viewport",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport",
+      "rect": [
+        268.0,
+        0.0,
+        320.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "row-note-0002",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0002",
+      "rect": [
+        268.0,
+        8.0,
+        320.0,
+        34.0
+      ],
+      "role": "listitem"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0002/#0",
+      "rect": [
+        276.0,
+        9.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0002/#0/#0",
+      "rect": [
+        276.0,
+        9.6,
+        304.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "Backlinks resolve at read time"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0002/#0/#1",
+      "rect": [
+        276.0,
+        26.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0002/#0/#1/#0",
+      "rect": [
+        276.0,
+        26.6,
+        247.4,
+        13.8
+      ],
+      "role": "text",
+      "text": "idea · Backlinks resolve at read time"
+    },
+    {
+      "color": "#e6e9efff",
+      "fill": "#e6e9ef26",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0002/#0/#1/#1",
+      "radius": 999.0,
+      "rect": [
+        531.4,
+        26.6,
+        48.6,
+        13.8
+      ],
+      "role": "text",
+      "text": "graphs"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "row-note-0004",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0004",
+      "rect": [
+        268.0,
+        42.0,
+        320.0,
+        34.0
+      ],
+      "role": "listitem"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0004/#0",
+      "rect": [
+        276.0,
+        43.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0004/#0/#0",
+      "rect": [
+        276.0,
+        43.6,
+        304.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "Provenance never goes in frontmatter"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0004/#0/#1",
+      "rect": [
+        276.0,
+        60.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0004/#0/#1/#0",
+      "rect": [
+        276.0,
+        60.6,
+        255.3,
+        13.8
+      ],
+      "role": "text",
+      "text": "selection · Provenance never goes in frontmatter"
+    },
+    {
+      "color": "#e6e9efff",
+      "fill": "#e6e9ef26",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0004/#0/#1/#1",
+      "radius": 999.0,
+      "rect": [
+        539.3,
+        60.6,
+        40.7,
+        13.8
+      ],
+      "role": "text",
+      "text": "inbox"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "row-note-0001",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0001",
+      "rect": [
+        268.0,
+        76.0,
+        320.0,
+        34.0
+      ],
+      "role": "listitem",
+      "selected": true
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0001/#0",
+      "rect": [
+        276.0,
+        77.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0001/#0/#0",
+      "rect": [
+        276.0,
+        77.6,
+        304.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "Field notes: graph-first research"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0001/#0/#1",
+      "rect": [
+        276.0,
+        94.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0001/#0/#1/#0",
+      "rect": [
+        276.0,
+        94.6,
+        255.3,
+        13.8
+      ],
+      "role": "text",
+      "text": "url · Parents shape the nav forest."
+    },
+    {
+      "color": "#e6e9efff",
+      "fill": "#e6e9ef26",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-note-0001/#0/#1/#1",
+      "radius": 999.0,
+      "rect": [
+        539.3,
+        94.6,
+        40.7,
+        13.8
+      ],
+      "role": "text",
+      "text": "inbox"
+    },
+    {
+      "fill": "#14171dff",
+      "key": "reading",
+      "opacity": 1.0,
+      "path": "shell/body/reading",
+      "rect": [
+        588.0,
+        0.0,
+        432.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "reading-scroll",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll",
+      "rect": [
+        588.0,
+        0.0,
+        432.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#14171dff",
+      "key": "reading-head",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-head",
+      "rect": [
+        588.0,
+        0.0,
+        432.0,
+        44.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "reading-title",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-head/reading-title",
+      "rect": [
+        604.0,
+        16.0,
+        400.0,
+        20.0
+      ],
+      "role": "text",
+      "text": "Field notes: graph-first research"
+    },
+    {
+      "key": "reading-body",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body",
+      "rect": [
+        588.0,
+        44.0,
+        432.0,
+        241.3
+      ],
+      "role": "group"
+    },
+    {
+      "key": "line-0",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-0",
+      "rect": [
+        604.0,
+        44.0,
+        400.0,
+        45.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-0/#0",
+      "rect": [
+        604.0,
+        44.0,
+        96.0,
+        45.0
+      ],
+      "role": "text",
+      "text": "render"
+    },
+    {
+      "color": "#3dff9aff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-0/#1",
+      "rect": [
+        708.0,
+        44.0,
+        296.0,
+        45.0
+      ],
+      "role": "text",
+      "text": "Oliver markdown · authoritative HTML; shown as markup because Capture Vector has no HTML renderer"
+    },
+    {
+      "key": "line-1",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-1",
+      "rect": [
+        604.0,
+        95.0,
+        400.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-1/#0",
+      "rect": [
+        604.0,
+        95.0,
+        400.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "<h1>Graph-first research</h1>"
+    },
+    {
+      "key": "line-2",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-2",
+      "rect": [
+        604.0,
+        114.8,
+        400.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-2/#0",
+      "rect": [
+        604.0,
+        114.8,
+        400.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "<p>Captured while reading [[guides/getting-started]]: the parent key shapes"
+    },
+    {
+      "key": "line-3",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-3",
+      "rect": [
+        604.0,
+        134.5,
+        400.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-3/#0",
+      "rect": [
+        604.0,
+        134.5,
+        400.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "the nav forest, so a promoted note needs a real parent.</p>"
+    },
+    {
+      "key": "line-4",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-4",
+      "rect": [
+        604.0,
+        154.3,
+        400.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-4/#0",
+      "rect": [
+        604.0,
+        154.3,
+        400.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "<ul>"
+    },
+    {
+      "key": "line-5",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-5",
+      "rect": [
+        604.0,
+        174.0,
+        400.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-5/#0",
+      "rect": [
+        604.0,
+        174.0,
+        400.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "<li>notes stay in <code>.cv/</code></li>"
+    },
+    {
+      "key": "line-6",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-6",
+      "rect": [
+        604.0,
+        193.8,
+        400.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-6/#0",
+      "rect": [
+        604.0,
+        193.8,
+        400.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "<li>pages stay in <code>content/</code></li>"
+    },
+    {
+      "key": "line-7",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-7",
+      "rect": [
+        604.0,
+        213.5,
+        400.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-7/#0",
+      "rect": [
+        604.0,
+        213.5,
+        400.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "</ul>"
+    },
+    {
+      "key": "line-8",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-8",
+      "rect": [
+        604.0,
+        233.3,
+        400.0,
+        15.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-8/#0",
+      "rect": [
+        604.0,
+        233.3,
+        96.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "capture"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-8/#1",
+      "rect": [
+        708.0,
+        233.3,
+        296.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "url · Graphs"
+    },
+    {
+      "key": "line-9",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-9",
+      "rect": [
+        604.0,
+        254.3,
+        400.0,
+        15.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-9/#0",
+      "rect": [
+        604.0,
+        254.3,
+        96.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "backlink"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/reading/reading-scroll/reading-body/line-9/#1",
+      "rect": [
+        708.0,
+        254.3,
+        296.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "Backlinks resolve at read time"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "inspector",
+      "label": "Inspector",
+      "opacity": 1.0,
+      "path": "shell/body/inspector",
+      "rect": [
+        1020.0,
+        0.0,
+        260.0,
+        778.0
+      ],
+      "role": "complementary"
+    },
+    {
+      "key": "inspector-scroll",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll",
+      "rect": [
+        1020.0,
+        0.0,
+        260.0,
+        778.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "inspector-head",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-head",
+      "rect": [
+        1020.0,
+        0.0,
+        260.0,
+        32.3
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-head/#0",
+      "rect": [
+        1028.0,
+        8.0,
+        244.0,
+        16.3
+      ],
+      "role": "text",
+      "text": "Inspector"
+    },
+    {
+      "key": "inspector-body",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body",
+      "rect": [
+        1020.0,
+        32.3,
+        260.0,
+        211.8
+      ],
+      "role": "group"
+    },
+    {
+      "key": "field-id",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-id",
+      "rect": [
+        1028.0,
+        40.3,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-id/#0",
+      "rect": [
+        1028.0,
+        40.3,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "id"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-id/#1",
+      "rect": [
+        1108.0,
+        40.3,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "note-0001"
+    },
+    {
+      "key": "field-triage",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-triage",
+      "rect": [
+        1028.0,
+        58.0,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-triage/#0",
+      "rect": [
+        1028.0,
+        58.0,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "triage"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-triage/#1",
+      "rect": [
+        1108.0,
+        58.0,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "inbox"
+    },
+    {
+      "key": "field-format",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format",
+      "rect": [
+        1028.0,
+        75.8,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format/#0",
+      "rect": [
+        1028.0,
+        75.8,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "format"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format/#1",
+      "rect": [
+        1108.0,
+        75.8,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "markdown"
+    },
+    {
+      "key": "field-tags",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tags",
+      "rect": [
+        1028.0,
+        93.5,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tags/#0",
+      "rect": [
+        1028.0,
+        93.5,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "tags"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-tags/#1",
+      "rect": [
+        1108.0,
+        93.5,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "research"
+    },
+    {
+      "key": "field-captures",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-captures",
+      "rect": [
+        1028.0,
+        111.3,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-captures/#0",
+      "rect": [
+        1028.0,
+        111.3,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "captures"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-captures/#1",
+      "rect": [
+        1108.0,
+        111.3,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "1"
+    },
+    {
+      "key": "field-links",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-links",
+      "rect": [
+        1028.0,
+        129.0,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-links/#0",
+      "rect": [
+        1028.0,
+        129.0,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "links"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-links/#1",
+      "rect": [
+        1108.0,
+        129.0,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "0"
+    },
+    {
+      "key": "field-backlinks",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-backlinks",
+      "rect": [
+        1028.0,
+        146.8,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-backlinks/#0",
+      "rect": [
+        1028.0,
+        146.8,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "backlinks"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-backlinks/#1",
+      "rect": [
+        1108.0,
+        146.8,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "1"
+    },
+    {
+      "key": "field-promotion",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-promotion",
+      "rect": [
+        1028.0,
+        164.5,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-promotion/#0",
+      "rect": [
+        1028.0,
+        164.5,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "promotion"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-promotion/#1",
+      "rect": [
+        1108.0,
+        164.5,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "not promoted"
+    },
+    {
+      "key": "field-source",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source",
+      "rect": [
+        1028.0,
+        182.3,
+        244.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "field-source-head",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head",
+      "rect": [
+        1028.0,
+        182.3,
+        244.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head/#0",
+      "rect": [
+        1028.0,
+        183.4,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "source"
+    },
+    {
+      "color": "#00d1ffff",
+      "help": "https://example.org/graphs",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head/#1",
+      "rect": [
+        1108.0,
+        183.4,
+        138.0,
+        13.8
+      ],
+      "role": "link",
+      "text": "https://example.org/graphs"
+    },
+    {
+      "help": "Show the full source value",
+      "key": "field-source-expand",
+      "label": "Show the full source value",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head/field-source-expand",
+      "radius": 4.0,
+      "rect": [
+        1254.0,
+        182.3,
+        18.0,
+        16.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-source/field-source-head/field-source-expand/#0",
+      "rect": [
+        1258.0,
+        185.3,
+        10.0,
+        10.0
+      ],
+      "role": "icon"
+    },
+    {
+      "key": "field-search",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-search",
+      "rect": [
+        1028.0,
+        202.3,
+        244.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "field-search-head",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-search/field-search-head",
+      "rect": [
+        1028.0,
+        202.3,
+        244.0,
+        16.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-search/field-search-head/#0",
+      "rect": [
+        1028.0,
+        203.4,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "search"
+    },
+    {
+      "color": "#e6e9efff",
+      "help": "“no such research needle” · in-memory fallback",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-search/field-search-head/#1",
+      "rect": [
+        1108.0,
+        203.4,
+        138.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "“no such research needle” · in-memory fallback"
+    },
+    {
+      "help": "Show the full search value",
+      "key": "field-search-expand",
+      "label": "Show the full search value",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-search/field-search-head/field-search-expand",
+      "radius": 4.0,
+      "rect": [
+        1254.0,
+        202.3,
+        18.0,
+        16.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-search/field-search-head/field-search-expand/#0",
+      "rect": [
+        1258.0,
+        205.3,
+        10.0,
+        10.0
+      ],
+      "role": "icon"
+    },
+    {
+      "key": "field-store",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-store",
+      "rect": [
+        1028.0,
+        222.3,
+        244.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-store/#0",
+      "rect": [
+        1028.0,
+        222.3,
+        72.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "store"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/field-store/#1",
+      "rect": [
+        1108.0,
+        222.3,
+        164.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "scene writer"
+    },
+    {
+      "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "nav-grip",
+      "label": "navigation pane",
+      "opacity": 1.0,
+      "path": "shell/body/nav-grip",
+      "rect": [
+        264.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize list pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "list-grip",
+      "label": "list pane",
+      "opacity": 1.0,
+      "path": "shell/body/list-grip",
+      "rect": [
+        584.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "help": "Drag to resize inspector pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
+      "key": "inspector-grip",
+      "label": "inspector pane",
+      "opacity": 1.0,
+      "path": "shell/body/inspector-grip",
+      "rect": [
+        1016.5,
+        0.0,
+        7.0,
+        778.0
+      ],
+      "role": "separator"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "status",
+      "opacity": 1.0,
+      "path": "shell/status",
+      "rect": [
+        0.0,
+        778.0,
+        1280.0,
+        22.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#1a1e26ff",
+      "help": "Open Doctor: engine, watch and .cv/ health",
+      "key": "status-0",
+      "opacity": 1.0,
+      "path": "shell/status/status-0",
+      "radius": 999.0,
+      "rect": [
+        8.0,
+        780.0,
+        109.6,
+        18.0
+      ],
+      "role": "button"
+    },
+    {
+      "fill": "#3dff9aff",
+      "key": "status-dot",
+      "opacity": 1.0,
+      "path": "shell/status/status-0/status-dot",
+      "radius": 999.0,
+      "rect": [
+        16.0,
+        786.0,
+        6.0,
+        6.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "shell/status/status-0/#1",
+      "rect": [
+        28.0,
+        782.1,
+        81.6,
+        13.8
+      ],
+      "role": "text",
+      "text": "boris/2026.12.0"
+    },
+    {
+      "key": "status-1",
+      "label": "3 events",
+      "opacity": 1.0,
+      "path": "shell/status/status-1",
+      "rect": [
+        126.3,
+        780.5,
+        51.4,
+        17.0
+      ],
+      "role": "text",
+      "text": "3 events"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "status-1.18",
+      "opacity": 1.0,
+      "path": "shell/status/status-1/status-1.18",
+      "rect": [
+        129.6,
+        782.1,
+        6.9,
+        13.8
+      ],
+      "role": "text",
+      "text": "3"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "status-1.2",
+      "opacity": 1.0,
+      "path": "shell/status/status-1/status-1.2",
+      "rect": [
+        136.5,
+        782.1,
+        2.9,
+        13.8
+      ],
+      "role": "text",
+      "text": " "
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "status-1.3",
+      "opacity": 1.0,
+      "path": "shell/status/status-1/status-1.3",
+      "rect": [
+        139.5,
+        782.1,
+        6.3,
+        13.8
+      ],
+      "role": "text",
+      "text": "e"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "status-1.4",
+      "opacity": 1.0,
+      "path": "shell/status/status-1/status-1.4",
+      "rect": [
+        145.7,
+        782.1,
+        6.1,
+        13.8
+      ],
+      "role": "text",
+      "text": "v"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "status-1.5",
+      "opacity": 1.0,
+      "path": "shell/status/status-1/status-1.5",
+      "rect": [
+        151.8,
+        782.1,
+        6.5,
+        13.8
+      ],
+      "role": "text",
+      "text": "e"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "status-1.6",
+      "opacity": 1.0,
+      "path": "shell/status/status-1/status-1.6",
+      "rect": [
+        158.3,
+        782.1,
+        6.6,
+        13.8
+      ],
+      "role": "text",
+      "text": "n"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "status-1.7",
+      "opacity": 1.0,
+      "path": "shell/status/status-1/status-1.7",
+      "rect": [
+        164.9,
+        782.1,
+        3.7,
+        13.8
+      ],
+      "role": "text",
+      "text": "t"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "status-1.8",
+      "opacity": 1.0,
+      "path": "shell/status/status-1/status-1.8",
+      "rect": [
+        168.6,
+        782.1,
+        5.9,
+        13.8
+      ],
+      "role": "text",
+      "text": "s"
+    },
+    {
+      "fill": "#1a1e26ff",
+      "key": "status-2",
+      "opacity": 1.0,
+      "path": "shell/status/status-2",
+      "radius": 2.0,
+      "rect": [
+        186.5,
+        782.1,
+        52.1,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/status/status-2/#0",
+      "rect": [
+        192.5,
+        782.1,
+        40.1,
+        13.8
+      ],
+      "role": "text",
+      "text": "epoch 1"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/status/#3",
+      "rect": [
+        250.6,
+        789.0,
+        846.2,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/status/#4",
+      "rect": [
+        1108.8,
+        782.1,
+        99.2,
+        13.8
+      ],
+      "role": "text",
+      "text": "mod+K commands"
+    },
+    {
+      "help": "Switch to light theme",
+      "key": "status-3",
+      "label": "Switch to light theme",
+      "opacity": 1.0,
+      "path": "shell/status/status-3",
+      "radius": 4.0,
+      "rect": [
+        1220.0,
+        779.0,
+        20.0,
+        20.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "icon",
+      "opacity": 1.0,
+      "path": "shell/status/status-3/icon",
+      "rect": [
+        1222.0,
+        781.0,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "help": "Motion on — reduce motion",
+      "key": "status-4",
+      "label": "Motion on — reduce motion",
+      "opacity": 1.0,
+      "path": "shell/status/status-4",
+      "radius": 4.0,
+      "rect": [
+        1252.0,
+        779.0,
+        20.0,
+        20.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "icon",
+      "opacity": 1.0,
+      "path": "shell/status/status-4/icon",
+      "rect": [
+        1254.0,
+        781.0,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "key": "toast-region",
+      "label": "Notifications",
+      "opacity": 1.0,
+      "path": "shell/toast-region",
+      "rect": [
+        928.0,
+        644.0,
+        320.0,
+        88.0
+      ],
+      "role": "region"
+    },
+    {
+      "fill": "#1a1e26ff",
+      "key": "status-msg",
+      "label": "search “no such research needle”: 0 result(s) via in-memory fallback",
+      "opacity": 1.0,
+      "path": "shell/toast-region/status-msg",
+      "radius": 8.0,
+      "rect": [
+        928.0,
+        644.0,
+        320.0,
+        88.0
+      ],
+      "role": "status",
+      "shadows": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          "#262b35ff",
+          false
+        ],
+        [
+          0.0,
+          4.0,
+          12.0,
+          0.0,
+          "#00000080",
+          false
+        ]
+      ]
+    },
+    {
+      "key": "top",
+      "opacity": 1.0,
+      "path": "shell/toast-region/status-msg/top",
+      "rect": [
+        940.0,
+        656.0,
+        296.0,
+        64.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "content",
+      "opacity": 1.0,
+      "path": "shell/toast-region/status-msg/top/content",
+      "rect": [
+        940.0,
+        656.0,
+        264.0,
+        64.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "title",
+      "opacity": 1.0,
+      "path": "shell/toast-region/status-msg/top/content/title",
+      "rect": [
+        940.0,
+        656.0,
+        264.0,
+        20.0
+      ],
+      "role": "text",
+      "text": "Status"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "description",
+      "opacity": 1.0,
+      "path": "shell/toast-region/status-msg/top/content/description",
+      "rect": [
+        940.0,
+        680.0,
+        264.0,
+        40.0
+      ],
+      "role": "text",
+      "text": "search “no such research needle”: 0 result(s) via in-memory fallback"
+    },
+    {
+      "key": "close",
+      "label": "Close",
+      "opacity": 1.0,
+      "path": "shell/toast-region/status-msg/top/close",
+      "radius": 4.0,
+      "rect": [
+        1216.0,
+        656.0,
+        20.0,
+        20.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/toast-region/status-msg/top/close/#0",
+      "rect": [
+        1218.0,
+        658.0,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    }
+  ],
+  "schema": 2
+}

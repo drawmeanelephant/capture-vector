@@ -12,6 +12,7 @@ pub mod graph;
 pub mod lab;
 pub mod profile;
 pub mod proof;
+pub mod publication_plan;
 pub mod source_audit;
 pub mod watch;
 

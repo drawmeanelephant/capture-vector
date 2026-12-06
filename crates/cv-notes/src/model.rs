@@ -26,6 +26,27 @@ impl Format {
     }
 }
 
+/// Whether a file/image capture merely names the original local path or owns
+/// a copy written beneath `.cv/research/attachments/`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CaptureStorage {
+    /// The capture is only a reference to the user-supplied local path.
+    #[default]
+    Reference,
+    /// The capture owns a byte copy confined to the research sidecar.
+    ConfinedCopy,
+}
+
+impl CaptureStorage {
+    pub fn disclosure(self) -> &'static str {
+        match self {
+            Self::Reference => "reference: the original path is recorded; nothing is copied",
+            Self::ConfinedCopy => "confined copy: bytes were copied into .cv/research/attachments/",
+        }
+    }
+}
+
 /// What was captured. Paths and URIs are payload, never identity.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
@@ -42,9 +63,17 @@ pub enum Capture {
     },
     File {
         path: String,
+        #[serde(default)]
+        storage: CaptureStorage,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        original_path: Option<String>,
     },
     Image {
         path: String,
+        #[serde(default)]
+        storage: CaptureStorage,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        original_path: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         alt: Option<String>,
     },
@@ -68,8 +97,8 @@ impl Capture {
         match self {
             Capture::Selection { text, .. } | Capture::Idea { text } => first_line(text),
             Capture::Url { url, title } => title.clone().unwrap_or_else(|| url.clone()),
-            Capture::File { path } => path.clone(),
-            Capture::Image { path, alt } => alt.clone().unwrap_or_else(|| path.clone()),
+            Capture::File { path, .. } => path.clone(),
+            Capture::Image { path, alt, .. } => alt.clone().unwrap_or_else(|| path.clone()),
         }
     }
 
@@ -78,8 +107,24 @@ impl Capture {
         match self {
             Capture::Selection { source, .. } => source.clone(),
             Capture::Url { url, .. } => Some(url.clone()),
-            Capture::File { path } | Capture::Image { path, .. } => Some(path.clone()),
+            Capture::File {
+                original_path,
+                path,
+                ..
+            }
+            | Capture::Image {
+                original_path,
+                path,
+                ..
+            } => Some(original_path.clone().unwrap_or_else(|| path.clone())),
             Capture::Idea { .. } => None,
+        }
+    }
+
+    pub fn storage(&self) -> Option<CaptureStorage> {
+        match self {
+            Capture::File { storage, .. } | Capture::Image { storage, .. } => Some(*storage),
+            _ => None,
         }
     }
 }
