@@ -603,8 +603,8 @@ impl Engine for ProcessEngine {
 
     fn sign_nostr(
         &self,
-        plan: &Path,
-        out: &Path,
+        plan: &str,
+        out: &str,
         key: &[u8],
         cancel: &cv_core::engine::CancelToken,
     ) -> cv_core::Result<CoreNostrSignOutput> {
@@ -614,21 +614,22 @@ impl Engine for ProcessEngine {
                 Ok(crate::secrets::SecretKey::new(self.0.to_vec()))
             }
         }
-        if plan.is_absolute() {
-            return Err(EngineError::Refused("sign plan must be workspace-relative".into()).into());
-        }
-        let plan_text = plan.to_string_lossy().into_owned();
-        let rel_plan = cv_store::paths::portable_relative(&plan_text).map_err(|e| {
+        let rel_plan = cv_store::paths::portable_relative(plan).map_err(|e| {
             cv_core::Error::Engine(format!("sign plan is not a confined workspace path: {e}"))
         })?;
-        if !rel_plan.starts_with(Path::new(".cv/publish")) {
+        let rel_out = cv_store::paths::portable_relative(out).map_err(|e| {
+            cv_core::Error::Engine(format!("sign output is not a confined workspace path: {e}"))
+        })?;
+        if !rel_plan.starts_with(Path::new(".cv/publish"))
+            || !rel_out.starts_with(Path::new(".cv/publish"))
+        {
             return Err(EngineError::Refused(
-                "sign plan is outside the owned publish artifact lane".into(),
+                "sign artifacts are outside the owned publish artifact lane".into(),
             )
             .into());
         }
         let signed =
-            ProcessEngine::sign_nostr(self, rel_plan, Some(out), &InlineSecret(key), cancel)?;
+            ProcessEngine::sign_nostr(self, rel_plan, Some(rel_out), &InlineSecret(key), cancel)?;
         let exit = signed
             .outcome
             .class()

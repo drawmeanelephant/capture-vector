@@ -368,8 +368,8 @@ impl<E: Engine + Sync> EngineScheduler<E> {
     /// stdin-secret implementation; the scheduler never stores it.
     pub fn sign_nostr(
         &self,
-        plan: &Path,
-        out: &Path,
+        plan: &str,
+        out: &str,
         key: &[u8],
         cancel: &CancelToken,
     ) -> cv_core::Result<NostrSignOutput> {

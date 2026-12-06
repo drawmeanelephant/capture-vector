@@ -497,8 +497,8 @@ impl DeliveryAdapter for NostrArtifactChain {
         let signed = d
             .engine
             .sign_nostr(
-                Path::new(&plan_rel),
-                Path::new(&bundle_rel),
+                &plan_rel,
+                &bundle_rel,
                 &key,
                 &cv_core::engine::CancelToken::new(),
             )

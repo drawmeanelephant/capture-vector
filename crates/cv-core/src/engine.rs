@@ -5,7 +5,6 @@
 use crate::events::{Envelope, EventId};
 use crate::sys::{Hash, Timestamp};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -350,8 +349,8 @@ pub trait Engine: Send {
 
     fn sign_nostr(
         &self,
-        plan: &Path,
-        out: &Path,
+        plan: &str,
+        out: &str,
         key: &[u8],
         cancel: &CancelToken,
     ) -> crate::Result<NostrSignOutput> {

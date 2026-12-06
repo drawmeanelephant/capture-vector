@@ -380,8 +380,8 @@ impl Engine for FakeEngine {
 
     fn sign_nostr(
         &self,
-        _plan: &Path,
-        out: &Path,
+        _plan: &str,
+        out: &str,
         key: &[u8],
         _: &CancelToken,
     ) -> cv_core::Result<NostrSignOutput> {

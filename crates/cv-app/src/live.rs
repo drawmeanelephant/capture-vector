@@ -389,8 +389,8 @@ impl Engine for SlotEngine {
 
     fn sign_nostr(
         &self,
-        plan: &std::path::Path,
-        out: &std::path::Path,
+        plan: &str,
+        out: &str,
         key: &[u8],
         cancel: &cv_core::engine::CancelToken,
     ) -> cv_core::Result<cv_core::engine::NostrSignOutput> {
