@@ -80,6 +80,10 @@ impl<T: SnapshotLoadPort> SnapshotLoadPort for Shared<T> {
     fn load(&mut self, snap: &super::ProjectSnapshot) -> bool {
         self.0.borrow_mut().load(snap)
     }
+
+    fn take_owed(&mut self) -> Vec<crate::command::Intent> {
+        self.0.borrow_mut().take_owed()
+    }
 }
 
 impl<T: ActivationPort> ActivationPort for Shared<T> {

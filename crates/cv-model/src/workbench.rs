@@ -461,13 +461,18 @@ impl Workbench {
     pub fn load_snapshot(&mut self, snap: &ProjectSnapshot) -> bool {
         self.app.snapshot_epoch = snap.epoch;
         let mut changed = self.app.graph.update(snap.ir_graph.clone()).changed;
+        let mut owed = Vec::new();
         for entry in self.registry.entries_mut() {
             if let Some(port) = entry.snapshot_load() {
                 changed |= port.load(snap);
+                owed.extend(port.take_owed());
             }
         }
         self.bump_list_revision();
         self.reclamp_rows();
+        for it in owed {
+            self.apply(it);
+        }
         changed
     }
 

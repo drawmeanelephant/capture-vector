@@ -258,6 +258,23 @@ impl Workbench {
             })
     }
 
+    /// Activate a palette hit. Disabled rows never run their own verb; when
+    /// the model knows a real next step, activation takes that step instead.
+    pub fn activate_palette_command(&mut self, c: &CommandSpec) {
+        self.palette.close();
+        if let Some(why) = &c.disabled {
+            if let Some(action) = &c.disabled_action {
+                let command = action.command.clone();
+                self.run_command(&command);
+            } else {
+                self.outcome_status(format!("{} is unavailable: {why}", c.title));
+            }
+        } else {
+            let id = c.id.clone();
+            self.run_command(&id);
+        }
+    }
+
     fn palette_key(&mut self, k: &KeyPress) -> bool {
         let cmds = self.commands();
         match &k.key {
@@ -276,13 +293,10 @@ impl Workbench {
                 .move_cursor(-1, self.palette.matches(&cmds).len()),
             KeyInput::Enter => {
                 let selected = self.palette.selected(&cmds).cloned();
-                self.palette.close();
                 if let Some(c) = selected {
-                    if let Some(why) = c.disabled {
-                        self.outcome_status(format!("{} is unavailable: {why}", c.title));
-                    } else {
-                        self.run_command(&c.id);
-                    }
+                    self.activate_palette_command(&c);
+                } else {
+                    self.palette.close();
                 }
             }
             _ => return false,

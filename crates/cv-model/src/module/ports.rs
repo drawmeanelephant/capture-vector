@@ -36,6 +36,10 @@ pub trait EventIngestPort {
 pub trait SnapshotLoadPort {
     /// Resync from a project snapshot. Returns whether state changed.
     fn load(&mut self, snap: &ProjectSnapshot) -> bool;
+
+    fn take_owed(&mut self) -> Vec<Intent> {
+        Vec::new()
+    }
 }
 
 /// A hook for lanes backed by refreshable composition-root evidence.

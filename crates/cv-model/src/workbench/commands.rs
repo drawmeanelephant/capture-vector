@@ -1,5 +1,5 @@
 use super::{ShellRequest, Workbench};
-use crate::command::{CommandSpec, Intent};
+use crate::command::{CommandAction, CommandSpec, Intent};
 use crate::modules::activity;
 use crate::new_workspace;
 use crate::theme::Mode;
@@ -27,7 +27,13 @@ impl Workbench {
             CommandSpec::new("shell.doctor", "Open Doctor"),
             CommandSpec::new(new_workspace::NEW, "New workspace…")
                 .chord("mod+shift+n")
-                .disabled(self.archetypes.as_ref().err().cloned()),
+                .disabled(self.archetypes.as_ref().err().cloned())
+                .disabled_action(
+                    self.archetypes
+                        .as_ref()
+                        .err()
+                        .map(|_| CommandAction::new("Open Doctor", "shell.doctor")),
+                ),
         ];
         // Offered only while the banner it backs is up; a live watch
         // needs no restart and the palette stays honest.
@@ -52,7 +58,13 @@ impl Workbench {
         if self.empty_workspace_recovery_available() {
             out.push(
                 CommandSpec::new(new_workspace::NEW_HERE, "New workspace in this folder…")
-                    .disabled(self.archetypes.as_ref().err().cloned()),
+                    .disabled(self.archetypes.as_ref().err().cloned())
+                    .disabled_action(
+                        self.archetypes
+                            .as_ref()
+                            .err()
+                            .map(|_| CommandAction::new("Open Doctor", "shell.doctor")),
+                    ),
             );
         }
         for (i, p) in self.session.recent.iter().enumerate() {
@@ -83,6 +95,8 @@ impl Workbench {
             out.push(c);
             out.extend(lane_commands);
         }
+        let active = self.registry.get(self.active).map(|m| m.spec().id);
+        out.sort_by_key(|c| blank_command_key(c, active));
         out
     }
 
@@ -220,4 +234,83 @@ impl Workbench {
     pub fn take_index_rebuild_request(&mut self) -> bool {
         std::mem::take(&mut self.session.index_rebuild_requested)
     }
+}
+
+/// The module a command belongs to for palette inventory purposes. The
+/// navigation verb for a lane is affine with that lane even though its
+/// namespace is `shell`.
+fn command_module(id: &str) -> &str {
+    id.strip_prefix("shell.goto.")
+        .unwrap_or_else(|| id.split('.').next().unwrap_or(id))
+}
+
+/// Lifecycle rank inside a relevance tier: primary create/run/publish
+/// verbs first, ordinary verbs next, maintenance after them, and
+/// cancellation/destructive inventory last. Ids are the stable command
+/// contract, so this classification is centralized rather than a drawing
+/// trick in the widget.
+fn lifecycle_rank(id: &str) -> u8 {
+    let mut parts = id
+        .split('.')
+        .skip(1)
+        .flat_map(|part| part.split(['_', '-']));
+    let mut primary = false;
+    let mut maintenance = false;
+    let mut cancellation = false;
+    for part in parts.by_ref() {
+        primary |= matches!(
+            part,
+            "new"
+                | "capture"
+                | "run"
+                | "preflight"
+                | "approve"
+                | "dispatch"
+                | "adopt"
+                | "build"
+                | "validate"
+                | "check"
+                | "create"
+                | "promote"
+                | "file"
+                | "open"
+        );
+        maintenance |= matches!(
+            part,
+            "refresh"
+                | "reload"
+                | "restart"
+                | "rebuild"
+                | "clear"
+                | "snooze"
+                | "wontfix"
+                | "reconcile"
+                | "defer"
+                | "reopen"
+                | "review"
+                | "fix"
+        );
+        cancellation |= matches!(
+            part,
+            "cancel" | "delete" | "discard" | "close" | "dismiss" | "archive"
+        );
+    }
+    if cancellation {
+        3
+    } else if maintenance {
+        2
+    } else if primary {
+        0
+    } else {
+        1
+    }
+}
+
+/// Blank-query inventory order: the active module leads, availability is
+/// next so actionable commands in that module lead its disabled inventory,
+/// then lifecycle rank and id make the order deterministic.
+fn blank_command_key(c: &CommandSpec, active: Option<&str>) -> (u8, u8, u8, String) {
+    let disabled = u8::from(c.disabled.is_some());
+    let inactive = u8::from(active.is_some_and(|active| command_module(&c.id) != active));
+    (inactive, disabled, lifecycle_rank(&c.id), c.id.clone())
 }

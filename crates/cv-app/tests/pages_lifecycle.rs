@@ -9,7 +9,7 @@ use cv_core::id::{AccountId, StableId};
 use cv_core::sys::{FixedClock, Timestamp};
 use cv_engine::locate::Locator;
 use cv_model::dialog::{DialogKind, Input};
-use cv_model::workbench::Workbench;
+use cv_model::workbench::{ShellRequest, Workbench};
 use cv_notes::{Capture, Target};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -293,6 +293,27 @@ fn new_page_form_writes_source_and_reports_activity() {
         wb.chrome.status
     );
     assert!(activity_has(&wb, "Page created"));
+    assert_eq!(
+        wb.registry.get(wb.active).map(|m| m.spec().id),
+        Some("pages")
+    );
+    assert_eq!(wb.selected_key(), Some("guides/lifecycle.md"));
+    let edit_request = ShellRequest::EditWorkspacePath("content/guides/lifecycle.md".into());
+    let at = wb
+        .requests
+        .iter()
+        .position(|r| *r == edit_request)
+        .expect("creation requests the new page's editor");
+    let ShellRequest::EditWorkspacePath(path) = wb.requests.remove(at) else {
+        unreachable!("matched above")
+    };
+    (cv_app::launch().edit_workspace)(&mut wb, &path);
+    let companion = wb
+        .windows
+        .companions
+        .last()
+        .expect("the new page opens in an editor companion");
+    assert_eq!(companion.key, "content/guides/lifecycle.md");
 
     wb.run_command("pages.new");
     set_text(&mut wb, 0, "Conflict");

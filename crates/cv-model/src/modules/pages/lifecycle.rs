@@ -196,10 +196,14 @@ fn create(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
                 ..Default::default()
             });
             changed(m);
-            m.outcome(PagesEvent::Created {
+            m.pending_reveal = Some((id.clone(), path.into()));
+            let mut out: Vec<Intent> = m.reveal_intent(&id, path).into_iter().collect();
+            out.push(Intent::EditWorkspacePath(m.workspace_path(path)));
+            out.extend(m.outcome(PagesEvent::Created {
                 page: StableId(id),
                 path: path.into(),
-            })
+            }));
+            out
         }
         Ok(WriteOutcome::StaleBase { .. }) => retry_on(
             new_form(m, Some(a), None),
@@ -418,6 +422,12 @@ fn delete(m: &mut PagesModule, a: &DialogAnswer) -> Vec<Intent> {
     };
     match m.port.remove(&m.workspace_path(&path), base) {
         Ok(RemoveOutcome::Removed) => {
+            if m.pending_reveal
+                .as_ref()
+                .is_some_and(|(pending, _)| pending == &id)
+            {
+                m.pending_reveal = None;
+            }
             m.remove_page(&path);
             changed(m);
             m.outcome(PagesEvent::Deleted {

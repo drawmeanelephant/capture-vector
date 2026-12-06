@@ -7,7 +7,7 @@
 //! progress dialog; short ones report on the status line. Off the rail:
 //! an impact result opens here as a reading view.
 
-use crate::command::{CommandSpec, Intent};
+use crate::command::{CommandAction, CommandSpec, Intent};
 use crate::dialog::{DialogAnswer, DialogKind, DialogSpec, Progress};
 use crate::module::{
     CommandPort, DialogPort, EventIngestPort, RowReferencePort, SelectionInputPort,
@@ -549,7 +549,12 @@ impl CommandPort for EngineModule {
         verbs()
             .into_iter()
             .map(|(id, title, _)| {
-                CommandSpec::new(format!("{ID}.{id}"), title).disabled(why.clone())
+                CommandSpec::new(format!("{ID}.{id}"), title)
+                    .disabled(why.clone())
+                    .disabled_action(
+                        why.as_ref()
+                            .map(|_| CommandAction::new("Open Doctor", "shell.doctor")),
+                    )
             })
             .collect()
     }
