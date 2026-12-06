@@ -262,6 +262,7 @@ pub struct ContextEdition {
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NostrSection {
     #[serde(default)]
     pub enabled: bool,
@@ -280,6 +281,7 @@ pub struct NostrSection {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NostrAuth {
     pub mode: String,
     pub relays: Vec<String>,

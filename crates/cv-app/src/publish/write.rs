@@ -128,52 +128,76 @@ fn valid_npub(value: &str) -> bool {
 }
 
 fn valid_nostr_article_id(value: &str) -> bool {
-    !value.is_empty()
-        && value != "."
-        && value != ".."
-        && !value.contains(['/', '\\'])
-        && !value.chars().any(|c| c.is_control() || c.is_whitespace())
+    if value.is_empty()
+        || value.len() > 255
+        || value.starts_with('/')
+        || value.ends_with(['/', '\\'])
+        || value.contains('\\')
+    {
+        return false;
+    }
+    let mut segments = value.split('/').peekable();
+    while let Some(segment) = segments.next() {
+        if segment.is_empty() || segment == "." || segment == ".." {
+            return false;
+        }
+        if segments.peek().is_none()
+            && (segment.ends_with(".textile")
+                || segment.ends_with(".cook")
+                || segment.ends_with(".mdx")
+                || segment.ends_with(".md"))
+        {
+            return false;
+        }
+        if segment
+            .chars()
+            .any(|c| c.is_whitespace() || matches!(c, '#' | '?' | '%'))
+        {
+            return false;
+        }
+    }
+    true
 }
 
-fn valid_nostr_relay(raw: &str) -> bool {
+fn normalize_nostr_relay(raw: &str) -> Option<String> {
     let lower = raw.to_ascii_lowercase();
     let (secure, prefix_len) = if lower.starts_with("wss://") {
         (true, 6)
     } else if lower.starts_with("ws://") {
         (false, 5)
     } else {
-        return false;
+        return None;
     };
     let rest = &raw[prefix_len..];
     if rest.is_empty()
         || rest.contains(['@', '?', '#'])
         || rest.bytes().any(|b| b <= 0x20 || b == 0x7f)
     {
-        return false;
+        return None;
     }
     let path_start = rest.find('/').unwrap_or(rest.len());
     let authority = &rest[..path_start];
     let path = &rest[path_start..];
     if authority.is_empty() || path.contains("//") || path.contains("..") {
-        return false;
+        return None;
     }
     let mut host = authority;
+    let mut port = None;
     if let Some(colon) = authority.rfind(':') {
         let closing = authority.find(']').unwrap_or(0);
         let in_ipv6 = authority.starts_with('[') && colon < closing;
         if !in_ipv6 {
             host = &authority[..colon];
             let digits = &authority[colon + 1..];
-            if digits.is_empty()
-                || digits.len() > 5
-                || !digits.bytes().all(|b| b.is_ascii_digit())
-                || digits
-                    .parse::<u32>()
-                    .ok()
-                    .is_none_or(|p| p == 0 || p > 65535)
+            if digits.is_empty() || digits.len() > 5 || !digits.bytes().all(|b| b.is_ascii_digit())
             {
-                return false;
+                return None;
             }
+            let value = digits.parse::<u32>().ok()?;
+            if value == 0 || value > 65535 {
+                return None;
+            }
+            port = Some(value as u16);
         }
     }
     if host.is_empty()
@@ -181,9 +205,43 @@ fn valid_nostr_relay(raw: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'[' | b']' | b':'))
     {
-        return false;
+        return None;
     }
-    secure || host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "[::1]"
+    if !secure && !host.eq_ignore_ascii_case("localhost") && host != "127.0.0.1" && host != "[::1]"
+    {
+        return None;
+    }
+    let default_port = if secure { 443 } else { 80 };
+    let mut normalized = String::from(if secure { "wss://" } else { "ws://" });
+    normalized.extend(host.bytes().map(|b| b.to_ascii_lowercase() as char));
+    if let Some(port) = port.filter(|p| *p != default_port) {
+        normalized.push(':');
+        normalized.push_str(&port.to_string());
+    }
+    if path.len() > 1 {
+        normalized.push_str(path);
+    }
+    Some(normalized)
+}
+
+#[cfg(test)]
+fn valid_nostr_relay(raw: &str) -> bool {
+    normalize_nostr_relay(raw).is_some()
+}
+
+fn normalized_nostr_relays(relays: &[String]) -> Option<Vec<String>> {
+    if relays.is_empty() || relays.len() > 32 {
+        return None;
+    }
+    let mut normalized = relays
+        .iter()
+        .map(|r| normalize_nostr_relay(r))
+        .collect::<Option<Vec<_>>>()?;
+    normalized.sort();
+    if normalized.windows(2).any(|pair| pair[0] == pair[1]) {
+        return None;
+    }
+    Some(normalized)
 }
 
 /// Exact prerequisite missing for one target in this workspace. This check
@@ -212,6 +270,11 @@ pub fn delivery_prerequisite(
     let Some(nostr) = profile.nostr.as_ref().filter(|n| n.enabled) else {
         return Some("publication profile boris.json does not enable Nostr".into());
     };
+    if profile.publication.is_none() {
+        return Some(
+            "publication profile boris.json enables Nostr without a publication location".into(),
+        );
+    }
     if nostr
         .pubkey
         .as_deref()
@@ -236,10 +299,32 @@ pub fn delivery_prerequisite(
                 .into(),
         );
     }
-    if nostr.relays.is_empty() || nostr.relays.iter().any(|r| !valid_nostr_relay(r)) {
+    let Some(relays) = normalized_nostr_relays(&nostr.relays) else {
         return Some(
             "publication profile boris.json does not configure valid Nostr relay endpoints".into(),
         );
+    };
+    if nostr
+        .timeout_ms
+        .is_some_and(|timeout| !(100..=60_000).contains(&timeout))
+        || nostr.retries.is_some_and(|retries| retries > 5)
+    {
+        return Some(
+            "publication profile boris.json does not configure a valid Nostr relay budget".into(),
+        );
+    }
+    if let Some(auth) = nostr.auth.as_ref() {
+        let valid_auth = auth.mode == "nip42"
+            && normalized_nostr_relays(&auth.relays).is_some_and(|auth_relays| {
+                auth_relays
+                    .iter()
+                    .all(|r| r.len() <= 1024 && relays.contains(r))
+            });
+        if !valid_auth {
+            return Some(
+                "publication profile boris.json does not configure valid Nostr auth relays".into(),
+            );
+        }
     }
     if !engine.supports_nostr_signing() {
         return Some("engine does not support stdin-secret Nostr signing".into());
@@ -741,7 +826,7 @@ captured = "2026-11-23"
     }
 
     #[test]
-    fn nostr_profile_values_use_the_boris_contract_shape() {
+    fn nostr_pubkeys_and_relays_use_the_boris_contract_shape() {
         assert!(valid_nostr_pubkey(
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
         ));
@@ -760,10 +845,213 @@ captured = "2026-11-23"
         assert!(!valid_nostr_relay("wss://user@relay.example.test"));
         assert!(!valid_nostr_relay("wss://relay.example.test?x=1"));
         assert!(!valid_nostr_relay("wss://relay.example.test:0"));
-        assert!(valid_nostr_article_id("posts"));
-        assert!(!valid_nostr_article_id(" posts"));
-        assert!(!valid_nostr_article_id("posts/index"));
-        assert!(!valid_nostr_article_id(".."));
+        assert_eq!(
+            normalize_nostr_relay("WSS://RELAY.EXAMPLE.TEST:443/"),
+            Some("wss://relay.example.test".into())
+        );
+        assert_eq!(
+            normalize_nostr_relay("ws://LOCALHOST:80"),
+            Some("ws://localhost".into())
+        );
+        assert!(
+            normalized_nostr_relays(&[
+                "wss://relay.example.test".into(),
+                "wss://relay.example.test:443".into(),
+            ])
+            .is_none(),
+            "relays differing only by a default port normalize to a duplicate"
+        );
+    }
+
+    #[test]
+    fn nostr_article_ids_use_the_boris_entity_shape() {
+        for id in [
+            "posts",
+            "posts/index",
+            "guides/intro",
+            "Guides/Intro",
+            "my.notes",
+            "caf\u{00E9}",
+            "guides/intro.md.bak",
+            "a.md/b",
+        ] {
+            assert!(valid_nostr_article_id(id), "{id} must be valid");
+        }
+        assert!(valid_nostr_article_id(&"a".repeat(255)));
+        assert!(!valid_nostr_article_id(&"a".repeat(256)));
+        for id in [
+            "",
+            "/abs",
+            "a\\b",
+            "a//b",
+            "a/../b",
+            "a/./b",
+            "a/b/",
+            "has space",
+            "has#fragment",
+            "has?query",
+            "has%escape",
+            "guides/intro.md",
+            "guides/intro.mdx",
+            "intro.md",
+            "recipes/carbonara.cook",
+            "guides/intro.textile",
+            "with_nbsp_\u{00A0}x",
+            "with_emspace_\u{2003}x",
+            "with_hairspace_\u{200A}x",
+            "with_ideographic_\u{3000}x",
+            "has\u{202F}nnbsp",
+            "has\u{0B}vt",
+            "has\u{0C}ff",
+            "has\u{85}nel",
+            "has\u{2028}ls",
+            "has\u{2029}ps",
+            " posts",
+            "..",
+        ] {
+            assert!(!valid_nostr_article_id(id), "{id:?} must be invalid");
+        }
+    }
+
+    struct AvailableSecrets;
+
+    impl SecretBackend for AvailableSecrets {
+        fn get(&self, name: &str) -> cv_publish::Result<Secret> {
+            Err(PublishError::Secret(format!(
+                "test backend has no '{name}'"
+            )))
+        }
+    }
+
+    fn nostr_fields(articles: &str, relays: &str, extra: &str) -> String {
+        format!(
+            r#""enabled":true,"pubkey":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","articles":[{articles}],"relays":[{relays}]{extra}"#
+        )
+    }
+
+    fn nostr_prerequisite(root: &std::path::Path, fields: &str) -> Option<String> {
+        std::fs::write(
+            root.join("boris.json"),
+            format!(
+                "{{\"format\":\"boris-publication-profile\",\"schema_version\":1,\"publication\":{{\"target\":\"github-pages\",\"base_url\":\"https://example.test/docs\",\"origin\":\"https://example.test\",\"base_path\":\"/docs\"}},\"nostr\":{{{fields}}}}}"
+            ),
+        )
+        .unwrap();
+        let w = crate::publish::scene::writer(root);
+        super::delivery_prerequisite(root, &*w.engine, &AvailableSecrets, Target::NostrNip23)
+    }
+
+    #[test]
+    fn nostr_enablement_accepts_the_pinned_boris_profile_shape() {
+        let d = tempfile::tempdir().unwrap();
+        let fields = nostr_fields(
+            r#""articles/second","articles/first""#,
+            r#""ws://127.0.0.1:9""#,
+            r#","timeout_ms":1000,"retries":0"#,
+        );
+        assert_eq!(nostr_prerequisite(d.path(), &fields), None);
+    }
+
+    #[test]
+    fn nostr_profile_and_auth_keys_are_closed() {
+        let d = tempfile::tempdir().unwrap();
+        let mut fields = nostr_fields(
+            r#""posts""#,
+            r#""wss://relay.example.test""#,
+            r#","nsec":"not-a-secret-but-forbidden""#,
+        );
+        let missing = nostr_prerequisite(d.path(), &fields).unwrap();
+        assert!(missing.contains("invalid"), "{missing}");
+
+        fields = nostr_fields(
+            r#""posts""#,
+            r#""wss://relay.example.test""#,
+            r#","auth":{"mode":"nip42","relays":["wss://relay.example.test"],"unexpected":true}"#,
+        );
+        let missing = nostr_prerequisite(d.path(), &fields).unwrap();
+        assert!(missing.contains("invalid"), "{missing}");
+    }
+
+    #[test]
+    fn nostr_enablement_enforces_normalized_relays_count_and_budgets() {
+        let d = tempfile::tempdir().unwrap();
+        let duplicate = nostr_fields(
+            r#""posts""#,
+            r#""wss://relay.example.test","wss://relay.example.test:443""#,
+            "",
+        );
+        let missing = nostr_prerequisite(d.path(), &duplicate).unwrap();
+        assert!(missing.contains("relay endpoints"), "{missing}");
+
+        let too_many = (0..33)
+            .map(|i| format!("\"wss://relay{i}.example.test\""))
+            .collect::<Vec<_>>()
+            .join(",");
+        let missing =
+            nostr_prerequisite(d.path(), &nostr_fields(r#""posts""#, &too_many, "")).unwrap();
+        assert!(missing.contains("relay endpoints"), "{missing}");
+
+        let exactly_max = (0..32)
+            .map(|i| format!("\"wss://relay{i}.example.test\""))
+            .collect::<Vec<_>>()
+            .join(",");
+        assert_eq!(
+            nostr_prerequisite(d.path(), &nostr_fields(r#""posts""#, &exactly_max, "")),
+            None,
+            "32 distinct normalized relays are the valid Boris maximum"
+        );
+
+        for extra in [
+            r#","timeout_ms":99"#,
+            r#","timeout_ms":60001"#,
+            r#","retries":6"#,
+        ] {
+            let fields = nostr_fields(r#""posts""#, r#""wss://relay.example.test""#, extra);
+            let missing = nostr_prerequisite(d.path(), &fields).unwrap();
+            assert!(missing.contains("relay budget"), "{missing}");
+        }
+    }
+
+    #[test]
+    fn nostr_enablement_requires_auth_relays_declared_in_the_publish_relay_set() {
+        let d = tempfile::tempdir().unwrap();
+        let fields = nostr_fields(
+            r#""posts""#,
+            r#""wss://relay.example.test""#,
+            r#","auth":{"mode":"nip42","relays":["wss://other.example.test"]}"#,
+        );
+        let missing = nostr_prerequisite(d.path(), &fields).unwrap();
+        assert!(missing.contains("auth relays"), "{missing}");
+
+        let fields = nostr_fields(
+            r#""posts""#,
+            r#""wss://relay.example.test""#,
+            r#","auth":{"mode":"nip42","relays":["wss://relay.example.test:443"]}"#,
+        );
+        assert_eq!(
+            nostr_prerequisite(d.path(), &fields),
+            None,
+            "auth and publish relays compare after Boris normalization"
+        );
+    }
+
+    #[test]
+    fn enabled_nostr_requires_a_publication_location() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(
+            d.path().join("boris.json"),
+            br#"{"format":"boris-publication-profile","schema_version":1,"nostr":{"enabled":true,"pubkey":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","articles":["posts"],"relays":["wss://relay.example.test"]}}"#,
+        )
+        .unwrap();
+        let w = crate::publish::scene::writer(d.path());
+        let missing = super::delivery_prerequisite(
+            d.path(),
+            &*w.engine,
+            &AvailableSecrets,
+            Target::NostrNip23,
+        )
+        .unwrap();
+        assert!(missing.contains("publication location"), "{missing}");
     }
 
     #[test]
@@ -772,7 +1060,7 @@ captured = "2026-11-23"
         let profile = d.path().join("boris.json");
         std::fs::write(
             &profile,
-            br#"{"format":"boris-publication-profile","schema_version":1,"nostr":{"enabled":true}}"#,
+            br#"{"format":"boris-publication-profile","schema_version":1,"publication":{"target":"github-pages","base_url":"https://example.test/docs","origin":"https://example.test","base_path":"/docs"},"nostr":{"enabled":true}}"#,
         )
         .unwrap();
         let w = crate::publish::scene::writer(d.path());
@@ -783,7 +1071,7 @@ captured = "2026-11-23"
 
         std::fs::write(
             &profile,
-            br#"{"format":"boris-publication-profile","schema_version":1,"nostr":{"enabled":true,"pubkey":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","articles":["posts"],"relays":["wss://relay.example.test"]}}"#,
+            br#"{"format":"boris-publication-profile","schema_version":1,"publication":{"target":"github-pages","base_url":"https://example.test/docs","origin":"https://example.test","base_path":"/docs"},"nostr":{"enabled":true,"pubkey":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","articles":["posts"],"relays":["wss://relay.example.test"]}}"#,
         )
         .unwrap();
         let missing =
