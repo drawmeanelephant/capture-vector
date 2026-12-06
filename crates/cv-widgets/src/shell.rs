@@ -1116,7 +1116,10 @@ pub fn view(s: &Workbench, cx: &mut Cx<Workbench>) -> El {
         .key("shell")
         .w_full()
         .h_full()
-        .fill(color(t.colors.bg));
+        .fill(color(t.colors.bg))
+        .on_key_preview(|s: &mut Workbench, ev, tx| {
+            s.palette.open && crate::app::on_key(s, ev, tx)
+        });
     if let Some(b) = banner(s, lights) {
         root = root.child(b);
     }
