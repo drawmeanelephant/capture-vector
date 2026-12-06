@@ -163,6 +163,68 @@ fn serve_started_enables_browser_actions_for_the_site_and_selected_html() {
 }
 
 #[test]
+fn serve_urls_must_be_the_loopback_contract_before_they_are_opened() {
+    for host in ["127.0.0.1", "localhost", "[::1]"] {
+        assert!(loopback_url(&format!("http://{host}:45013/"), 45013, ""));
+    }
+    for (url, helper, port) in [
+        (
+            "https://127.0.0.1:45013/",
+            "http://127.0.0.1:45013/__boris/",
+            45013,
+        ),
+        (
+            "http://127.0.0.1:45013/",
+            "https://127.0.0.1:45013/__boris/",
+            45013,
+        ),
+        (
+            "http://example.com:45013/",
+            "http://example.com:45013/__boris/",
+            45013,
+        ),
+        ("http://127.0.0.1:45013/", "http://127.0.0.1:45013/", 45013),
+        (
+            "http://127.0.0.1:45013/?x=1",
+            "http://127.0.0.1:45013/__boris/",
+            45013,
+        ),
+        (
+            "http://127.0.0.1:45013/",
+            "http://127.0.0.1:45013/__boris/",
+            45014,
+        ),
+        (
+            "http://127.0.0.1:45013/",
+            "http://127.0.0.1:45013/__boris/",
+            0,
+        ),
+    ] {
+        let mut m = OutputsModule::default();
+        m.load(&snap());
+        m.select(Some("index.html"));
+        m.ingest(&env(
+            2,
+            EngineEvent::ServeStarted {
+                url: url.into(),
+                helper: helper.into(),
+                port,
+            },
+        ));
+        assert!(
+            m.commands().iter().all(|c| c.disabled.is_some()),
+            "serve facts must not become browser intents: url={url} helper={helper} port={port}"
+        );
+        assert_eq!(
+            m.run(OPEN_SITE),
+            vec![Intent::outcome(
+                "Boris serve is not live for this watch session"
+            )]
+        );
+    }
+}
+
+#[test]
 fn output_urls_use_only_paths_boris_serve_can_answer() {
     assert_eq!(
         output_url("http://127.0.0.1:1/", "guides/getting-started.html"),

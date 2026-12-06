@@ -167,6 +167,30 @@ fn output_url(base: &str, path: &str) -> Option<String> {
     Some(format!("{}/{}", base.trim_end_matches('/'), path))
 }
 
+fn loopback_url(url: &str, port: u16, path: &str) -> bool {
+    if port == 0 {
+        return false;
+    }
+    let Some(rest) = url.strip_prefix("http://") else {
+        return false;
+    };
+    let Some((authority, actual_path)) = rest.split_once('/') else {
+        return false;
+    };
+    let Some((host, port_text)) = authority.rsplit_once(':') else {
+        return false;
+    };
+    actual_path == path
+        && matches!(host, "127.0.0.1" | "localhost" | "[::1]")
+        && !port_text.is_empty()
+        && port_text.bytes().all(|b| b.is_ascii_digit())
+        && port_text.parse::<u16>() == Ok(port)
+}
+
+fn contracted_serve(url: &str, helper: &str, port: u16) -> bool {
+    loopback_url(url, port, "") && loopback_url(helper, port, "__boris/")
+}
+
 impl OutputsModule {
     fn view(&self, nav: Option<&str>) -> &[usize] {
         match nav.unwrap_or("all") {
@@ -331,8 +355,8 @@ impl EventIngestPort for OutputsModule {
             | AppEvent::Engine(EngineEvent::WatchSessionEnded { .. }) => {
                 self.serve = None;
             }
-            AppEvent::Engine(EngineEvent::ServeStarted { url, helper, .. }) => {
-                self.serve = Some(Serve {
+            AppEvent::Engine(EngineEvent::ServeStarted { url, helper, port }) => {
+                self.serve = contracted_serve(url, helper, *port).then(|| Serve {
                     url: url.clone(),
                     helper: helper.clone(),
                 });
