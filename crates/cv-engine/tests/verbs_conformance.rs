@@ -46,6 +46,21 @@ fn every_verb() -> Vec<(&'static str, Verb)> {
     for verb in [Verb::Build, Verb::Validate, Verb::Check] {
         v.push(("happy-textile", verb));
     }
+    v.push((
+        "happy",
+        Verb::Custom {
+            name: "plan".into(),
+            args: [
+                "--profile",
+                "boris.json",
+                "--html-dir",
+                ".cv/publish/run-1/site",
+            ]
+            .into_iter()
+            .map(String::from)
+            .collect(),
+        },
+    ));
     v
 }
 

@@ -4,8 +4,8 @@
 use crate::adapters::{COPY_TO_FOLDER, Delivered, Delivery, DeliveryAdapter, copy_destination};
 use crate::plan::{PlanFile, SealedPlan, hash_json, inventory, load_sealed, sha256};
 use crate::preflight::{
-    PreflightArtifacts, PreflightOutcome, PreflightRequest, Ruleset, graph_file, run_dir, site_dir,
-    verbs,
+    PreflightArtifacts, PreflightOutcome, PreflightRequest, Ruleset, graph_file,
+    publication_plan_file, run_dir, site_dir,
 };
 use crate::secrets::SecretBackend;
 use crate::targets::{DEFAULT_HTML_TARGET, TargetConfig};
@@ -121,6 +121,7 @@ fn reserved_identities(site: &Path) -> std::collections::BTreeSet<(u64, u64)> {
 
 fn evaluate_proof_inventory(
     idx: &ingest::ArtifactIndex,
+    expected_target: &str,
     output_files: &[PlanFile],
     site: &Path,
     blocks: &mut Vec<String>,
@@ -131,9 +132,9 @@ fn evaluate_proof_inventory(
 ) {
     let mut files = Vec::new();
     let mut kinds = std::collections::BTreeMap::new();
-    if idx.target != DEFAULT_HTML_TARGET {
+    if idx.target != expected_target {
         blocks.push(format!(
-            "proof artifacts: target {} is not {DEFAULT_HTML_TARGET}",
+            "proof artifacts: target {} is not {expected_target}",
             idx.target
         ));
         return (files, kinds, false);
@@ -280,11 +281,11 @@ fn graph_html_paths(graph: &[u8]) -> Result<std::collections::BTreeSet<String>> 
     Ok(out)
 }
 
-fn deployable_inventory(site: &Path) -> Result<Vec<PlanFile>> {
+fn deployable_inventory(site: &Path, expected_target: &str) -> Result<Vec<PlanFile>> {
     let output = inventory(site)?;
     let idx = ingest::artifact_inventory(site)?
         .ok_or_else(|| PublishError::Refused("proof artifacts: artifacts.json missing".into()))?;
-    if idx.target != DEFAULT_HTML_TARGET {
+    if idx.target != expected_target {
         return Err(PublishError::SealBroken(vec!["artifact_set"]));
     }
     let mut files = Vec::new();
@@ -343,6 +344,18 @@ fn artifact_seal_hash(site: &Path, files: &[PlanFile]) -> Result<Hash> {
     // grant breaks the seal and the run refuses before contact.
     let checks_bytes = std::fs::read(site.join("_boris/proof/checks.json"))?;
     hash_json(&(files, sha256(&inventory_bytes), sha256(&checks_bytes)))
+}
+
+fn target_cfg_seal_hash(root: &Path, cfg: &TargetConfig, run: &StableId) -> Result<Hash> {
+    let Some(profile) = &cfg.profile else {
+        return hash_json(cfg);
+    };
+    let profile_bytes = std::fs::read(confined_file(root, Path::new(profile))?)?;
+    let plan_bytes = std::fs::read(confined_file(
+        root,
+        Path::new(&publication_plan_file(run)?),
+    )?)?;
+    hash_json(&(cfg, sha256(&profile_bytes), sha256(&plan_bytes)))
 }
 
 pub struct Publisher<'a> {
@@ -490,9 +503,17 @@ impl<'a> Publisher<'a> {
         let site_rel = site_dir(&run)?;
         std::fs::create_dir(dir.join("site"))?;
 
-        let mut blocks = Vec::new();
+        // The digest precedes even the read-only plan normalization: a
+        // profile swapped while Boris is planning must not be hashed as if
+        // it were the profile Boris normalized.
         let source_before = self.source_digest()?;
-        for (step, verb) in verbs(cfg, &run)? {
+        let prepared = crate::profile_preflight::prepare_steps(&self.root, self.engine, cfg, &run)?;
+        let proof_target = prepared
+            .proof_target
+            .clone()
+            .unwrap_or_else(|| DEFAULT_HTML_TARGET.into());
+        let mut blocks = prepared.blocks;
+        for (step, verb) in prepared.steps {
             match self.engine.run(&verb, Box::new(|_| {})) {
                 Ok(ExitClass::Ok) => {}
                 Ok(x) => {
@@ -540,8 +561,13 @@ impl<'a> Publisher<'a> {
         let (files, kinds, proof_inventory_valid) = match ingest::artifact_inventory(&site) {
             Ok(Some(idx)) => {
                 let count = idx.artifacts.len();
-                let (files, kinds, valid) =
-                    evaluate_proof_inventory(&idx, &output_files, &site, &mut blocks);
+                let (files, kinds, valid) = evaluate_proof_inventory(
+                    &idx,
+                    &proof_target,
+                    &output_files,
+                    &site,
+                    &mut blocks,
+                );
                 // G5: one byte buffer feeds parse, binding and seal — the
                 // descriptor is checked against the same bytes just parsed.
                 if valid && let Some(bytes) = &inv_bytes {
@@ -550,6 +576,7 @@ impl<'a> Publisher<'a> {
                         bytes,
                         count,
                         &sha256(bytes).to_hex(),
+                        &proof_target,
                         &mut blocks,
                     );
                 }
@@ -647,6 +674,7 @@ impl<'a> Publisher<'a> {
             adapter: cfg.adapter.clone(),
             destination: cfg.destination.clone(),
             site: site_rel,
+            proof_target: prepared.proof_target,
             files,
         };
         let grant = PreflightGrant {
@@ -664,7 +692,7 @@ impl<'a> Publisher<'a> {
             },
             graph_hash: sha256(graph.as_deref().unwrap_or_default()),
             plan_hash: plan.hash()?,
-            target_cfg_hash: hash_json(cfg)?,
+            target_cfg_hash: target_cfg_seal_hash(&self.root, cfg, &run)?,
             ruleset_hash: ruleset.hash(),
             boris_version: self.engine.locate()?.version,
         };
@@ -802,7 +830,11 @@ impl<'a> Publisher<'a> {
         let mut broken = Vec::new();
         let current = SealedPlan {
             files: if site.is_dir() {
-                deployable_inventory(site).unwrap_or_default()
+                deployable_inventory(
+                    site,
+                    plan.proof_target.as_deref().unwrap_or(DEFAULT_HTML_TARGET),
+                )
+                .unwrap_or_default()
             } else {
                 vec![]
             },
@@ -824,7 +856,8 @@ impl<'a> Publisher<'a> {
         if sha256(&graph) != grant.graph_hash {
             broken.push("graph");
         }
-        if hash_json(cfg)? != grant.target_cfg_hash
+        if target_cfg_seal_hash(&self.root, cfg, run).unwrap_or(Hash([0; 32]))
+            != grant.target_cfg_hash
             || v.target_cfg.as_ref() != Some(&serde_json::to_value(cfg)?)
         {
             broken.push("target_cfg");
@@ -1099,6 +1132,7 @@ mod tests {
             adapter: cfg.adapter.clone(),
             destination: cfg.destination.clone(),
             site: site_dir(&other).unwrap(),
+            proof_target: None,
             files: vec![],
         };
         let decode = |plan: &SealedPlan| {

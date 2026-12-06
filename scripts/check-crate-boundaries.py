@@ -43,7 +43,7 @@ PRODUCTION_EDGES: dict[str, frozenset[str]] = {
     "cv-store": frozenset({"cv-core"}),
     "cv-rules": frozenset({"cv-core"}),
     "cv-ledger": frozenset({"cv-contracts", "cv-core", "cv-store"}),
-    "cv-publish": frozenset({"cv-core", "cv-ledger", "cv-store"}),
+    "cv-publish": frozenset({"cv-contracts", "cv-core", "cv-ledger", "cv-store"}),
     "cv-notes": frozenset({"cv-contracts", "cv-core", "cv-store"}),
     "cv-model": frozenset({"cv-contracts", "cv-core", "cv-notes", "cv-rules"}),
     "cv-widgets": frozenset({"cv-core", "cv-model", "cv-ui-editor"}),

@@ -11,6 +11,9 @@ use cv_contracts::{
         SemanticRelationKind, decode_graph, decode_graph_value,
     },
     proof::*,
+    publication_plan::{
+        PLAN_FORMAT, PLAN_SCHEMA_VERSION, PlanDecodeError, PlanInputFormat, decode_publication_plan,
+    },
     watch,
 };
 use serde_json::Value;
@@ -601,4 +604,42 @@ fn authority_oracle_decodes_and_evidence_is_internally_complete() {
             "missing oracle probe evidence {id}"
         );
     }
+}
+
+#[test]
+fn real_captured_publication_plan_decodes_and_schema_drift_fails_closed() {
+    let bytes = std::fs::read(fixtures().join("captures/verbs/happy/plan/stdout.txt")).unwrap();
+    let plan = decode_publication_plan(&bytes).unwrap();
+    assert_eq!(plan.format, PLAN_FORMAT);
+    assert_eq!(plan.schema_version, PLAN_SCHEMA_VERSION);
+    assert_eq!(plan.input, "content");
+    assert_eq!(plan.input_format, PlanInputFormat::Markdown);
+    assert_eq!(plan.targets.len(), 1);
+    assert_eq!(plan.targets[0].name, "public");
+    assert_eq!(plan.targets[0].output, "dist");
+    assert_eq!(plan.targets[0].theme.as_deref(), Some("themes/boris"));
+
+    let redirected =
+        std::fs::read(fixtures().join("captures/verbs/happy/plan-html-dir/stdout.txt")).unwrap();
+    let redirected = decode_publication_plan(&redirected).unwrap();
+    assert_eq!(redirected.targets[0].output, ".cv/publish/run-1/site");
+
+    let mut published: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    published["publication"] = serde_json::json!({
+        "target": "github-pages",
+        "base_url": "https://owner.github.io/boris",
+        "origin": "https://owner.github.io",
+        "base_path": "/boris",
+        "site_kind": "project-site"
+    });
+    let published =
+        decode_publication_plan(serde_json::to_string(&published).unwrap().as_bytes()).unwrap();
+    assert!(published.publication.is_some());
+
+    let mut value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    value["schema_version"] = serde_json::json!(3);
+    assert!(matches!(
+        decode_publication_plan(serde_json::to_string(&value).unwrap().as_bytes()),
+        Err(PlanDecodeError::UnsupportedSchemaVersion(3))
+    ));
 }

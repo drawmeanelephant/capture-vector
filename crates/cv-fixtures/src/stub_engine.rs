@@ -318,6 +318,18 @@ pub fn verb_capture_key(verb: &Verb) -> Option<String> {
         Verb::Plan => "plan".into(),
         Verb::Graph => "graph".into(),
         Verb::Impact { id } => format!("impact/{id}"),
+        Verb::Custom { name, args }
+            if name == "plan"
+                && args
+                    == &[
+                        "--profile".to_string(),
+                        "boris.json".to_string(),
+                        "--html-dir".to_string(),
+                        ".cv/publish/run-1/site".to_string(),
+                    ] =>
+        {
+            "plan-html-dir".into()
+        }
         Verb::Export { kind } => format!(
             "export-{}",
             match kind {

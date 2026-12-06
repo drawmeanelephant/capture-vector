@@ -173,6 +173,7 @@ case " $CAPTURE " in *" verbs "*)
   verb_capture happy validate validate
   verb_capture happy check check --format json
   verb_capture happy plan plan --profile boris.json
+  verb_capture happy plan-html-dir plan --profile boris.json --html-dir .cv/publish/run-1/site
   verb_capture happy graph graph
   verb_capture happy impact/index impact index --format json
   verb_capture happy impact/guides/getting-started impact guides/getting-started --format json
@@ -202,7 +203,7 @@ capture_command=${capture_command//\"/\\\"}
 # below truncates the manifest.
 preserved_tables=""
 if [ -f "$FIX/MANIFEST.toml" ]; then
-  preserved_tables=$(python3 "$ROOT/scripts/manifest-tables.py" extract "$FIX/MANIFEST.toml" migration_lab content_audit content_audit_captures lab_captures) || exit 1
+  preserved_tables=$(python3 "$ROOT/scripts/manifest-tables.py" extract "$FIX/MANIFEST.toml" migration_lab content_audit lab_captures content_audit_captures) || exit 1
 fi
 ( cd "$FIX" && {
   echo 'schema_version = 1'

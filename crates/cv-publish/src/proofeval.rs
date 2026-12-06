@@ -4,7 +4,6 @@
 
 use std::path::Path;
 
-use crate::targets::DEFAULT_HTML_TARGET;
 use cv_ledger::ingest;
 
 /// Best-effort display detail from Boris's own findings when the verify
@@ -68,6 +67,7 @@ pub(crate) fn evaluate_proof_checks(
     artifacts: &[u8],
     artifact_count: usize,
     artifacts_sha: &str,
+    expected_target: &str,
     blocks: &mut Vec<String>,
 ) {
     let path = site.join("_boris/proof/checks.json");
@@ -97,9 +97,9 @@ pub(crate) fn evaluate_proof_checks(
             file.schema_version
         ));
     }
-    if file.target != DEFAULT_HTML_TARGET {
+    if file.target != expected_target {
         blocks.push(format!(
-            "proof checks: target {} is not {DEFAULT_HTML_TARGET}",
+            "proof checks: target {} is not {expected_target}",
             file.target
         ));
     }
@@ -206,9 +206,9 @@ pub(crate) fn evaluate_proof_checks(
             if inv.schema_version != Some(1) {
                 blocks.push("proof checks: artifact-inventory schema_version is not 1".into());
             }
-            if inv.target.as_deref() != Some(DEFAULT_HTML_TARGET) {
+            if inv.target.as_deref() != Some(expected_target) {
                 blocks.push(format!(
-                    "proof checks: artifact-inventory target is not {DEFAULT_HTML_TARGET}"
+                    "proof checks: artifact-inventory target is not {expected_target}"
                 ));
             }
             let count = inv.extra.get("artifact_count").and_then(|v| v.as_u64());

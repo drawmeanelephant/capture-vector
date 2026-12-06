@@ -864,6 +864,7 @@ dependencies = [
 name = "cv-publish"
 version = "0.0.0"
 dependencies = [
+ "cv-contracts",
  "cv-core",
  "cv-fixtures",
  "cv-ledger",

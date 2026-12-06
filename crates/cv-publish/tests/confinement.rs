@@ -77,6 +77,7 @@ fn project_with_outside_victim() -> (tempfile::TempDir, PathBuf, PathBuf) {
 
 fn forged_plan(site: &str, destination: &str, files: Vec<PlanFile>) -> SealedPlan {
     SealedPlan {
+        proof_target: None,
         target: Target::StaticDist.id().into(),
         adapter: COPY_TO_FOLDER.into(),
         destination: destination.into(),
@@ -335,4 +336,18 @@ fn preflight_refuses_a_copy_destination_inside_the_sidecar() {
 
     assert!(matches!(out, Err(PublishError::Refused(_))), "{out:?}");
     assert!(eng.verbs().is_empty());
+}
+
+#[test]
+fn static_dist_plan_wire_shape_does_not_gain_a_proof_target_key() {
+    let plan = SealedPlan {
+        proof_target: None,
+        target: "static-dist".into(),
+        adapter: COPY_TO_FOLDER.into(),
+        destination: "deployed".into(),
+        site: ".cv/publish/run-1/site".into(),
+        files: vec![],
+    };
+    let value = serde_json::to_value(&plan).unwrap();
+    assert!(!value.as_object().unwrap().contains_key("proof_target"));
 }
