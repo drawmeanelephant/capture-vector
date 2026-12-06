@@ -9,7 +9,7 @@ use cv_core::events::{AppEvent, BuildId, Cursor, Envelope, EventId, SessionId, S
 use cv_core::id::WorkspaceId;
 use cv_model::module::{PageRecord, ProjectSnapshot};
 use cv_model::viewport::ViewportDetail;
-use cv_model::workbench::Workbench;
+use cv_model::workbench::{ShellRequest, Workbench};
 use cv_widgets::harness::Harness;
 use serde_json::Value;
 use std::time::{Duration, Instant};
@@ -163,6 +163,64 @@ fn activity_click_through_reveals_the_page() {
     let s = h.state();
     assert_eq!(s.registry.get(s.active).unwrap().spec().id, "outputs");
     assert_eq!(s.selected_key(), Some("guides/publishing.html"));
+}
+
+#[test]
+fn pages_link_to_outputs_is_reveal_navigation_not_browser_opening() {
+    let h = scene("pages");
+    let texts = h.texts();
+    assert!(texts.iter().any(|t| t == "Reveal output"));
+    assert!(!texts.iter().any(|t| t == "Open output"));
+}
+
+#[test]
+fn outputs_open_in_browser_action_is_truthfully_disabled_without_serve() {
+    let mut h = scene("outputs");
+    assert!(h.has("action-outputs.open"));
+    assert!(h.has("action-outputs.open-why"));
+    let texts = h.texts();
+    assert!(texts.iter().any(|t| t == "Open in browser"));
+    assert!(
+        texts
+            .iter()
+            .any(|t| t == "Boris serve is not live for this watch session")
+    );
+    assert!(h.click("action-outputs.open"));
+    assert!(h.state().requests.is_empty());
+}
+
+fn serve_started(seq: u64) -> Envelope {
+    Envelope {
+        cause: None,
+        workspace: WorkspaceId("t".into()),
+        snapshot_epoch: SnapshotEpoch(1),
+        build_id: Some(BuildId(format!("b{seq}"))),
+        cursor: Cursor {
+            session: SessionId("t".into()),
+            seq,
+        },
+        event_id: EventId(format!("serve-{seq}")),
+        payload: AppEvent::Engine(EngineEvent::ServeStarted {
+            url: "http://127.0.0.1:45013/".into(),
+            helper: "http://127.0.0.1:45013/__boris/".into(),
+            port: 45013,
+        }),
+    }
+}
+
+#[test]
+fn outputs_open_in_browser_action_reuses_the_command_path() {
+    let mut h = scene("outputs");
+    let mut sink = h.state().sink();
+    sink(serve_started(40));
+    h.settle();
+
+    assert!(h.has("action-outputs.open"));
+    assert!(!h.has("action-outputs.open-why"));
+    assert!(h.click("action-outputs.open"));
+    assert!(h.state().requests.contains(&ShellRequest::OpenUrl(
+        "http://127.0.0.1:45013/index.html".into()
+    )));
 }
 
 #[test]

@@ -199,6 +199,30 @@ impl OutputsModule {
             k => self.by_class.get(k).map_or(&[], Vec::as_slice),
         }
     }
+
+    fn no_serve(&self) -> Option<String> {
+        (self.serve.is_none()).then(|| "Boris serve is not live for this watch session".to_string())
+    }
+
+    fn open_output_disabled(&self, key: Option<&str>) -> Option<String> {
+        self.no_serve().or_else(|| match key {
+            None => Some("select an HTML output first".into()),
+            Some(key) => match self.by_path.get(key).map(|&i| &self.snap.outputs[i]) {
+                Some(o) if html_output(o) => self
+                    .serve
+                    .as_ref()
+                    .and_then(|serve| output_url(&serve.url, &o.path))
+                    .is_none()
+                    .then(|| "selected output cannot be served by Boris preview".into()),
+                Some(_) => Some("selected output is not an HTML page".into()),
+                None => Some("select an HTML output first".into()),
+            },
+        })
+    }
+
+    fn open_output_spec(&self, key: Option<&str>, title: &str) -> CommandSpec {
+        CommandSpec::new(OPEN_OUTPUT, title).disabled(self.open_output_disabled(key))
+    }
 }
 
 impl Module for OutputsModule {
@@ -449,28 +473,21 @@ impl SelectionInputPort for OutputsModule {
 
 impl CommandPort for OutputsModule {
     fn commands(&self) -> Vec<CommandSpec> {
-        let no_serve = || {
-            (self.serve.is_none())
-                .then(|| "Boris serve is not live for this watch session".to_string())
-        };
-        let output_disabled = no_serve().or_else(|| match self.focus.as_deref() {
-            None => Some("select an HTML output first".into()),
-            Some(key) => match self.by_path.get(key).map(|&i| &self.snap.outputs[i]) {
-                Some(o) if html_output(o) => self
-                    .serve
-                    .as_ref()
-                    .and_then(|serve| output_url(&serve.url, &o.path))
-                    .is_none()
-                    .then(|| "selected output cannot be served by Boris preview".into()),
-                Some(_) => Some("selected output is not an HTML page".into()),
-                None => Some("select an HTML output first".into()),
-            },
-        });
         vec![
-            CommandSpec::new(OPEN_OUTPUT, "Open selected output in browser")
-                .disabled(output_disabled),
-            CommandSpec::new(OPEN_SITE, "Open built site with live reload").disabled(no_serve()),
+            self.open_output_spec(self.focus.as_deref(), "Open selected output in browser"),
+            CommandSpec::new(OPEN_SITE, "Open built site with live reload")
+                .disabled(self.no_serve()),
         ]
+    }
+
+    fn row_actions(&self, key: &str) -> Vec<CommandSpec> {
+        let Some(o) = self.by_path.get(key).map(|&i| &self.snap.outputs[i]) else {
+            return Vec::new();
+        };
+        html_output(o)
+            .then(|| self.open_output_spec(Some(key), "Open in browser"))
+            .into_iter()
+            .collect()
     }
 
     fn run(&mut self, command: &str) -> Vec<Intent> {
@@ -520,7 +537,7 @@ impl RowReferencePort for OutputsModule {
         Some(Link {
             module: super::pages::ID,
             key: src.clone(),
-            label: "Open source page".into(),
+            label: "Reveal source page".into(),
         })
     }
 

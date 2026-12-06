@@ -101,7 +101,9 @@ fn provenance_and_freshness_vs_last_publish() {
         },
     ));
     assert_eq!(m.row(Some("dist"), 0).tone, Tone::Warn);
-    assert_eq!(m.link("index.html").unwrap().key, "index.md");
+    let source = m.link("index.html").unwrap();
+    assert_eq!(source.key, "index.md");
+    assert_eq!(source.label, "Reveal source page");
     let rows = m.attr_rows();
     assert_eq!(rows.len(), 7);
     assert!(
@@ -160,6 +162,34 @@ fn serve_started_enables_browser_actions_for_the_site_and_selected_html() {
         .find(|l| l.label.as_deref() == Some("output url"))
         .expect("selected output URL is disclosed");
     assert_eq!(output.text, "http://127.0.0.1:45013/index.html");
+}
+
+#[test]
+fn html_rows_expose_open_in_browser_with_the_same_enablement_as_the_command() {
+    let mut m = OutputsModule::default();
+    m.load(&snap());
+    let before = m.row_actions("index.html");
+    assert_eq!(before.len(), 1);
+    assert_eq!(before[0].id, OPEN_OUTPUT);
+    assert_eq!(before[0].title, "Open in browser");
+    assert_eq!(
+        before[0].disabled.as_deref(),
+        Some("Boris serve is not live for this watch session")
+    );
+    assert!(m.row_actions("llms.txt").is_empty());
+    assert!(m.row_actions("missing.html").is_empty());
+
+    serve(&mut m);
+    m.select(Some("index.html"));
+    let after = m.row_actions("index.html");
+    assert_eq!(after.len(), 1);
+    assert_eq!(after[0].disabled, None);
+    let command = m
+        .commands()
+        .into_iter()
+        .find(|c| c.id == OPEN_OUTPUT)
+        .unwrap();
+    assert_eq!(after[0].disabled, command.disabled);
 }
 
 #[test]
@@ -260,6 +290,10 @@ fn unservable_html_output_is_disabled_instead_of_opening_a_not_found_url() {
         .unwrap();
     assert_eq!(
         open.disabled.as_deref(),
+        Some("selected output cannot be served by Boris preview")
+    );
+    assert_eq!(
+        m.row_actions("guides/café.html")[0].disabled.as_deref(),
         Some("selected output cannot be served by Boris preview")
     );
     assert_eq!(

@@ -121,6 +121,10 @@ impl<T: CommandPort> CommandPort for Shared<T> {
         self.0.borrow().commands()
     }
 
+    fn row_actions(&self, key: &str) -> Vec<crate::command::CommandSpec> {
+        self.0.borrow().row_actions(key)
+    }
+
     fn run(&mut self, command: &str) -> Vec<crate::command::Intent> {
         self.0.borrow_mut().run(command)
     }

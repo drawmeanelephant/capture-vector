@@ -153,7 +153,9 @@ fn attr_rows_and_nouns() {
     assert_eq!(b.fields["role"], AttrValue::Text("satellite".into()));
     assert_eq!(b.fields["depth"], AttrValue::Int(2));
     assert_eq!(m.noun("index.md").unwrap().kind.as_str(), noun_kind::PAGE);
-    assert_eq!(m.link("guides/b.md").unwrap().module, "outputs");
+    let output = m.link("guides/b.md").unwrap();
+    assert_eq!(output.module, "outputs");
+    assert_eq!(output.label, "Reveal output");
 }
 
 #[test]

@@ -972,7 +972,7 @@ impl RowReferencePort for PagesModule {
         p.output.as_ref().map(|o| Link {
             module: super::outputs::ID,
             key: o.clone(),
-            label: "Open output".into(),
+            label: "Reveal output".into(),
         })
     }
 }

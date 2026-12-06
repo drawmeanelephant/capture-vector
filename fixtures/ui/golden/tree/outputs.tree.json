@@ -2351,9 +2351,94 @@
         1020.0,
         32.3,
         260.0,
-        304.0
+        339.8
       ],
       "role": "group"
+    },
+    {
+      "key": "inspector-actions",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-actions",
+      "rect": [
+        1028.0,
+        40.3,
+        244.0,
+        35.8
+      ],
+      "role": "group"
+    },
+    {
+      "key": "action-outputs.open-box",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-actions/action-outputs.open-box",
+      "rect": [
+        1028.0,
+        40.3,
+        229.6,
+        35.8
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#17191dff",
+      "key": "action-outputs.open",
+      "label": "Open in browser",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-actions/action-outputs.open-box/action-outputs.open",
+      "radius": 4.0,
+      "rect": [
+        1028.0,
+        40.3,
+        106.6,
+        20.0
+      ],
+      "role": "button",
+      "shadows": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          "#262b35ff",
+          false
+        ],
+        [
+          0.0,
+          1.0,
+          1.5,
+          0.0,
+          "#0000004d",
+          false
+        ]
+      ]
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "label",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-actions/action-outputs.open-box/action-outputs.open/label",
+      "rect": [
+        1038.0,
+        44.3,
+        86.6,
+        12.0
+      ],
+      "role": "text",
+      "text": "Open in browser"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "action-outputs.open-why",
+      "opacity": 1.0,
+      "path": "shell/body/inspector/inspector-scroll/inspector-body/inspector-actions/action-outputs.open-box/action-outputs.open-why",
+      "rect": [
+        1028.0,
+        62.3,
+        229.6,
+        13.8
+      ],
+      "role": "text",
+      "text": "Boris serve is not live for this watch session"
     },
     {
       "key": "field-path",
@@ -2361,7 +2446,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-path",
       "rect": [
         1028.0,
-        40.3,
+        80.0,
         244.0,
         13.8
       ],
@@ -2373,7 +2458,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-path/#0",
       "rect": [
         1028.0,
-        40.3,
+        80.0,
         72.0,
         13.8
       ],
@@ -2386,7 +2471,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-path/#1",
       "rect": [
         1108.0,
-        40.3,
+        80.0,
         164.0,
         13.8
       ],
@@ -2399,7 +2484,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-class",
       "rect": [
         1028.0,
-        58.0,
+        97.8,
         244.0,
         13.8
       ],
@@ -2411,7 +2496,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-class/#0",
       "rect": [
         1028.0,
-        58.0,
+        97.8,
         72.0,
         13.8
       ],
@@ -2424,7 +2509,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-class/#1",
       "rect": [
         1108.0,
-        58.0,
+        97.8,
         164.0,
         13.8
       ],
@@ -2437,7 +2522,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-status",
       "rect": [
         1028.0,
-        75.8,
+        115.5,
         244.0,
         13.8
       ],
@@ -2449,7 +2534,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-status/#0",
       "rect": [
         1028.0,
-        75.8,
+        115.5,
         72.0,
         13.8
       ],
@@ -2462,7 +2547,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-status/#1",
       "rect": [
         1108.0,
-        75.8,
+        115.5,
         164.0,
         13.8
       ],
@@ -2475,7 +2560,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-required",
       "rect": [
         1028.0,
-        93.5,
+        133.3,
         244.0,
         13.8
       ],
@@ -2487,7 +2572,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-required/#0",
       "rect": [
         1028.0,
-        93.5,
+        133.3,
         72.0,
         13.8
       ],
@@ -2500,7 +2585,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-required/#1",
       "rect": [
         1108.0,
-        93.5,
+        133.3,
         164.0,
         13.8
       ],
@@ -2513,7 +2598,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-bytes",
       "rect": [
         1028.0,
-        111.3,
+        151.0,
         244.0,
         13.8
       ],
@@ -2525,7 +2610,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-bytes/#0",
       "rect": [
         1028.0,
-        111.3,
+        151.0,
         72.0,
         13.8
       ],
@@ -2538,7 +2623,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-bytes/#1",
       "rect": [
         1108.0,
-        111.3,
+        151.0,
         164.0,
         13.8
       ],
@@ -2551,7 +2636,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-sha256",
       "rect": [
         1028.0,
-        129.0,
+        168.8,
         244.0,
         16.0
       ],
@@ -2563,7 +2648,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-sha256/field-sha256-head",
       "rect": [
         1028.0,
-        129.0,
+        168.8,
         244.0,
         16.0
       ],
@@ -2575,7 +2660,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-sha256/field-sha256-head/#0",
       "rect": [
         1028.0,
-        130.1,
+        169.9,
         72.0,
         13.8
       ],
@@ -2589,7 +2674,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-sha256/field-sha256-head/#1",
       "rect": [
         1108.0,
-        130.1,
+        169.9,
         138.0,
         13.8
       ],
@@ -2605,7 +2690,7 @@
       "radius": 4.0,
       "rect": [
         1254.0,
-        129.0,
+        168.8,
         18.0,
         16.0
       ],
@@ -2617,7 +2702,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-sha256/field-sha256-head/field-sha256-expand/#0",
       "rect": [
         1258.0,
-        132.0,
+        171.8,
         10.0,
         10.0
       ],
@@ -2629,7 +2714,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format",
       "rect": [
         1028.0,
-        149.0,
+        188.8,
         244.0,
         13.8
       ],
@@ -2641,7 +2726,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format/#0",
       "rect": [
         1028.0,
-        149.0,
+        188.8,
         72.0,
         13.8
       ],
@@ -2654,7 +2739,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-format/#1",
       "rect": [
         1108.0,
-        149.0,
+        188.8,
         164.0,
         13.8
       ],
@@ -2667,7 +2752,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-compiler",
       "rect": [
         1028.0,
-        166.8,
+        206.5,
         244.0,
         13.8
       ],
@@ -2679,7 +2764,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-compiler/#0",
       "rect": [
         1028.0,
-        166.8,
+        206.5,
         72.0,
         13.8
       ],
@@ -2692,7 +2777,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-compiler/#1",
       "rect": [
         1108.0,
-        166.8,
+        206.5,
         164.0,
         13.8
       ],
@@ -2705,7 +2790,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-profile",
       "rect": [
         1028.0,
-        184.5,
+        224.3,
         244.0,
         13.8
       ],
@@ -2717,7 +2802,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-profile/#0",
       "rect": [
         1028.0,
-        184.5,
+        224.3,
         72.0,
         13.8
       ],
@@ -2730,7 +2815,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-profile/#1",
       "rect": [
         1108.0,
-        184.5,
+        224.3,
         164.0,
         13.8
       ],
@@ -2743,7 +2828,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-snapshot",
       "rect": [
         1028.0,
-        202.3,
+        242.0,
         244.0,
         13.8
       ],
@@ -2755,7 +2840,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-snapshot/#0",
       "rect": [
         1028.0,
-        202.3,
+        242.0,
         72.0,
         13.8
       ],
@@ -2768,7 +2853,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-snapshot/#1",
       "rect": [
         1108.0,
-        202.3,
+        242.0,
         164.0,
         13.8
       ],
@@ -2781,7 +2866,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-fresh",
       "rect": [
         1028.0,
-        220.0,
+        259.8,
         244.0,
         13.8
       ],
@@ -2793,7 +2878,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-fresh/#0",
       "rect": [
         1028.0,
-        220.0,
+        259.8,
         72.0,
         13.8
       ],
@@ -2806,7 +2891,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-fresh/#1",
       "rect": [
         1108.0,
-        220.0,
+        259.8,
         164.0,
         13.8
       ],
@@ -2819,7 +2904,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-publish",
       "rect": [
         1028.0,
-        237.8,
+        277.5,
         244.0,
         13.8
       ],
@@ -2831,7 +2916,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-publish/#0",
       "rect": [
         1028.0,
-        237.8,
+        277.5,
         72.0,
         13.8
       ],
@@ -2844,7 +2929,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-publish/#1",
       "rect": [
         1108.0,
-        237.8,
+        277.5,
         164.0,
         13.8
       ],
@@ -2858,7 +2943,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0",
       "rect": [
         1028.0,
-        263.5,
+        303.3,
         244.0,
         15.0
       ],
@@ -2870,7 +2955,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/#0",
       "rect": [
         1028.0,
-        265.0,
+        304.8,
         12.0,
         12.0
       ],
@@ -2882,7 +2967,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/#1",
       "rect": [
         1044.0,
-        263.5,
+        303.3,
         47.6,
         15.0
       ],
@@ -2897,7 +2982,7 @@
       "radius": 999.0,
       "rect": [
         1095.6,
-        264.1,
+        303.9,
         16.6,
         13.8
       ],
@@ -2909,7 +2994,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0/list-0-count/#0",
       "rect": [
         1101.6,
-        264.1,
+        303.9,
         4.6,
         13.8
       ],
@@ -2923,7 +3008,7 @@
       "path": "shell/body/inspector/inspector-scroll/inspector-body/list-0-0",
       "rect": [
         1028.0,
-        282.5,
+        322.3,
         244.0,
         13.8
       ],
@@ -2931,20 +3016,28 @@
       "text": "index.md"
     },
     {
-      "fill": "#00d1ffff",
+      "fill": "#17191dff",
       "key": "follow-link",
-      "label": "Open source page",
+      "label": "Reveal source page",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/follow-link",
       "radius": 4.0,
       "rect": [
         1028.0,
-        308.3,
+        344.0,
         244.0,
         20.0
       ],
       "role": "button",
       "shadows": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          "#262b35ff",
+          false
+        ],
         [
           0.0,
           1.0,
@@ -2956,18 +3049,18 @@
       ]
     },
     {
-      "color": "#001018ff",
+      "color": "#e6e9efff",
       "key": "label",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/follow-link/label",
       "rect": [
-        1101.7,
-        312.3,
-        96.7,
+        1098.4,
+        348.0,
+        103.3,
         12.0
       ],
       "role": "text",
-      "text": "Open source page"
+      "text": "Reveal source page"
     },
     {
       "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
