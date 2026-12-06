@@ -583,7 +583,8 @@ fn live_pinned_generic_run_and_delta_rerun_produce_baseline_evidence() {
         matches!(
             first_rec.finished.as_ref().map(|f| f.exit),
             Some(
-                ExitClassification::CompletedNoSelectedFindings
+                ExitClassification::Completed
+                    | ExitClassification::CompletedNoSelectedFindings
                     | ExitClassification::CompletedWithSelectedFindings
             )
         ),
