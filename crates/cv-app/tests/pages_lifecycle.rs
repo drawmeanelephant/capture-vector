@@ -113,6 +113,7 @@ fn boot_workspace(
         }),
         lab_locator: Some(Locator::default()),
         content_audit_locator: None,
+        oliver_locator: None,
         recent_file: Some(recent.path().join("recent.json")),
     };
     let mut wb = init();
@@ -430,6 +431,7 @@ fn rename_preserves_a_snooze_through_the_pinned_stable_id() {
         }),
         lab_locator: Some(Locator::default()),
         content_audit_locator: None,
+        oliver_locator: None,
         recent_file: Some(recent.path().join("recent.json")),
     };
     open_workspace(&mut wb, ws.path().into(), &env)
@@ -525,6 +527,7 @@ fn external_rename_after_identity_pinning_preserves_selection_backlinks_and_snoo
         }),
         lab_locator: Some(Locator::default()),
         content_audit_locator: None,
+        oliver_locator: None,
         recent_file: Some(recent.path().join("recent.json")),
     };
     open_workspace(&mut wb, ws.path().into(), &env)

@@ -5,6 +5,7 @@
 //! or stale.
 //! One writer lock covers both journals and the index.
 
+use crate::model::{Capture, CaptureStorage};
 use crate::notebook::Notebook;
 use crate::port::ResearchPort;
 use crate::record::{Provenance, Record};
@@ -25,6 +26,8 @@ pub const NOTES: &str = "notes.jsonl";
 pub const PROVENANCE: &str = "provenance.jsonl";
 pub const INDEX: &str = "index.sqlite";
 pub const WRITER_LOCK: &str = ".cv/research.writer.lock";
+pub const ATTACHMENTS: &str = ".cv/research/attachments";
+const MAX_CAPTURE_COPY_BYTES: u64 = 64 * 1024 * 1024;
 const INDEX_SCHEMA: i64 = 1;
 const INDEX_DDL: &str = "CREATE TABLE IF NOT EXISTS cv_index_meta(
      namespace TEXT PRIMARY KEY, schema INTEGER NOT NULL, journal_lines INTEGER NOT NULL);
@@ -486,6 +489,98 @@ fn open_inner(
     Ok((Research::new(nb, port), report))
 }
 
+fn sanitized_file_name(source: &Path) -> String {
+    let raw = source
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("capture");
+    let out: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let out = out.trim_matches('.').trim_end_matches(['.', ' ']);
+    if out.is_empty() {
+        "capture".into()
+    } else {
+        out.into()
+    }
+}
+
+fn copy_capture_file(root: &Path, source_text: &str) -> Result<(String, String), String> {
+    let input = Path::new(source_text);
+    let source = if input.is_absolute() {
+        input.to_path_buf()
+    } else {
+        root.join(input)
+    };
+    let meta = std::fs::symlink_metadata(&source).map_err(|e| format!("capture source: {e}"))?;
+    if cv_store::paths::is_link(&meta) {
+        return Err("capture source must be a regular file, not a link".into());
+    }
+    if !meta.is_file() {
+        return Err("capture source must be a regular file".into());
+    }
+    if meta.len() > MAX_CAPTURE_COPY_BYTES {
+        return Err(format!(
+            "capture source exceeds the {} MiB confined-copy limit",
+            MAX_CAPTURE_COPY_BYTES / (1024 * 1024)
+        ));
+    }
+    let name = sanitized_file_name(&source);
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or_default();
+    for attempt in 0..100u32 {
+        let leaf = format!("{stamp}-{attempt}-{name}");
+        let rel_text = format!("{ATTACHMENTS}/{leaf}");
+        let rel = Path::new(&rel_text);
+        let target = cv_store::paths::create_confined_parent(root, rel)
+            .map_err(|e| format!("confined capture target: {e}"))?;
+        if target.exists() {
+            continue;
+        }
+        let staged_text = format!("{rel_text}.staged");
+        let staged_rel = Path::new(&staged_text);
+        let staged = cv_store::paths::create_confined_parent(root, staged_rel)
+            .map_err(|e| format!("staged capture target: {e}"))?;
+        let copy = std::fs::copy(&source, &staged);
+        if let Err(e) = copy {
+            let _ = std::fs::remove_file(&staged);
+            return Err(format!("copy capture source: {e}"));
+        }
+        let confirmed_target = cv_store::paths::confirm_confined_file(root, rel)
+            .map_err(|e| format!("confined capture target: {e}"))?;
+        let confirmed_staged = cv_store::paths::confirm_confined_file(root, staged_rel)
+            .map_err(|e| format!("staged capture target: {e}"))?;
+        if let Err(e) = cv_store::paths::replace_file(&confirmed_staged, &confirmed_target) {
+            let _ = std::fs::remove_file(&confirmed_staged);
+            return Err(format!("install confined capture copy: {e}"));
+        }
+        return Ok((rel_text, source.display().to_string()));
+    }
+    Err("could not allocate a unique confined capture name".into())
+}
+
+fn copied_capture_target(root: &Path, capture: &Capture) -> Option<PathBuf> {
+    let (path, storage) = match capture {
+        Capture::File { path, storage, .. } | Capture::Image { path, storage, .. } => {
+            (path, *storage)
+        }
+        _ => return None,
+    };
+    if storage != CaptureStorage::ConfinedCopy || !path.starts_with(&format!("{ATTACHMENTS}/")) {
+        return None;
+    }
+    cv_store::paths::confined_file(root, Path::new(path)).ok()
+}
+
 impl ResearchPort for DiskPort {
     fn now(&self) -> Timestamp {
         self.clock.now()
@@ -509,6 +604,50 @@ impl ResearchPort for DiskPort {
     }
     fn search(&self, query: &str) -> Option<Vec<StableId>> {
         self.index.search(query).ok()
+    }
+    fn prepare_file_capture(
+        &mut self,
+        source: &str,
+        storage: CaptureStorage,
+        image: bool,
+        alt: Option<String>,
+    ) -> Result<Capture, String> {
+        if storage == CaptureStorage::Reference {
+            return Ok(if image {
+                Capture::Image {
+                    path: source.into(),
+                    storage,
+                    original_path: None,
+                    alt,
+                }
+            } else {
+                Capture::File {
+                    path: source.into(),
+                    storage,
+                    original_path: None,
+                }
+            });
+        }
+        let (path, original) = copy_capture_file(&self.root, source)?;
+        Ok(if image {
+            Capture::Image {
+                path,
+                storage,
+                original_path: Some(original),
+                alt,
+            }
+        } else {
+            Capture::File {
+                path,
+                storage,
+                original_path: Some(original),
+            }
+        })
+    }
+    fn discard_file_capture(&mut self, capture: &Capture) {
+        if let Some(path) = copied_capture_target(&self.root, capture) {
+            let _ = std::fs::remove_file(path);
+        }
     }
     fn describe(&self) -> String {
         format!("{DIR}/{NOTES} ({} lines)", self.notes.lines())

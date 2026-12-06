@@ -96,6 +96,7 @@ fn env_for(boris: &Path, recent_file: &Path) -> WorkspaceEnv {
         }),
         lab_locator: Some(Locator::default()),
         content_audit_locator: None,
+        oliver_locator: None,
         recent_file: Some(recent_file.to_path_buf()),
     }
 }

@@ -279,14 +279,17 @@ impl Notebook {
         }
     }
 
-    /// Plain substring scan — the fallback when no FTS5 index is attached.
+    /// Plain substring scan — the documented fallback when no FTS5 index is
+    /// attached. Unlike FTS5 rank order this is the notebook's newest-first
+    /// order; the haystack is the same user-visible title/body/tags surface.
     pub fn scan(&self, query: &str) -> Vec<StableId> {
         let q = query.to_lowercase();
         let terms: Vec<&str> = q.split_whitespace().collect();
         self.all()
             .into_iter()
             .filter(|n| {
-                let hay = format!("{} {}", n.title, n.body_md).to_lowercase();
+                let tags: Vec<&str> = n.tags.iter().map(String::as_str).collect();
+                let hay = format!("{} {} {}", n.title, n.body_md, tags.join(" ")).to_lowercase();
                 !terms.is_empty() && terms.iter().all(|t| hay.contains(t))
             })
             .map(|n| n.id.clone())

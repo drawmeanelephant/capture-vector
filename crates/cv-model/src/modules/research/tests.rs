@@ -263,3 +263,198 @@ fn the_filter_form_rejects_a_non_boolean_for_promoted_and_can_save_at_once() {
     assert!(s.starts_with("saved smart mailbox"), "{s}");
     assert!(m.nav().items.iter().any(|i| i.key.starts_with("view:")));
 }
+
+#[test]
+fn search_uses_the_disclosed_memory_fallback_in_newest_first_order() {
+    let mut m = module(Box::new(MemoryPort::default()));
+    capture(&mut m, "nav forest belongs in research");
+    capture(&mut m, "nav forest appears again");
+    let first = m.row(Some("inbox"), 1).key;
+    let newest = m.row(Some("inbox"), 0).key;
+    let spec = dialog(m.run("research.search"));
+    assert_eq!(spec.id, "research.search");
+    let out = reply(&mut m, spec, |d| type_in(d, "nav forest"), "search");
+    assert!(
+        matches!(&out[0], Intent::Outcome(s) if s.contains("2 result(s) via in-memory fallback")),
+        "{out:?}"
+    );
+    assert!(
+        matches!(&out[1], Intent::Reveal { nav: Some(nav), key, .. } if nav == "search" && key == &newest),
+        "{out:?}"
+    );
+    assert_eq!(m.row(Some("search"), 0).key, newest);
+    assert_eq!(m.row(Some("search"), 1).key, first);
+    let key = m.row(Some("search"), 0).key;
+    let inspector = m.inspector(&key);
+    assert!(
+        inspector
+            .fields
+            .iter()
+            .any(|(k, v)| k == "search" && v.contains("in-memory fallback")),
+        "{inspector:?}"
+    );
+}
+
+#[test]
+fn memory_fallback_search_matches_tags_like_the_fts_projection() {
+    let mut m = module(Box::new(MemoryPort::default()));
+    capture(&mut m, "unrelated body");
+    let key = m.row(Some("inbox"), 0).key;
+    m.session
+        .tag(&cv_core::id::StableId(key.clone()), "navgraph")
+        .unwrap();
+    let spec = dialog(m.run("research.search"));
+    let out = reply(&mut m, spec, |d| type_in(d, "navgraph"), "search");
+    assert!(
+        matches!(&out[0], Intent::Outcome(s) if s.contains("1 result(s)")),
+        "{out:?}"
+    );
+    assert_eq!(m.row(Some("search"), 0).key, key);
+}
+
+#[test]
+fn typed_capture_commands_cover_url_selection_file_and_image() {
+    let mut m = module(Box::new(MemoryPort::default()));
+    let commands = m.commands();
+    for (id, title) in [
+        ("research.search", "Research: Search notes…"),
+        ("research.capture.idea", "Research: Capture idea"),
+        ("research.capture.url", "Research: Capture URL"),
+        ("research.capture.selection", "Research: Capture selection"),
+        ("research.capture.file", "Research: Capture file"),
+        ("research.capture.image", "Research: Capture image"),
+    ] {
+        assert!(
+            commands.iter().any(|c| c.id == id && c.title == title),
+            "missing {id}: {commands:?}"
+        );
+    }
+
+    let spec = dialog(m.run("research.capture.url"));
+    let msg = status(reply(
+        &mut m,
+        spec,
+        |d| {
+            type_in(d, "https://example.org/paper");
+            d.press_field(1, None);
+            type_in(d, "Paper");
+        },
+        "capture",
+    ));
+    assert!(msg.contains("no network fetch"), "{msg}");
+
+    let spec = dialog(m.run("research.capture.selection"));
+    let msg = status(reply(
+        &mut m,
+        spec,
+        |d| {
+            type_in(d, "selected words");
+            d.press_field(1, None);
+            type_in(d, "fixture source");
+        },
+        "capture",
+    ));
+    assert!(msg.contains("selection recorded"), "{msg}");
+
+    let spec = dialog(m.run("research.capture.file"));
+    let msg = status(reply(
+        &mut m,
+        spec,
+        |d| type_in(d, "notes/evidence.txt"),
+        "capture",
+    ));
+    assert!(
+        msg.contains("reference recorded") && msg.contains("no bytes copied or fetched"),
+        "{msg}"
+    );
+    let key = m.row(Some("inbox"), 0).key;
+    assert!(
+        m.reading(&key)
+            .lines
+            .iter()
+            .any(|l| l.text.contains("file ·")),
+    );
+
+    let spec = dialog(m.run("research.capture.image"));
+    let msg = status(reply(
+        &mut m,
+        spec,
+        |d| {
+            type_in(d, "screens/diagram.png");
+            d.press_field(2, Some(1));
+        },
+        "capture",
+    ));
+    assert!(
+        msg.contains("confined copy requires a disk-backed research store"),
+        "{msg}"
+    );
+}
+
+struct CountingOliver(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+
+impl cv_notes::OliverRender for CountingOliver {
+    fn render(&self, format: cv_notes::Format, source: &str) -> Result<String, String> {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(format!(
+            "<h1>{}</h1><p>{}</p>",
+            format.oliver_from(),
+            source
+        ))
+    }
+}
+
+#[test]
+fn reading_renders_through_oliver_via_the_cache_not_capture_vector_markup() {
+    let mut m = module(Box::new(MemoryPort::default()));
+    capture(&mut m, "# Heading\n\nbody");
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    m.renderer = Some(Box::new(CountingOliver(calls.clone())));
+    let key = m.row(Some("inbox"), 0).key;
+    let r = m.reading(&key);
+    assert!(
+        r.lines
+            .iter()
+            .any(|l| l.text.contains("authoritative HTML") && l.tone == Tone::Ok),
+        "{r:?}"
+    );
+    assert!(
+        r.lines
+            .iter()
+            .any(|l| l.text.starts_with("<h1>markdown</h1>"))
+    );
+    let reread = m.reading(&key);
+    assert!(
+        reread
+            .lines
+            .iter()
+            .any(|l| l.text.starts_with("<h1>markdown</h1>"))
+    );
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "second read must hit RenderCache"
+    );
+}
+
+#[test]
+fn missing_oliver_is_disclosed_and_source_is_only_a_fallback() {
+    struct Missing;
+    impl cv_notes::OliverRender for Missing {
+        fn render(&self, _: cv_notes::Format, _: &str) -> Result<String, String> {
+            Err("oliver not found".into())
+        }
+    }
+    let mut m = module(Box::new(MemoryPort::default()));
+    capture(&mut m, "# Heading");
+    m.renderer = Some(Box::new(Missing));
+    let key = m.row(Some("inbox"), 0).key;
+    let r = m.reading(&key);
+    assert!(
+        r.lines.iter().any(|l| l.label.as_deref() == Some("render")
+            && l.text.contains("Oliver unavailable")
+            && l.tone == Tone::Warn),
+        "{r:?}"
+    );
+    assert!(r.lines.iter().any(|l| l.text == "# Heading" && l.mono));
+}
