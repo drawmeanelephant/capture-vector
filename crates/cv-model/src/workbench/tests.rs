@@ -68,6 +68,26 @@ fn blank_query_ranks_actionable_active_module_commands_before_maintenance_and_di
 }
 
 #[test]
+fn a_broad_module_name_query_prefers_navigation_over_copying_evidence() {
+    let mut wb = Workbench::new(Registry::with_all());
+    for c in "doctor".chars() {
+        wb.palette.type_char(c);
+    }
+    let cmds = wb.commands();
+    let hits = wb.palette.matches(&cmds);
+    assert_eq!(
+        hits[0].id,
+        "shell.doctor",
+        "Open Doctor leads: {:?}",
+        hits.iter().map(|c| c.id.as_str()).collect::<Vec<_>>()
+    );
+    assert!(
+        hits.iter().any(|c| c.id == "doctor.copy-bundle"),
+        "the utility remains available for an explicit choice"
+    );
+}
+
+#[test]
 fn a_disabled_engine_verb_names_doctor_as_its_next_action() {
     let mut wb = Workbench::new(Registry::with_all());
     let cmd = wb
