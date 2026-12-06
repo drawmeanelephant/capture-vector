@@ -5,6 +5,7 @@ use crate::icons;
 use crate::shell::{chip, label, pane_header, pane_scroll};
 use crate::theme::{self, color, font};
 use crate::{controls, diagnostic, value};
+use cv_model::command::CommandSpec;
 use cv_model::module::Tone;
 use cv_model::theme::{Theme, TypeStyle};
 use cv_model::workbench::Workbench;
@@ -89,6 +90,13 @@ fn body(s: &Workbench, width: f32) -> El {
         && let Some(m) = s.registry.get(s.active)
     {
         let model = m.inspector(k);
+        let actions = s
+            .registry
+            .entry(s.active)
+            .and_then(|entry| entry.command_catalog())
+            .map(|port| port.row_actions(k))
+            .unwrap_or_default();
+        let has_actions = !actions.is_empty();
         if !model.badges.is_empty() {
             pane =
                 pane.child(
@@ -103,6 +111,9 @@ fn body(s: &Workbench, width: f32) -> El {
                             }),
                         ),
                 );
+        }
+        if has_actions {
+            pane = pane.child(command_actions(s, actions));
         }
         for (name, v) in model.fields {
             pane = pane.child(field(s, k, &name, v, width));
@@ -161,10 +172,18 @@ fn body(s: &Workbench, width: f32) -> El {
                     t,
                     "follow-link",
                     &l.label,
-                    controls::Variant::Primary,
+                    if has_actions {
+                        controls::Variant::Neutral
+                    } else {
+                        controls::Variant::Primary
+                    },
                     |s: &mut Workbench| s.follow_link(),
                 )
-                .mt(t.spacing.unit * 2.0),
+                .mt(if has_actions {
+                    t.spacing.unit
+                } else {
+                    t.spacing.unit * 2.0
+                }),
             );
         }
     }
@@ -188,6 +207,47 @@ fn body(s: &Workbench, width: f32) -> El {
         }
     }
     pane
+}
+
+fn command_actions(s: &Workbench, actions: Vec<CommandSpec>) -> El {
+    let t = &s.theme;
+    let mut list = col()
+        .key("inspector-actions")
+        .w_full()
+        .items_start()
+        .gap(t.spacing.unit);
+    for (i, action) in actions.into_iter().enumerate() {
+        let key = format!("action-{}", action.id);
+        let command = action.id.clone();
+        let enabled = action.disabled.is_none();
+        let mut item = col()
+            .key(format!("{key}-box"))
+            .items_start()
+            .gap(t.spacing.unit * 0.5);
+        item = item.child(controls::button_tx(
+            t,
+            &key,
+            &action.title,
+            if enabled && i == 0 {
+                controls::Variant::Primary
+            } else {
+                controls::Variant::Neutral
+            },
+            enabled,
+            move |s: &mut Workbench, _| s.run_command(&command),
+        ));
+        if let Some(why) = action.disabled {
+            item = item.child(
+                text(why)
+                    .key(format!("{key}-why"))
+                    .font(font(t.type_.label))
+                    .color(color(t.colors.text_dim))
+                    .wrap(),
+            );
+        }
+        list = list.child(item);
+    }
+    list
 }
 
 /// The overflow control that makes entries past the preview reachable.

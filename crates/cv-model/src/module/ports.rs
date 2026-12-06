@@ -74,6 +74,11 @@ pub trait SelectionInputPort {
 /// Lane-owned verbs for the palette. Ids are `<module id>.<verb>`.
 pub trait CommandPort {
     fn commands(&self) -> Vec<CommandSpec>;
+
+    fn row_actions(&self, _key: &str) -> Vec<CommandSpec> {
+        Vec::new()
+    }
+
     fn run(&mut self, command: &str) -> Vec<Intent>;
 }
 
