@@ -21,20 +21,22 @@ pub mod session;
 pub mod disk;
 
 pub use graph::{Link, Target};
-pub use model::{Capture, Format, Note, Triage};
+pub use model::{Capture, CaptureStorage, Format, Note, Triage};
 pub use notebook::{Notebook, SmartMailbox};
 pub use pages::{PageIndex, PageRef};
 pub use port::{MemoryPort, ResearchPort};
 pub use promote::{PromoteError, PromoteSpec, promote, promote_with};
 pub use record::{Provenance, Record};
 pub use render::{OliverRender, RenderCache};
-pub use session::{Promotion, Research};
+pub use session::{Promotion, Research, SearchBackend, SearchResult};
 
 /// Store namespace for the research silo (`research.*`).
 pub const NAMESPACE: &str = "research.notes";
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum NotesError {
+    #[error("invalid capture: {0}")]
+    Invalid(String),
     #[error("unknown note {0}")]
     UnknownNote(String),
     #[error("duplicate id {0}")]

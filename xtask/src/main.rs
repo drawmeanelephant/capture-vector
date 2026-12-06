@@ -8,6 +8,7 @@
 //! - `parity` — draft-sketch ↔ Boris parity report.
 //! - `fetch-boris [--src <checkout>]` — build the pinned boris (zig
 //!   0.17.x, network) and stage it at `vendor/engines/boris`.
+//! - `fetch-oliver [--src <checkout>]` — same for the pinned Oliver renderer.
 //! - `release [--out <dir>]` — version-stamped package with the staged
 //!   boris bundled (see `release.rs`).
 //!
@@ -291,10 +292,11 @@ fn main() -> ExitCode {
         Some("png-diff") => png_diff(&args[1..]),
         Some("parity") => parity(),
         Some("fetch-boris") => report(release::fetch_boris(&root(), &args[1..])),
+        Some("fetch-oliver") => report(release::fetch_oliver(&root(), &args[1..])),
         Some("release") => report(release::release(&root(), &args[1..])),
         _ => {
             eprintln!(
-                "usage: xtask <codegen [--check] | png-diff a.png b.png | parity | fetch-boris [--src DIR] | release [--out DIR]>"
+                "usage: xtask <codegen [--check] | png-diff a.png b.png | parity | fetch-boris [--src DIR] | fetch-oliver [--src DIR] | release [--out DIR]>"
             );
             ExitCode::FAILURE
         }

@@ -2,7 +2,7 @@
 //! its preconditions, commits through the port, then folds the record.
 
 use crate::graph::{Link, Target};
-use crate::model::{Capture, Format, Note, Triage, first_line};
+use crate::model::{Capture, CaptureStorage, Format, Note, Triage, first_line};
 use crate::notebook::{Notebook, SmartMailbox};
 use crate::port::ResearchPort;
 use crate::promote::{PromoteSpec, promote_with};
@@ -11,6 +11,27 @@ use crate::{NotesError, Result};
 use cv_core::engine::{PageDraft, WriteOutcome};
 use cv_core::id::StableId;
 use cv_core::store::Predicate;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchBackend {
+    Fts5,
+    MemoryFallback,
+}
+
+impl SearchBackend {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Fts5 => "FTS5 index",
+            Self::MemoryFallback => "in-memory fallback",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchResult {
+    pub ids: Vec<StableId>,
+    pub backend: SearchBackend,
+}
 
 pub struct Research<P: ResearchPort> {
     pub notebook: Notebook,
@@ -50,6 +71,40 @@ impl<P: ResearchPort> Research<P> {
             s.chars().take(80).collect()
         });
         self.capture_note(title, body, Format::Markdown, vec![capture])
+    }
+
+    /// Capture a local file or image either by reference or as a confined
+    /// copy. Network URLs are rejected here: use the URL capture type, which
+    /// records the URI without fetching it.
+    pub fn capture_file_or_image(
+        &mut self,
+        path: &str,
+        image: bool,
+        storage: CaptureStorage,
+        title: Option<&str>,
+        alt: Option<String>,
+    ) -> Result<StableId> {
+        let trimmed = path.trim();
+        if trimmed.is_empty() {
+            return Err(NotesError::Invalid("file path is empty".into()));
+        }
+        if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+            return Err(NotesError::Invalid(
+                "file and image captures are local paths; use Capture URL for network resources"
+                    .into(),
+            ));
+        }
+        let capture = self
+            .port
+            .prepare_file_capture(trimmed, storage, image, alt)
+            .map_err(NotesError::Port)?;
+        match self.capture(capture.clone(), title) {
+            Ok(id) => Ok(id),
+            Err(e) => {
+                self.port.discard_file_capture(&capture);
+                Err(e)
+            }
+        }
     }
 
     pub fn capture_note(
@@ -201,10 +256,23 @@ impl<P: ResearchPort> Research<P> {
         Ok(Promotion { draft, outcome })
     }
 
-    /// FTS5 through the port when attached, else an in-memory scan.
+    /// FTS5 through the port when attached, else an explicitly disclosed
+    /// in-memory scan. FTS5 orders by rank then note id; the fallback scans
+    /// newest-modified first and matches title, body and tags.
+    pub fn search_result(&self, query: &str) -> SearchResult {
+        match self.port.search(query) {
+            Some(ids) => SearchResult {
+                ids,
+                backend: SearchBackend::Fts5,
+            },
+            None => SearchResult {
+                ids: self.notebook.scan(query),
+                backend: SearchBackend::MemoryFallback,
+            },
+        }
+    }
+
     pub fn search(&self, query: &str) -> Vec<StableId> {
-        self.port
-            .search(query)
-            .unwrap_or_else(|| self.notebook.scan(query))
+        self.search_result(query).ids
     }
 }
