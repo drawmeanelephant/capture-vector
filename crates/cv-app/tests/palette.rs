@@ -138,6 +138,24 @@ fn keys_reach_the_model_while_the_panel_holds_focus() {
 }
 
 #[test]
+fn enter_in_the_opening_input_burst_runs_the_highlighted_command() {
+    let mut h = scene("canary");
+    let before = h.state().inspector_open;
+    for token in ["mod+k", "text:toggle insp", "enter"] {
+        for ev in keys::parse(token) {
+            h.rt.key(ev);
+        }
+    }
+    h.settle();
+    assert!(!h.state().palette.open, "the activation was not swallowed");
+    assert_ne!(
+        h.state().inspector_open,
+        before,
+        "Enter ran the highlighted command"
+    );
+}
+
+#[test]
 fn pointer_and_keys_share_one_highlight() {
     let mut h = open("canary");
     h.script(&["key:text:shell"]);

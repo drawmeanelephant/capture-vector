@@ -449,6 +449,14 @@ pub(crate) fn on_key(s: &mut Workbench, ev: &rune::KeyEvent, tx: &mut Tx) -> boo
     serve_requests(s, tx) || used
 }
 
+/// While the palette is open it owns the window's keys even when focus is
+/// still catching up with the newly mounted modal. Capture routing keeps a
+/// fast typed query and Enter in model order instead of letting the old
+/// focused control consume the activation.
+fn palette_key_capture(s: &mut Workbench, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
+    s.palette.open && on_key(s, ev, tx)
+}
+
 /// Quit or primary-window close: stop the engine watch so no `boris
 /// watch` child outlives the app (it runs in its own process group).
 fn shutdown(s: &mut Workbench, _: &mut Tx) {
@@ -486,7 +494,8 @@ pub fn run(l: Launch) {
     #[cfg(feature = "effects")]
     let app = app.compositor(crate::fx::gfx::Gfx::default());
     let handle = app.handle();
-    app.on_quit(shutdown)
+    app.on_key_capture(palette_key_capture)
+        .on_quit(shutdown)
         .on_close(shutdown)
         .modifier_keys()
         .on_modifiers(input_on_modifiers)

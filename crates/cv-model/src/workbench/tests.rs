@@ -35,6 +35,56 @@ fn palette_enablement_tracks_row_selection_before_any_command_runs() {
 }
 
 #[test]
+fn blank_query_ranks_actionable_active_module_commands_before_maintenance_and_disabled_rows() {
+    use crate::modules::publish;
+
+    let mut wb = Workbench::new(Registry::with_all());
+    let publish_index = wb.registry.index_of(publish::ID).unwrap();
+    wb.activate(publish_index);
+    let cmds = wb.commands();
+    let ids: Vec<&str> = wb
+        .palette
+        .matches(&cmds)
+        .iter()
+        .map(|c| c.id.as_str())
+        .collect();
+    let first_publish = ids
+        .iter()
+        .position(|id| id.starts_with("publish."))
+        .unwrap();
+    let first_audit = ids.iter().position(|id| id.starts_with("audit.")).unwrap();
+    assert!(
+        first_publish < first_audit,
+        "active Publish commands must lead the blank inventory: {ids:?}"
+    );
+    let cancel = ids
+        .iter()
+        .position(|id| *id == "audit.content.cancel")
+        .unwrap();
+    assert!(
+        first_publish < cancel,
+        "lifecycle commands must not trail cancellation inventory: {ids:?}"
+    );
+}
+
+#[test]
+fn a_disabled_engine_verb_names_doctor_as_its_next_action() {
+    let mut wb = Workbench::new(Registry::with_all());
+    let cmd = wb
+        .commands()
+        .into_iter()
+        .find(|c| c.id == "engine.build")
+        .unwrap();
+    assert!(cmd.disabled.is_some());
+    let action = cmd.disabled_action.clone().expect("next action");
+    assert_eq!(action.label, "Open Doctor");
+    assert_eq!(action.command, "shell.doctor");
+
+    wb.activate_palette_command(&cmd);
+    assert_eq!(wb.registry.get(wb.active).unwrap().spec().id, "doctor");
+}
+
+#[test]
 fn shell_effects_invalidate_list_rows_centrally() {
     let mut wb = Workbench::new(Registry::with_all());
     let before = wb.list_revision();

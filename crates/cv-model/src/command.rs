@@ -10,6 +10,23 @@ use cv_core::events::shell::DegradedReason;
 use serde::Serialize;
 use std::path::PathBuf;
 
+/// The next useful step a disabled command can honestly offer. The action
+/// is another shell/module command; it never runs the disabled verb itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CommandAction {
+    pub label: String,
+    pub command: String,
+}
+
+impl CommandAction {
+    pub fn new(label: impl Into<String>, command: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            command: command.into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CommandSpec {
     /// `<module id>.<verb>`; `shell.*` is reserved for chrome.
@@ -20,6 +37,10 @@ pub struct CommandSpec {
     /// Why the command can't run now; the palette shows it dimmed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disabled: Option<String>,
+    /// The remediation or setup command a disabled row can take the user to,
+    /// when one really exists.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disabled_action: Option<CommandAction>,
 }
 
 impl CommandSpec {
@@ -29,6 +50,7 @@ impl CommandSpec {
             title: title.into(),
             chord: None,
             disabled: None,
+            disabled_action: None,
         }
     }
     pub fn chord(mut self, c: &str) -> Self {
@@ -37,6 +59,10 @@ impl CommandSpec {
     }
     pub fn disabled(mut self, why: Option<String>) -> Self {
         self.disabled = why;
+        self
+    }
+    pub fn disabled_action(mut self, action: Option<CommandAction>) -> Self {
+        self.disabled_action = action;
         self
     }
 }
@@ -294,7 +320,9 @@ impl Palette {
             .iter()
             .filter_map(|c| score(&self.query, c).map(|s| (s, c)))
             .collect();
-        hits.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)));
+        if !self.query.is_empty() {
+            hits.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)));
+        }
         hits.into_iter().map(|(_, c)| c).collect()
     }
     pub fn type_char(&mut self, ch: char) {
