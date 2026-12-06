@@ -347,17 +347,28 @@ fn run_relative(plan: &SealedPlan, file: &str) -> Result<String, TransportFailur
     Ok(format!("{run_dir}/{file}"))
 }
 
+fn confined_artifact_file(run_dir: &Path, file: &str) -> Result<PathBuf, TransportFailure> {
+    let relative = portable_relative(file).map_err(|_| {
+        TransportFailure::before_contact("sealed Nostr artifact file name is malformed")
+    })?;
+    if relative.components().count() != 1 {
+        return Err(TransportFailure::before_contact(
+            "sealed Nostr artifact file name is malformed",
+        ));
+    }
+    confined_file(run_dir, relative).map_err(|e| {
+        TransportFailure::before_contact(format!(
+            "sealed Nostr artifact file is not confined ordinary evidence: {e}"
+        ))
+    })
+}
+
 fn artifact_path(d: &Delivery<'_>, file: &str) -> Result<PathBuf, TransportFailure> {
     let run_dir = d
         .site
         .parent()
         .ok_or_else(|| TransportFailure::before_contact("sealed run directory is unavailable"))?;
-    if file.contains('/') || file == "." || file == ".." {
-        return Err(TransportFailure::before_contact(
-            "sealed Nostr artifact file name is malformed",
-        ));
-    }
-    Ok(run_dir.join(file))
+    confined_artifact_file(run_dir, file)
 }
 
 fn read_exact(path: &Path, expected: &str) -> Result<Vec<u8>, TransportFailure> {
@@ -568,8 +579,43 @@ impl DeliveryAdapter for NostrArtifactChain {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use super::fsync_chain;
+    use super::{confined_artifact_file, fsync_chain};
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn nostr_artifact_names_use_the_portable_sidecar_grammar() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(confined_artifact_file(dir.path(), "nostr-plan.json").is_ok());
+        for name in [
+            "..\\nostr-plan.json",
+            "nested/nostr-plan.json",
+            "aux.json",
+            "nostr-plan.json:stream",
+        ] {
+            assert!(
+                confined_artifact_file(dir.path(), name).is_err(),
+                "{name} must refuse"
+            );
+        }
+    }
+
+    #[test]
+    fn nostr_artifact_never_writes_through_a_symlinked_final_file() {
+        let dir = tempfile::tempdir();
+        // Windows junction/symlink creation needs privilege Unix tests do not;
+        // the path checker is shared, so a Unix symlink is sufficient evidence.
+        #[cfg(unix)]
+        {
+            let dir = dir.unwrap();
+            let outside = tempfile::tempdir().unwrap();
+            let target = outside.path().join("outside.json");
+            std::fs::write(&target, b"outside").unwrap();
+            std::os::unix::fs::symlink(&target, dir.path().join("nostr-plan.json")).unwrap();
+            assert!(confined_artifact_file(dir.path(), "nostr-plan.json").is_err());
+        }
+        #[cfg(not(unix))]
+        drop(dir);
+    }
 
     #[test]
     fn copy_fsync_chain_is_complete_and_deepest_first() {

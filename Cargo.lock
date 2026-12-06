@@ -814,6 +814,7 @@ dependencies = [
  "cv-store",
  "cv-ui-editor",
  "cv-widgets",
+ "dbus",
  "keyring",
  "libc",
  "serde_json",

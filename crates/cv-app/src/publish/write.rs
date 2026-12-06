@@ -49,6 +49,135 @@ pub fn delivery_config(target: Target) -> Option<TargetConfig> {
     }
 }
 
+fn valid_nostr_pubkey(value: &str) -> bool {
+    if value.len() == 64
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return true;
+    }
+    valid_npub(value)
+}
+
+fn bech32_polymod(values: &[u8]) -> u32 {
+    const GEN: [u32; 5] = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+    let mut chk = 1u32;
+    for &v in values {
+        let top = chk >> 25;
+        chk = ((chk & 0x1ffffff) << 5) ^ u32::from(v);
+        for (i, g) in GEN.into_iter().enumerate() {
+            if ((top >> i) & 1) == 1 {
+                chk ^= g;
+            }
+        }
+    }
+    chk
+}
+
+fn valid_npub(value: &str) -> bool {
+    const CHARSET: &[u8; 32] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+    let Some(sep) = value.find('1') else {
+        return false;
+    };
+    if &value[..sep] != "npub" {
+        return false;
+    }
+    let data = &value[sep + 1..];
+    if data.len() < 6 || data.len() > 100 {
+        return false;
+    }
+    let mut check = Vec::with_capacity(9 + data.len());
+    for b in b"npub" {
+        check.push(b >> 5);
+    }
+    check.push(0);
+    for b in b"npub" {
+        check.push(b & 0x1f);
+    }
+    let mut values = Vec::with_capacity(data.len());
+    for b in data.bytes() {
+        let Some(v) = CHARSET.iter().position(|c| *c == b) else {
+            return false;
+        };
+        values.push(v as u8);
+        check.push(v as u8);
+    }
+    if bech32_polymod(&check) != 1 {
+        return false;
+    }
+    let payload = &values[..data.len() - 6];
+    let mut acc = 0u32;
+    let mut bits = 0u32;
+    let mut out_len = 0usize;
+    for &v in payload {
+        acc = (acc << 5) | u32::from(v);
+        bits += 5;
+        if bits >= 8 {
+            bits -= 8;
+            if out_len == 32 {
+                return false;
+            }
+            out_len += 1;
+        }
+    }
+    if bits != 0 && (acc & ((1u32 << bits) - 1)) != 0 {
+        return false;
+    }
+    out_len == 32
+}
+
+fn valid_nostr_relay(raw: &str) -> bool {
+    let lower = raw.to_ascii_lowercase();
+    let (secure, prefix_len) = if lower.starts_with("wss://") {
+        (true, 6)
+    } else if lower.starts_with("ws://") {
+        (false, 5)
+    } else {
+        return false;
+    };
+    let rest = &raw[prefix_len..];
+    if rest.is_empty()
+        || rest.contains(['@', '?', '#'])
+        || rest.bytes().any(|b| b <= 0x20 || b == 0x7f)
+    {
+        return false;
+    }
+    let path_start = rest.find('/').unwrap_or(rest.len());
+    let authority = &rest[..path_start];
+    let path = &rest[path_start..];
+    if authority.is_empty() || path.contains("//") || path.contains("..") {
+        return false;
+    }
+    let mut host = authority;
+    if let Some(colon) = authority.rfind(':') {
+        let closing = authority.find(']').unwrap_or(0);
+        let in_ipv6 = authority.starts_with('[') && colon < closing;
+        if !in_ipv6 {
+            host = &authority[..colon];
+            let digits = &authority[colon + 1..];
+            if digits.is_empty()
+                || digits.len() > 5
+                || !digits.bytes().all(|b| b.is_ascii_digit())
+                || digits
+                    .parse::<u32>()
+                    .ok()
+                    .is_none_or(|p| p == 0 || p > 65535)
+            {
+                return false;
+            }
+        }
+    }
+    if host.is_empty()
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'[' | b']' | b':'))
+    {
+        return false;
+    }
+    secure || host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "[::1]"
+}
+
 /// Exact prerequisite missing for one target in this workspace. This check
 /// reads only public configuration and capability metadata; it never reads a
 /// keychain secret merely to decide whether a command is enabled.
@@ -75,19 +204,24 @@ pub fn delivery_prerequisite(
     let Some(nostr) = profile.nostr.as_ref().filter(|n| n.enabled) else {
         return Some("publication profile boris.json does not enable Nostr".into());
     };
-    if nostr.pubkey.as_deref().is_none_or(|p| p.trim().is_empty()) {
+    if nostr
+        .pubkey
+        .as_deref()
+        .is_none_or(|p| !valid_nostr_pubkey(p))
+    {
         return Some(
-            "publication profile boris.json does not configure a Nostr author pubkey".into(),
+            "publication profile boris.json does not configure a valid Nostr author pubkey".into(),
         );
     }
-    if nostr.articles.is_empty() {
+    if nostr.articles.is_empty() || nostr.articles.iter().any(|a| a.trim().is_empty()) {
         return Some(
-            "publication profile boris.json does not configure a Nostr article allowlist".into(),
+            "publication profile boris.json does not configure a valid Nostr article allowlist"
+                .into(),
         );
     }
-    if nostr.relays.is_empty() {
+    if nostr.relays.is_empty() || nostr.relays.iter().any(|r| !valid_nostr_relay(r)) {
         return Some(
-            "publication profile boris.json does not configure Nostr relay endpoints".into(),
+            "publication profile boris.json does not configure valid Nostr relay endpoints".into(),
         );
     }
     if !engine.supports_nostr_signing() {
@@ -249,6 +383,37 @@ fn tier(t: AuthorityTier) -> &'static str {
     }
 }
 
+#[cfg(target_os = "linux")]
+fn platform_secret_backend_available() -> bool {
+    use dbus::blocking::Connection;
+    let Ok(connection) = Connection::new_session() else {
+        return false;
+    };
+    let proxy = connection.with_proxy(
+        "org.freedesktop.DBus",
+        "/",
+        std::time::Duration::from_millis(250),
+    );
+    proxy
+        .method_call::<(bool,), _, _, _>(
+            "org.freedesktop.DBus",
+            "NameHasOwner",
+            ("org.freedesktop.secrets",),
+        )
+        .map(|(owned,)| owned)
+        .unwrap_or(false)
+}
+
+#[cfg(any(target_os = "macos", windows))]
+fn platform_secret_backend_available() -> bool {
+    true
+}
+
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))]
+fn platform_secret_backend_available() -> bool {
+    false
+}
+
 /// OS keychain backend for publish secrets. The keyring value is copied
 /// directly into cv-publish's zeroizing `Secret`; the intermediate platform
 /// string is wiped before return. It is never placed in argv or the process
@@ -257,26 +422,7 @@ pub struct KeyringSecrets;
 
 impl SecretBackend for KeyringSecrets {
     fn backend_available(&self) -> bool {
-        static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *AVAILABLE.get_or_init(|| {
-            let probe = format!("capture-vector-backend-probe-{}", std::process::id());
-            let Ok(entry) = keyring::Entry::new("capture-vector", &probe) else {
-                return false;
-            };
-            match entry.get_password() {
-                Ok(mut value) => {
-                    use zeroize::Zeroize;
-                    value.zeroize();
-                    true
-                }
-                Err(
-                    keyring::Error::NoEntry
-                    | keyring::Error::BadEncoding(_)
-                    | keyring::Error::Ambiguous(_),
-                ) => true,
-                Err(_) => false,
-            }
-        })
+        platform_secret_backend_available()
     }
 
     fn get(&self, name: &str) -> cv_publish::Result<Secret> {
@@ -578,6 +724,28 @@ captured = "2026-11-23"
     }
 
     #[test]
+    fn nostr_profile_values_use_the_boris_contract_shape() {
+        assert!(valid_nostr_pubkey(
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        ));
+        assert!(valid_nostr_pubkey(
+            "npub1mlcawle2vuw97dscxundkg6phev0atsa5t0vakzrys8hk5pt5evssm7a0a"
+        ));
+        assert!(!valid_nostr_pubkey("0123456789abcdef"));
+        assert!(!valid_nostr_pubkey(
+            "npub1mlcawle2vuw97dscxundkg6phev0atsa5t0vakzrys8hk5pt5evssm7a0x"
+        ));
+        assert!(valid_nostr_relay("wss://relay.example.test"));
+        assert!(valid_nostr_relay("wss://relay.example.test:444/path"));
+        assert!(valid_nostr_relay("ws://127.0.0.1:9"));
+        assert!(!valid_nostr_relay("https://relay.example.test"));
+        assert!(!valid_nostr_relay("ws://relay.example.test"));
+        assert!(!valid_nostr_relay("wss://user@relay.example.test"));
+        assert!(!valid_nostr_relay("wss://relay.example.test?x=1"));
+        assert!(!valid_nostr_relay("wss://relay.example.test:0"));
+    }
+
+    #[test]
     fn nostr_enablement_requires_profile_contract_fields_and_a_real_secret_backend() {
         let d = tempfile::tempdir().unwrap();
         let profile = d.path().join("boris.json");
@@ -594,7 +762,7 @@ captured = "2026-11-23"
 
         std::fs::write(
             &profile,
-            br#"{"format":"boris-publication-profile","schema_version":1,"nostr":{"enabled":true,"pubkey":"0123456789abcdef","articles":["posts"],"relays":["wss://relay.example.test"]}}"#,
+            br#"{"format":"boris-publication-profile","schema_version":1,"nostr":{"enabled":true,"pubkey":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","articles":["posts"],"relays":["wss://relay.example.test"]}}"#,
         )
         .unwrap();
         let missing =

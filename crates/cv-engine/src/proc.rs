@@ -10,6 +10,7 @@ use std::path::Path;
 use std::process::{Child, ChildStderr, ChildStdout, Command, ExitStatus, Stdio};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+use zeroize::Zeroize;
 
 #[cfg(unix)]
 #[path = "proc/unix.rs"]
@@ -202,12 +203,20 @@ fn capture<R: Read + Send + 'static>(
         let mut chunk = [0; 8192];
         loop {
             let n = match r.read(&mut chunk) {
-                Ok(0) => return Ok(captured),
+                Ok(0) => {
+                    chunk.zeroize();
+                    return Ok(captured);
+                }
                 Ok(n) => n,
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(e.into()),
+                Err(e) => {
+                    chunk.zeroize();
+                    return Err(e.into());
+                }
             };
-            if !append(&mut captured, &chunk[..n], limit) {
+            let fits = append(&mut captured, &chunk[..n], limit);
+            chunk.zeroize();
+            if !fits {
                 return Err(EngineError::OutputLimitExceeded { stream, limit });
             }
         }

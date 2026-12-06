@@ -422,6 +422,7 @@ impl PublishModule {
 
     /// Re-read the ledger through the port and rebuild every view.
     fn reload(&mut self) {
+        self.targets = self.port.targets();
         let (source, ledger) = match self.port.ledger() {
             LedgerRead::NoWorkspace => (Source::NoWorkspace, Ledger::default()),
             LedgerRead::Absent => (Source::Absent, Ledger::default()),

@@ -66,8 +66,8 @@ fn discardable(r: &RunRecord) -> bool {
 
 pub fn commands(m: &PublishModule) -> Vec<CommandSpec> {
     let gate = workspace_gate(m);
-    let mut out: Vec<CommandSpec> = m
-        .targets
+    let targets = m.port.targets();
+    let mut out: Vec<CommandSpec> = targets
         .iter()
         .map(|t| {
             let why = gate.clone().or_else(|| {
@@ -240,11 +240,16 @@ pub fn run(m: &mut PublishModule, command: &str) -> Vec<Intent> {
 }
 
 fn preflight(m: &mut PublishModule, target: &str) -> Vec<Intent> {
+    m.targets = m.port.targets();
+    m.index();
     let Some(t) = m.targets.iter().find(|t| t.id == target).cloned() else {
         return status(format!("publish: no target {target}"));
     };
     if t.delivery.is_none() {
-        return status(format!("{} delivery is {UNWIRED_DELIVERY}", t.label));
+        return status(
+            t.delivery_disabled
+                .unwrap_or_else(|| format!("{} delivery is {UNWIRED_DELIVERY}", t.label)),
+        );
     }
     let done = m.port.preflight(&t.id);
     after(m, &format!("preflight {}", t.label), None, done)
