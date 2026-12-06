@@ -244,6 +244,11 @@ pub fn map_watch_event(ev: &WatchEvent, build: Option<&BuildId>) -> Option<Engin
                 .collect(),
             recoverable: *recoverable,
         },
+        WatchEvent::ServeStarted { url, helper, port } => EngineEvent::ServeStarted {
+            url: url.clone(),
+            helper: helper.clone(),
+            port: *port,
+        },
         WatchEvent::BuildStarted { .. }
         | WatchEvent::WatcherStarted { .. }
         | WatchEvent::Unknown { .. } => {

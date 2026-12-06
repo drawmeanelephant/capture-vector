@@ -752,3 +752,34 @@ fn workspace_name_is_the_root_folder_name_until_no_workspace_is_open() {
     wb.session.workspace = Some(std::path::PathBuf::from("/"));
     assert_eq!(wb.workspace_name().as_deref(), Some("/"));
 }
+
+#[test]
+fn reset_retires_inbox_messages_collected_before_the_reset_effect() {
+    let mut wb = Workbench::new(Registry::with_all());
+    let inbox = wb.inbox();
+    assert!(inbox.send(Inbound::Effect(Box::new(FnEffect::new(
+        |wb: &mut Workbench| wb.reset_project(Registry::default()),
+    )))));
+    assert!(inbox.send(Inbound::Envelope(cv_core::events::Envelope {
+        cause: None,
+        workspace: cv_core::id::WorkspaceId("ws".into()),
+        snapshot_epoch: cv_core::events::SnapshotEpoch(0),
+        build_id: None,
+        cursor: cv_core::events::Cursor {
+            session: SessionId("old-watch".into()),
+            seq: 1,
+        },
+        event_id: cv_core::events::EventId("old-watch-ended".into()),
+        payload: cv_core::events::AppEvent::Engine(
+            cv_core::events::engine::EngineEvent::WatchSessionEnded {
+                reason: cv_core::events::engine::WatchEndReason::Killed,
+                exit: None,
+            },
+        ),
+    },)));
+
+    wb.drain();
+
+    assert_eq!(wb.app.degraded, None);
+    assert!(!wb.app.watch_live);
+}

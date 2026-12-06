@@ -557,6 +557,42 @@ fn gate_rejects_unpinned_engines() {
 }
 
 #[test]
+fn serve_capable_watch_uses_an_ephemeral_loopback_server_and_surfaces_its_url() {
+    let fake = FakeBoris::corpus("happy");
+    let good = cv_fixtures::corpus("happy").file_str("watch/session.ndjson");
+    let mut lines: Vec<&str> = good.lines().collect();
+    lines.insert(
+        1,
+        r#"{"event":"serve-started","url":"http://127.0.0.1:45678/","helper":"http://127.0.0.1:45678/__boris/","port":45678}"#,
+    );
+    fake.set("watch.ndjson", &(lines.join("\n") + "\n"));
+    let engine = fake.engine();
+    let (sink, got) = collector();
+    let _h = engine.watch(sink).unwrap();
+    wait_until("serve-started", T, || {
+        payloads(&got.lock().unwrap())
+            .iter()
+            .any(|e| matches!(e, EngineEvent::ServeStarted { .. }))
+    });
+    assert!(payloads(&got.lock().unwrap()).iter().any(|e| {
+        matches!(
+            e,
+            EngineEvent::ServeStarted { url, helper, port }
+                if url == "http://127.0.0.1:45678/"
+                    && helper == "http://127.0.0.1:45678/__boris/"
+                    && *port == 45678
+        )
+    }));
+    assert!(
+        fake.read("argv.log")
+            .lines()
+            .any(|l| l == "watch --watch-json --serve --port 0"),
+        "{}",
+        fake.read("argv.log")
+    );
+}
+
+#[test]
 fn handshake_is_required() {
     let fake = FakeBoris::corpus("happy");
     let mut cfg = fake.config();

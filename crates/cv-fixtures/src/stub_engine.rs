@@ -281,6 +281,9 @@ fn map_event(ev: WatchEvent, build: &BuildId) -> Option<EngineEvent> {
                 .collect(),
             recoverable,
         },
+        WatchEvent::ServeStarted { url, helper, port } => {
+            EngineEvent::ServeStarted { url, helper, port }
+        }
         WatchEvent::WatcherStarted { .. } | WatchEvent::Unknown { .. } => return None,
     })
 }
