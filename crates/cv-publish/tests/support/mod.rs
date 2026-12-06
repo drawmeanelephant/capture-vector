@@ -3,10 +3,13 @@
 #![allow(dead_code)]
 
 use cv_core::engine::{
-    Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint, PageDraft, Verb,
-    WatchHandle, WriteOutcome,
+    CancelToken, Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint, PageDraft,
+    Verb, WatchHandle, WriteOutcome,
 };
+use cv_core::events::engine::{EngineEvent, VerbReport};
+use cv_core::events::{AppEvent, BuildId, Cursor, Envelope, EventId, SessionId, SnapshotEpoch};
 use cv_core::id::StableId;
+use cv_core::id::WorkspaceId;
 use cv_core::rules::ArtifactSet;
 use cv_core::sys::{FixedClock, Hash, SeqIdGen, Timestamp};
 use cv_publish::adapters::{
@@ -104,9 +107,20 @@ impl Engine for FakeEngine {
         self.verbs.lock().unwrap().push(cmd.clone());
         match cmd {
             Verb::Custom { name, args }
-                if name == "build" && args.iter().any(|a| a == "--html-dir") =>
+                if name == "build"
+                    && (args.iter().any(|a| a == "--html-dir")
+                        || args.iter().any(|a| a == "--target")) =>
             {
-                let site = self.root.join(arg(args, "--html-dir"));
+                let (proof_target, site) = if args.iter().any(|a| a == "--target") {
+                    let selected = arg(args, "--target");
+                    let (target, out) = selected.split_once('=').unwrap();
+                    (target.to_string(), self.root.join(out))
+                } else {
+                    (
+                        "default".to_string(),
+                        self.root.join(arg(args, "--html-dir")),
+                    )
+                };
                 #[cfg(unix)]
                 if self.symlink_output {
                     std::os::unix::fs::symlink(
@@ -159,7 +173,7 @@ impl Engine for FakeEngine {
                     let index = serde_json::json!({
                         "format": "boris-publication-artifacts",
                         "schema_version": 1,
-                        "target": "default",
+                        "target": proof_target,
                         "artifacts": artifacts,
                     });
                     let bytes = serde_json::to_vec_pretty(&index).unwrap();
@@ -168,14 +182,14 @@ impl Engine for FakeEngine {
                     let checks = serde_json::json!({
                         "format": "boris-publication-checks",
                         "schema_version": 1,
-                        "target": "default",
+                        "target": proof_target,
                         "artifact_inventory": {
                             "path": "_boris/proof/artifacts.json",
                             "bytes": bytes.len(),
                             "sha256": digest,
                             "format": "boris-publication-artifacts",
                             "schema_version": 1,
-                            "target": "default",
+                            "target": proof_target,
                             "artifact_count": artifacts.len(),
                         },
                         "checks": [
@@ -246,6 +260,54 @@ impl Engine for FakeEngine {
         _: Option<&cv_core::events::EventId>,
     ) -> cv_core::Result<ExitClass> {
         self.run(cmd, sink)
+    }
+
+    fn run_reported(
+        &self,
+        cmd: &Verb,
+        mut sink: EventSink,
+        _: &CancelToken,
+    ) -> cv_core::Result<ExitClass> {
+        self.verbs.lock().unwrap().push(cmd.clone());
+        let Verb::Custom { name, args } = cmd else {
+            return Err(cv_core::Error::Engine("unused".into()));
+        };
+        if name != "plan" {
+            return Err(cv_core::Error::Engine(
+                "reported run is only used for plan".into(),
+            ));
+        }
+        let mut plan: serde_json::Value = serde_json::from_slice(
+            &cv_fixtures::corpus(cv_fixtures::VERBS).file("happy/plan-html-dir/stdout.txt"),
+        )
+        .unwrap();
+        let html_dir = arg(args, "--html-dir");
+        plan["targets"][0]["output"] = serde_json::Value::String(html_dir.into());
+        let stdout = serde_json::to_string_pretty(&plan).unwrap() + "\n";
+        sink(Envelope {
+            workspace: WorkspaceId("test".into()),
+            snapshot_epoch: SnapshotEpoch(0),
+            build_id: Some(BuildId("test".into())),
+            cursor: Cursor {
+                session: SessionId("test".into()),
+                seq: 1,
+            },
+            event_id: EventId("test".into()),
+            cause: None,
+            payload: AppEvent::Engine(EngineEvent::VerbReported(VerbReport {
+                verb: "plan".into(),
+                argv: std::iter::once("plan".to_string())
+                    .chain(args.iter().cloned())
+                    .collect(),
+                exit: ExitClass::Ok,
+                code: Some(0),
+                duration_ms: 0,
+                stdout,
+                stderr: String::new(),
+                operation: None,
+            })),
+        });
+        Ok(ExitClass::Ok)
     }
 
     fn write_content(

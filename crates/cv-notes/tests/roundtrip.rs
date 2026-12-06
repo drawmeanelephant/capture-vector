@@ -125,6 +125,10 @@ fn inbox_promote_rebuild_backlink_restart() {
     assert_eq!(r.notebook.select(&pred).len(), 1);
     assert_eq!(r.search("nav forest"), vec![id.clone()]);
     assert_eq!(
+        r.search_result("nav forest").backend,
+        cv_notes::SearchBackend::Fts5
+    );
+    assert_eq!(
         r.search("graphs research"),
         vec![id.clone()],
         "tags are indexed"
@@ -513,4 +517,115 @@ impl Build for Research<DiskPort> {
             .run(&Verb::Build, Box::new(|_| {}))
             .unwrap()
     }
+}
+
+#[test]
+fn file_capture_confined_copy_is_disclosed_persisted_and_restart_safe() {
+    let ws = tempfile::tempdir().unwrap();
+    research::copy_corpus("promoted", ws.path());
+    std::fs::write(ws.path().join("evidence.txt"), b"copy these bytes").unwrap();
+    let (mut r, _) = open(ws.path());
+    let id = r
+        .capture_file_or_image(
+            "evidence.txt",
+            false,
+            cv_notes::CaptureStorage::ConfinedCopy,
+            Some("Evidence"),
+            None,
+        )
+        .unwrap();
+    let note = r.notebook.note(&id).unwrap();
+    let Capture::File {
+        path,
+        storage,
+        original_path,
+    } = &note.captures[0]
+    else {
+        panic!("file capture")
+    };
+    assert_eq!(*storage, cv_notes::CaptureStorage::ConfinedCopy);
+    assert!(path.starts_with(".cv/research/attachments/"), "{path}");
+    assert_eq!(
+        original_path.as_deref(),
+        Some(
+            ws.path()
+                .join("evidence.txt")
+                .display()
+                .to_string()
+                .as_str()
+        )
+    );
+    assert_eq!(
+        std::fs::read(ws.path().join(path)).unwrap(),
+        b"copy these bytes"
+    );
+    drop(r);
+
+    let (r, rep) = open(ws.path());
+    assert_eq!(rep.rejected, 0);
+    let note = r.notebook.note(&id).unwrap();
+    let Capture::File { path, .. } = &note.captures[0] else {
+        panic!("file capture")
+    };
+    assert_eq!(
+        std::fs::read(ws.path().join(path)).unwrap(),
+        b"copy these bytes"
+    );
+}
+
+#[test]
+fn file_capture_reference_copies_nothing_and_network_paths_are_rejected() {
+    let ws = tempfile::tempdir().unwrap();
+    research::copy_corpus("promoted", ws.path());
+    let (mut r, _) = open(ws.path());
+    let id = r
+        .capture_file_or_image(
+            "outside/evidence.bin",
+            false,
+            cv_notes::CaptureStorage::Reference,
+            None,
+            None,
+        )
+        .unwrap();
+    assert!(!ws.path().join(disk::ATTACHMENTS).exists());
+    let note = r.notebook.note(&id).unwrap();
+    assert!(matches!(
+        &note.captures[0],
+        Capture::File {
+            storage: cv_notes::CaptureStorage::Reference,
+            ..
+        }
+    ));
+    let err = r
+        .capture_file_or_image(
+            "https://example.org/image.png",
+            true,
+            cv_notes::CaptureStorage::Reference,
+            None,
+            None,
+        )
+        .unwrap_err();
+    assert!(err.to_string().contains("network resources"), "{err}");
+    assert!(!ws.path().join(disk::ATTACHMENTS).exists());
+}
+
+#[test]
+fn fts_result_order_survives_restart() {
+    let ws = tempfile::tempdir().unwrap();
+    research::copy_corpus("promoted", ws.path());
+    let (mut r, _) = open(ws.path());
+    for text in [
+        "ordering probe alpha",
+        "ordering probe alpha alpha alpha",
+        "ordering probe alpha alpha",
+    ] {
+        r.capture(Capture::Idea { text: text.into() }, None)
+            .unwrap();
+    }
+    let before = r.search("ordering probe");
+    assert_eq!(before.len(), 3);
+    drop(r);
+    let (r, rep) = open(ws.path());
+    assert!(!rep.index_rebuilt);
+    assert_eq!(r.search("ordering probe"), before);
 }

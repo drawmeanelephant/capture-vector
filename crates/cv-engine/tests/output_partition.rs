@@ -26,6 +26,31 @@ fn production_publish_preflight_spellings_use_the_owned_publish_lane() {
     let site = ".cv/publish/run-1/site";
     let ir = ".cv/publish/run-1/ir";
     for verb in [
+        custom("plan", &["--profile", "boris.json", "--html-dir", site]),
+        custom(
+            "build",
+            &[
+                "--input",
+                "content",
+                "--target",
+                "public=.cv/publish/run-1/site",
+                "--theme",
+                "themes/boris",
+            ],
+        ),
+        custom(
+            "validate",
+            &[
+                "--input",
+                "content",
+                "--target",
+                "public=.cv/publish/run-1/site",
+                "--theme",
+                "themes/boris",
+            ],
+        ),
+        custom("check", &["--input", "content"]),
+        custom("build", &["--out", ir, "--input", "content"]),
         custom("build", &["--html-dir", site]),
         custom("validate", &["--html-dir", site]),
         custom("proof", &["verify", "--html-dir", site]),

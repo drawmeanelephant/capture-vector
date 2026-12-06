@@ -5,7 +5,7 @@
 mod filter;
 
 use crate::command::{CommandSpec, Intent};
-use crate::dialog::{ActionTone, DialogAnswer, DialogKind, DialogSpec, Field};
+use crate::dialog::{ActionTone, DialogAnswer, DialogKind, DialogSpec, Field, FileFilter, Pick};
 use crate::module::{
     Chip, InspectorModel, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel, ReadingLine,
     ReadingModel, Registry, RowModel, Slot, Tone,
@@ -18,7 +18,8 @@ use cv_core::events::engine::EngineEvent;
 use cv_core::events::{AppEvent, Envelope};
 use cv_core::id::{NounId, StableId};
 use cv_notes::{
-    Capture, MemoryPort, Note, Notebook, PromoteSpec, Research, ResearchPort, Target, Triage,
+    Capture, CaptureStorage, MemoryPort, Note, Notebook, OliverRender, PromoteSpec, RenderCache,
+    Research, ResearchPort, SearchBackend, Target, Triage,
 };
 use filter::Filter;
 use std::cell::RefCell;
@@ -28,9 +29,11 @@ pub const ID: &str = "research";
 pub const CONTENT_DIR: &str = "content";
 
 type Seed = (Box<dyn ResearchPort>, Notebook, String);
+pub type Renderer = Box<dyn OliverRender + Send>;
 
 thread_local! {
     static SEED: RefCell<Option<Seed>> = const { RefCell::new(None) };
+    static RENDERER: RefCell<Option<Renderer>> = const { RefCell::new(None) };
 }
 
 /// Composition-root hook: the next `register` (i.e. `Registry::with_all`)
@@ -45,6 +48,13 @@ pub fn install_in(port: Box<dyn ResearchPort>, notebook: Notebook, content_dir: 
     SEED.with(|s| *s.borrow_mut() = Some((port, notebook, content_dir.into())));
 }
 
+/// Install the production or fixture Oliver renderer consumed by the next
+/// registration on this thread. Absence is itself a degraded state, so the
+/// composition root installs an erroring adapter when the binary is missing.
+pub fn install_renderer(renderer: Renderer) {
+    RENDERER.with(|r| *r.borrow_mut() = Some(renderer));
+}
+
 pub fn register(r: &mut Registry) {
     let (port, nb, dir) = SEED.with(|s| s.borrow_mut().take()).unwrap_or_else(|| {
         (
@@ -53,8 +63,10 @@ pub fn register(r: &mut Registry) {
             CONTENT_DIR.into(),
         )
     });
+    let renderer = RENDERER.with(|r| r.borrow_mut().take());
     let mut m = ResearchModule::new(Research::new(nb, port));
     m.content_dir = dir;
+    m.renderer = renderer;
     r.register(
         ModuleRegistration::new(m)
             .with_event_ingest()
@@ -77,6 +89,16 @@ pub struct ResearchModule {
     last_build: Option<(String, Tone)>,
     /// Workspace-relative content input promotions write under.
     content_dir: String,
+    renderer: Option<Renderer>,
+    render_cache: RefCell<RenderCache>,
+    search: Option<SearchState>,
+}
+
+#[derive(Debug, Clone)]
+struct SearchState {
+    query: String,
+    ids: Vec<StableId>,
+    backend: SearchBackend,
 }
 
 const EMPTY: &str = "research-empty";
@@ -90,6 +112,9 @@ impl ResearchModule {
             promote_error: None,
             last_build: None,
             content_dir: CONTENT_DIR.into(),
+            renderer: None,
+            render_cache: RefCell::new(RenderCache::default()),
+            search: None,
         }
     }
 
@@ -103,6 +128,16 @@ impl ResearchModule {
             "inbox" => nb.inbox(),
             "all" => nb.all(),
             "filter" => nb.select(&self.filter.predicate()),
+            "search" => self
+                .search
+                .as_ref()
+                .map(|s| {
+                    s.ids
+                        .iter()
+                        .filter_map(|id| nb.note(id))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default(),
             k => {
                 if let Some(name) = k.strip_prefix("nb:") {
                     nb.in_notebook(name)
@@ -165,6 +200,65 @@ impl ResearchModule {
             }
         }
     }
+
+    fn capture_file_answer(&mut self, a: &DialogAnswer, image: bool) -> String {
+        let path = a.text("path").unwrap_or_default().trim().to_string();
+        let title = a
+            .text("title")
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(str::to_string);
+        let alt = a
+            .text("alt")
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(str::to_string);
+        let copy = a
+            .text("storage")
+            .is_some_and(|v| v.starts_with("Confined copy"));
+        let storage = if copy {
+            CaptureStorage::ConfinedCopy
+        } else {
+            CaptureStorage::Reference
+        };
+        match self
+            .session
+            .capture_file_or_image(&path, image, storage, title.as_deref(), alt)
+        {
+            Ok(id) => {
+                let capture = self
+                    .nb()
+                    .note(&id)
+                    .and_then(|n| n.captures.first())
+                    .expect("the committed capture is present");
+                let detail = match capture {
+                    Capture::File {
+                        path,
+                        storage,
+                        original_path,
+                        ..
+                    }
+                    | Capture::Image {
+                        path,
+                        storage,
+                        original_path,
+                        ..
+                    } => match storage {
+                        CaptureStorage::Reference => {
+                            format!("reference recorded: {path}; no bytes copied or fetched")
+                        }
+                        CaptureStorage::ConfinedCopy => format!(
+                            "confined copy written: {path}; original {}",
+                            original_path.as_deref().unwrap_or(path)
+                        ),
+                    },
+                    _ => storage.disclosure().into(),
+                };
+                format!("captured {} to inbox · {detail}", id.0)
+            }
+            Err(e) => format!("research: capture refused: {e}"),
+        }
+    }
 }
 
 fn line(label: &str, text: impl Into<String>, tone: Tone) -> ReadingLine {
@@ -173,6 +267,13 @@ fn line(label: &str, text: impl Into<String>, tone: Tone) -> ReadingLine {
         text: text.into(),
         tone,
         mono: false,
+    }
+}
+
+fn mono(label: &str, text: impl Into<String>, tone: Tone) -> ReadingLine {
+    ReadingLine {
+        mono: true,
+        ..line(label, text, tone)
     }
 }
 
@@ -204,6 +305,13 @@ impl Module for ResearchModule {
                 format!("view:{}", v.id.0),
                 format!("Saved · {}", v.name),
                 nb.select(&v.predicate).len(),
+            ));
+        }
+        if let Some(s) = &self.search {
+            items.push(item(
+                "search".into(),
+                format!("Search · {}", s.query),
+                self.notes(Some("search")).len(),
             ));
         }
         items.push(item(
@@ -287,11 +395,38 @@ impl Module for ResearchModule {
                 ..Default::default()
             };
         };
-        let mut lines: Vec<ReadingLine> = n
-            .body_md
-            .lines()
-            .map(|l| line("", l, Tone::Normal))
-            .collect();
+        let mut lines = Vec::new();
+        match &self.renderer {
+            Some(renderer) => match self.render_cache.borrow_mut().render(n, renderer.as_ref()) {
+                Ok(html) => {
+                    lines.push(line(
+                        "render",
+                        format!(
+                            "Oliver {} · authoritative HTML; shown as markup because Capture Vector has no HTML renderer",
+                            n.format.oliver_from()
+                        ),
+                        Tone::Ok,
+                    ));
+                    lines.extend(html.lines().map(|l| mono("", l, Tone::Normal)));
+                }
+                Err(e) => {
+                    lines.push(line(
+                        "render",
+                        format!("Oliver unavailable: {e}; showing note source"),
+                        Tone::Warn,
+                    ));
+                    lines.extend(n.body_md.lines().map(|l| mono("", l, Tone::Normal)));
+                }
+            },
+            None => {
+                lines.push(line(
+                    "render",
+                    "Oliver renderer not attached; showing note source",
+                    Tone::Warn,
+                ));
+                lines.extend(n.body_md.lines().map(|l| mono("", l, Tone::Normal)));
+            }
+        }
         for c in &n.captures {
             lines.push(line(
                 "capture",
@@ -363,6 +498,12 @@ impl Module for ResearchModule {
         if let (Some(_), Some((b, _))) = (nb.provenance(&n.id), &self.last_build) {
             fields.push(("last build".into(), b.clone()));
         }
+        if let Some(s) = &self.search {
+            fields.push((
+                "search".into(),
+                format!("“{}” · {}", s.query, s.backend.label()),
+            ));
+        }
         fields.push(("store".into(), self.session.port.describe()));
         InspectorModel {
             fields,
@@ -407,7 +548,12 @@ impl SelectionInputPort for ResearchModule {
 impl CommandPort for ResearchModule {
     fn commands(&self) -> Vec<CommandSpec> {
         let mut v = vec![
+            CommandSpec::new("research.search", "Research: Search notes…"),
             CommandSpec::new("research.capture.idea", "Research: Capture idea"),
+            CommandSpec::new("research.capture.url", "Research: Capture URL"),
+            CommandSpec::new("research.capture.selection", "Research: Capture selection"),
+            CommandSpec::new("research.capture.file", "Research: Capture file"),
+            CommandSpec::new("research.capture.image", "Research: Capture image"),
             CommandSpec::new("research.triage.file", "Research: File note (first tag)"),
             CommandSpec::new("research.triage.archive", "Research: Archive note"),
             CommandSpec::new(
@@ -432,6 +578,32 @@ impl DialogPort for ResearchModule {
         if a.action.is_none() {
             return Vec::new();
         }
+        if command == SEARCH {
+            let query = a.text("query").unwrap_or_default().trim().to_string();
+            if query.is_empty() {
+                return vec![Intent::Outcome("research: search query is empty".into())];
+            }
+            let result = self.session.search_result(&query);
+            let count = result.ids.len();
+            let backend = result.backend.label();
+            let first = result.ids.first().cloned();
+            self.search = Some(SearchState {
+                query: query.clone(),
+                ids: result.ids,
+                backend: result.backend,
+            });
+            let mut out = vec![Intent::Outcome(format!(
+                "search “{query}”: {count} result(s) via {backend}"
+            ))];
+            if let Some(id) = first {
+                out.push(Intent::Reveal {
+                    module: ID.into(),
+                    key: id.0,
+                    nav: Some("search".into()),
+                });
+            }
+            return out;
+        }
         let msg = match command {
             CAPTURE => {
                 let text = a.text("text").unwrap_or_default().trim().to_string();
@@ -446,6 +618,46 @@ impl DialogPort for ResearchModule {
                     Err(e) => format!("research: {e}"),
                 }
             }
+            CAPTURE_URL => {
+                let url = a.text("url").unwrap_or_default().trim().to_string();
+                if url.is_empty() {
+                    "research: URL is empty".into()
+                } else {
+                    let title = a
+                        .text("title")
+                        .map(str::trim)
+                        .filter(|t| !t.is_empty())
+                        .map(str::to_string);
+                    match self.session.capture(Capture::Url { url, title }, None) {
+                        Ok(id) => format!(
+                            "captured {} to inbox · URL recorded only; no network fetch",
+                            id.0
+                        ),
+                        Err(e) => format!("research: {e}"),
+                    }
+                }
+            }
+            CAPTURE_SELECTION => {
+                let text = a.text("text").unwrap_or_default().trim().to_string();
+                if text.is_empty() {
+                    "research: selection text is empty".into()
+                } else {
+                    let source = a
+                        .text("source")
+                        .map(str::trim)
+                        .filter(|t| !t.is_empty())
+                        .map(str::to_string);
+                    match self
+                        .session
+                        .capture(Capture::Selection { text, source }, None)
+                    {
+                        Ok(id) => format!("captured {} to inbox · selection recorded", id.0),
+                        Err(e) => format!("research: {e}"),
+                    }
+                }
+            }
+            CAPTURE_FILE => self.capture_file_answer(a, false),
+            CAPTURE_IMAGE => self.capture_file_answer(a, true),
             ARCHIVE => {
                 let Some(id) = a.context.clone().map(StableId) else {
                     return Vec::new();
@@ -465,8 +677,99 @@ impl DialogPort for ResearchModule {
     }
 }
 
+const SEARCH: &str = "research.search";
 const CAPTURE: &str = "research.capture.idea";
+const CAPTURE_URL: &str = "research.capture.url";
+const CAPTURE_SELECTION: &str = "research.capture.selection";
+const CAPTURE_FILE: &str = "research.capture.file";
+const CAPTURE_IMAGE: &str = "research.capture.image";
 const ARCHIVE: &str = "research.triage.archive";
+
+fn form(id: &str, title: &str, fields: Vec<Field>, submit: &str) -> DialogSpec {
+    DialogSpec::new(id, title, DialogKind::Form(fields))
+        .cancel("Cancel")
+        .action("capture", submit, ActionTone::Primary)
+}
+
+fn search_prompt() -> DialogSpec {
+    DialogSpec::new(
+        SEARCH,
+        "Search notes",
+        DialogKind::Prompt(
+            Field::text("query", "Query", "")
+                .placeholder("words in title, body, or tags")
+                .hint("Uses the attached FTS5 index; without one, an explicitly disclosed in-memory scan runs newest-first."),
+        ),
+    )
+    .cancel("Cancel")
+    .action("search", "Search", ActionTone::Primary)
+}
+
+fn capture_url_form() -> DialogSpec {
+    form(
+        CAPTURE_URL,
+        "Capture URL",
+        vec![
+            Field::text("url", "URL", "")
+                .placeholder("https://…")
+                .hint("Recorded as a reference only; Capture Vector never fetches it."),
+            Field::text("title", "Title (optional)", ""),
+        ],
+        "Capture URL",
+    )
+}
+
+fn capture_selection_form() -> DialogSpec {
+    form(
+        CAPTURE_SELECTION,
+        "Capture selection",
+        vec![
+            Field::text("text", "Selection", "").placeholder("Selected text"),
+            Field::text("source", "Source (optional)", "")
+                .hint("A URI or local citation; recording it performs no fetch."),
+        ],
+        "Capture selection",
+    )
+}
+
+fn storage_field() -> Field {
+    Field::choice(
+        "storage",
+        "Storage",
+        &[
+            "Reference original path",
+            "Confined copy into .cv/research/attachments",
+        ],
+        0,
+    )
+    .hint("Reference records only the local path. Confined copy reads the selected file and writes bytes only inside .cv/research/attachments/.")
+}
+
+fn capture_path_form(image: bool) -> DialogSpec {
+    let (id, title, label, pick) = if image {
+        (
+            CAPTURE_IMAGE,
+            "Capture image",
+            "Image",
+            Pick::File(vec![FileFilter::new(
+                "Images",
+                &["png", "jpg", "jpeg", "gif", "webp", "svg"],
+            )]),
+        )
+    } else {
+        (CAPTURE_FILE, "Capture file", "File", Pick::File(Vec::new()))
+    };
+    let mut fields = vec![
+        Field::path("path", label, "", pick)
+            .hint("Choose or type a local path; network URLs are rejected and never fetched."),
+        Field::text("title", "Title (optional)", ""),
+        storage_field(),
+    ];
+    if image {
+        fields.push(Field::text("alt", "Alt text (optional)", ""));
+    }
+    form(id, title, fields, title)
+}
 
 fn capture_prompt(text: &str) -> DialogSpec {
     DialogSpec::new(
@@ -493,7 +796,12 @@ impl ResearchModule {
             return vec![Intent::Outcome(msg)];
         }
         match verb {
+            "search" => vec![Intent::dialog(search_prompt())],
             "capture.idea" => vec![Intent::dialog(capture_prompt(""))],
+            "capture.url" => vec![Intent::dialog(capture_url_form())],
+            "capture.selection" => vec![Intent::dialog(capture_selection_form())],
+            "capture.file" => vec![Intent::dialog(capture_path_form(false))],
+            "capture.image" => vec![Intent::dialog(capture_path_form(true))],
             "triage.file" => self.with_target(|m, id| {
                 let nb = m.nb().note(&id).and_then(|n| n.tags.iter().next().cloned());
                 let nb = nb.unwrap_or_else(|| "unsorted".into());

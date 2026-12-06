@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub const BORIS_REPO: &str = "https://github.com/drawmeanelephant/boris.git";
+pub const OLIVER_REPO: &str = "https://github.com/drawmeanelephant/oliver.git";
 const PRODUCT: &str = "capture-vector";
 
 /// `boris/2026.12.0` → `v2026.12.0`.
@@ -41,6 +42,13 @@ pub fn staged_engine(root: &Path) -> PathBuf {
     root.join("vendor")
         .join(BUNDLED_DIR)
         .join(locate::exe_name())
+}
+
+/// Where `fetch-oliver` stages the renderer and `release` picks it up.
+pub fn staged_oliver(root: &Path) -> PathBuf {
+    root.join("vendor")
+        .join(BUNDLED_DIR)
+        .join(cv_engine::oliver::exe_name())
 }
 
 pub fn artifact_name(version: &str, os: &str, arch: &str) -> String {
@@ -260,6 +268,100 @@ pub fn fetch_boris(root: &Path, args: &[String]) -> Result<PathBuf, String> {
     Ok(staged)
 }
 
+/// `fetch-oliver [--src <checkout>]`: clone (or reuse) oliver at the pinned
+/// tag, refuse any other commit or local edit, zig-build the CLI with the
+/// commit embedded, version-gate it, and stage it beside boris.
+pub fn fetch_oliver(root: &Path, args: &[String]) -> Result<PathBuf, String> {
+    let tag = cv_engine::oliver::OLIVER_TAG;
+    let pin = cv_engine::oliver::OLIVER_VCS_REVISION;
+    let src = match args.iter().position(|a| a == "--src") {
+        Some(i) => absolute(args.get(i + 1).ok_or("--src needs a path")?)?,
+        None => {
+            let dir = root.join("vendor").join("oliver");
+            if dir.join(".git").exists() {
+                status(
+                    Command::new("git")
+                        .arg("-C")
+                        .arg(&dir)
+                        .args(["fetch", "--depth", "1", "origin", "tag", tag]),
+                )?;
+                status(
+                    Command::new("git")
+                        .arg("-C")
+                        .arg(&dir)
+                        .args(["checkout", "--detach", tag]),
+                )?;
+            } else {
+                status(
+                    Command::new("git")
+                        .args(["clone", "--depth", "1", "--branch", tag, OLIVER_REPO])
+                        .arg(&dir),
+                )?;
+            }
+            dir
+        }
+    };
+    let head = run(Command::new("git")
+        .arg("-C")
+        .arg(&src)
+        .args(["rev-parse", "HEAD"]))?;
+    if head != pin {
+        return Err(format!(
+            "{} is at {head}, not the pinned {pin} ({tag})",
+            src.display()
+        ));
+    }
+    let dirty = run(Command::new("git")
+        .arg("-C")
+        .arg(&src)
+        .args(["status", "--porcelain"]))?;
+    if !dirty.is_empty() {
+        return Err(format!(
+            "{} has local changes; refusing to stamp them as {pin}:
+{dirty}",
+            src.display()
+        ));
+    }
+    let zig = run(Command::new("zig").arg("version"))
+        .map_err(|e| format!("zig 0.17.x is required: {e}"))?;
+    if !zig.starts_with("0.17.") {
+        return Err(format!("zig 0.17.x is required, found {zig}"));
+    }
+    status(
+        Command::new("zig")
+            .args([
+                "build",
+                "--release=safe",
+                "-Dcpu=baseline",
+                &format!("-Dcommit={pin}"),
+            ])
+            .current_dir(&src),
+    )?;
+    let built = src
+        .join("zig-out")
+        .join("bin")
+        .join(cv_engine::oliver::exe_name());
+    let loc = cv_engine::locate::Locator {
+        env_override: Some(built.clone()),
+        ..cv_engine::locate::Locator::default()
+    };
+    let gated = cv_engine::oliver::locate_with(&loc, &src).map_err(|e| e.to_string())?;
+    let staged = staged_oliver(root);
+    copy_exe(&built, &staged)?;
+    let loc = cv_engine::locate::Locator {
+        env_override: Some(staged.clone()),
+        ..cv_engine::locate::Locator::default()
+    };
+    cv_engine::oliver::locate_with(&loc, &src).map_err(|e| e.to_string())?;
+    println!(
+        "staged {} ({}, sha256 {})",
+        staged.display(),
+        gated.identity().version_line,
+        sha256_file(&staged)?
+    );
+    Ok(staged)
+}
+
 fn git_vcs(root: &Path) -> Result<String, String> {
     let rev =
         run(Command::new("git")
@@ -290,6 +392,18 @@ pub fn release(root: &Path, args: &[String]) -> Result<PathBuf, String> {
         ));
     }
     gate(&engine)?;
+    let oliver = staged_oliver(root);
+    if !oliver.is_file() {
+        return Err(format!(
+            "{} missing: run `cargo run -p xtask -- fetch-oliver` first",
+            oliver.display()
+        ));
+    }
+    let loc = cv_engine::locate::Locator {
+        env_override: Some(oliver.clone()),
+        ..cv_engine::locate::Locator::default()
+    };
+    cv_engine::oliver::locate_with(&loc, root).map_err(|e| e.to_string())?;
     let manifest = root.join("crates/cv-app/Cargo.toml");
     let version = package_version(
         &std::fs::read_to_string(&manifest).map_err(|e| format!("{}: {e}", manifest.display()))?,
@@ -325,8 +439,10 @@ pub fn release(root: &Path, args: &[String]) -> Result<PathBuf, String> {
     }
     let app = pkg.join(&app_name);
     let bundled = pkg.join(BUNDLED_DIR).join(locate::exe_name());
+    let bundled_oliver = pkg.join(BUNDLED_DIR).join(cv_engine::oliver::exe_name());
     copy_exe(&built, &app)?;
     copy_exe(&engine, &bundled)?;
+    copy_exe(&oliver, &bundled_oliver)?;
     std::fs::write(pkg.join("VERSION"), format!("{version}\n")).map_err(|e| e.to_string())?;
 
     // The packaged binary, with no override in play, must find THE
@@ -385,6 +501,11 @@ mod tests {
         let p = staged_engine(Path::new("/r"));
         assert_eq!(p, Path::new("/r/vendor/engines").join(locate::exe_name()));
         assert!(p.starts_with("/r/vendor"), "vendor/ is gitignored");
+        let o = staged_oliver(Path::new("/r"));
+        assert_eq!(
+            o,
+            Path::new("/r/vendor/engines").join(cv_engine::oliver::exe_name())
+        );
     }
 
     #[test]

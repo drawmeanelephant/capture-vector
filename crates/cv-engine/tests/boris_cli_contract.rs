@@ -333,7 +333,7 @@ fn catalog() -> Vec<ShapeSpec> {
         shape(
             "profile.plan-html-dir-override",
             "profile",
-            "intended",
+            "emitted",
             "plan declaration output override",
             Run,
             &["plan", "--profile", PROFILE, "--html-dir", SITE],
@@ -371,7 +371,7 @@ fn catalog() -> Vec<ShapeSpec> {
         shape(
             "profile.explicit-target-build",
             "profile",
-            "intended",
+            "emitted",
             "normalized-plan explicit CLI compilation seam",
             Run,
             &[
@@ -382,6 +382,44 @@ fn catalog() -> Vec<ShapeSpec> {
                 "public=.cv/publish/run-1/site",
                 "--theme",
                 "themes/boris",
+            ],
+        ),
+        shape(
+            "profile.explicit-target-validate",
+            "validate",
+            "emitted",
+            "normalized-plan explicit CLI validation seam",
+            Run,
+            &[
+                "validate",
+                "--input",
+                "content",
+                "--target",
+                "public=.cv/publish/run-1/site",
+                "--theme",
+                "themes/boris",
+            ],
+        ),
+        shape(
+            "profile.explicit-input-check",
+            "check",
+            "emitted",
+            "normalized-plan explicit input health seam",
+            Run,
+            &["check", "--input", "content"],
+        ),
+        shape(
+            "profile.explicit-input-ir",
+            "build",
+            "emitted",
+            "normalized-plan explicit input IR seam",
+            Run,
+            &[
+                "build",
+                "--out",
+                ".cv/publish/run-1/ir",
+                "--input",
+                "content",
             ],
         ),
         shape(

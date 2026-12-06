@@ -46,6 +46,10 @@ pub struct SealedPlan {
     pub destination: String,
     /// Project-relative output dir the preflight built into.
     pub site: String,
+    /// Boris HTML target that committed the proof inventory. Absent is the
+    /// synthetic `default` target, preserving the exact static-dist wire shape.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof_target: Option<String>,
     pub files: Vec<PlanFile>,
 }
 
