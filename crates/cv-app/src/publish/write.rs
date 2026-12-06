@@ -127,6 +127,14 @@ fn valid_npub(value: &str) -> bool {
     out_len == 32
 }
 
+fn valid_nostr_article_id(value: &str) -> bool {
+    !value.is_empty()
+        && value != "."
+        && value != ".."
+        && !value.contains(['/', '\\'])
+        && !value.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
 fn valid_nostr_relay(raw: &str) -> bool {
     let lower = raw.to_ascii_lowercase();
     let (secure, prefix_len) = if lower.starts_with("wss://") {
@@ -213,7 +221,16 @@ pub fn delivery_prerequisite(
             "publication profile boris.json does not configure a valid Nostr author pubkey".into(),
         );
     }
-    if nostr.articles.is_empty() || nostr.articles.iter().any(|a| a.trim().is_empty()) {
+    if nostr.articles.is_empty()
+        || nostr.articles.len() > 256
+        || nostr.articles.iter().any(|a| !valid_nostr_article_id(a))
+        || nostr
+            .articles
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != nostr.articles.len()
+    {
         return Some(
             "publication profile boris.json does not configure a valid Nostr article allowlist"
                 .into(),
@@ -743,6 +760,10 @@ captured = "2026-11-23"
         assert!(!valid_nostr_relay("wss://user@relay.example.test"));
         assert!(!valid_nostr_relay("wss://relay.example.test?x=1"));
         assert!(!valid_nostr_relay("wss://relay.example.test:0"));
+        assert!(valid_nostr_article_id("posts"));
+        assert!(!valid_nostr_article_id(" posts"));
+        assert!(!valid_nostr_article_id("posts/index"));
+        assert!(!valid_nostr_article_id(".."));
     }
 
     #[test]

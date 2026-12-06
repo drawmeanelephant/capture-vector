@@ -22,7 +22,7 @@ use cv_ledger::journal::Entry;
 use crate::proofeval::{evaluate_proof_checks, proof_finding_detail};
 use cv_ledger::nouns::{DeliveryNoun, derive_id};
 use cv_ledger::{Journal, RunView, ingest, runs};
-use cv_store::paths::{confined, confined_file};
+use cv_store::paths::{confined, confined_file, portable_relative};
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -589,9 +589,12 @@ impl<'a> Publisher<'a> {
     ) -> Result<Vec<&'static str>> {
         let mut broken = Vec::new();
         let nostr_unsigned_now = plan.nostr.as_ref().and_then(|seal| {
-            site.parent()
-                .map(|run_dir| run_dir.join(&seal.plan_file))
-                .and_then(|path| std::fs::read(path).ok())
+            let run_dir = site.parent()?;
+            let relative = portable_relative(&seal.plan_file).ok()?;
+            if relative.components().count() != 1 {
+                return None;
+            }
+            std::fs::read(confined_file(run_dir, relative).ok()?).ok()
         });
         let current = SealedPlan {
             files: if site.is_dir() {
