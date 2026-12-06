@@ -158,6 +158,7 @@ fn text_box<S: DialogHost>(
             }
         });
     row()
+        .role("textbox")
         .grow(1.0)
         .min_w(0.0)
         .min_h(t.spacing.row_h + t.spacing.unit)
@@ -167,7 +168,6 @@ fn text_box<S: DialogHost>(
         .border(0.5, color(t.colors.border))
         .rounded(t, Size::Sm)
         .focus_within_ring(1.0, -0.5, color(t.colors.accent))
-        .press_focuses_below()
         .child(if i == d.focus {
             input.autofocus()
         } else {

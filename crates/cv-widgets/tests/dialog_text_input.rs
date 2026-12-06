@@ -23,6 +23,55 @@ fn harness() -> Harness {
     Harness::new(wb)
 }
 
+fn form_harness() -> Harness {
+    let mut wb = Workbench::new(Registry::with_all());
+    wb.dialogs.push(
+        DialogSpec::new(
+            "demo.form",
+            "Form",
+            DialogKind::Form(vec![
+                Field::text("title", "Title", "").placeholder("Getting Started"),
+                Field::choice("parent", "Parent", &["none"], 0),
+                Field::text("path", "Path", "").placeholder("guides/new-page.md"),
+            ]),
+        )
+        .cancel("Cancel")
+        .action("create", "Create", ActionTone::Primary),
+    );
+    Harness::new(wb)
+}
+
+#[test]
+fn clicking_another_dialog_text_field_moves_typing_there() {
+    let mut h = form_harness();
+    assert!(h.click("dialog-field-title-box"));
+    h.key("text:QA Test Page");
+    let rect =
+        h.rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some("dialog-field-path-box"))
+            .unwrap()
+            .rect;
+    let (x, y) = (rect[0] + 12.0, rect[1] - 2.0);
+    h.rt.pointer_down(x, y);
+    h.rt.pointer_up(x, y);
+    for ev in cv_widgets::keys::parse("text:guides/qa-test-page") {
+        h.rt.key(ev);
+    }
+    h.settle();
+    h.key("text:.md");
+
+    let fields = h.state().dialogs.open().unwrap().fields();
+    assert_eq!(
+        fields[0].value(),
+        cv_model::dialog::Value::Text("QA Test Page".into())
+    );
+    assert_eq!(
+        fields[2].value(),
+        cv_model::dialog::Value::Text("guides/qa-test-page.md".into())
+    );
+}
+
 #[test]
 fn dialog_text_fields_are_editable_text_controls_to_accessibility() {
     let mut h = harness();
