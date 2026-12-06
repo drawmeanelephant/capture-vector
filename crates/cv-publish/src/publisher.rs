@@ -472,6 +472,7 @@ impl<'a> Publisher<'a> {
     /// Build the target profile into the run's own output dir, run
     /// validate/check/ruleset on those bytes, seal a grant (or record
     /// the blocks). Nothing is delivered.
+    #[allow(clippy::cognitive_complexity)]
     pub fn preflight(
         &mut self,
         req: &PreflightRequest,
