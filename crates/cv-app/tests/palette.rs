@@ -191,6 +191,17 @@ fn a_click_while_the_panel_is_still_entering_activates_the_row() {
 }
 
 #[test]
+fn escape_restores_pre_palette_focus_after_the_activation_handoff() {
+    let mut h = scene("pages");
+    h.key("f6");
+    assert_eq!(node(&h, "field-relations-expand")["focused"], true);
+    h.script(&["key:mod+k", "key:esc"]);
+    h.settle();
+    assert!(!h.state().palette.open);
+    assert_eq!(node(&h, "field-relations-expand")["focused"], true);
+}
+
+#[test]
 fn the_opening_burst_wins_over_a_previously_focused_control() {
     let mut h = scene("pages");
     h.key("f6");
