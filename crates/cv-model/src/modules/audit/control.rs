@@ -5,6 +5,7 @@
 //! upstream report semantics.
 
 use super::*;
+use crate::command::CommandAction;
 
 impl AuditModule {
     pub(super) fn control_row(&self) -> RowModel {
@@ -201,6 +202,30 @@ impl AuditModule {
     }
 }
 
+impl AuditModule {
+    /// The honest next step behind a disabled content-audit run, when one
+    /// already exists as a command. Tool discovery belongs in Doctor; an
+    /// absent or locally unusable policy belongs in its setup dialog.
+    fn run_next_action(&self) -> Option<CommandAction> {
+        if self.running.is_some() {
+            return Some(CommandAction::new(
+                "Cancel content audit",
+                CANCEL_CONTENT_AUDIT,
+            ));
+        }
+        if self.tool_ready().is_err() {
+            return Some(CommandAction::new("Open Doctor", "shell.doctor"));
+        }
+        match self.policy_status.state {
+            PolicyFileState::Absent | PolicyFileState::Unusable { .. } => Some(CommandAction::new(
+                "Set up content-audit policy",
+                POLICY_SETUP,
+            )),
+            PolicyFileState::NoWorkspace | PolicyFileState::Present { .. } => None,
+        }
+    }
+}
+
 impl CommandPort for AuditModule {
     fn commands(&self) -> Vec<CommandSpec> {
         let no_selection = || {
@@ -211,6 +236,7 @@ impl CommandPort for AuditModule {
                 .then(|| "select a finding first".to_string())
         };
         let run_why = self.run_unavailable();
+        let run_action = run_why.as_ref().and_then(|_| self.run_next_action());
         let report_why = match self
             .control
             .latest
@@ -225,12 +251,15 @@ impl CommandPort for AuditModule {
         };
         vec![
             CommandSpec::new(POLICY_SETUP, "Set up content-audit policy…"),
-            CommandSpec::new(RUN_CONTENT_AUDIT, "Run content audit").disabled(run_why.clone()),
+            CommandSpec::new(RUN_CONTENT_AUDIT, "Run content audit")
+                .disabled(run_why.clone())
+                .disabled_action(run_action.clone()),
             CommandSpec::new(
                 RUN_CONTENT_AUDIT_SCOPED,
                 "Run content audit with collections…",
             )
-            .disabled(run_why),
+            .disabled(run_why)
+            .disabled_action(run_action),
             CommandSpec::new(CANCEL_CONTENT_AUDIT, "Cancel content audit")
                 .disabled((self.running.is_none()).then(|| "no content audit is running".into())),
             CommandSpec::new(

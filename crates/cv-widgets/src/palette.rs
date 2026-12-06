@@ -105,21 +105,20 @@ fn query(s: &Workbench) -> El {
 }
 
 fn activate(s: &mut Workbench, c: &CommandSpec) {
-    s.palette.close();
-    if let Some(why) = &c.disabled {
-        s.outcome_status(format!("{} is unavailable: {why}", c.title));
-    } else {
-        s.run_command(&c.id);
-    }
+    s.activate_palette_command(c);
 }
 
 fn option(s: &Workbench, i: usize, c: &CommandSpec) -> El {
     let t = &s.theme;
     let sel = i == s.palette.cursor;
     let id = c.id.clone();
-    let a11y = match &c.disabled {
-        Some(why) => format!("{} (unavailable: {why})", c.title),
-        None => c.title.clone(),
+    let a11y = match (&c.disabled, &c.disabled_action) {
+        (Some(why), Some(action)) => format!(
+            "{} (unavailable: {why}; next action: {})",
+            c.title, action.label
+        ),
+        (Some(why), None) => format!("{} (unavailable: {why})", c.title),
+        (None, _) => c.title.clone(),
     };
     let ink = if c.disabled.is_some() {
         t.colors.text_dim
@@ -164,6 +163,18 @@ fn option(s: &Workbench, i: usize, c: &CommandSpec) -> El {
                 .single_line()
                 .shrink()
                 .truncate()
+                .help_when_truncated(why.clone())
+        }))
+        .children(c.disabled_action.as_ref().map(|action| {
+            text(format!("Next: {}", action.label))
+                .key(format!("cmd-{}-next", c.id))
+                .font(font(t.type_.label))
+                .color(color(t.colors.accent))
+                .single_line()
+                .help(format!(
+                    "{} — activating this unavailable command runs {}",
+                    action.label, action.command
+                ))
         }))
         .child(spacer());
     if sel {
