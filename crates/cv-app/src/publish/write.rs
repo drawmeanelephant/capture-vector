@@ -325,6 +325,7 @@ pub fn delivery_prerequisite(
                 "publication profile boris.json does not configure valid Nostr auth relays".into(),
             );
         }
+        return Some("NIP-42 Nostr auth is not supported by this artifact chain".into());
     }
     if !engine.supports_nostr_signing() {
         return Some("engine does not support stdin-secret Nostr signing".into());
@@ -496,13 +497,20 @@ fn platform_secret_backend_available() -> bool {
         "/",
         std::time::Duration::from_millis(250),
     );
-    proxy
+    let owned = proxy
         .method_call::<(bool,), _, _, _>(
             "org.freedesktop.DBus",
             "NameHasOwner",
             ("org.freedesktop.secrets",),
         )
         .map(|(owned,)| owned)
+        .unwrap_or(false);
+    if owned {
+        return true;
+    }
+    proxy
+        .method_call::<(Vec<String>,), _, _, _>("org.freedesktop.DBus", "ListActivatableNames", ())
+        .map(|(names,)| names.iter().any(|name| name == "org.freedesktop.secrets"))
         .unwrap_or(false)
 }
 
@@ -1013,6 +1021,20 @@ captured = "2026-11-23"
     }
 
     #[test]
+    fn present_but_null_nostr_fields_do_not_enable_the_target() {
+        let d = tempfile::tempdir().unwrap();
+        for extra in [
+            r#","timeout_ms":null"#,
+            r#","retries":null"#,
+            r#","auth":null"#,
+        ] {
+            let fields = nostr_fields(r#""posts""#, r#""wss://relay.example.test""#, extra);
+            let missing = nostr_prerequisite(d.path(), &fields).unwrap();
+            assert!(missing.contains("invalid"), "{extra}: {missing}");
+        }
+    }
+
+    #[test]
     fn nostr_enablement_requires_auth_relays_declared_in_the_publish_relay_set() {
         let d = tempfile::tempdir().unwrap();
         let fields = nostr_fields(
@@ -1028,10 +1050,10 @@ captured = "2026-11-23"
             r#""wss://relay.example.test""#,
             r#","auth":{"mode":"nip42","relays":["wss://relay.example.test:443"]}"#,
         );
-        assert_eq!(
-            nostr_prerequisite(d.path(), &fields),
-            None,
-            "auth and publish relays compare after Boris normalization"
+        let missing = nostr_prerequisite(d.path(), &fields).unwrap();
+        assert!(
+            missing.contains("not supported"),
+            "even a normalized valid auth declaration is outside this artifact chain: {missing}"
         );
     }
 

@@ -261,22 +261,30 @@ pub struct ContextEdition {
     pub split_size: Option<u64>,
 }
 
+fn present_optional<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NostrSection {
     #[serde(default)]
     pub enabled: bool,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present_optional")]
     pub pubkey: Option<String>,
     #[serde(default)]
     pub articles: Vec<String>,
     #[serde(default)]
     pub relays: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present_optional")]
     pub timeout_ms: Option<u64>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present_optional")]
     pub retries: Option<u64>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present_optional")]
     pub auth: Option<NostrAuth>,
 }
 
