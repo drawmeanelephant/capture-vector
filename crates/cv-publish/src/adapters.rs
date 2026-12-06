@@ -123,7 +123,6 @@ pub(crate) fn copy_destination(destination: &str) -> std::io::Result<&Path> {
 }
 
 pub const COPY_TO_FOLDER: &str = "copy-to-folder";
-pub const RUN_COMMAND: &str = "run-command";
 pub const HTTP_POST: &str = "http-post";
 
 #[cfg(unix)]
@@ -247,64 +246,6 @@ impl DeliveryAdapter for CopyToFolder {
             n if n == plan.files.len() => Observation::Delivered(RunStatus::Complete),
             _ => Observation::Delivered(RunStatus::Partial),
         })
-    }
-}
-
-/// Hand delivery to an engine verb pointed at the sealed site dir
-/// (default `publish --target T --profile P --html-dir SITE`). Process
-/// execution stays inside cv-engine behind the port. After the verb
-/// returns, the site is re-verified against the seal: if its bytes
-/// changed mid-delivery, what shipped is unknowable.
-pub struct RunCommand {
-    verb: fn(&TargetConfig, &Path) -> Verb,
-}
-
-impl Default for RunCommand {
-    fn default() -> Self {
-        Self {
-            verb: |cfg, site| {
-                let mut args = vec!["--target".into(), cfg.target.id().into()];
-                if let Some(profile) = &cfg.profile {
-                    args.extend(["--profile".into(), profile.clone()]);
-                }
-                args.extend(["--html-dir".into(), site.to_string_lossy().into_owned()]);
-                Verb::Custom {
-                    name: "publish".into(),
-                    args,
-                }
-            },
-        }
-    }
-}
-
-impl RunCommand {
-    pub fn new(verb: fn(&TargetConfig, &Path) -> Verb) -> Self {
-        Self { verb }
-    }
-}
-
-impl DeliveryAdapter for RunCommand {
-    fn id(&self) -> &str {
-        RUN_COMMAND
-    }
-
-    fn deliver(&self, d: &Delivery<'_>) -> Result<Delivered, TransportFailure> {
-        let verb = (self.verb)(d.config, d.site);
-        let out = match d.engine.run(&verb, Box::new(|_| {})) {
-            Ok(ExitClass::Ok) => Ok(Delivered::Complete(RunStatus::Complete)),
-            // Rejected at argument parsing: nothing was sent.
-            Ok(ExitClass::UsageError) => {
-                return Err(TransportFailure::before_contact("usage error"));
-            }
-            Ok(other) => Err(TransportFailure::after_contact(format!("exit {other:?}"))),
-            Err(e) => Err(TransportFailure::after_contact(format!("engine: {e}"))),
-        };
-        if crate::plan::load_sealed(d.site, d.plan).is_err() {
-            return Err(TransportFailure::after_contact(
-                "sealed site changed during delivery",
-            ));
-        }
-        out
     }
 }
 
@@ -578,6 +519,11 @@ impl DeliveryAdapter for NostrArtifactChain {
             Ok(exit) => {
                 return Err(TransportFailure::after_contact(format!(
                     "nostr publish exited {exit:?}; relay contact is uncertain"
+                )));
+            }
+            Err(cv_core::Error::EngineNotStarted(e)) => {
+                return Err(TransportFailure::before_contact(format!(
+                    "nostr publish process did not start: {e}"
                 )));
             }
             Err(e) => {

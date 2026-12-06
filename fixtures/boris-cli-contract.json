@@ -518,50 +518,6 @@
       }
     },
     {
-      "id": "publish.adapter.generic-no-profile",
-      "family": "publish",
-      "status": "emitted",
-      "origin": "cv-publish RunCommand default without a named profile",
-      "prepare": "proof-site",
-      "argv": [
-        "publish",
-        "--target",
-        "nostr-nip23",
-        "--html-dir",
-        ".cv/publish/run-1/site"
-      ],
-      "observed": {
-        "exit_code": 2,
-        "exit_class": "usage-error",
-        "error_line": "error: unexpected argument: publish (try --help)",
-        "stdout_excerpt": "",
-        "stderr_excerpt": "error: unexpected argument: publish (try --help)\nusage: boris <command> [options] (run boris --help for the full option list)"
-      }
-    },
-    {
-      "id": "publish.adapter.generic-profile",
-      "family": "publish",
-      "status": "emitted",
-      "origin": "cv-publish RunCommand default with a named profile",
-      "prepare": "proof-site",
-      "argv": [
-        "publish",
-        "--target",
-        "nostr-nip23",
-        "--profile",
-        "boris.json",
-        "--html-dir",
-        ".cv/publish/run-1/site"
-      ],
-      "observed": {
-        "exit_code": 2,
-        "exit_class": "usage-error",
-        "error_line": "error: unexpected argument: publish (try --help)",
-        "stdout_excerpt": "",
-        "stderr_excerpt": "error: unexpected argument: publish (try --help)\nusage: boris <command> [options] (run boris --help for the full option list)"
-      }
-    },
-    {
       "id": "profile.build",
       "family": "profile",
       "status": "intended",

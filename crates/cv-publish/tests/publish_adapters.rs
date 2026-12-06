@@ -119,6 +119,62 @@ fn nostr_delivery_uses_the_native_plan_sign_publish_artifact_chain() {
     );
 }
 
+#[test]
+fn nostr_publish_failure_before_process_start_is_not_unknown_contact() {
+    fn copy_dir(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let dst = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_dir(&entry.path(), &dst);
+            } else {
+                std::fs::copy(entry.path(), dst).unwrap();
+            }
+        }
+    }
+
+    const KEY: &str = "b7e151628aed2a6abf7158809cf4f3c762e7160f38b4da56a784d9045190cfef";
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir(
+        &cv_fixtures::fixtures_root().join("corpus-src/nostr"),
+        dir.path(),
+    );
+    let mut eng = FakeEngine::new(dir.path());
+    eng.nostr = true;
+    let rules = Rules::ok();
+    let config = TargetConfig::new(
+        Target::NostrNip23,
+        "boris.json",
+        "",
+        NOSTR_NIP23,
+        "configured relays",
+    );
+    let secrets = MockKeychain::default().with("nostr-nsec", KEY);
+    let mut p = Publisher::open(dir.path(), &eng, &CLOCK, &secrets)
+        .unwrap()
+        .with_adapter(NostrArtifactChain);
+    let run = granted(
+        p.preflight(
+            &PreflightRequest {
+                config: config.clone(),
+            },
+            &rules,
+            &mut ids("run"),
+        )
+        .unwrap(),
+    );
+    p.approve(&run, "tester").unwrap();
+    eng.fail_run_before_start
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let state = p.publish(&run, &config, &rules).unwrap();
+    assert_eq!(state, RunState::Complete(RunStatus::Failed));
+    assert!(
+        !p.run(&run).unwrap().delivery_contact_uncertain(),
+        "a failure before child creation is not uncertain relay contact"
+    );
+}
+
 struct MockHttp {
     status: u16,
     seen: RefCell<Vec<(String, Option<String>, String)>>,

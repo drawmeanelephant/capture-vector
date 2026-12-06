@@ -22,6 +22,7 @@ use sha2::{Digest, Sha256};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Fake engine: "builds" plain site files into the `--html-dir` it is
 /// handed and records every verb. No Boris JSON is authored here.
@@ -40,6 +41,8 @@ pub struct FakeEngine {
     pub verbs: Mutex<Vec<Verb>>,
     /// Use the pinned Nostr publication corpus/artifact captures.
     pub nostr: bool,
+    /// Return the typed no-process failure for ordinary runs.
+    pub fail_run_before_start: AtomicBool,
 }
 
 impl FakeEngine {
@@ -63,6 +66,7 @@ impl FakeEngine {
             symlink_output: false,
             verbs: Mutex::new(vec![]),
             nostr: false,
+            fail_run_before_start: AtomicBool::new(false),
         }
     }
     pub fn verbs(&self) -> Vec<Verb> {
@@ -108,6 +112,11 @@ impl Engine for FakeEngine {
     }
     fn run(&self, cmd: &Verb, _: EventSink) -> cv_core::Result<ExitClass> {
         self.verbs.lock().unwrap().push(cmd.clone());
+        if self.fail_run_before_start.load(Ordering::SeqCst) {
+            return Err(cv_core::Error::EngineNotStarted(
+                "spawn failed before child creation".into(),
+            ));
+        }
         match cmd {
             Verb::Custom { name, args }
                 if name == "build"
