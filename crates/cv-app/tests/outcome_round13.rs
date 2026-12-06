@@ -27,7 +27,7 @@ fn fake_boris() -> (tempfile::TempDir, PathBuf) {
     let bin = dir.path().join("boris");
     const HOLD_CASE: &str = r#"    if [ -f "$D/watch-hold" ]; then"#;
     const WORKSPACE_HOLD_CASE: &str =
-        r#"    if [ -f "$D/watch-hold" ] && ! printf '%s' "$*" | grep -q -- '--serve'; then"#;
+        r#"    if [ -f "$D/watch-hold" ] && ! printf '%s' "$PWD" | grep -q '/cv-probe-'; then"#;
     const VERB_HOLD: &str = r#"if [ -f "$D/verbs/$V/hold" ]; then sleep 300 & wait; fi"#;
     const CONTROLLED_VERB_HOLD: &str = r#"if [ -f "$D/verbs/$V/hold" ]; then while [ -f "$D/verbs/$V/hold" ]; do sleep 0.02; done; touch "$D/verbs/$V/released"; fi"#;
     assert!(BORIS_SHIM.contains(HOLD_CASE));
