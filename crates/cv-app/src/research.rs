@@ -16,8 +16,8 @@ use cv_notes::{
 pub struct ProductionOliver(Result<cv_engine::oliver::Oliver, String>);
 
 impl ProductionOliver {
-    pub fn locate(root: &std::path::Path, locator: Option<&cv_engine::locate::Locator>) -> Self {
-        Self(cv_engine::oliver::locate(root, locator).map_err(|e| e.to_string()))
+    pub fn new(outcome: Result<cv_engine::oliver::Oliver, cv_engine::oliver::OliverError>) -> Self {
+        Self(outcome.map_err(|e| e.to_string()))
     }
 }
 
@@ -252,7 +252,16 @@ pub fn missing_oliver(wb: &mut Workbench) {
         }
     }
     let (mem, nb) = seeded();
-    research::install_renderer(Box::new(Missing));
+    research::install_renderer_with_state(
+        Box::new(Missing),
+        research::OliverState::Absent {
+            searched: vec![
+                "/Applications/Capture Vector.app/Contents/Resources/engines/oliver".into(),
+                "/opt/homebrew/bin/oliver".into(),
+                "/usr/bin/oliver".into(),
+            ],
+        },
+    );
     research::install(Box::new(SceneWriter(mem)), nb);
     *wb = crate::init();
     crate::boot(wb);

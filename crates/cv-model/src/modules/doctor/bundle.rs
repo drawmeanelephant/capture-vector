@@ -3,18 +3,20 @@
 //! (`cv_core::redact`) and goes further, because it leaves the machine:
 //!
 //! - no page bodies and no frontmatter values;
-//! - no engine/lab paths or search-order paths: they are environment values
-//!   (`PATH`, `CV_BORIS_BIN`, `CV_MIGRATION_LAB_BIN`), so only the binary's
-//!   file name and source are kept;
+//! - no engine/lab/content-audit/Oliver paths or search-order paths: they are
+//!   environment values (`PATH`, `CV_BORIS_BIN`, `CV_MIGRATION_LAB_BIN`,
+//!   `CV_CONTENT_AUDIT_BIN`, `CV_OLIVER_BIN`), so only the binary's file name
+//!   and source are kept;
 //! - every string has the workspace root and home directory replaced by
 //!   placeholders ([`Facts::redact`]);
 //! - fields whose key looks like a secret are dropped, at any depth.
 
 use super::{
     ContentAuditState, EngineState, Facts, LockHolder, Stamp, WatchLog, content_audit_path,
-    content_audit_pin_matches, lab_path, lab_pin_matches, pin_matches,
+    content_audit_pin_matches, lab_path, lab_pin_matches, oliver_pin_matches, pin_matches,
 };
 use crate::modules::migrate::LabState;
+use crate::modules::research::OliverState;
 use cv_core::redact::drop_secret_keys;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -213,6 +215,53 @@ fn content_audit(f: &Facts) -> Value {
     v
 }
 
+fn oliver(f: &Facts) -> Value {
+    let state = &f.oliver.state;
+    let binary = state.path().map(file_name);
+    let mut v = match state {
+        OliverState::NoWorkspace => json!({ "state": "not-started" }),
+        OliverState::Located {
+            version_line,
+            source,
+            ..
+        } => json!({
+            "state": "located",
+            "versionLine": version_line,
+            "source": source,
+        }),
+        OliverState::Absent { .. } => json!({ "state": "not-found" }),
+        OliverState::OverrideMissing { .. } => json!({
+            "state": "override-missing",
+            "source": "CV_OLIVER_BIN",
+        }),
+        OliverState::Mismatch {
+            found,
+            want,
+            source,
+            ..
+        } => json!({
+            "state": "version-mismatch",
+            "found": found,
+            "want": want,
+            "source": source,
+        }),
+        OliverState::Invalid { raw, source, .. } => json!({
+            "state": "version-invalid",
+            "source": source,
+            "versionOutputBytes": raw.len(),
+        }),
+        OliverState::Failed { error } => json!({ "state": "failed", "error": error }),
+    };
+    v["binary"] = json!(binary);
+    v["pin"] = json!({
+        "version": f.oliver.pin.version,
+        "vcsRevision": f.oliver.pin.vcs_revision,
+    });
+    v["pinMatches"] = json!(oliver_pin_matches(f));
+    v["candidatesSearched"] = json!(f.oliver.candidates.len());
+    v
+}
+
 fn probe(f: &Facts) -> Value {
     match &f.probe {
         None => Value::Null,
@@ -360,6 +409,9 @@ pub fn build(f: &Facts, w: &WatchLog) -> Value {
         "engine": engine(f),
         "lab": lab(f),
         "contentAudit": content_audit(f),
+        "research": {
+            "oliver": oliver(f),
+        },
         "probe": probe(f),
         "watch": watch(w),
         "store": store(f),
@@ -381,6 +433,14 @@ pub fn build(f: &Facts, w: &WatchLog) -> Value {
             .into_iter()
             .chain(f.lab.candidates.iter().map(|(_, p)| p.as_str()))
             .map(|p| (p.to_string(), format!("<lab:{}>", file_name(p)))),
+    );
+    redact.extend(
+        f.oliver
+            .state
+            .path()
+            .into_iter()
+            .chain(f.oliver.candidates.iter().map(|(_, p)| p.as_str()))
+            .map(|p| (p.to_string(), format!("<oliver:{}>", file_name(p)))),
     );
     redact.extend(
         content_audit_path(&f.content_audit.state)

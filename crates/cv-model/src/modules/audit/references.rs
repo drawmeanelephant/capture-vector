@@ -26,6 +26,7 @@ impl RowReferencePort for AuditModule {
                 module: crate::modules::pages::ID,
                 key: page.path.clone(),
                 label: "Open source page".into(),
+                nav: None,
             });
         }
         if let Some(d) = &entry.diagnostic
@@ -36,6 +37,7 @@ impl RowReferencePort for AuditModule {
                 module: crate::modules::pages::ID,
                 key: page.path.clone(),
                 label: "Open in Pages".into(),
+                nav: None,
             });
         }
         let page = self
@@ -47,6 +49,7 @@ impl RowReferencePort for AuditModule {
             module: crate::modules::pages::ID,
             key: page.path.clone(),
             label: "Open source page".into(),
+            nav: None,
         })
     }
 

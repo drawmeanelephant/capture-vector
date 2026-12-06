@@ -7,6 +7,7 @@ use cv_core::engine::{EngineCaps, EngineSource};
 use std::sync::{Arc, Mutex};
 
 use crate::modules::migrate::LabState;
+use crate::modules::research::OliverState;
 
 #[derive(Debug, Clone, Default)]
 pub struct Facts {
@@ -18,6 +19,9 @@ pub struct Facts {
     pub candidates: Vec<(EngineSource, String)>,
     pub lab: Lab,
     pub content_audit: ContentAudit,
+    /// Research renderer locate facts. Oliver is optional, but its absence
+    /// degrades note reading honestly rather than being hidden.
+    pub oliver: Oliver,
     pub probe: Option<Probe>,
     pub store: Store,
     pub app: AppBuild,
@@ -35,6 +39,16 @@ pub struct Lab {
     pub pin: Pin,
     /// Every path the lab locator tries, in order, with the source it
     /// stands for. Empty until a workspace boot searches.
+    pub candidates: Vec<(EngineSource, String)>,
+}
+
+/// Oliver renderer locate facts. `Pin.version` is the product/version
+/// portion of the exact `--version` line; `vcs_revision` is the pinned
+/// upstream commit embedded in that line.
+#[derive(Debug, Clone, Default)]
+pub struct Oliver {
+    pub state: OliverState,
+    pub pin: Pin,
     pub candidates: Vec<(EngineSource, String)>,
 }
 

@@ -93,6 +93,7 @@ impl RowReferencePort for Linker {
             module: "core-only",
             key: "row".into(),
             label: "core row".into(),
+            nav: None,
         })
     }
 
@@ -231,6 +232,7 @@ fn a_lane_without_row_references_keeps_the_legacy_contains_default() {
             module: "core-only",
             key: "row".into(),
             label: "core row".into(),
+            nav: None,
         })
     );
 }

@@ -209,9 +209,16 @@ fn a_press_on_the_scrim_cancels() {
 #[test]
 fn typing_in_the_window_fills_the_prompt_and_enter_captures_it() {
     let mut h = scene("dialog-prompt");
-    let before = h.state().list_len();
+    let before = h
+        .state()
+        .registry
+        .get(h.state().active)
+        .unwrap()
+        .list_len(Some("inbox"));
     h.script(&["key:text:!", "key:enter"]);
     assert_eq!(open_id(&h), None);
+    assert_eq!(h.state().active_nav(), Some("inbox"));
+    assert!(h.state().selected_key().is_some());
     assert_eq!(
         h.state().list_len(),
         before + 1,
