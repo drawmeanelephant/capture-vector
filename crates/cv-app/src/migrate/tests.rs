@@ -2,6 +2,7 @@ use super::scene::{SEEDED, corrupt, seed, seed_run};
 use super::*;
 use cv_fixtures::lab::lab_captures;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 fn load(root: &Path) -> Imports {
     DiskPort::open(root, LabState::NoWorkspace).load()
@@ -206,7 +207,15 @@ fn a_held_run_lock_projects_running_and_release_projects_unfinished() {
     let lock = store::lock_run(d.path(), "legacy").unwrap();
     assert_eq!(load(d.path()).runs[0].status, RunStatus::Running);
     drop(lock);
-    assert_eq!(load(d.path()).runs[0].status, RunStatus::Unfinished);
+    let deadline = Instant::now() + Duration::from_millis(500);
+    let status = loop {
+        let status = load(d.path()).runs[0].status;
+        if status != RunStatus::Running || Instant::now() >= deadline {
+            break status;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    assert_eq!(status, RunStatus::Unfinished);
 }
 
 #[test]

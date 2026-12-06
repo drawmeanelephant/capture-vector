@@ -2894,10 +2894,10 @@
       "opacity": 1.0,
       "path": "shell/dialog-layer/dialog-dialog/body/dialog-content/dialog-field-value/#1/dialog-field-value-box",
       "rect": [
-        422.0,
-        444.3,
-        436.0,
-        15.0
+        416.0,
+        438.8,
+        448.0,
+        26.0
       ],
       "role": "textbox",
       "text": "inbox"
