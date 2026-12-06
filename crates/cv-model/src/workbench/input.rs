@@ -36,6 +36,7 @@ pub enum ShellRequest {
     EditWorkspacePath(String),
     /// Put text on the system clipboard.
     Copy(String),
+    OpenUrl(String),
 }
 
 /// Toolkit-neutral key input; `cv-widgets` maps rune keys onto it.

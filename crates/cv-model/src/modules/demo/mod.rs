@@ -121,6 +121,16 @@ fn describe(ev: &EngineEvent) -> (String, String, Tone, Vec<ReadingLine>) {
                 l,
             )
         }
+        EngineEvent::ServeStarted { url, helper, port } => (
+            "Boris serve started".into(),
+            url.clone(),
+            Tone::Ok,
+            vec![
+                line("url", url.clone()),
+                line("helper", helper.clone()),
+                line("port", port.to_string()),
+            ],
+        ),
         EngineEvent::WatchSessionEnded { reason, .. } => (
             "Watch session ended".into(),
             format!("{reason:?}"),
