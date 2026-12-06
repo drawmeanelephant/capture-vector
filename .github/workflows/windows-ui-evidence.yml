@@ -1,0 +1,76 @@
+name: windows-ui-evidence
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-ui-evidence.yml
+      - scripts/windows-ui-evidence.py
+      - scripts/windows_ui_evidence_lib.py
+      - scripts/windows-uia-tree.ps1
+      - scripts/ui-explore.sh
+      - docs/runbooks/windows-ui-evidence.md
+  pull_request:
+    paths:
+      - .github/workflows/windows-ui-evidence.yml
+      - scripts/windows-ui-evidence.py
+      - scripts/windows_ui_evidence_lib.py
+      - scripts/windows-uia-tree.ps1
+      - scripts/ui-explore.sh
+      - docs/runbooks/windows-ui-evidence.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-ui-evidence-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  evidence:
+    name: Windows UI evidence bundle
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+
+      - name: cargo cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: install ffmpeg evidence tool
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          choco install ffmpeg --version 9.0.2 -y --no-progress
+          ffmpeg -version
+
+      - name: collect Windows UI evidence
+        shell: bash
+        run: python scripts/windows-ui-evidence.py --output target/windows-ui-evidence
+
+      - name: upload durable evidence bundle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-ui-evidence-${{ github.event.pull_request.head.sha || github.sha }}-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: target/windows-ui-evidence/artifact-*/**
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: evidence summary
+        if: always()
+        shell: bash
+        run: |
+          for f in target/windows-ui-evidence/artifact-*/summary.md; do
+            if [ -f "$f" ]; then
+              cat "$f" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done

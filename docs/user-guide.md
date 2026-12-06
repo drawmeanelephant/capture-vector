@@ -453,7 +453,9 @@ audit row-key derivation, and the `CV_AUDIT_ROW_KEY` debugging override.
   text, but not U+9FA6..U+9FFF, nearly all CJK Extension A, any Extension
   B, some kana, or regional `locl` glyph variants.
 - Windows is explicitly unproven unless a linked issue/test says
-  otherwise.
+  otherwise. `docs/runbooks/windows-ui-evidence.md` describes the
+  artifact-producing evidence lane; the existence of that lane, or of a
+  narrow WARP artifact, does not itself change this platform status.
 
 Do not infer support from "it compiles." `spike/FINDINGS.md` is the
 capability evidence ledger.

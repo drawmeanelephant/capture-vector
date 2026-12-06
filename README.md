@@ -118,7 +118,8 @@ The app has no login gate and no external service. macOS and Linux X11
 have real-window evidence, but the Linux evidence is a set of focused
 passes rather than one recorded run of this exact checklist. Windows
 should work by design but remains unproven until a native Windows pass is
-recorded.
+recorded; [`docs/runbooks/windows-ui-evidence.md`](docs/runbooks/windows-ui-evidence.md)
+is the artifact-producing lane for that evidence, not a support claim.
 
 1. Launch against a throwaway copy of the happy corpus:
 

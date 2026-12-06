@@ -12,6 +12,7 @@ python3 scripts/test-manifest-tables.py
 python3 scripts/test-fetch-migration-lab.py
 python3 scripts/test-fetch-content-audit.py
 python3 scripts/test-rune-pin.py
+python3 scripts/test-windows-ui-evidence.py
 scripts/check-large-files.sh
 scripts/check-todos.sh
 scripts/check-secrets.sh

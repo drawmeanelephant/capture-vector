@@ -35,6 +35,9 @@ documentation site; the Pages workflow can also be dispatched manually.
   and black-box checks for every Boris argv shape the app emits.
 - [`runbooks/process-boundary-tests.md`](runbooks/process-boundary-tests.md) —
   process-tree regression coverage and its remaining failure bounds.
+- [`runbooks/windows-ui-evidence.md`](runbooks/windows-ui-evidence.md) —
+  reproducible Windows evidence collection and the boundaries it does not
+  prove.
 - [`tech-debt.md`](tech-debt.md) — accepted debt and the conditions for
   paying it down.
 
