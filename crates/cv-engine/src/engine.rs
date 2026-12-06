@@ -393,8 +393,7 @@ impl ProcessEngine {
         if profile.contains('/') || cv_store::paths::portable_relative(profile).is_err() {
             return Err(EngineError::Refused(
                 "Nostr publication profile must be a workspace-root file".into(),
-            )
-            .into());
+            ));
         }
         let verb = Verb::Custom {
             name: "nostr".into(),
