@@ -460,6 +460,48 @@ fn exact_override_wins_over_declared_continuity_on_a_cold_restart() {
 }
 
 #[test]
+fn exact_reopen_wins_over_continuity_and_is_not_overwritten_on_a_cold_restart() {
+    let account = AccountId("local".into());
+    let (previous_row, current_row, delta, _previous_projection, _aged) =
+        continued_fixture_keys(&account);
+    let current = findings("baseline-continued/out/findings.v1.json");
+    let current_projection = project_source_audit(
+        &account,
+        &current,
+        Some(&delta),
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let port = SharedMemoryPort(Arc::new(Mutex::new(MemoryPort {
+        files: Default::default(),
+        records: vec![
+            (previous_row.finding.key, FindingLifecycle::Ignored),
+            (current_row.finding.key.clone(), FindingLifecycle::Open),
+        ],
+        filters: Vec::new(),
+    })));
+    let shared = port.clone();
+    let mut restarted = AuditModule::new(Box::new(port), default_ruleset());
+
+    merge_source_audit(&mut restarted, &current_projection);
+
+    let current_id = cv_model::modules::audit::key_id(&current_row.finding.key);
+    let entry = restarted
+        .entries()
+        .iter()
+        .find(|e| e.id == current_id)
+        .unwrap();
+    assert_eq!(entry.state, FindingLifecycle::Open);
+    let persisted = shared.0.lock().unwrap().records.clone();
+    assert!(
+        !persisted
+            .iter()
+            .any(|(key, state)| *key == current_row.finding.key
+                && *state == FindingLifecycle::Ignored),
+        "continuity must not auto-persist over the exact reopen: {persisted:?}"
+    );
+}
+
+#[test]
 fn continuity_transferred_owner_lifecycle_is_persisted_after_the_edge_ages_out() {
     let account = AccountId("local".into());
     let (previous_row, current_row, delta, previous_projection, aged_projection) =

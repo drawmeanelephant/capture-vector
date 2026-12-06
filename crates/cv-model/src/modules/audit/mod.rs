@@ -311,7 +311,8 @@ pub struct AuditModule {
     positions: BTreeMap<String, usize>,
     compiler_ids: BTreeSet<String>,
     views: BTreeMap<String, Vec<usize>>,
-    /// Persisted non-default lifecycle by key id.
+    /// Last persisted lifecycle decision by key id. `Open` is retained as
+    /// an exact owner decision, not treated as the absence of one.
     overrides: BTreeMap<String, FindingLifecycle>,
     hashes: Option<(Hash, Hash)>,
     refresh: Option<Refresh>,
@@ -353,11 +354,7 @@ impl AuditModule {
         let store_error = match port.lifecycle() {
             Ok(v) => {
                 for (k, l) in v {
-                    if l == FindingLifecycle::Open {
-                        overrides.remove(&key_id(&k));
-                    } else {
-                        overrides.insert(key_id(&k), l);
-                    }
+                    overrides.insert(key_id(&k), l);
                 }
                 None
             }
@@ -681,11 +678,7 @@ impl AuditModule {
         let dk = e.af.finding.key.clone();
         let code = e.af.finding.code.clone();
         self.entries[i].state = to;
-        if to == FindingLifecycle::Open {
-            self.overrides.remove(&key);
-        } else {
-            self.overrides.insert(key, to);
-        }
+        self.overrides.insert(key, to);
         self.reindex();
         let msg = format!("{code} → {}", lifecycle_label(to));
         match self.port.record(&dk, to) {
