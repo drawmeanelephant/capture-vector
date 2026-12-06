@@ -15,7 +15,7 @@ fn fake_boris(root: &Path) -> PathBuf {
     let bin = root.join("boris");
     const HOLD_CASE: &str = r#"    if [ -f "$D/watch-hold" ]; then"#;
     const WORKSPACE_HOLD_CASE: &str =
-        r#"    if [ -f "$D/watch-hold" ] && ! printf '%s' "$*" | grep -q -- '--input'; then"#;
+        r#"    if [ -f "$D/watch-hold" ] && ! printf '%s' "$PWD" | grep -q '/cv-probe-'; then"#;
     assert!(SHIM.contains(HOLD_CASE));
     install_executable(&bin, &SHIM.replace(HOLD_CASE, WORKSPACE_HOLD_CASE));
     let raw =
