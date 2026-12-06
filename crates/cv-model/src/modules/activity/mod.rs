@@ -87,6 +87,11 @@ pub enum EntryKind {
         schema: u32,
         compiler: String,
     },
+    Serve {
+        url: String,
+        helper: String,
+        port: u16,
+    },
     Build {
         phase: BuildPhase,
         ok: bool,
@@ -172,6 +177,7 @@ impl Entry {
         };
         match &self.kind {
             EntryKind::Session { .. } => "Watch session started".into(),
+            EntryKind::Serve { .. } => "Boris serve started".into(),
             EntryKind::Build {
                 phase: p, ok: true, ..
             } => format!("Build succeeded ({})", phase(p)),
@@ -198,6 +204,7 @@ impl Entry {
     fn detail(&self) -> String {
         match &self.kind {
             EntryKind::Session { compiler, schema } => format!("{compiler} · schema {schema}"),
+            EntryKind::Serve { url, port, .. } => format!("{url} · port {port}"),
             EntryKind::Build {
                 pages,
                 duration_ms,
@@ -540,6 +547,14 @@ impl ActivityModule {
                         compiler: compiler.clone(),
                     },
                 ),
+                EngineEvent::ServeStarted { url, helper, port } => boundary(
+                    self,
+                    EntryKind::Serve {
+                        url: url.clone(),
+                        helper: helper.clone(),
+                        port: *port,
+                    },
+                ),
                 EngineEvent::WatchSessionEnded { reason, .. } => {
                     boundary(self, EntryKind::WatchEnded(reason.clone()))
                 }
@@ -725,6 +740,13 @@ impl Module for ActivityModule {
             mono,
         };
         let mut lines = vec![line("detail", e.detail(), Tone::Normal, false)];
+        if let EntryKind::Serve { url, helper, port } = &e.kind {
+            lines = vec![
+                line("url", url.clone(), Tone::Normal, true),
+                line("helper", helper.clone(), Tone::Normal, true),
+                line("port", port.to_string(), Tone::Normal, false),
+            ];
+        }
         if let EntryKind::Diagnostic(d) = &e.kind {
             lines = vec![
                 line(

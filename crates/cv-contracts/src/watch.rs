@@ -38,6 +38,11 @@ pub enum WatchEvent {
         mode: String,
         targets: Vec<String>,
     },
+    ServeStarted {
+        url: String,
+        helper: String,
+        port: u16,
+    },
     /// Additive upstream event we don't model yet — `event` name and the
     /// raw payload are retained verbatim so drift is diagnosable, never
     /// silently dropped.
@@ -86,6 +91,12 @@ enum Tagged {
     },
     #[serde(rename = "watcher-started")]
     WatcherStarted { mode: String, targets: Vec<String> },
+    #[serde(rename = "serve-started")]
+    ServeStarted {
+        url: String,
+        helper: String,
+        port: u16,
+    },
     #[serde(other)]
     Unknown,
 }
@@ -145,6 +156,7 @@ impl<'de> Deserialize<'de> for WatchEvent {
                 duration_ms,
             },
             Tagged::WatcherStarted { mode, targets } => Self::WatcherStarted { mode, targets },
+            Tagged::ServeStarted { url, helper, port } => Self::ServeStarted { url, helper, port },
             Tagged::Unknown => Self::Unknown {
                 event: value
                     .get("event")
@@ -204,5 +216,21 @@ mod tests {
         };
         assert_eq!(event, "future-event");
         assert_eq!(payload.get("x"), Some(&serde_json::json!(1)));
+    }
+
+    #[test]
+    fn serve_started_decodes_the_loopback_preview_facts() {
+        let ev: WatchEvent = serde_json::from_str(
+            r#"{"event":"serve-started","url":"http://127.0.0.1:8090/","helper":"http://127.0.0.1:8090/__boris/","port":8090}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            ev,
+            WatchEvent::ServeStarted {
+                url: "http://127.0.0.1:8090/".into(),
+                helper: "http://127.0.0.1:8090/__boris/".into(),
+                port: 8090,
+            }
+        );
     }
 }

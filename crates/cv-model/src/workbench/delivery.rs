@@ -161,6 +161,7 @@ impl Inbox {
 /// into the replacement generation; the causal clock and waker survive
 /// because generation-spanning outcome delivery shares them.
 pub(crate) struct EventQueue {
+    generation: u64,
     tx: Sender<Queued>,
     rx: Receiver<Queued>,
     causal: Arc<AtomicU64>,
@@ -172,6 +173,7 @@ impl EventQueue {
     pub(crate) fn new() -> Self {
         let (tx, rx) = channel();
         Self {
+            generation: 0,
             tx,
             rx,
             causal: Arc::new(AtomicU64::new(1)),
@@ -201,6 +203,10 @@ impl EventQueue {
         self.causal.clone()
     }
 
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation
+    }
+
     pub(crate) fn mint(&self) -> u64 {
         self.causal.fetch_add(1, Ordering::SeqCst) + 1
     }
@@ -212,6 +218,7 @@ impl EventQueue {
     }
 
     pub(crate) fn reset(&mut self) {
+        self.generation += 1;
         let (tx, rx) = channel();
         self.tx = tx;
         self.rx = rx;
