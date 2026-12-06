@@ -170,6 +170,15 @@ pub struct ContentAuditHealth {
     pub retention_max_report_bytes: u64,
     pub retention_max_run_report_bytes: u64,
     pub retention_max_entries: u64,
+    pub generic_runs: u64,
+    pub generic_intact: u64,
+    pub rule_pack_state: Option<String>,
+    pub rule_pack_path: Option<String>,
+    pub rule_pack_bytes: Option<u64>,
+    pub rule_pack_sha256: Option<String>,
+    pub upstream_rule_pack_id: Option<String>,
+    pub upstream_rule_pack_version: Option<String>,
+    pub upstream_rule_pack_digest: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

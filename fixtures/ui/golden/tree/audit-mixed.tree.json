@@ -695,7 +695,7 @@
       "rect": [
         184.3,
         86.3,
-        45.0,
+        44.5,
         0.0
       ],
       "role": "group"
@@ -706,9 +706,9 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-content-audit/#2",
       "radius": 999.0,
       "rect": [
-        233.2,
+        232.8,
         79.4,
-        18.8,
+        19.2,
         13.8
       ],
       "role": "group"
@@ -718,13 +718,13 @@
       "opacity": 1.0,
       "path": "shell/body/nav/nav-scroll/#2/nav-content-audit/#2/#0",
       "rect": [
-        239.2,
+        238.8,
         79.4,
-        6.8,
+        7.2,
         13.8
       ],
       "role": "text",
-      "text": "2"
+      "text": "4"
     },
     {
       "fill": "#0e1014ff",

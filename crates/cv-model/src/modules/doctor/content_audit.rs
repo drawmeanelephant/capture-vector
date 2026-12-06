@@ -78,6 +78,53 @@ fn evidence_count_lines(mut item: Item, h: &ContentAuditHealth) -> Item {
     item
 }
 
+fn rule_pack_item(h: &ContentAuditHealth) -> Item {
+    let mut item = Item::new(
+        "content-audit.rule-pack",
+        "Generic rule pack",
+        h.rule_pack_state
+            .clone()
+            .unwrap_or_else(|| "unknown".into()),
+    );
+    if let Some(path) = &h.rule_pack_path {
+        item = item.line("path", path.clone());
+    }
+    if let Some(bytes) = h.rule_pack_bytes {
+        item = item.line("bytes", bytes.to_string());
+    }
+    if let Some(digest) = &h.rule_pack_sha256 {
+        item = item.line("sha256", digest.clone());
+    }
+    if let Some(id) = &h.upstream_rule_pack_id {
+        item = item.line("upstream pack", id.clone());
+    }
+    if let Some(version) = &h.upstream_rule_pack_version {
+        item = item.line("upstream version", version.clone());
+    }
+    if let Some(digest) = &h.upstream_rule_pack_digest {
+        item = item.line("upstream digest", digest.clone());
+    }
+    item.line("generic runs", h.generic_runs.to_string())
+        .line("intact generic evidence", h.generic_intact.to_string())
+        .say("Capture Vector validates only transport for this file: workspace confinement, regular-file/no-symlink state, byte bound, and exact byte preservation. It does not parse rule semantics; the upstream findings artifact carries the canonical pack identity when a run completes.")
+}
+
+fn scale_memory_item() -> Item {
+    Item::new(
+        "content-audit.scale-memory",
+        "Generic scale memory",
+        "upstream limitation",
+    )
+    .tone(Tone::Warn)
+    .badge("memory", Tone::Warn)
+    .line(
+        "measured",
+        "457 MiB peak RSS for 2,614 sources / 7.4 MiB corpus / 10,524 findings",
+    )
+    .line("largest costs", "findings writer ~163 MiB; near-duplicates ~124 MiB")
+    .say("At this pin upstream has no documented peak-memory bound for generic mode (upstream issue #59). Treat large generic audits as memory-pressure prone; upstream --run-cost is diagnostic-only evidence, not canonical provenance.")
+}
+
 fn content_audit_evidence_items(f: &Facts) -> Vec<Item> {
     let Some(h) = &f.store.content_audit else {
         return vec![
@@ -186,7 +233,13 @@ fn content_audit_evidence_items(f: &Facts) -> Vec<Item> {
     )
     .say("Retention is explicit, never a side effect of scanning. Newest usable evidence in each audit series is protected so a later delta input cannot disappear silently.");
 
-    vec![runs, latest, retention]
+    vec![
+        runs,
+        latest,
+        retention,
+        rule_pack_item(h),
+        scale_memory_item(),
+    ]
 }
 
 pub(super) fn content_audit_items(f: &Facts) -> Vec<Item> {

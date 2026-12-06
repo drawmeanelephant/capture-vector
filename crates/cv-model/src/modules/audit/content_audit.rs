@@ -18,6 +18,7 @@ const UNATTRIBUTED_SUBJECT: &str = "boris-content-audit:unattributed";
 #[derive(Debug, Clone, PartialEq)]
 pub enum ContentAuditEvidence {
     Complete(Box<ContentAuditCompleteRun>),
+    GenericComplete(Box<super::SourceAuditCompleteRun>),
     Failed(ContentAuditFailedRun),
 }
 

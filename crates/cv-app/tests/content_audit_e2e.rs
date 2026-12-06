@@ -15,9 +15,9 @@ mod common;
 use cv_contracts::content_audit::{DeltaKind, EvidenceKind, PageFamily, ReportV2};
 use cv_core::engine::{CancelToken, EngineSource, ExitClass, Verb};
 use cv_engine::content_audit::{self as engine, ContentAuditIdentity, PINNED};
-use cv_model::command::ContentAuditJob;
+use cv_model::command::{ContentAuditJob, ContentAuditMode};
 use cv_model::module::{ProjectSnapshot, Registry, RowModel};
-use cv_model::modules::audit::{self, CONTENT_AUDIT_PACK, POLICY_PATH};
+use cv_model::modules::audit::{self, CONTENT_AUDIT_PACK, POLICY_PATH, RULE_PACK_PATH};
 use cv_model::workbench::Workbench;
 use cv_store::content_audit::{self as store, ArtifactConsistency, ExitClassification};
 use cv_widgets::harness::Harness;
@@ -535,5 +535,118 @@ fn live_pinned_binaries_run_end_to_end_and_keep_boris_the_publication_authority(
                 && line.text == "advisory — does not block publishing"
         }),
         "live evidence lost the advisory publish boundary: {reading:?}"
+    );
+}
+
+fn generic_workspace() -> (tempfile::TempDir, PathBuf) {
+    let t = tempfile::tempdir().unwrap();
+    let root = std::fs::canonicalize(t.path())
+        .unwrap()
+        .join("generic-workspace");
+    copy_tree(
+        &fixture_root().join("corpus-src/content-audit-generic"),
+        &root,
+    );
+    std::fs::create_dir_all(root.join(".cv")).unwrap();
+    std::fs::copy(
+        root.join("filed-sample.rules.json"),
+        root.join(cv_model::modules::audit::RULE_PACK_PATH),
+    )
+    .unwrap();
+    (t, root)
+}
+
+/// Live proof that production orchestration runs the pinned generic mode and
+/// chains its factual delta input. Ignored by default because it requires the
+/// pinned binary through the production discovery override:
+///
+/// ```sh
+/// CV_CONTENT_AUDIT_BIN="$PWD/vendor/boris-content-audit/zig-out/bin/boris-content-audit" \
+/// cargo test -p cv-app --test content_audit_e2e live_pinned_generic -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore = "requires pinned CV_CONTENT_AUDIT_BIN on macOS/Linux"]
+fn live_pinned_generic_run_and_delta_rerun_produce_baseline_evidence() {
+    let audit_bin = std::env::var_os("CV_CONTENT_AUDIT_BIN")
+        .map(PathBuf::from)
+        .expect("set CV_CONTENT_AUDIT_BIN to the pinned boris-content-audit binary");
+    assert!(audit_bin.is_file(), "{} is not a file", audit_bin.display());
+    let (_t, root) = generic_workspace();
+    let mut h = harness(&root);
+
+    let mut first = job(&root, "content-audit-generic-1");
+    first.mode = ContentAuditMode::Generic;
+    run_live(&mut h, &first);
+    let first_rec = record(&root, "content-audit-generic-1");
+    assert_eq!(first_rec.mode, "generic");
+    assert!(
+        matches!(
+            first_rec.finished.as_ref().map(|f| f.exit),
+            Some(
+                ExitClassification::CompletedNoSelectedFindings
+                    | ExitClassification::CompletedWithSelectedFindings
+            )
+        ),
+        "first live generic run did not complete: {first_rec:?}"
+    );
+    assert!(first_rec.previous_findings.is_none());
+    assert!(
+        first_rec
+            .argv
+            .iter()
+            .any(|arg| arg.starts_with("--rules=") && arg.contains(RULE_PACK_PATH)),
+        "generic argv lacks confined rule-pack evidence: {:?}",
+        first_rec.argv
+    );
+
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(root.join("content/aphorisms/aph-001.md"))
+        .and_then(|mut f| {
+            std::io::Write::write_all(&mut f, b"\nContainment notes entered the record.\n")
+        })
+        .unwrap();
+    let mut second = job(&root, "content-audit-generic-2");
+    second.mode = ContentAuditMode::Generic;
+    run_live(&mut h, &second);
+    let second_rec = record(&root, "content-audit-generic-2");
+    let link = second_rec
+        .previous_findings
+        .as_ref()
+        .expect("same-series previous findings");
+    assert_eq!(link.run_id.as_deref(), Some("content-audit-generic-1"));
+    assert!(
+        second_rec.argv.iter().any(|arg| {
+            arg.starts_with("--previous-findings=") && arg.contains("content-audit-generic-1")
+        }),
+        "delta rerun lacks previous-findings argv evidence: {:?}",
+        second_rec.argv
+    );
+    let baseline_path = root.join(".cv/content-audit/content-audit-generic-2/out/baseline.v1.json");
+    let baseline = cv_contracts::source_audit::BaselineV1::decode(
+        &std::fs::read(&baseline_path).expect("live baseline artifact"),
+    )
+    .expect("live baseline decodes at the contract boundary");
+    assert!(!baseline.findings.is_empty());
+    assert!(
+        baseline
+            .findings
+            .iter()
+            .any(|row| row.class.as_str() != "unknown"),
+        "live baseline lacks factual delta classes"
+    );
+    assert_eq!(list_len(&h, "blocking"), 0);
+    let content = rows(&h, audit::CONTENT_AUDIT_NAV);
+    assert!(
+        content.iter().any(|row| row
+            .title
+            .starts_with("latest generic · content-audit-generic-2")),
+        "generic run status missing: {content:?}"
+    );
+    assert!(
+        content
+            .iter()
+            .any(|row| row.title.starts_with("delta class ·")),
+        "grouped delta worklist missing: {content:?}"
     );
 }

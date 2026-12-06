@@ -98,6 +98,25 @@ pub struct LogicalPopulationEntry {
     pub finding_keys: BTreeSet<String>,
 }
 
+/// One typed generic-mode handoff from the composition root. The artifacts
+/// are already decoded at the contract boundary; no upstream semantics are
+/// recomputed here.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourceAuditCompleteRun {
+    pub run_id: String,
+    pub findings: cv_contracts::source_audit::FindingsV1,
+    pub baseline: Option<cv_contracts::source_audit::BaselineV1>,
+    /// Workspace-relative findings artifact location, when known.
+    pub evidence_path: Option<String>,
+    /// Workspace-relative baseline artifact location, when one was produced.
+    pub baseline_path: Option<String>,
+    /// Opaque stable identity of the audited content input, supplied by the
+    /// composition root. It is not a filesystem path.
+    pub content_input_identity: Option<String>,
+    pub previous_run_id: Option<String>,
+    pub previous_findings_path: Option<String>,
+}
+
 /// Pure headless projection of one findings document plus an optional factual
 /// baseline. `run_population_key` is Capture Vector's staleness/population key;
 /// it is not the same concept as upstream logical populations.

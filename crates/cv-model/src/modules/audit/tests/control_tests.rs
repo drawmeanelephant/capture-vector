@@ -118,3 +118,60 @@ fn missing_policy_disables_content_audit_with_the_zero_population_boundary() {
         .unwrap();
     assert!(why.contains("without a policy nothing is audited"));
 }
+
+#[test]
+fn source_audit_commands_expose_truthful_enablement_and_start_a_generic_job() {
+    let mut policy = runnable_policy();
+    policy.rule_pack_state = PolicyFileState::Present { bytes: 2 };
+    let mut m = AuditModule::with_policy(
+        Box::new(port(Vec::new())),
+        default_ruleset(),
+        Box::new(policy),
+    );
+    assert_eq!(
+        m.commands()
+            .iter()
+            .find(|c| c.id == RUN_SOURCE_AUDIT)
+            .unwrap()
+            .disabled,
+        None
+    );
+    let intents = m.run(RUN_SOURCE_AUDIT);
+    let job = intents
+        .iter()
+        .find_map(|intent| match intent {
+            Intent::RunContentAudit(job) => Some(job),
+            _ => None,
+        })
+        .expect("source command emits one shell-owned job");
+    assert_eq!(job.mode, crate::command::ContentAuditMode::Generic);
+    assert!(job.collections.is_empty());
+    assert!(job.quiet);
+}
+
+#[test]
+fn missing_rule_pack_disables_generic_source_audit_without_inventing_rules() {
+    let mut policy = runnable_policy();
+    policy.rule_pack_state = PolicyFileState::Absent;
+    let m = AuditModule::with_policy(
+        Box::new(port(Vec::new())),
+        default_ruleset(),
+        Box::new(policy),
+    );
+    let command = m
+        .commands()
+        .into_iter()
+        .find(|c| c.id == RUN_SOURCE_AUDIT)
+        .unwrap();
+    assert!(
+        command
+            .disabled
+            .as_deref()
+            .is_some_and(|why| why.contains("never invents source-audit rules")),
+        "{command:?}"
+    );
+    assert_eq!(
+        command.disabled_action.as_ref().map(|a| a.command.as_str()),
+        Some(SOURCE_AUDIT_SETUP)
+    );
+}

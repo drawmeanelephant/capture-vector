@@ -366,7 +366,9 @@ JSON is hand-authored. The headless ingestion fixture lives in
 `crates/cv-model/tests/source_audit_ingestion.rs` and proves exact navigation,
 physical/logical separation, worklist grouping by rule/pack/collection/
 logical population/participant/delta class, conservative lifecycle mapping,
-and advisory enforcement representation before any UI expansion.
+and advisory enforcement representation. The production app consumes the same
+projection; it does not reimplement matching, indexing, population, or delta
+semantics.
 
 Fixtures are real output from the pinned binary only, under
 `fixtures/captures/content-audit/`, with authoring inputs in

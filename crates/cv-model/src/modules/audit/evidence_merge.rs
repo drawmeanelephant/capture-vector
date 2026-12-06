@@ -90,6 +90,17 @@ impl AuditModule {
     }
 
     pub fn merge_content_audit(&mut self, evidence: ContentAuditEvidence) {
+        if let ContentAuditEvidence::GenericComplete(run) = evidence {
+            let projection = project_source_audit(
+                &AccountId("local".into()),
+                &run.findings,
+                run.baseline.as_ref(),
+                SourceAuditEnforcement::AdvisoryOnly,
+            );
+            merge_source_audit(self, &projection);
+            self.source_worklists = projection.worklists;
+            return;
+        }
         let ContentAuditEvidence::Complete(run) = evidence else {
             return;
         };

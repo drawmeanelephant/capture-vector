@@ -111,6 +111,34 @@ fn complete_run(root: &Path, id: &str, started_ms: i64, format: &str) -> PathBuf
 }
 
 #[test]
+fn schema_v1_poetry_records_remain_readable_but_are_not_rewriteable() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    complete_run(root, "run-v1", 100, "json");
+    let path = root.join(".cv/content-audit/run-v1/run.json");
+    let mut value: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let object = value.as_object_mut().unwrap();
+    object.insert("schema_version".into(), 1.into());
+    object.remove("rule_pack");
+    object.remove("previous_findings");
+    std::fs::write(&path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
+
+    let run = ca::scan(root)
+        .unwrap()
+        .into_iter()
+        .find(|run| run.id == "run-v1")
+        .unwrap();
+    let record = run.record.unwrap();
+    assert_eq!(record.schema_version, 1);
+    assert_eq!(record.mode, "poetry");
+    assert!(record.rule_pack.is_none());
+
+    let lock = ca::lock_run(root, "run-v1").unwrap();
+    assert!(ca::write(&lock, &record).is_err());
+}
+
+#[test]
 fn completed_run_round_trips_schema_metadata_stderr_and_artifacts() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

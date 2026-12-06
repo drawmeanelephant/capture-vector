@@ -907,10 +907,36 @@
       "rect": [
         184.3,
         150.3,
-        67.7,
+        47.2,
         0.0
       ],
       "role": "group"
+    },
+    {
+      "fill": "#ffffff14",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-content-audit/#2",
+      "radius": 999.0,
+      "rect": [
+        235.4,
+        143.4,
+        16.6,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/nav/nav-scroll/#2/nav-content-audit/#2/#0",
+      "rect": [
+        241.4,
+        143.4,
+        4.6,
+        13.8
+      ],
+      "role": "text",
+      "text": "1"
     },
     {
       "fill": "#0e1014ff",

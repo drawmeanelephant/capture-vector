@@ -322,18 +322,25 @@ fn measure_run_output_area(run: &RunDir) -> TreeMeasure {
     combined
 }
 
-fn primary_artifacts(format: &str) -> &'static [&'static str] {
-    match format {
-        "json" => &["report.json", "report.v2.json"],
-        "markdown" => &["REPORT.md"],
-        "html" => &["site/index.html"],
-        "all" => &[
+fn primary_artifacts(record: &super::RunRecord) -> Vec<&'static str> {
+    if record.mode == "generic" {
+        let mut out = vec!["findings.v1.json"];
+        if record.previous_findings.is_some() {
+            out.push("baseline.v1.json");
+        }
+        return out;
+    }
+    match record.report_format.as_str() {
+        "json" => vec!["report.json", "report.v2.json"],
+        "markdown" => vec!["REPORT.md"],
+        "html" => vec!["site/index.html"],
+        "all" => vec![
             "report.json",
             "report.v2.json",
             "REPORT.md",
             "site/index.html",
         ],
-        _ => &[],
+        _ => Vec::new(),
     }
 }
 
@@ -439,10 +446,7 @@ fn report_for(run: &RunDir) -> ReportEvidence {
     ) {
         problems.push("output-path transition was inconsistent at process classification".into());
     }
-    let primary: HashSet<&str> = primary_artifacts(&record.report_format)
-        .iter()
-        .copied()
-        .collect();
+    let primary: HashSet<&str> = primary_artifacts(record).into_iter().collect();
     let mut expected = HashSet::new();
     if !tree.missing_out {
         for artifact in &finished.artifact_hashes {
@@ -554,6 +558,12 @@ pub fn series_key(record: &RunRecord) -> String {
     field(&record.source.root_sha256);
     field(&record.source.content_root);
     field(policy);
+    let rule_pack = record
+        .rule_pack
+        .as_ref()
+        .map(|p| p.digest.as_str())
+        .unwrap_or("-");
+    field(rule_pack);
     field(&record.collections.len().to_string());
     for collection in &record.collections {
         field(collection);

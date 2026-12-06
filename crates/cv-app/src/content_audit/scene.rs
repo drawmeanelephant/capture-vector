@@ -49,6 +49,7 @@ fn port(
         control: ContentAuditControl {
             tool,
             latest,
+            latest_source: None,
             scan_error: None,
         },
         ..MemoryPolicyPort::default()
@@ -301,6 +302,9 @@ pub fn stale_report(wb: &mut Workbench) {
         missing_coverage: Some(1),
         malformed_records: Some(1),
         delta_basis: Some(".cv/content-audit/content-audit-previous/out/report.json".into()),
+        rule_pack_digest: None,
+        findings: None,
+        baseline_path: None,
     };
     install_scene(wb, port(tool_ready(), present_policy(), Some(latest)));
     wb.select_key(CONTENT_AUDIT_REPORT_KEY);
