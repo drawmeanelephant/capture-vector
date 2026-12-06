@@ -400,7 +400,7 @@ pub fn merge_source_audit(module: &mut AuditModule, projection: &SourceAuditProj
         } else {
             refresh.opened += 1;
         }
-        next.push(Entry { id, af, state });
+        next.push(Entry::new(id, af, state));
     }
 
     for mut entry in prev {

@@ -401,6 +401,9 @@ impl AuditModule {
 
 impl DialogPort for AuditModule {
     fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
+        if let Some(intents) = self.answer_filter(command, answer) {
+            return intents;
+        }
         if command == POLICY_SETUP {
             return match answer.action.as_deref() {
                 Some("create") => {

@@ -53,6 +53,7 @@ fn port(records: Vec<(DedupKey, FindingLifecycle)>) -> MemoryPort {
             .map(|(_, h)| (h.to_string(), fixture(h)))
             .collect(),
         records,
+        filters: Vec::new(),
     }
 }
 
@@ -1172,3 +1173,5 @@ fn a_real_zero_no_policy_report_is_disclosed_as_zero_population() {
 }
 
 mod control_tests;
+
+mod diagnostics_filters;

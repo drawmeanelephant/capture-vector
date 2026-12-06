@@ -11,19 +11,23 @@
 
 use crate::command::{CommandSpec, ContentAuditJob, Intent};
 use crate::module::{
-    Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
-    OutputRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavCache, NavItem,
+    NavModel, OutputRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot,
+    Tone,
 };
 use crate::module::{
     CommandPort, ContentAuditEvidencePort, EventIngestPort, LinkAuditEvidencePort,
-    NounProjectionPort, RailBadgePort, RowReferencePort, SelectionInputPort, SnapshotLoadPort,
+    NounAttrProjectionPort, NounProjectionPort, RailBadgePort, RowReferencePort,
+    SelectionInputPort, SnapshotLoadPort,
 };
+use cv_core::diagnostic::{Diagnostic, Severity as DiagnosticSeverity};
 use cv_core::events::engine::EngineEvent;
 use cv_core::events::{AppEvent, Envelope};
-use cv_core::id::{AccountId, NounId, NounKind, StableId, noun_kind};
+use cv_core::id::{AccountId, AttrValue, NounAttrRow, NounId, NounKind, StableId, noun_kind};
 use cv_core::rules::{
     ArtifactKind, AuthorityTier, CheckStatus, DedupKey, FindingLifecycle, Severity,
 };
+use cv_core::store::{SmartFilter, SmartFilterLoad};
 use cv_core::sys::Hash;
 use cv_rules::{ArtifactSet, AuditFinding, Export, HtmlPage, IrGraph, Ruleset, boris_check};
 use std::cell::RefCell;
@@ -32,11 +36,18 @@ use std::collections::{BTreeMap, BTreeSet};
 mod content_audit;
 mod control;
 mod evidence_merge;
+mod filter;
+mod ingest;
+mod nav;
+mod references;
 mod source_audit;
 
 pub use content_audit::{
     CONTENT_AUDIT_AUTHORITY, CONTENT_AUDIT_PACK, ContentAuditCompleteRun, ContentAuditDeltaBasis,
     ContentAuditEvidence, ContentAuditFailedRun, ContentAuditStaleness,
+};
+pub use filter::{
+    FILTER_APPLY, FILTER_BUILD, FILTER_CLEAR, FILTER_DELETE, FILTER_SAVE, filter_view_key,
 };
 pub use source_audit::{
     LifecycleEvidence, SOURCE_AUDIT_CODE, SOURCE_AUDIT_PACK, SourceAuditEnforcement,
@@ -73,6 +84,9 @@ pub trait AuditPort {
     /// Persisted lifecycle per key (last transition wins).
     fn lifecycle(&mut self) -> Result<Vec<(DedupKey, FindingLifecycle)>, String>;
     fn record(&mut self, key: &DedupKey, to: FindingLifecycle) -> Result<(), String>;
+    fn filters(&mut self) -> Result<SmartFilterLoad, String>;
+    fn save_filter(&mut self, filter: &SmartFilter) -> Result<(), String>;
+    fn delete_filter(&mut self, id: &StableId) -> Result<(), String>;
     fn describe(&self) -> String;
 }
 
@@ -82,6 +96,7 @@ pub trait AuditPort {
 pub struct MemoryPort {
     pub files: BTreeMap<String, Vec<u8>>,
     pub records: Vec<(DedupKey, FindingLifecycle)>,
+    pub filters: Vec<SmartFilter>,
 }
 
 impl AuditPort for MemoryPort {
@@ -96,6 +111,24 @@ impl AuditPort for MemoryPort {
     }
     fn record(&mut self, key: &DedupKey, to: FindingLifecycle) -> Result<(), String> {
         self.records.push((key.clone(), to));
+        Ok(())
+    }
+    fn filters(&mut self) -> Result<SmartFilterLoad, String> {
+        Ok(SmartFilterLoad {
+            filters: self.filters.clone(),
+            warning: None,
+        })
+    }
+    fn save_filter(&mut self, filter: &SmartFilter) -> Result<(), String> {
+        if let Some(existing) = self.filters.iter_mut().find(|f| f.id == filter.id) {
+            *existing = filter.clone();
+        } else {
+            self.filters.push(filter.clone());
+        }
+        Ok(())
+    }
+    fn delete_filter(&mut self, id: &StableId) -> Result<(), String> {
+        self.filters.retain(|f| f.id != *id);
         Ok(())
     }
     fn describe(&self) -> String {
@@ -138,6 +171,7 @@ pub fn register(r: &mut Registry) {
             .with_event_ingest()
             .with_snapshot_load()
             .with_noun_projection()
+            .with_noun_attr_projection()
             .with_selection_input()
             .with_dialogs()
             .with_link_audit_evidence()
@@ -209,15 +243,35 @@ pub struct LinkAuditEvidence {
 /// Heuristic by construction and therefore can never block publishing.
 pub const LINK_AUDIT_PACK: &str = "migration-lab-link-audit";
 
-const MERGE_DRIVEN_PACKS: &[&str] = &[boris_check::PACK, LINK_AUDIT_PACK, CONTENT_AUDIT_PACK];
+/// Compiler diagnostics emitted by Boris build events. The original
+/// `Diagnostic` value stays on the entry; the finding shape is only the
+/// mailbox/lifecycle projection.
+pub const COMPILER_PACK: &str = "boris-compiler";
+
+const MERGE_DRIVEN_PACKS: &[&str] = &[
+    boris_check::PACK,
+    LINK_AUDIT_PACK,
+    CONTENT_AUDIT_PACK,
+    COMPILER_PACK,
+];
 
 pub struct Entry {
     pub id: String,
     pub af: AuditFinding,
     pub state: FindingLifecycle,
+    pub diagnostic: Option<Diagnostic>,
 }
 
 impl Entry {
+    fn new(id: String, af: AuditFinding, state: FindingLifecycle) -> Self {
+        Self {
+            id,
+            af,
+            state,
+            diagnostic: None,
+        }
+    }
+
     fn failed(&self) -> bool {
         self.af.finding.status == CheckStatus::Failed
     }
@@ -244,12 +298,20 @@ pub struct AuditModule {
     next_run_sequence: u64,
     rules: Ruleset,
     snap: ProjectSnapshot,
+    page_paths: BTreeMap<String, usize>,
     entries: Vec<Entry>,
+    nav_cache: NavCache,
+    positions: BTreeMap<String, usize>,
+    compiler_ids: BTreeSet<String>,
     views: BTreeMap<String, Vec<usize>>,
     /// Persisted non-default lifecycle by key id.
     overrides: BTreeMap<String, FindingLifecycle>,
     hashes: Option<(Hash, Hash)>,
     refresh: Option<Refresh>,
+    saved_filters: Vec<SmartFilter>,
+    filter_draft: Vec<cv_core::store::Term>,
+    filter_error: Option<String>,
+    current_build: Option<String>,
     /// Artifacts that could not be read for the newest evaluation.
     unreadable: Vec<String>,
     /// The newest build failed: findings are from the last good one.
@@ -298,6 +360,10 @@ impl AuditModule {
         let policy_status = policy
             .status()
             .unwrap_or_else(|_| PolicyStatus::new(PolicyFileState::Absent));
+        let (saved_filters, filter_error) = match port.filters() {
+            Ok(load) => (load.filters, load.warning),
+            Err(e) => (Vec::new(), Some(e)),
+        };
         let mut m = Self {
             port,
             policy,
@@ -307,11 +373,19 @@ impl AuditModule {
             next_run_sequence: 1,
             rules,
             snap: ProjectSnapshot::default(),
+            page_paths: BTreeMap::new(),
             entries: Vec::new(),
+            nav_cache: NavCache::default(),
+            positions: BTreeMap::new(),
+            compiler_ids: BTreeSet::new(),
             views: BTreeMap::new(),
             overrides,
             hashes: None,
             refresh: None,
+            saved_filters,
+            filter_draft: Vec::new(),
+            filter_error,
+            current_build: None,
             unreadable: Vec::new(),
             stale: false,
             store_error,
@@ -472,7 +546,7 @@ impl AuditModule {
                     _ => r.opened += 1,
                 }
             }
-            next.push(Entry { id, af, state });
+            next.push(Entry::new(id, af, state));
         }
         for (_, mut e) in prev {
             // Merge-driven findings change only when their owning pack merges again.
@@ -503,46 +577,8 @@ impl AuditModule {
         self.reindex();
     }
 
-    /// Replace the Boris check findings with `report`'s; one that is gone
-    /// from the newer report is fixed. `false` when `report` is not a
-    /// check report (a usage error prints prose instead).
-    fn merge_check(&mut self, report: &str) -> bool {
-        let Ok(found) = boris_check::check_findings(report) else {
-            return false;
-        };
-        let (mut prev, mut next): (Vec<Entry>, Vec<Entry>) = std::mem::take(&mut self.entries)
-            .into_iter()
-            .partition(|e| e.af.pack == boris_check::PACK);
-        for af in found {
-            let id = key_id(&af.finding.key);
-            let state = match prev.iter().position(|e| e.id == id) {
-                Some(i) if prev[i].state != FindingLifecycle::Fixed => prev.remove(i).state,
-                Some(i) => {
-                    prev.remove(i);
-                    self.overrides
-                        .get(&id)
-                        .copied()
-                        .unwrap_or(FindingLifecycle::Open)
-                }
-                None => self
-                    .overrides
-                    .get(&id)
-                    .copied()
-                    .unwrap_or(FindingLifecycle::Open),
-            };
-            next.push(Entry { id, af, state });
-        }
-        for mut e in prev {
-            e.state = FindingLifecycle::Fixed;
-            next.push(e);
-        }
-        sort_entries(&mut next);
-        self.entries = next;
-        self.reindex();
-        true
-    }
-
     fn reindex(&mut self) {
+        self.nav_cache.invalidate();
         let mut v: BTreeMap<String, Vec<usize>> = FIXED_VIEWS
             .iter()
             .map(|(k, _)| ((*k).to_string(), Vec::new()))
@@ -550,8 +586,19 @@ impl AuditModule {
         for p in self.rules.packs() {
             v.insert(format!("pack:{}", p.meta.id), Vec::new());
         }
+        for filter in &self.saved_filters {
+            v.insert(filter_view_key(&filter.id), Vec::new());
+        }
         for (i, e) in self.entries.iter().enumerate() {
             let f = &e.af.finding;
+            if !self.saved_filters.is_empty() {
+                let row = self.entry_attr_row(e);
+                for filter in &self.saved_filters {
+                    if filter.predicate.matches(&row) {
+                        v.entry(filter_view_key(&filter.id)).or_default().push(i);
+                    }
+                }
+            }
             let mut push = |k: String| v.entry(k).or_default().push(i);
             if !e.failed() {
                 push("limited".into());
@@ -576,6 +623,18 @@ impl AuditModule {
             push(format!("rule:{}", f.code));
             push(format!("noun:{}", f.subject.stable.0));
         }
+        self.positions = self
+            .entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| (e.id.clone(), i))
+            .collect();
+        self.compiler_ids = self
+            .entries
+            .iter()
+            .filter(|e| e.af.pack == COMPILER_PACK)
+            .map(|e| e.id.clone())
+            .collect();
         self.views = v;
     }
 
@@ -653,6 +712,9 @@ impl AuditModule {
         if let Some(e) = &self.store_error {
             out.push(warn(format!("lifecycle sidecar unavailable: {e}")));
         }
+        if let Some(e) = &self.filter_error {
+            out.push(warn(format!("smart-filter store: {e}")));
+        }
         out
     }
 }
@@ -719,40 +781,24 @@ impl Module for AuditModule {
     }
 
     fn nav(&self) -> NavModel {
-        let count = |k: &str| Some(self.view(Some(k)).len() as u64);
-        let mut items: Vec<NavItem> = FIXED_VIEWS
-            .iter()
-            .map(|(k, l)| NavItem {
-                key: (*k).into(),
-                label: (*l).into(),
-                count: count(k),
-            })
-            .collect();
-        items.insert(
-            1,
-            NavItem {
-                key: CONTENT_AUDIT_NAV.into(),
-                label: "Content audit".into(),
-                count: Some(2),
-            },
-        );
-        for (prefix, label) in [("pack:", "Pack"), ("rule:", "Rule"), ("noun:", "Page")] {
-            for k in self.views.keys().filter(|k| k.starts_with(prefix)) {
-                items.push(NavItem {
-                    key: k.clone(),
-                    label: format!("{label} · {}", &k[prefix.len()..]),
-                    count: count(k),
-                });
-            }
-        }
-        NavModel { items }
+        self.nav_cache.get_or_build(|| self.build_nav())
     }
-
     fn list_len(&self, nav: Option<&str>) -> usize {
         if nav == Some(CONTENT_AUDIT_NAV) {
             return 2;
         }
-        self.view(nav).len()
+        let len = self.view(nav).len();
+        if len == 0
+            && nav.is_some_and(|key| {
+                self.saved_filters
+                    .iter()
+                    .any(|filter| filter_view_key(&filter.id) == key)
+            })
+        {
+            1
+        } else {
+            len
+        }
     }
 
     fn row(&self, nav: Option<&str>, i: usize) -> RowModel {
@@ -764,6 +810,23 @@ impl Module for AuditModule {
             };
         }
         let Some(e) = self.view(nav).get(i).map(|&j| &self.entries[j]) else {
+            if i == 0
+                && nav.is_some_and(|key| {
+                    self.saved_filters
+                        .iter()
+                        .any(|filter| filter_view_key(&filter.id) == key)
+                })
+            {
+                return RowModel {
+                    key: format!("empty-filter:{}", nav.unwrap_or_default()),
+                    title: "No matching findings".into(),
+                    detail: "The saved conjunction currently matches no Audit rows".into(),
+                    badge: Some(Chip::new("empty", Tone::Dim)),
+                    tone: Tone::Dim,
+                    rail: None,
+                    path: false,
+                };
+            }
             return RowModel::default();
         };
         let f = &e.af.finding;
@@ -773,14 +836,26 @@ impl Module for AuditModule {
             Severity::Warning => Tone::Warn,
             Severity::Info => Tone::Normal,
         };
+        let subject_title = e
+            .diagnostic
+            .as_ref()
+            .and_then(|d| d.span.as_ref())
+            .map(|span| span.path.clone())
+            .unwrap_or_else(|| f.subject.stable.0.clone());
         RowModel {
             key: e.id.clone(),
-            title: format!("{} · {}", f.code, f.subject.stable.0),
+            title: format!("{} · {}", f.code, subject_title),
             detail: f.evidence.summary.clone(),
             badge: Some(if failed {
+                let stale = self.entry_stale(e);
                 Chip::new(
-                    lifecycle_label(e.state),
+                    if stale {
+                        format!("{} · stale", lifecycle_label(e.state))
+                    } else {
+                        lifecycle_label(e.state).into()
+                    },
                     match e.state {
+                        _ if stale => Tone::Dim,
                         FindingLifecycle::Open => severity,
                         FindingLifecycle::Fixed => Tone::Ok,
                         FindingLifecycle::Ignored | FindingLifecycle::Wontfix => Tone::Dim,
@@ -807,6 +882,11 @@ impl Module for AuditModule {
                 CONTENT_AUDIT_REPORT_KEY => Some(1),
                 _ => None,
             };
+        }
+        if key.starts_with("empty-filter:")
+            && nav.is_some_and(|nav| key == format!("empty-filter:{nav}"))
+        {
+            return Some(0);
         }
         self.view(nav)
             .iter()
@@ -869,6 +949,37 @@ impl Module for AuditModule {
         ];
         if let Some(fix) = &f.fix {
             lines.push(line("fix", fix.description.clone(), false));
+        }
+        if let Some(d) = &e.diagnostic {
+            lines.push(line("compiler diagnostic", d.message.clone(), false));
+            lines.push(line(
+                "severity emitted",
+                format!("{:?}", d.severity).to_lowercase(),
+                false,
+            ));
+            if let Some(build) = &d.build_version {
+                lines.push(line("build", build.0.clone(), true));
+            }
+            lines.push(line(
+                "freshness",
+                if self.entry_stale(e) {
+                    "stale"
+                } else {
+                    "fresh"
+                }
+                .into(),
+                false,
+            ));
+            if let Some(span) = &d.span {
+                lines.push(line(
+                    "span",
+                    format!(
+                        "{}:{}:{}-{}:{}",
+                        span.path, span.line, span.col, span.line, span.col
+                    ),
+                    true,
+                ));
+            }
         }
         if e.af.pack == CONTENT_AUDIT_PACK {
             lines.push(line(
@@ -999,34 +1110,20 @@ impl Module for AuditModule {
         InspectorModel {
             badges: vec![authority, publish],
             fields,
-            diagnostics: vec![],
+            diagnostics: e.diagnostic.clone().into_iter().collect(),
             lists: vec![("Evidence".into(), evidence)],
-        }
-    }
-}
-
-impl EventIngestPort for AuditModule {
-    fn ingest(&mut self, env: &Envelope) -> bool {
-        match &env.payload {
-            AppEvent::Engine(EngineEvent::BuildFinished { .. }) => {
-                self.evaluate();
-                true
-            }
-            AppEvent::Engine(EngineEvent::BuildFailed { .. }) => {
-                let was = self.stale;
-                self.stale = self.hashes.is_some();
-                was != self.stale
-            }
-            AppEvent::Engine(EngineEvent::VerbReported(r)) if r.verb == "check" => {
-                self.merge_check(&r.stderr)
-            }
-            _ => false,
         }
     }
 }
 
 impl SnapshotLoadPort for AuditModule {
     fn load(&mut self, snap: &ProjectSnapshot) -> bool {
+        self.page_paths = snap
+            .pages
+            .iter()
+            .enumerate()
+            .map(|(i, page)| (page.path.clone(), i))
+            .collect();
         self.snap = snap.clone();
         false
     }
@@ -1034,10 +1131,15 @@ impl SnapshotLoadPort for AuditModule {
 
 impl NounProjectionPort for AuditModule {
     fn noun(&self, key: &str) -> Option<NounId> {
-        self.entry(key)?;
+        let entry = self.entry(key)?;
+        let kind = if entry.diagnostic.is_some() {
+            noun_kind::DIAGNOSTIC
+        } else {
+            noun_kind::FINDING
+        };
         Some(NounId {
             account: AccountId("local".into()),
-            kind: NounKind::register(noun_kind::FINDING),
+            kind: NounKind::register(kind),
             stable: StableId(key.into()),
         })
     }
@@ -1052,57 +1154,6 @@ impl SelectionInputPort for AuditModule {
 impl LinkAuditEvidencePort for AuditModule {
     fn merge_link_audit(&mut self, run_id: &str, findings: &[LinkAuditEvidence]) {
         self.merge_link_audit(run_id, findings);
-    }
-}
-
-impl RowReferencePort for AuditModule {
-    fn contains(&self, key: &str) -> bool {
-        key == CONTENT_AUDIT_RUN_KEY || key == CONTENT_AUDIT_REPORT_KEY || self.entry(key).is_some()
-    }
-
-    fn link(&self, key: &str) -> Option<Link> {
-        let entry = self.entry(key)?;
-        let finding = &entry.af.finding;
-        let s = &finding.subject.stable.0;
-        if entry.af.pack == CONTENT_AUDIT_PACK {
-            if finding.subject.kind != NounKind::register(noun_kind::PAGE) {
-                return None;
-            }
-            let mut matches = self
-                .snap
-                .pages
-                .iter()
-                .filter(|p| p.explicit_id && p.id == *s);
-            let page = matches.next()?;
-            if matches.next().is_some() {
-                return None;
-            }
-            return Some(Link {
-                module: super::pages::ID,
-                key: page.path.clone(),
-                label: "Open source page".into(),
-            });
-        }
-        let page = self
-            .snap
-            .pages
-            .iter()
-            .find(|p| p.id == *s || p.output.as_deref() == Some(s.as_str()))?;
-        Some(Link {
-            module: super::pages::ID,
-            key: page.path.clone(),
-            label: "Open source page".into(),
-        })
-    }
-
-    fn source(&self, _key: &str) -> Option<String> {
-        None
-    }
-}
-
-impl RailBadgePort for AuditModule {
-    fn badge(&self) -> Option<u64> {
-        self.hashes.map(|_| self.open_count() as u64)
     }
 }
 

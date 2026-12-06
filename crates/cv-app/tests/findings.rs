@@ -125,3 +125,68 @@ fn build_finished_findings_snooze_redraw() {
     );
     assert_eq!(row_badge(&h, &row).as_deref(), Some("snoozed"));
 }
+
+#[test]
+fn failed_build_diagnostics_are_first_class_audit_rows() {
+    let project = tempfile::tempdir().unwrap();
+    let mut h = shell(project.path());
+    cv_app::open_broken(h.state_mut(), "broken-frontmatter");
+    h.settle();
+    h.script(&["click:rail-audit"]);
+    assert!(
+        text_of(&h, "rail-audit-badge").is_some(),
+        "compiler diagnostics put a count on the audit rail even without a good build"
+    );
+    assert!(h.state().list_len() > 0);
+    let key = h.state().row(0).key;
+    assert_eq!(
+        row_badge(&h, &format!("row-{key}")).as_deref(),
+        Some("open")
+    );
+    assert!(key.starts_with("EFRONTMATTER|"), "row key: {key}");
+}
+
+#[test]
+fn schema_stamped_saved_filters_survive_a_fresh_shell() {
+    use cv_core::id::{AttrValue, StableId};
+    use cv_core::store::{Op, Predicate, SmartFilter, Term};
+    use cv_store::audit::FilterLog;
+
+    let project = tempfile::tempdir().unwrap();
+    let filter = SmartFilter {
+        id: StableId("filter-1".into()),
+        name: "SEO".into(),
+        predicate: Predicate {
+            conj: vec![Term {
+                field: "pack".into(),
+                op: Op::Eq,
+                value: AttrValue::Text("seo-core".into()),
+            }],
+        },
+    };
+    let (mut log, _, _) = FilterLog::open(project.path()).unwrap();
+    log.save(&filter).unwrap();
+    drop(log);
+
+    let mut h = shell(project.path());
+    build(&mut h);
+    h.script(&["click:rail-audit"]);
+    assert!(h.has("nav-filter:filter-1"));
+    h.script(&["click:nav-filter:filter-1"]);
+    assert!(h.state().list_len() > 0);
+    assert!(
+        std::fs::read_to_string(project.path().join(".cv/audit/filters.jsonl"))
+            .unwrap()
+            .contains("\"schema_version\":1")
+    );
+    assert_eq!(
+        std::fs::read_to_string(project.path().join(".cv/audit/schema.json")).unwrap(),
+        "{\"format\":\"cv-sidecar\",\"namespace\":\"audit\",\"schema_version\":2}\n"
+    );
+
+    drop(h);
+    let mut h = shell(project.path());
+    build(&mut h);
+    h.script(&["click:rail-audit"]);
+    assert!(h.has("nav-filter:filter-1"));
+}

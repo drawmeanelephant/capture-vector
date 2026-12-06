@@ -39,6 +39,7 @@ use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 use workspace::RecentList;
 
+mod audit_scene;
 mod research;
 
 /// Corpus the canary replays (`fixtures/captures/<corpus>/watch/session.ndjson`).
@@ -902,36 +903,6 @@ fn engine_absent_toast(wb: &mut Workbench) {
     wb.evidence_status(format!("/workspace/happy: {e}"));
 }
 
-fn audit(wb: &mut Workbench) {
-    boot(wb);
-    show(wb, "audit");
-}
-
-fn audit_empty(wb: &mut Workbench) {
-    wb.load_snapshot(&ProjectSnapshot {
-        epoch: 1,
-        ..Default::default()
-    });
-    show(wb, "audit");
-}
-
-fn audit_detail(wb: &mut Workbench) {
-    audit(wb);
-    wb.select_row(0);
-}
-
-/// The build finished but its rendered pages are unreadable: their rules
-/// disclose "not checked" instead of passing silently.
-fn audit_degraded(wb: &mut Workbench) {
-    let mut snap = snapshot::corpus_snapshot(CANARY_CORPUS);
-    snap.artifact_root = None;
-    wb.load_snapshot(&snap);
-    attach_engine(wb, &StubEngine::new(CANARY_CORPUS));
-    show(wb, "audit");
-    wb.set_nav("limited");
-    wb.select_row(0);
-}
-
 /// Named scenes: `cv-app --scene <name> --tree t.json --snap s.png`.
 pub const SCENES: &[Scene] = &[
     ("canary", canary),
@@ -1000,10 +971,10 @@ pub const SCENES: &[Scene] = &[
     ("research-cooklang", research::cooklang),
     ("research-search-no-results", research::search_no_results),
     ("research-restart", research::restart),
-    ("audit-empty", audit_empty),
-    ("audit", audit),
-    ("audit-detail", audit_detail),
-    ("audit-degraded", audit_degraded),
+    ("audit-empty", audit_scene::audit_empty),
+    ("audit", audit_scene::audit),
+    ("audit-detail", audit_scene::audit_detail),
+    ("audit-degraded", audit_scene::audit_degraded),
     ("publish", publish::scene::runs),
     ("publish-detail", publish::scene::detail),
     ("publish-unknown", publish::scene::unknown),
@@ -1067,6 +1038,13 @@ pub const SCENES: &[Scene] = &[
     (
         "audit-content-stale-report",
         content_audit::scene::stale_report,
+    ),
+    ("audit-stale", audit_scene::audit_stale),
+    ("audit-diagnostics", audit_scene::audit_diagnostics),
+    ("audit-mixed", audit_scene::audit_mixed),
+    (
+        "audit-corrupted-filters",
+        audit_scene::audit_corrupted_filters,
     ),
 ];
 

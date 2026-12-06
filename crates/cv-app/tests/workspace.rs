@@ -341,12 +341,10 @@ fn reopening_workspace_releases_and_reloads_the_findings_journal() {
         } else {
             assert_eq!(module.list_len(Some("snoozed")), 1);
             let row = module.row(Some("snoozed"), 0);
-            assert!(
-                module
-                    .inspector(&row.key)
-                    .fields
-                    .contains(&("sidecar".into(), ".cv/audit/lifecycle.jsonl".into()))
-            );
+            assert!(module.inspector(&row.key).fields.contains(&(
+                "sidecar".into(),
+                ".cv/audit/lifecycle.jsonl + filters.jsonl".into()
+            )));
         }
     }
 }
