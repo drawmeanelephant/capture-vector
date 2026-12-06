@@ -12,6 +12,7 @@ pub const REPORT_FORMAT: &str = "boris-nostr-publish-report";
 pub const SCHEMA_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PublicationPlan {
     pub format: String,
     pub schema_version: u32,
@@ -23,6 +24,7 @@ pub struct PublicationPlan {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Protocol {
     pub nips_revision: String,
     pub research_date: String,
@@ -30,12 +32,14 @@ pub struct Protocol {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Author {
     pub expected_pubkey: String,
     pub npub: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Delivery {
     pub relays: Vec<String>,
     pub timeout_ms: u64,
@@ -44,6 +48,7 @@ pub struct Delivery {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PlanArticle {
     pub entity_id: String,
     pub source_path: String,
@@ -63,6 +68,7 @@ pub struct PlanArticle {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArtifactRef {
     pub format: String,
     pub schema_version: u32,
@@ -70,6 +76,7 @@ pub struct ArtifactRef {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SignedBundle {
     pub format: String,
     pub schema_version: u32,
@@ -80,12 +87,14 @@ pub struct SignedBundle {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Signer {
     pub pubkey: String,
     pub created_at_policy: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SignedArticle {
     pub entity_id: String,
     pub d: String,
@@ -109,6 +118,7 @@ pub enum Classification {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PublishReport {
     pub format: String,
     pub schema_version: u32,
@@ -120,11 +130,13 @@ pub struct PublishReport {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ReportSigner {
     pub pubkey: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RelayReport {
     pub url: String,
     pub outcome: String,
@@ -133,6 +145,7 @@ pub struct RelayReport {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RelayEventReport {
     pub entity_id: String,
     pub event_id: String,

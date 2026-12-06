@@ -521,6 +521,7 @@ impl DeliveryAdapter for NostrArtifactChain {
         let plan_digest = hex_digest(&unsigned);
         if bundle_contract.plan.digest != plan_digest
             || bundle_contract.plan.format != cv_contracts::nostr::PLAN_FORMAT
+            || bundle_contract.plan.schema_version != cv_contracts::nostr::SCHEMA_VERSION
         {
             return Err(TransportFailure::before_contact(
                 "signed Nostr bundle does not bind the sealed unsigned plan digest",
@@ -601,7 +602,10 @@ impl DeliveryAdapter for NostrArtifactChain {
         if report.plan.digest != plan_digest
             || report.bundle.digest != bundle_digest
             || report.plan.format != cv_contracts::nostr::PLAN_FORMAT
+            || report.plan.schema_version != cv_contracts::nostr::SCHEMA_VERSION
             || report.bundle.format != cv_contracts::nostr::BUNDLE_FORMAT
+            || report.bundle.schema_version != cv_contracts::nostr::SCHEMA_VERSION
+            || report.signer.pubkey != plan_contract.author.expected_pubkey
         {
             return Err(TransportFailure::after_contact(
                 "nostr relay report does not bind the exact signed input artifacts",
