@@ -38,17 +38,15 @@ fn archived_note_leaves_the_selection() {
 }
 
 #[test]
-fn moved_selection_follows_its_key_and_clearing_retargets_nothing() {
+fn a_successful_capture_retargets_selection_and_clearing_retargets_nothing() {
     let mut wb = wb();
     wb.set_nav("all");
     wb.select_row(1);
     let key = wb.selected_key().unwrap().to_string();
     capture(&mut wb, "Idea 3");
-    assert_eq!(
-        wb.selected_key(),
-        Some(key.as_str()),
-        "key kept, index moved"
-    );
+    let selected = wb.selected_key().expect("the new capture is selected");
+    assert_ne!(selected, key, "capture continuity intentionally retargets");
+    assert_eq!(wb.active_nav(), Some("inbox"));
     wb.clear_selection();
     wb.run_command("research.triage.archive");
     assert_eq!(wb.chrome.status, "research: no note selected");

@@ -20,6 +20,12 @@ pub fn exe_name() -> String {
     format!("oliver{}", std::env::consts::EXE_SUFFIX)
 }
 
+/// Every Oliver path the locator probes, in order, with the source it
+/// represents. Exposed for diagnostics; locating still happens only here.
+pub fn candidates(locator: &Locator) -> Vec<(EngineSource, PathBuf)> {
+    locator.candidates_named(&exe_name())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OliverIdentity {
     pub source: EngineSource,

@@ -121,6 +121,25 @@ should work by design but remains unproven until a native Windows pass is
 recorded; [`docs/runbooks/windows-ui-evidence.md`](docs/runbooks/windows-ui-evidence.md)
 is the artifact-producing lane for that evidence, not a support claim.
 
+For the Research lane, before launching, build the pinned Oliver renderer
+and make this shell use it:
+
+```sh
+cargo run -p xtask -- fetch-oliver
+export CV_OLIVER_BIN="$PWD/vendor/engines/oliver"
+```
+
+`fetch-oliver` stages the pinned binary for release packaging; it does
+not alter `PATH` or discovery by itself. The exported override is the
+explicit development/QA discovery path. Then capture an idea with
+**Research: Capture idea**: the new Inbox row is selected immediately.
+If Oliver is absent or mismatched, the note remains readable as source,
+its warning points at Doctor › Research, and **Open Doctor: Oliver
+recovery** in the inspector jumps to the pin/search-order evidence. In
+Doctor run **Copy Oliver recovery command** to copy exactly
+`cargo run -p xtask -- fetch-oliver`; a release package already embeds
+`engines/oliver` and has no in-place repair command.
+
 1. Launch against a throwaway copy of the happy corpus:
 
    ```sh

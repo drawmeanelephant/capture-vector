@@ -1,5 +1,6 @@
 use super::*;
 use crate::modules::migrate::LabState;
+use crate::modules::research::OliverState;
 use crate::workbench::{ShellRequest, Workbench};
 use cv_core::diagnostic::Span;
 use cv_core::engine::EngineCaps;
@@ -61,6 +62,13 @@ fn located(path: &str) -> EngineState {
         vcs_revision: "ebe3ddc".into(),
         build_info_raw: r#"{"format":"boris-build-info","version":"boris/2026.12.0","vcsRevision":"ebe3ddc","signingToken":"leak"}"#.into(),
     })
+}
+
+fn test_oliver_pin() -> Pin {
+    Pin {
+        version: "oliver 1.3.0".into(),
+        vcs_revision: "967bfdf428ff58b9b6e292d2f0d05184e929fb92".into(),
+    }
 }
 
 fn module(f: Facts) -> DoctorModule {
@@ -658,7 +666,14 @@ fn imports_rows_disclose_empty_degraded_and_review_log_health() {
     for text in ["1", "7"] {
         assert!(reading.lines.iter().any(|l| l.text == text), "{reading:?}");
     }
-    assert_eq!(m.nav().items[5].count, Some(2));
+    assert_eq!(
+        m.nav()
+            .items
+            .iter()
+            .find(|i| i.key == "store")
+            .and_then(|i| i.count),
+        Some(2)
+    );
 
     facts.store.imports = Some(ImportsHealth {
         runs: Some(0),
@@ -719,7 +734,14 @@ fn store_rows_disclose_stamps_locks_and_index() {
         by("store.ns.ledger").badge,
         Some(Chip::new("too new", Tone::Error))
     );
-    assert_eq!(m.nav().items[5].count, Some(2));
+    assert_eq!(
+        m.nav()
+            .items
+            .iter()
+            .find(|i| i.key == "store")
+            .and_then(|i| i.count),
+        Some(2)
+    );
 }
 
 #[test]
@@ -749,6 +771,73 @@ fn the_fatal_row_carries_its_diagnostics_into_the_inspector() {
             .iter()
             .any(|l| l.text == "EPARENTMISSING: index.md:2:3: unknown key")
     );
+}
+
+#[test]
+fn missing_oliver_is_a_research_problem_with_the_exact_recovery_command() {
+    let mut m = module(Facts {
+        oliver: Oliver {
+            state: OliverState::Absent {
+                searched: vec!["/opt/bin/oliver".into()],
+            },
+            pin: test_oliver_pin(),
+            candidates: vec![(EngineSource::Path, "/opt/bin/oliver".into())],
+        },
+        ..Facts::default()
+    });
+    let rows = rows(&m, "research");
+    let status = rows
+        .iter()
+        .find(|r| r.key == "research.oliver.status")
+        .unwrap();
+    assert_eq!(status.title, "Oliver not found");
+    assert_eq!(
+        status.badge.as_ref().map(|b| b.text.as_str()),
+        Some("absent")
+    );
+    let reading = m.reading("research.oliver.recovery");
+    assert!(
+        reading
+            .lines
+            .iter()
+            .any(|l| l.text == OLIVER_RECOVERY_COMMAND && l.mono),
+        "{reading:?}"
+    );
+    assert!(
+        m.commands().iter().any(|c| c.id == COPY_OLIVER_RECOVERY),
+        "{:?}",
+        m.commands()
+    );
+    let out = m.run(COPY_OLIVER_RECOVERY);
+    assert!(
+        out.iter()
+            .any(|i| matches!(i, Intent::Copy(text) if text == OLIVER_RECOVERY_COMMAND)),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn a_located_oliver_reports_the_pin_and_hides_recovery_action() {
+    let m = module(Facts {
+        oliver: Oliver {
+            state: OliverState::Located {
+                version_line: "oliver 1.3.0 (commit 967bfdf428ff58b9b6e292d2f0d05184e929fb92)"
+                    .into(),
+                source: "bundled".into(),
+                path: "/pkg/engines/oliver".into(),
+            },
+            pin: test_oliver_pin(),
+            candidates: vec![(EngineSource::Bundled, "/pkg/engines/oliver".into())],
+        },
+        ..Facts::default()
+    });
+    let rows = rows(&m, "research");
+    let pin = rows
+        .iter()
+        .find(|r| r.key == "research.oliver.pin")
+        .unwrap();
+    assert_eq!(pin.badge.as_ref().map(|b| b.text.as_str()), Some("match"));
+    assert!(!m.commands().iter().any(|c| c.id == COPY_OLIVER_RECOVERY));
 }
 
 #[test]
@@ -820,6 +909,16 @@ fn the_support_bundle_leaves_out_paths_env_values_and_secret_fields() {
         retention_max_runs: 32,
         ..ContentAuditHealth::default()
     });
+    f.oliver = Oliver {
+        state: OliverState::Mismatch {
+            found: "oliver 1.2.0".into(),
+            want: "oliver 1.3.0 (commit 967bfdf428ff58b9b6e292d2f0d05184e929fb92)".into(),
+            path: "/home/ana/bin/oliver".into(),
+            source: "CV_OLIVER_BIN".into(),
+        },
+        pin: test_oliver_pin(),
+        candidates: vec![(EngineSource::EnvOverride, "/home/ana/bin/oliver".into())],
+    };
     let text = bundle::render(&f, &WatchLog::default());
     assert!(!text.contains("/home/ana"), "{text}");
     assert!(!text.contains("/usr/bin"), "{text}");
@@ -846,6 +945,11 @@ fn the_support_bundle_leaves_out_paths_env_values_and_secret_fields() {
     assert_eq!(v["contentAudit"]["pin"]["borisGrammarPin"], "v2026.11.0");
     assert_eq!(v["contentAudit"]["evidence"]["runs"], 1);
     assert_eq!(v["contentAudit"]["evidence"]["reports"]["corrupt"], 1);
+    assert_eq!(v["research"]["oliver"]["state"], "version-mismatch");
+    assert_eq!(v["research"]["oliver"]["binary"], "oliver");
+    assert_eq!(v["research"]["oliver"]["source"], "CV_OLIVER_BIN");
+    assert_eq!(v["research"]["oliver"]["pinMatches"], false);
+    assert_eq!(v["research"]["oliver"]["candidatesSearched"], 1);
     assert_eq!(v["store"]["namespaces"][0]["hasIndex"], true);
     assert_eq!(v["store"]["imports"]["runs"], 2);
     assert_eq!(v["store"]["imports"]["reviewLines"], 1);

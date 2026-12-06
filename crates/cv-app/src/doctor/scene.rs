@@ -6,9 +6,10 @@ use cv_core::engine::{EngineCaps, EngineSource};
 use cv_core::events::shell::DegradedReason;
 use cv_model::modules::doctor::{
     self, AppBuild, ContentAudit, ContentAuditHealth, ContentAuditState, EngineState, Facts,
-    ImportsHealth, Lab, Located, Lock, LockHolder, Namespace, Probe, Stamp, Store,
+    ImportsHealth, Lab, Located, Lock, LockHolder, Namespace, Oliver, Probe, Stamp, Store,
 };
 use cv_model::modules::migrate::LabState;
+use cv_model::modules::research::OliverState;
 use cv_model::workbench::Workbench;
 
 const ROOT: &str = "/Users/ana/sites/happy";
@@ -17,6 +18,7 @@ const LAB_BUNDLED: &str =
     "/Applications/Capture Vector.app/Contents/Resources/engines/boris-migration-lab";
 const AUDIT_BUNDLED: &str =
     "/Applications/Capture Vector.app/Contents/Resources/engines/boris-content-audit";
+const OLIVER_BUNDLED: &str = "/Applications/Capture Vector.app/Contents/Resources/engines/oliver";
 const BUILD_INFO: &str = r#"{"format":"boris-build-info","schemaVersion":"1","version":"boris/2026.12.0","vcsRevision":"ebe3ddc"}"#;
 
 fn candidates() -> Vec<(EngineSource, String)> {
@@ -85,6 +87,39 @@ fn content_audit(state: ContentAuditState) -> ContentAudit {
     }
 }
 
+fn oliver_candidates() -> Vec<(EngineSource, String)> {
+    vec![
+        (
+            EngineSource::Bundled,
+            "/Applications/Capture Vector.app/Contents/MacOS/engines/oliver".into(),
+        ),
+        (EngineSource::Bundled, OLIVER_BUNDLED.into()),
+        (
+            EngineSource::Bundled,
+            "/Applications/Capture Vector.app/Contents/MacOS/oliver".into(),
+        ),
+        (EngineSource::Path, "/opt/homebrew/bin/oliver".into()),
+        (EngineSource::Path, "/usr/local/bin/oliver".into()),
+        (EngineSource::Path, "/usr/bin/oliver".into()),
+    ]
+}
+
+fn oliver(state: OliverState) -> Oliver {
+    Oliver {
+        state,
+        pin: super::oliver_pin(),
+        candidates: oliver_candidates(),
+    }
+}
+
+fn healthy_oliver() -> Oliver {
+    oliver(OliverState::Located {
+        version_line: "oliver 1.3.0 (commit 967bfdf428ff58b9b6e292d2f0d05184e929fb92)".into(),
+        source: "bundled".into(),
+        path: OLIVER_BUNDLED.into(),
+    })
+}
+
 fn healthy_content_audit() -> ContentAudit {
     content_audit(ContentAuditState::Located {
         tool_id: super::content_audit_pin().version,
@@ -149,6 +184,7 @@ fn facts(engine: EngineState, probe: Option<Probe>) -> Facts {
         candidates: candidates(),
         lab: healthy_lab(),
         content_audit: healthy_content_audit(),
+        oliver: healthy_oliver(),
         probe,
         store: store(),
         app: AppBuild {
@@ -254,6 +290,22 @@ pub fn lab_mismatch(wb: &mut Workbench) {
     show(wb, f);
     wb.set_nav("lab");
     wb.select_key("lab.status");
+}
+
+/// The engine is healthy, but no pinned Oliver renderer is on the search
+/// path. Research stays usable as source and Doctor owns the recovery.
+pub fn oliver_absent(wb: &mut Workbench) {
+    wb.load_snapshot(&snapshot::corpus_snapshot("happy"));
+    let mut f = facts(bundled(), Some(native_probe()));
+    f.oliver.state = OliverState::Absent {
+        searched: oliver_candidates()
+            .into_iter()
+            .map(|(_, path)| path)
+            .collect(),
+    };
+    show(wb, f);
+    wb.set_nav("research");
+    wb.select_key("research.oliver.status");
 }
 
 /// `.cv/imports` is a healthy fresh namespace: no migration runs yet.

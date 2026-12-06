@@ -613,6 +613,7 @@ impl RowReferencePort for EngineModule {
             module: super::pages::ID,
             key: path,
             label: "Open page".into(),
+            nav: None,
         })
     }
 

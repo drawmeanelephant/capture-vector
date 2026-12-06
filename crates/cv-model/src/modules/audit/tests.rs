@@ -1078,6 +1078,7 @@ fn canonical_content_audit_rows_link_only_to_one_explicit_page_id() {
             module: crate::modules::pages::ID,
             key: "lorelog/missing.md".into(),
             label: "Open source page".into(),
+            nav: None,
         })
     );
 

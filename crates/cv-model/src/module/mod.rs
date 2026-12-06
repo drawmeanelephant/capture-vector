@@ -161,6 +161,10 @@ impl NavCache {
 pub struct Link {
     pub module: &'static str,
     pub key: String,
+    /// Optional mailbox/nav in the target module. `None` preserves the
+    /// target module's existing or default mailbox.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nav: Option<&'static str>,
     pub label: String,
 }
 
