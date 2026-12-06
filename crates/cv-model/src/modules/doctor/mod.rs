@@ -942,7 +942,7 @@ fn app_items(f: &Facts) -> Vec<Item> {
         Item::new("app.bundle", "Support bundle", "palette")
             .say("Run Copy Doctor support bundle from the command palette (mod+K).")
             .say("Copies a JSON report of every section here to the clipboard, for an issue or a support thread.")
-            .say("Left out: page bodies, absolute paths of the engine, migration lab, content audit and their search order (they come from PATH, CV_BORIS_BIN, CV_MIGRATION_LAB_BIN and CV_CONTENT_AUDIT_BIN), environment values, and any field whose name looks like a secret. The workspace root and home directory are replaced by placeholders."),
+            .say("Left out: page bodies, absolute paths of the engine, migration lab, content audit, Oliver and their search order (they come from PATH, CV_BORIS_BIN, CV_MIGRATION_LAB_BIN, CV_CONTENT_AUDIT_BIN and CV_OLIVER_BIN), environment values, and any field whose name looks like a secret. The workspace root and home directory are replaced by placeholders."),
     ]
 }
 
