@@ -122,6 +122,8 @@ pub struct PagesModule {
     /// O(pages) rescan when neither input moved.
     issues_basis: Option<(u64, Vec<Option<String>>)>,
     focus: Option<String>,
+    pending_reveal: Option<(String, String)>,
+    owed: Vec<Intent>,
     /// Workspace-relative content input (`content`, or another profile input).
     content_dir: String,
     port: Box<dyn PagesPort>,
@@ -409,6 +411,8 @@ impl PagesModule {
             pages_revision: 0,
             issues_basis: None,
             focus: None,
+            pending_reveal: None,
+            owed: Vec::new(),
             content_dir: "content".into(),
             port,
         }
@@ -453,6 +457,25 @@ impl PagesModule {
             .filter(|p| p.wikilinks.iter().any(|t| t == id))
             .map(|p| format!("{} ({})", p.title, p.id))
             .collect()
+    }
+
+    fn reveal_intent(&self, id: &str, path: &str) -> Option<Intent> {
+        let mut matching_id = self
+            .pages
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.id == id)
+            .map(|(i, _)| i);
+        let unique_id = match (matching_id.next(), matching_id.next()) {
+            (Some(i), None) => Some(i),
+            _ => None,
+        };
+        let i = unique_id.or_else(|| self.by_path.get(path).copied())?;
+        Some(Intent::Reveal {
+            module: ID.into(),
+            key: self.pages[i].path.clone(),
+            nav: Some(ALL.into()),
+        })
     }
 
     fn outcome(&self, ev: PagesEvent) -> Vec<Intent> {
@@ -836,7 +859,17 @@ impl SnapshotLoadPort for PagesModule {
         self.rebuild();
         self.reindex_issues();
         self.nav_cache.invalidate();
+        if let Some((id, path)) = self.pending_reveal.clone()
+            && let Some(reveal) = self.reveal_intent(&id, &path)
+        {
+            self.owed.push(reveal);
+            self.pending_reveal = None;
+        }
         true
+    }
+
+    fn take_owed(&mut self) -> Vec<Intent> {
+        std::mem::take(&mut self.owed)
     }
 }
 
