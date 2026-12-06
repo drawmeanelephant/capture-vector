@@ -51,7 +51,7 @@ fn fake_boris_holding_watch_with_version_delay(
     const DELAYED_VERSION_CASE: &str = r#"  --version) [ -f "$D/version-delay" ] && sleep "$(cat "$D/version-delay")"; cat "$D/version.txt"; exit 0 ;;"#;
     const HOLD_CASE: &str = r#"    if [ -f "$D/watch-hold" ]; then"#;
     const WORKSPACE_HOLD_CASE: &str =
-        r#"    if [ -f "$D/watch-hold" ] && ! printf '%s' "$*" | grep -q -- '--serve'; then"#;
+        r#"    if [ -f "$D/watch-hold" ] && ! printf '%s' "$PWD" | grep -q '/cv-probe-'; then"#;
     assert!(BORIS_SHIM.contains(VERSION_CASE));
     assert!(BORIS_SHIM.contains(HOLD_CASE));
     let shim = BORIS_SHIM.replace(HOLD_CASE, WORKSPACE_HOLD_CASE);
@@ -344,14 +344,14 @@ Docs
         }
         settle(&mut wb, Duration::from_millis(300));
         let want = if last_has_profile {
-            "watch --watch-json --profile boris.json"
+            "watch --watch-json --profile boris.json --serve --port 0"
         } else {
-            "watch --watch-json --input content"
+            "watch --watch-json --input content --serve --port 0"
         };
         let got = std::fs::read_to_string(boris_dir.path().join("argv.log"))
             .unwrap_or_default()
             .lines()
-            .rfind(|l| l.starts_with("watch ") && !l.contains("--serve"))
+            .rfind(|l| l.starts_with("watch ") && !l.contains("cv-probe-"))
             .unwrap_or_default()
             .to_string();
         let sched = cv_app::slots::scheduler_for(&ws).expect("scheduler remains");
@@ -828,7 +828,7 @@ B
         let workspace_watches = std::fs::read_to_string(boris_dir.path().join("argv.log"))
             .unwrap_or_default()
             .lines()
-            .filter(|l| l.starts_with("watch ") && !l.contains("--serve"))
+            .filter(|l| l.starts_with("watch ") && !l.contains("cv-probe-"))
             .count();
         assert_eq!(
             workspace_watches, 1,
@@ -1043,7 +1043,7 @@ fn reopen_after_profile_input_change_refreshes_the_watch_args() {
         std::fs::read_to_string(boris_dir.path().join("argv.log"))
             .unwrap_or_default()
             .lines()
-            .filter(|l| l.starts_with("watch ") && !l.contains("--serve"))
+            .filter(|l| l.starts_with("watch ") && !l.contains("cv-probe-"))
             .map(str::to_string)
             .collect::<Vec<_>>()
     };
@@ -1063,7 +1063,7 @@ fn reopen_after_profile_input_change_refreshes_the_watch_args() {
     open_apply(&mut wb, ws.clone(), &env, "first boot starts");
     wait_for_workspace_watches(1);
     let first = workspace_watches().last().cloned().unwrap_or_default();
-    assert_eq!(first, "watch --watch-json --input content");
+    assert_eq!(first, "watch --watch-json --input content --serve --port 0");
 
     // The documented restart path: the user adds a profile naming its input
     // and reopens the workspace. The fresh watch must reflect that profile —
@@ -1074,7 +1074,7 @@ fn reopen_after_profile_input_change_refreshes_the_watch_args() {
     wait_for_workspace_watches(2);
     let reopened = workspace_watches().last().cloned().unwrap_or_default();
     assert_eq!(
-        reopened, "watch --watch-json --profile boris.json",
+        reopened, "watch --watch-json --profile boris.json --serve --port 0",
         "reopen must start Boris with the newly added profile"
     );
 

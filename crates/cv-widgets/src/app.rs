@@ -355,6 +355,11 @@ fn serve_requests(s: &mut Workbench, tx: &mut Tx) -> bool {
                 }
             },
             ShellRequest::Copy(text) => tx.copy(text),
+            ShellRequest::OpenUrl(url) => {
+                if let Err(e) = tx.open_url(&url) {
+                    s.outcome_status(format!("could not open the browser: {e}"));
+                }
+            }
         }
     }
     changed
@@ -575,6 +580,27 @@ mod tests {
             h.settle();
             assert_eq!(location(&h), draft.display().to_string());
         }
+    }
+
+    #[test]
+    fn an_open_url_request_leaves_through_the_external_browser_channel() {
+        use crate::harness::Harness;
+        use cv_model::module::Registry;
+
+        let url = "http://127.0.0.1:45013/__boris/";
+        let mut wb = Workbench::new(Registry::with_all());
+        wb.requests.push(ShellRequest::OpenUrl(url.into()));
+        let mut h = Harness::new(wb);
+        h.rt.update(|s, tx| {
+            serve_requests(s, tx);
+        });
+        assert_eq!(h.rt.take_url_requests(), [url]);
+        h.settle();
+        let texts: Vec<String> = h.rt.elements().into_iter().filter_map(|e| e.text).collect();
+        assert!(
+            !texts.iter().any(|t| t == url),
+            "the serve URL is handed to the external browser, not rendered as app content"
+        );
     }
 
     #[test]

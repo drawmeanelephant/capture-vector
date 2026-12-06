@@ -434,6 +434,13 @@ impl ProcessEngine {
         {
             args.extend(["--profile".into(), profile.into()]);
         }
+        if self.report.caps.serve
+            && !args
+                .iter()
+                .any(|arg| arg == "--serve" || arg == "--port" || arg.starts_with("--port="))
+        {
+            args.extend(["--serve".into(), "--port".into(), "0".into()]);
+        }
         // Apply the same argv checks as other custom invocations before
         // handing the watch-specific flags to its stream adapter.
         argv(&Verb::Custom {
