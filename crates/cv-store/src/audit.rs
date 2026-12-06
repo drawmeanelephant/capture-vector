@@ -9,7 +9,9 @@
 //! `.cv`, `.cv/audit` or journal is refused rather than followed.
 
 use crate::sidecar::{self, ADOPT_UNSTAMPED, Namespace, SidecarError};
+use cv_core::id::StableId;
 use cv_core::rules::{DedupKey, FindingLifecycle};
+use cv_core::store::SmartFilter;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
@@ -18,12 +20,25 @@ use std::path::{Path, PathBuf};
 
 pub const DIR: &str = ".cv/audit";
 pub const LIFECYCLE: &str = "lifecycle.jsonl";
-pub const SCHEMA_VERSION: u32 = 1;
+pub const FILTERS: &str = "filters.jsonl";
+pub const LIFECYCLE_SCHEMA_VERSION: u32 = 1;
+pub const FILTER_SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
+
+fn stamp_v2(_: &Path) -> std::io::Result<()> {
+    Ok(())
+}
+
+const STAMP_V2: crate::sidecar::Migration = crate::sidecar::Migration {
+    from: 1,
+    run: stamp_v2,
+};
+
 pub const SCHEMA: Namespace = Namespace {
     name: "audit",
     dir: DIR,
     current: SCHEMA_VERSION,
-    migrations: &[ADOPT_UNSTAMPED],
+    migrations: &[ADOPT_UNSTAMPED, STAMP_V2],
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,7 +51,7 @@ pub struct LifecycleRecord {
 impl LifecycleRecord {
     pub fn new(key: DedupKey, to: FindingLifecycle) -> Self {
         Self {
-            schema_version: SCHEMA_VERSION,
+            schema_version: LIFECYCLE_SCHEMA_VERSION,
             key,
             to,
         }
@@ -152,7 +167,7 @@ impl LifecycleLog {
             }
             scan.lines += 1;
             let rec = match serde_json::from_slice::<LifecycleRecord>(line) {
-                Ok(r) if r.schema_version == SCHEMA_VERSION => r,
+                Ok(r) if r.schema_version == LIFECYCLE_SCHEMA_VERSION => r,
                 Ok(_) => {
                     scan.unsupported += 1;
                     continue;
@@ -188,6 +203,132 @@ impl LifecycleLog {
         self.file.write_all(&line)?;
         self.file.sync_data()?;
         Ok(())
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FilterMutation {
+    Save(SmartFilter),
+    Delete { id: StableId },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FilterRecord {
+    pub schema_version: u32,
+    pub mutation: FilterMutation,
+}
+
+impl FilterRecord {
+    pub fn new(mutation: FilterMutation) -> Self {
+        Self {
+            schema_version: FILTER_SCHEMA_VERSION,
+            mutation,
+        }
+    }
+}
+
+pub struct FilterLog {
+    file: File,
+    path: PathBuf,
+    _writer: File,
+}
+
+impl FilterLog {
+    pub fn open(root: &Path) -> Result<(Self, Vec<SmartFilter>, Scan), Error> {
+        let cv = root.join(".cv");
+        let dir = root.join(DIR);
+        let path = dir.join(FILTERS);
+        let writer_path = path.with_extension("lock");
+        for p in [&cv, &dir, &path, &writer_path] {
+            refuse_symlink(p)?;
+        }
+        sidecar::ensure(root, &SCHEMA).map_err(Error::Schema)?;
+        let writer = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&writer_path)?;
+        crate::lock::try_lock_settled(&writer).map_err(|e| match e {
+            std::fs::TryLockError::WouldBlock => Error::Locked(writer_path.clone()),
+            std::fs::TryLockError::Error(e) => Error::Io(e),
+        })?;
+        let mut file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&path)?;
+        let mut buf = Vec::new();
+        file.read_to_end(&mut buf)?;
+        let good = buf.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+        let mut scan = Scan {
+            torn_bytes: (buf.len() - good) as u64,
+            ..Scan::default()
+        };
+        if scan.torn_bytes > 0 {
+            file.set_len(good as u64)?;
+            file.sync_all()?;
+        }
+        file.seek(SeekFrom::End(0))?;
+        let mut out: Vec<SmartFilter> = Vec::new();
+        for line in buf[..good].split(|b| *b == b'\n') {
+            if line.iter().all(u8::is_ascii_whitespace) {
+                continue;
+            }
+            scan.lines += 1;
+            let rec = match serde_json::from_slice::<FilterRecord>(line) {
+                Ok(r) if r.schema_version == FILTER_SCHEMA_VERSION => r,
+                Ok(_) => {
+                    scan.unsupported += 1;
+                    continue;
+                }
+                Err(_) => {
+                    scan.undecodable += 1;
+                    continue;
+                }
+            };
+            match rec.mutation {
+                FilterMutation::Save(filter) => {
+                    if let Some(i) = out.iter().position(|f| f.id == filter.id) {
+                        out[i] = filter;
+                    } else {
+                        out.push(filter);
+                    }
+                }
+                FilterMutation::Delete { id } => out.retain(|f| f.id != id),
+            }
+        }
+        Ok((
+            Self {
+                file,
+                path,
+                _writer: writer,
+            },
+            out,
+            scan,
+        ))
+    }
+
+    fn append(&mut self, mutation: FilterMutation) -> Result<(), Error> {
+        let mut line = serde_json::to_vec(&FilterRecord::new(mutation)).map_err(Error::Json)?;
+        line.push(b'\n');
+        self.file.write_all(&line)?;
+        self.file.sync_data()?;
+        Ok(())
+    }
+
+    pub fn save(&mut self, filter: &SmartFilter) -> Result<(), Error> {
+        self.append(FilterMutation::Save(filter.clone()))
+    }
+
+    pub fn delete(&mut self, id: &StableId) -> Result<(), Error> {
+        self.append(FilterMutation::Delete { id: id.clone() })
     }
 
     pub fn path(&self) -> &Path {
@@ -264,7 +405,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(dir.join(LIFECYCLE)).unwrap(), bytes);
         assert_eq!(
             sidecar::read_version(root.path(), &SCHEMA).unwrap(),
-            Some(1)
+            Some(2)
         );
     }
 
@@ -278,7 +419,7 @@ mod tests {
         drop(log);
         let stamp = sidecar::stamp_path(root.path(), &SCHEMA);
         let future = serde_json::json!({
-            "format": sidecar::FORMAT, "namespace": "audit", "schema_version": 2
+            "format": sidecar::FORMAT, "namespace": "audit", "schema_version": 3
         })
         .to_string();
         std::fs::write(&stamp, &future).unwrap();
@@ -356,5 +497,58 @@ mod tests {
             Err(Error::Symlink(_))
         ));
         assert!(!target.exists());
+    }
+
+    fn filter(name: &str) -> SmartFilter {
+        SmartFilter {
+            id: StableId(format!("filter-{name}")),
+            name: name.into(),
+            predicate: cv_core::store::Predicate {
+                conj: vec![cv_core::store::Term {
+                    field: "pack".into(),
+                    op: cv_core::store::Op::Eq,
+                    value: cv_core::id::AttrValue::Text("boris-compiler".into()),
+                }],
+            },
+        }
+    }
+
+    #[test]
+    fn saved_filters_round_trip_and_delete_through_the_schema_stamped_log() {
+        let root = tempfile::tempdir().unwrap();
+        let (mut log, got, _) = FilterLog::open(root.path()).unwrap();
+        assert!(got.is_empty());
+        log.save(&filter("Compiler")).unwrap();
+        log.save(&filter("Warnings")).unwrap();
+        log.delete(&filter("Compiler").id).unwrap();
+        drop(log);
+        let (_, got, scan) = FilterLog::open(root.path()).unwrap();
+        assert_eq!(scan.lines, 3);
+        assert_eq!(got, vec![filter("Warnings")]);
+        assert_eq!(
+            sidecar::read_version(root.path(), &SCHEMA).unwrap(),
+            Some(SCHEMA_VERSION)
+        );
+        let raw = std::fs::read_to_string(root.path().join(DIR).join(FILTERS)).unwrap();
+        assert!(raw.contains("schema_version"));
+        assert!(raw.contains("save"));
+        assert!(raw.contains("delete"));
+    }
+
+    #[test]
+    fn corrupted_filter_lines_are_counted_and_valid_filters_survive() {
+        let root = tempfile::tempdir().unwrap();
+        let (mut log, _, _) = FilterLog::open(root.path()).unwrap();
+        log.save(&filter("Compiler")).unwrap();
+        let path = log.path().to_path_buf();
+        drop(log);
+        let mut f = OpenOptions::new().append(true).open(&path).unwrap();
+        writeln!(f, "not json").unwrap();
+        write!(f, "{{\"torn").unwrap();
+        drop(f);
+        let (_, got, scan) = FilterLog::open(root.path()).unwrap();
+        assert_eq!(got, vec![filter("Compiler")]);
+        assert_eq!(scan.undecodable, 1);
+        assert!(scan.torn_bytes > 0);
     }
 }

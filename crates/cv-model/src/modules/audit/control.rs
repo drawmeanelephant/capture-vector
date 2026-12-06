@@ -249,7 +249,7 @@ impl CommandPort for AuditModule {
             }
             None => Some("complete a content audit first".into()),
         };
-        vec![
+        let mut commands = vec![
             CommandSpec::new(POLICY_SETUP, "Set up content-audit policy…"),
             CommandSpec::new(RUN_CONTENT_AUDIT, "Run content audit")
                 .disabled(run_why.clone())
@@ -270,10 +270,15 @@ impl CommandPort for AuditModule {
             CommandSpec::new("audit.snooze", "Snooze finding (ignore)").disabled(no_selection()),
             CommandSpec::new("audit.wontfix", "Mark finding won't fix").disabled(no_selection()),
             CommandSpec::new("audit.reopen", "Reopen finding").disabled(no_selection()),
-        ]
+        ];
+        commands.extend(self.filter_commands());
+        commands
     }
 
     fn run(&mut self, command: &str) -> Vec<Intent> {
+        if let Some(intents) = self.run_filter_command(command) {
+            return intents;
+        }
         match command {
             POLICY_SETUP => self.policy_setup(),
             RUN_CONTENT_AUDIT => self.start_content_audit(Vec::new()),

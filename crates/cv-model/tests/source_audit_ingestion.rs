@@ -121,6 +121,7 @@ fn merge_preserves_owner_lifecycle_and_marks_only_no_longer_observed_fixed() {
         Box::new(MemoryPort {
             files: Default::default(),
             records: vec![(ignored_key.clone(), FindingLifecycle::Ignored)],
+            filters: Vec::new(),
         }),
         default_ruleset(),
     );
@@ -221,6 +222,7 @@ fn declared_continuity_transfers_owner_lifecycle_across_rule_and_finding_id_chan
         Box::new(MemoryPort {
             files: Default::default(),
             records: vec![(previous_key, FindingLifecycle::Ignored)],
+            filters: Vec::new(),
         }),
         default_ruleset(),
     );
@@ -260,6 +262,7 @@ fn declared_continuity_transfers_owner_lifecycle_across_rule_and_finding_id_chan
         Box::new(MemoryPort {
             files: Default::default(),
             records: vec![(previous_row.finding.key.clone(), FindingLifecycle::Ignored)],
+            filters: Vec::new(),
         }),
         default_ruleset(),
     );

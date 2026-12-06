@@ -78,7 +78,7 @@ impl AuditModule {
                     .copied()
                     .unwrap_or(FindingLifecycle::Open),
             };
-            next.push(Entry { id, af, state });
+            next.push(Entry::new(id, af, state));
         }
         for mut e in prev {
             e.state = FindingLifecycle::Fixed;
@@ -121,7 +121,7 @@ impl AuditModule {
                     .copied()
                     .unwrap_or(FindingLifecycle::Open),
             };
-            next.push(Entry { id, af, state });
+            next.push(Entry::new(id, af, state));
         }
         for (_, mut e) in previous_by_id {
             if !projection.zero_population

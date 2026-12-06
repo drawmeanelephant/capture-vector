@@ -1,9 +1,11 @@
 //! Audit port: artifact bytes from the built HTML tree, lifecycle
 //! transitions into `.cv/audit/lifecycle.jsonl` (`cv_store::audit`).
 
+use cv_core::id::StableId;
 use cv_core::rules::{DedupKey, FindingLifecycle};
+use cv_core::store::{SmartFilter, SmartFilterLoad};
 use cv_model::modules::audit::AuditPort;
-use cv_store::audit::{DIR, LIFECYCLE, LifecycleLog};
+use cv_store::audit::{DIR, FILTERS, FilterLog, LIFECYCLE, LifecycleLog};
 use std::io::Read;
 use std::path::{Component, Path};
 
@@ -12,25 +14,56 @@ const MAX_ARTIFACT_BYTES: u64 = 32 << 20;
 
 pub struct DiskPort {
     log: Option<LifecycleLog>,
+    filters: Option<FilterLog>,
     loaded: Vec<(DedupKey, FindingLifecycle)>,
+    loaded_filters: Vec<SmartFilter>,
+    filter_warning: Option<String>,
 }
 
 impl DiskPort {
     /// No workspace: transitions live for the session only.
     pub fn ephemeral() -> Self {
+        Self::ephemeral_with_filters(Vec::new(), None)
+    }
+
+    pub fn ephemeral_with_filters(filters: Vec<SmartFilter>, warning: Option<String>) -> Self {
         Self {
             log: None,
+            filters: None,
             loaded: Vec::new(),
+            loaded_filters: filters,
+            filter_warning: warning,
         }
     }
 
     pub fn open(root: &Path) -> Result<Self, cv_store::audit::Error> {
         let (log, loaded, _) = LifecycleLog::open(root)?;
+        let (filters, loaded_filters, scan) = FilterLog::open(root)?;
         Ok(Self {
             log: Some(log),
+            filters: Some(filters),
             loaded,
+            loaded_filters,
+            filter_warning: scan_warning(scan),
         })
     }
+}
+
+fn scan_warning(scan: cv_store::audit::Scan) -> Option<String> {
+    let mut parts = Vec::new();
+    if scan.undecodable > 0 {
+        parts.push(format!("{} undecodable line(s) skipped", scan.undecodable));
+    }
+    if scan.unsupported > 0 {
+        parts.push(format!(
+            "{} unsupported-schema line(s) skipped",
+            scan.unsupported
+        ));
+    }
+    if scan.torn_bytes > 0 {
+        parts.push(format!("{} torn byte(s) truncated", scan.torn_bytes));
+    }
+    (!parts.is_empty()).then(|| format!("corruption recovered: {}", parts.join(", ")))
 }
 
 impl AuditPort for DiskPort {
@@ -80,9 +113,30 @@ impl AuditPort for DiskPort {
         }
     }
 
+    fn filters(&mut self) -> Result<SmartFilterLoad, String> {
+        Ok(SmartFilterLoad {
+            filters: std::mem::take(&mut self.loaded_filters),
+            warning: self.filter_warning.take(),
+        })
+    }
+
+    fn save_filter(&mut self, filter: &SmartFilter) -> Result<(), String> {
+        match &mut self.filters {
+            Some(l) => l.save(filter).map_err(|e| e.to_string()),
+            None => Ok(()),
+        }
+    }
+
+    fn delete_filter(&mut self, id: &StableId) -> Result<(), String> {
+        match &mut self.filters {
+            Some(l) => l.delete(id).map_err(|e| e.to_string()),
+            None => Ok(()),
+        }
+    }
+
     fn describe(&self) -> String {
         match self.log {
-            Some(_) => format!("{DIR}/{LIFECYCLE}"),
+            Some(_) => format!("{DIR}/{LIFECYCLE} + {FILTERS}"),
             None => "session only (no workspace)".into(),
         }
     }

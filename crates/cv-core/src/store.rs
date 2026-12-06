@@ -45,6 +45,21 @@ pub struct Predicate {
     pub conj: Vec<Term>,
 }
 
+/// A user-named smart mailbox over `NounAttrRow` projections.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SmartFilter {
+    pub id: StableId,
+    pub name: String,
+    pub predicate: Predicate,
+}
+
+/// Effective saved filters plus a non-fatal store-scan disclosure.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SmartFilterLoad {
+    pub filters: Vec<SmartFilter>,
+    pub warning: Option<String>,
+}
+
 impl Predicate {
     /// Evaluate against one attribute row. An indexed implementation must
     /// preserve these in-memory scan semantics.
