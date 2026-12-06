@@ -582,7 +582,7 @@ fn generic_runs_chain_previous_findings_decode_baseline_and_expose_grouped_workl
     let mut h = harness(&root);
 
     fake.replay("generic");
-    fake.set("exit-code.txt", "1\n");
+    fake.set("exit-code.txt", "0\n");
     let mut first = job(&root, "content-audit-1");
     first.mode = ContentAuditMode::Generic;
     run(&mut h, &first, &fake);
@@ -609,7 +609,7 @@ fn generic_runs_chain_previous_findings_decode_baseline_and_expose_grouped_workl
     );
 
     fake.replay("baseline");
-    fake.set("exit-code.txt", "1\n");
+    fake.set("exit-code.txt", "0\n");
     let mut second = job(&root, "content-audit-2");
     second.mode = ContentAuditMode::Generic;
     run(&mut h, &second, &fake);

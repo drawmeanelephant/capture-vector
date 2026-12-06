@@ -400,23 +400,12 @@ fn measured_only(state: ReportState, tree: &TreeMeasure) -> ReportEvidence {
     }
 }
 
-fn report_for(run: &RunDir) -> ReportEvidence {
-    let out = run.out();
-    let tree = measure_run_output_area(run);
-    let Ok(record) = &run.record else {
-        return measured_only(ReportState::NotApplicable, &tree);
-    };
-    let Some(finished) = &record.finished else {
-        return measured_only(ReportState::NotApplicable, &tree);
-    };
-    if finished.artifacts.consistency == ArtifactConsistency::NotCompletionEvidence {
-        return measured_only(ReportState::NotCompletionEvidence, &tree);
-    }
-    let mut missing = Vec::new();
-    let mut problems = tree.problems.clone();
-    if finished.artifact_hashes.is_empty() {
-        problems.push("finished publication evidence records no artifact hashes".into());
-    }
+fn classification_shape_evidence(
+    finished: &super::Finished,
+    tree: &TreeMeasure,
+    missing: &mut Vec<String>,
+    problems: &mut Vec<String>,
+) {
     // A tree cannot become clean merely because inconsistent bytes remain
     // unchanged. Hash equality detects later mutation; these persisted
     // adapter observations preserve that the original publication shape was
@@ -446,13 +435,64 @@ fn report_for(run: &RunDir) -> ReportEvidence {
     ) {
         problems.push("output-path transition was inconsistent at process classification".into());
     }
+    for path in &finished.artifacts.missing {
+        if validate_recorded_path(path).is_err() {
+            problems.push(format!("{path}: invalid recorded missing path"));
+            continue;
+        }
+        if tree.files.contains_key(path) {
+            problems.push(format!(
+                "{path}: missing at process classification but present now"
+            ));
+        } else {
+            missing.push(path.clone());
+        }
+    }
+}
+
+fn report_for(run: &RunDir) -> ReportEvidence {
+    let out = run.out();
+    let tree = measure_run_output_area(run);
+    let Ok(record) = &run.record else {
+        return measured_only(ReportState::NotApplicable, &tree);
+    };
+    let Some(finished) = &record.finished else {
+        return measured_only(ReportState::NotApplicable, &tree);
+    };
+    if finished.artifacts.consistency == ArtifactConsistency::NotCompletionEvidence {
+        return measured_only(ReportState::NotCompletionEvidence, &tree);
+    }
+    let mut missing = Vec::new();
+    let mut problems = tree.problems.clone();
+    if finished.artifact_hashes.is_empty() {
+        problems.push("finished publication evidence records no artifact hashes".into());
+    }
+    classification_shape_evidence(finished, &tree, &mut missing, &mut problems);
     let primary: HashSet<&str> = primary_artifacts(record).into_iter().collect();
     let mut expected = HashSet::new();
     if !tree.missing_out {
+        // The classification record is the authority for the required shape:
+        // hashing necessarily omits artifacts that were absent at publication.
+        // Schema-v1 records did not carry that shape, so fall back to hashes.
+        if finished.artifacts.expected.is_empty() {
+            for artifact in &finished.artifact_hashes {
+                expected.insert(artifact.path.clone());
+            }
+        } else {
+            for path in &finished.artifacts.expected {
+                if validate_recorded_path(path).is_err() {
+                    problems.push(format!("{path}: invalid recorded expected path"));
+                    continue;
+                }
+                expected.insert(path.clone());
+            }
+        }
+        let mut hashed = HashSet::new();
         for artifact in &finished.artifact_hashes {
-            if !expected.insert(artifact.path.clone()) {
+            if !hashed.insert(artifact.path.clone()) {
                 problems.push(format!("{}: duplicate recorded artifact", artifact.path));
             }
+            expected.insert(artifact.path.clone());
             if validate_recorded_path(&artifact.path).is_err() {
                 problems.push(format!("{}: invalid recorded path", artifact.path));
                 continue;

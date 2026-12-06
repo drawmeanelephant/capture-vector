@@ -479,16 +479,30 @@ fn audit_exit_classes_do_not_masquerade_unknown_endings_as_audit_outcomes() {
         (0xC000_0005_u32 as i32, AuditExit::SystemFailure),
     ] {
         assert_eq!(
-            AuditExit::from_outcome(ExitOutcome::Exited { code }),
+            AuditExit::from_outcome(ExitOutcome::Exited { code }, AuditMode::Poetry),
             Some(exit),
             "{code}"
         );
     }
     assert_eq!(
-        AuditExit::from_outcome(ExitOutcome::Signaled { signal: 9 }),
+        AuditExit::from_outcome(ExitOutcome::Signaled { signal: 9 }, AuditMode::Poetry),
         Some(AuditExit::SystemFailure)
     );
-    assert_eq!(AuditExit::from_outcome(ExitOutcome::Killed), None);
+    assert_eq!(
+        AuditExit::from_outcome(ExitOutcome::Killed, AuditMode::Poetry),
+        None
+    );
+    for code in [0, 1] {
+        assert_eq!(
+            AuditExit::from_outcome(ExitOutcome::Exited { code }, AuditMode::Generic),
+            Some(if code == 0 {
+                AuditExit::CompletedNoSelectedFindings
+            } else {
+                AuditExit::SystemFailure
+            }),
+            "generic exit {code}"
+        );
+    }
 }
 
 #[test]

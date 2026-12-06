@@ -286,6 +286,73 @@ fn missing_primary_report_is_missing_evidence_never_a_clean_audit() {
 }
 
 #[test]
+fn classification_time_missing_generic_baseline_never_rescans_intact() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let lock = ca::claim_run(root, "run-generic-missing").unwrap();
+    let out = lock.out();
+    std::fs::create_dir_all(&out).unwrap();
+    let present = vec![
+        out.join(".boris-content-audit-output"),
+        out.join("findings.v1.json"),
+    ];
+    std::fs::write(&present[0], MARKER).unwrap();
+    std::fs::write(&present[1], b"findings artifact\n").unwrap();
+    let hashes = ca::hash_tool_artifacts(&lock, &present).unwrap();
+    let mut record = started_record(root, "run-generic-missing", 410, "json");
+    record.mode = "generic".into();
+    record.report_format = "findings".into();
+    record.previous_findings = Some(ca::PreviousFindingsLink {
+        run_id: Some("run-generic-previous".into()),
+        path: root.join("previous-findings.json").display().to_string(),
+        path_sha256: ca::path_sha256(&root.join("previous-findings.json").display().to_string()),
+        findings_sha256: ca::sha256_hex(b"previous"),
+        findings_bytes: 8,
+    });
+    record.finish(ca::Finished {
+        exit_code: Some(0),
+        exit: ca::ExitClassification::CompletedNoSelectedFindings,
+        outcome: "exited 0".into(),
+        duration_ms: 25,
+        artifacts: ca::ArtifactEvidence {
+            consistency: ca::ArtifactConsistency::InconsistentWithPinnedPublication,
+            output_transition: Some(ca::OutputTransition::AbsentToDirectory),
+            expected: vec![
+                ".boris-content-audit-output".into(),
+                "findings.v1.json".into(),
+                "baseline.v1.json".into(),
+            ],
+            present: vec![
+                ".boris-content-audit-output".into(),
+                "findings.v1.json".into(),
+            ],
+            missing: vec!["baseline.v1.json".into()],
+            invalid: Vec::new(),
+            same_object_at_path: Vec::new(),
+            identity_unknown: Vec::new(),
+        },
+        artifact_hashes: hashes,
+    });
+    ca::write(&lock, &record).unwrap();
+    drop(lock);
+
+    let inspected = ca::inspect(root).unwrap();
+    assert_eq!(inspected[0].report.state, ca::ReportState::Missing);
+    assert_eq!(inspected[0].report.missing, ["baseline.v1.json"]);
+
+    std::fs::write(out.join("baseline.v1.json"), b"late baseline\n").unwrap();
+    let inspected = ca::inspect(root).unwrap();
+    assert_eq!(inspected[0].report.state, ca::ReportState::Corrupt);
+    assert!(
+        inspected[0]
+            .report
+            .problems
+            .iter()
+            .any(|problem| problem.contains("missing at process classification"))
+    );
+}
+
+#[test]
 fn changed_report_bytes_are_corrupt_evidence() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

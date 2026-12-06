@@ -502,6 +502,15 @@ impl AuditRun {
             &self.collections,
             self.page_family,
         )?;
+        if let Some(rule_pack) = &rule_pack
+            && !rule_pack.starts_with(&root)
+        {
+            return Err(AuditError::InputInvalid {
+                flag: "--rules",
+                path: rule_pack.clone(),
+                reason: "must be confined below the audit workspace root",
+            });
+        }
         let (out, cwd) = validate_out(&self.out)?;
 
         for protected in [
@@ -594,10 +603,10 @@ impl AuditRun {
     }
 }
 
-/// The audit's process-exit classes at the pin. `0` and `1` both mean the
-/// audit completed; they differ only in whether the selected `--fail-on`
-/// class had findings. Unknown codes, signals, and crash statuses are system
-/// failures, never audit verdicts.
+/// The audit's process-exit classes at the pin. Poetry exits `0` or `1`
+/// according to the selected `--fail-on` class. Generic mode has no
+/// `--fail-on`; there only exit `0` is completion. Unknown codes, signals,
+/// and crash statuses are system failures, never audit verdicts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AuditExit {
     CompletedNoSelectedFindings,
@@ -611,10 +620,15 @@ pub enum AuditExit {
 impl AuditExit {
     /// `None` only for our own process-tree kill; cancellation is reported
     /// as `EngineError::Cancelled` before this classification is consumed.
-    pub fn from_outcome(outcome: ExitOutcome) -> Option<Self> {
+    pub fn from_outcome(outcome: ExitOutcome, mode: AuditMode) -> Option<Self> {
         match outcome {
             ExitOutcome::Exited { code: 0 } => Some(Self::CompletedNoSelectedFindings),
-            ExitOutcome::Exited { code: 1 } => Some(Self::CompletedWithSelectedFindings),
+            // `--fail-on` is poetry-only. In generic mode upstream success is
+            // exit 0 even when findings exist, so exit 1 is an unexpected
+            // process ending rather than completion evidence.
+            ExitOutcome::Exited { code: 1 } if mode == AuditMode::Poetry => {
+                Some(Self::CompletedWithSelectedFindings)
+            }
             ExitOutcome::Exited { code: 2 } => Some(Self::UsageError),
             ExitOutcome::Exited { code: 3 } => Some(Self::IoOrOwnershipError),
             ExitOutcome::Exited { code: 4 } => Some(Self::ContractInputError),
@@ -771,7 +785,8 @@ pub fn run(
     cmd.args(&prepared.argv);
     let started = Instant::now();
     let captured = run_captured(cmd, None, cancel)?;
-    let process_exit = AuditExit::from_outcome(captured.outcome).ok_or(EngineError::Cancelled)?;
+    let process_exit =
+        AuditExit::from_outcome(captured.outcome, prepared.mode).ok_or(EngineError::Cancelled)?;
     let artifacts = if process_exit.completed() {
         inspect_run_artifacts(&prepared.out, &expected, &before)
     } else {
