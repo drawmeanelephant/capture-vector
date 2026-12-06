@@ -604,6 +604,7 @@ impl Workbench {
             },
             Intent::MarkDirty => self.windows.set_dirty(PRIMARY, true),
             Intent::Copy(text) => self.requests.push(ShellRequest::Copy(text)),
+            Intent::OpenUrl(url) => self.requests.push(ShellRequest::OpenUrl(url)),
             Intent::EditWorkspacePath(path) => {
                 self.requests.push(ShellRequest::EditWorkspacePath(path));
             }

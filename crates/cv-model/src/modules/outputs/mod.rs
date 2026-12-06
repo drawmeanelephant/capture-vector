@@ -3,13 +3,15 @@
 //! from the artifact index Boris writes; the inspector shows provenance
 //! (compiler, profile target, snapshot, freshness vs the last publish).
 
+use crate::command::{CommandSpec, Intent};
 use crate::module::{
     Chip, GraphProjection, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem,
     NavModel, OutputRecord, ProjectSnapshot, PublishMark, ReadingLine, ReadingModel, Registry,
     RowModel, Slot, Tone,
 };
 use crate::module::{
-    EventIngestPort, NounAttrProjectionPort, NounProjectionPort, RowReferencePort, SnapshotLoadPort,
+    CommandPort, EventIngestPort, NounAttrProjectionPort, NounProjectionPort, RowReferencePort,
+    SelectionInputPort, SnapshotLoadPort,
 };
 use cv_core::events::engine::EngineEvent;
 use cv_core::events::{AppEvent, Envelope};
@@ -17,6 +19,8 @@ use cv_core::id::{AccountId, AttrValue, NounAttrRow, NounId, NounKind, StableId,
 use std::collections::BTreeMap;
 
 pub const ID: &str = "outputs";
+pub const OPEN_OUTPUT: &str = "outputs.open";
+pub const OPEN_SITE: &str = "outputs.open-site";
 
 /// `(mailbox key, label)`, in display order. Every class is listed even
 /// when empty, so a missing product is visible rather than absent.
@@ -40,6 +44,8 @@ pub fn register(r: &mut Registry) {
             .with_noun_projection()
             .with_noun_attr_projection()
             .with_row_references()
+            .with_selection_input()
+            .with_commands()
             .build(),
     )
     .expect("outputs module id is unique");
@@ -109,6 +115,47 @@ pub struct OutputsModule {
     /// Outcome of the newest build; `false` means outputs predate a
     /// failed build and are the last good ones.
     last_build_ok: Option<bool>,
+    focus: Option<String>,
+    serve: Option<Serve>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Serve {
+    url: String,
+    helper: String,
+}
+
+fn html_output(o: &OutputRecord) -> bool {
+    o.kind == "html-page" || o.path.ends_with(".html")
+}
+
+fn percent_encode_segment(segment: &str) -> String {
+    let mut out = String::new();
+    for b in segment.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+fn output_url(base: &str, path: &str) -> Option<String> {
+    if path.is_empty()
+        || path.starts_with('/')
+        || path
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+    {
+        return None;
+    }
+    let mut url = base.trim_end_matches('/').to_string();
+    for part in path.split('/') {
+        url.push('/');
+        url.push_str(&percent_encode_segment(part));
+    }
+    Some(url)
 }
 
 impl OutputsModule {
@@ -213,6 +260,14 @@ impl Module for OutputsModule {
                 mono: false,
             });
         }
+        if let Some(serve) = &self.serve {
+            lines.push(line("live preview", serve.helper.clone(), false));
+            if html_output(o)
+                && let Some(url) = output_url(&serve.url, &o.path)
+            {
+                lines.push(line("output url", url, true));
+            }
+        }
         ReadingModel {
             title: o.path.clone(),
             lines,
@@ -256,12 +311,25 @@ impl Module for OutputsModule {
 
 impl EventIngestPort for OutputsModule {
     fn ingest(&mut self, env: &Envelope) -> bool {
-        let ok = match &env.payload {
-            AppEvent::Engine(EngineEvent::BuildFinished { .. }) => true,
-            AppEvent::Engine(EngineEvent::BuildFailed { .. }) => false,
+        match &env.payload {
+            AppEvent::Engine(EngineEvent::BuildFinished { .. }) => {
+                self.last_build_ok = Some(true);
+            }
+            AppEvent::Engine(EngineEvent::BuildFailed { .. }) => {
+                self.last_build_ok = Some(false);
+            }
+            AppEvent::Engine(EngineEvent::WatchSessionStarted { .. })
+            | AppEvent::Engine(EngineEvent::WatchSessionEnded { .. }) => {
+                self.serve = None;
+            }
+            AppEvent::Engine(EngineEvent::ServeStarted { url, helper, .. }) => {
+                self.serve = Some(Serve {
+                    url: url.clone(),
+                    helper: helper.clone(),
+                });
+            }
             _ => return false,
-        };
-        self.last_build_ok = Some(ok);
+        }
         true
     }
 }
@@ -336,6 +404,70 @@ impl NounAttrProjectionPort for OutputsModule {
                 })
             })
             .collect()
+    }
+}
+
+impl SelectionInputPort for OutputsModule {
+    fn select(&mut self, key: Option<&str>) {
+        self.focus = key.map(str::to_string);
+    }
+}
+
+impl CommandPort for OutputsModule {
+    fn commands(&self) -> Vec<CommandSpec> {
+        let no_serve = || {
+            (self.serve.is_none())
+                .then(|| "Boris serve is not live for this watch session".to_string())
+        };
+        let output_disabled = no_serve().or_else(|| match self.focus.as_deref() {
+            None => Some("select an HTML output first".into()),
+            Some(key) => match self.by_path.get(key).map(|&i| &self.snap.outputs[i]) {
+                Some(o) if html_output(o) => None,
+                Some(_) => Some("selected output is not an HTML page".into()),
+                None => Some("select an HTML output first".into()),
+            },
+        });
+        vec![
+            CommandSpec::new(OPEN_OUTPUT, "Open selected output in browser")
+                .disabled(output_disabled),
+            CommandSpec::new(OPEN_SITE, "Open built site with live reload").disabled(no_serve()),
+        ]
+    }
+
+    fn run(&mut self, command: &str) -> Vec<Intent> {
+        let Some(serve) = &self.serve else {
+            return vec![Intent::outcome(
+                "Boris serve is not live for this watch session",
+            )];
+        };
+        match command {
+            OPEN_SITE => vec![
+                Intent::OpenUrl(serve.helper.clone()),
+                Intent::outcome("Opening the built site with live reload…"),
+            ],
+            OPEN_OUTPUT => {
+                let Some(key) = self.focus.as_deref() else {
+                    return vec![Intent::outcome("select an HTML output first")];
+                };
+                let Some(o) = self.by_path.get(key).map(|&i| &self.snap.outputs[i]) else {
+                    return vec![Intent::outcome("select an HTML output first")];
+                };
+                if !html_output(o) {
+                    return vec![Intent::outcome("selected output is not an HTML page")];
+                }
+                match output_url(&serve.url, &o.path) {
+                    Some(url) => vec![
+                        Intent::OpenUrl(url),
+                        Intent::outcome(format!("Opening {} in your browser…", o.path)),
+                    ],
+                    None => vec![Intent::outcome(format!(
+                        "{} cannot be opened through Boris serve",
+                        o.path
+                    ))],
+                }
+            }
+            _ => vec![],
+        }
     }
 }
 

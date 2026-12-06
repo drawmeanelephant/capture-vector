@@ -23,6 +23,11 @@ pub enum EngineEvent {
         schema: u32,
         compiler: String,
     },
+    ServeStarted {
+        url: String,
+        helper: String,
+        port: u16,
+    },
     /// The watch session ended or desynced; consumers must treat the
     /// stream as terminated and wait for a snapshot resync.
     WatchSessionEnded {

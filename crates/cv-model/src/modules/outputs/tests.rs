@@ -109,3 +109,99 @@ fn provenance_and_freshness_vs_last_publish() {
             .all(|r| r.noun.kind.as_str() == noun_kind::OUTPUT)
     );
 }
+
+fn serve(m: &mut OutputsModule) {
+    m.ingest(&env(
+        2,
+        EngineEvent::ServeStarted {
+            url: "http://127.0.0.1:45013/".into(),
+            helper: "http://127.0.0.1:45013/__boris/".into(),
+            port: 45013,
+        },
+    ));
+}
+
+#[test]
+fn serve_started_enables_browser_actions_for_the_site_and_selected_html() {
+    let mut m = OutputsModule::default();
+    m.load(&snap());
+    m.select(Some("index.html"));
+    let before = m.commands();
+    assert_eq!(before.len(), 2);
+    assert!(before.iter().all(|c| c.disabled.is_some()));
+
+    serve(&mut m);
+    let after = m.commands();
+    assert!(after.iter().all(|c| c.disabled.is_none()), "{after:?}");
+    assert_eq!(
+        m.run(OPEN_SITE),
+        vec![
+            Intent::OpenUrl("http://127.0.0.1:45013/__boris/".into()),
+            Intent::outcome("Opening the built site with live reload…")
+        ]
+    );
+    assert_eq!(
+        m.run(OPEN_OUTPUT),
+        vec![
+            Intent::OpenUrl("http://127.0.0.1:45013/index.html".into()),
+            Intent::outcome("Opening index.html in your browser…")
+        ]
+    );
+    let reading = m.reading("index.html");
+    let live = reading
+        .lines
+        .iter()
+        .find(|l| l.label.as_deref() == Some("live preview"))
+        .expect("serve preview is disclosed");
+    assert_eq!(live.text, "http://127.0.0.1:45013/__boris/");
+    let output = reading
+        .lines
+        .iter()
+        .find(|l| l.label.as_deref() == Some("output url"))
+        .expect("selected output URL is disclosed");
+    assert_eq!(output.text, "http://127.0.0.1:45013/index.html");
+}
+
+#[test]
+fn output_urls_percent_encode_segments_and_refuse_escapes() {
+    assert_eq!(
+        output_url("http://127.0.0.1:1/", "guides/a page/é.html"),
+        Some("http://127.0.0.1:1/guides/a%20page/%C3%A9.html".into())
+    );
+    for path in ["../index.html", "/index.html", "a//b.html", "a/./b.html"] {
+        assert_eq!(output_url("http://127.0.0.1:1/", path), None, "{path}");
+    }
+}
+
+#[test]
+fn non_html_outputs_and_watch_endings_do_not_offer_output_opening() {
+    let mut m = OutputsModule::default();
+    m.load(&snap());
+    serve(&mut m);
+    m.select(Some("llms.txt"));
+    let open = m
+        .commands()
+        .into_iter()
+        .find(|c| c.id == OPEN_OUTPUT)
+        .unwrap();
+    assert_eq!(
+        open.disabled.as_deref(),
+        Some("selected output is not an HTML page")
+    );
+    assert_eq!(
+        m.run(OPEN_OUTPUT),
+        vec![Intent::outcome("selected output is not an HTML page")]
+    );
+
+    m.ingest(&env(
+        3,
+        EngineEvent::WatchSessionEnded {
+            reason: cv_core::events::engine::WatchEndReason::Killed,
+            exit: None,
+        },
+    ));
+    assert!(
+        m.commands().iter().all(|c| c.disabled.is_some()),
+        "watch end retires the serve URL"
+    );
+}
