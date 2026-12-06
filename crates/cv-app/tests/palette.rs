@@ -156,6 +156,41 @@ fn enter_in_the_opening_input_burst_runs_the_highlighted_command() {
 }
 
 #[test]
+fn capture_idea_in_the_opening_input_burst_opens_its_dialog() {
+    let mut h = scene("canary");
+    for token in ["mod+k", "text:capture idea", "enter"] {
+        for ev in keys::parse(token) {
+            h.rt.key(ev);
+        }
+    }
+    h.settle();
+    assert!(!h.state().palette.open, "the activation was not swallowed");
+    assert!(
+        h.state().dialogs.is_open(),
+        "Enter ran Research: Capture idea"
+    );
+}
+
+#[test]
+fn a_click_while_the_panel_is_still_entering_activates_the_row() {
+    let mut h = scene("canary");
+    for token in ["mod+k", "text:capture idea"] {
+        for ev in keys::parse(token) {
+            h.rt.key(ev);
+        }
+    }
+    // One frame mounts and lays out the rows, but does not wait for the
+    // panel's entrance motion to settle.
+    h.rt.frame(1.0 / 60.0);
+    assert!(h.click("cmd-research.capture.idea"));
+    assert!(!h.state().palette.open);
+    assert!(
+        h.state().dialogs.is_open(),
+        "click ran Research: Capture idea"
+    );
+}
+
+#[test]
 fn the_opening_burst_wins_over_a_previously_focused_control() {
     let mut h = scene("pages");
     h.key("f6");
