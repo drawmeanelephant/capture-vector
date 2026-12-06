@@ -55,7 +55,10 @@ pub(crate) fn panel(s: &Workbench, width: f32) -> El {
         // own focus traversal.
         .focusable(true)
         .no_focus_ring()
-        .on_key(crate::app::on_key)
+        // Capture inside the modal before any focused row/control or Rune's
+        // own activation handling. The shell root's preview cannot cross the
+        // modal boundary, so the panel owns this capture-phase hook itself.
+        .on_key_preview(crate::app::on_key)
         .child(query(s))
         .child(list)
         .child(footer(s, hits.len(), cmds.len()))

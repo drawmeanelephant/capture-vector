@@ -394,7 +394,16 @@ pub(crate) fn input_on_key(s: &mut Workbench, ev: &rune::KeyEvent, tx: &mut Tx) 
     };
     let before = s.selected_key().map(str::to_string);
     let module_before = s.active;
+    let palette_before = s.palette.open;
     let used = s.key(&k);
+    if !palette_before && s.palette.open {
+        // The opening key can share one input burst with the query and Enter.
+        // Move focus straight to the mounting panel so no stale button or
+        // field can consume the activation while Rune completes the modal
+        // handoff. Focus requests land after this change is on screen, which
+        // still leaves the opener in the modal's focus-return chain.
+        tx.focus("palette", false);
+    }
     if s.active != module_before {
         tx.instant();
     }
