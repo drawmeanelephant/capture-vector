@@ -819,11 +819,7 @@ fn execute(
             ContentAuditMode::Poetry => AuditMode::Poetry.cli_name(),
             ContentAuditMode::Generic => AuditMode::Generic.cli_name(),
         },
-        if job.mode == ContentAuditMode::Generic {
-            "markdown"
-        } else {
-            job.page_family.map(family_name).unwrap_or("unknown")
-        },
+        job.page_family.map(family_name).unwrap_or("unknown"),
         RecordedTool {
             tool_id: audit.tool_id.clone(),
             source: source_label(&audit.source).into(),
@@ -891,20 +887,16 @@ fn execute(
 
     let input = crate::snapshot::content_input(&root);
     let input_path = PathBuf::from(&input);
-    let page_family = if job.mode == ContentAuditMode::Generic {
-        ContentAuditPageFamily::Markdown
-    } else {
-        match job.page_family {
-            Some(family) => family,
-            None => match workspace_page_family(&root) {
-                Ok(family) => family,
-                Err(reason) => {
-                    let mut rec = seed_rec;
-                    rec.source.content_root = input.clone();
-                    return finish_refusal(rec, reason);
-                }
-            },
-        }
+    let page_family = match job.page_family {
+        Some(family) => family,
+        None => match workspace_page_family(&root) {
+            Ok(family) => family,
+            Err(reason) => {
+                let mut rec = seed_rec;
+                rec.source.content_root = input.clone();
+                return finish_refusal(rec, reason);
+            }
+        },
     };
     let root_input = input_path
         .components()

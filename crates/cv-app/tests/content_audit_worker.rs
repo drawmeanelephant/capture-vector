@@ -303,6 +303,57 @@ fn textile_workspace_input_format_selects_the_textile_family_explicitly() {
 }
 
 #[test]
+fn generic_workspace_page_family_is_resolved_and_non_markdown_never_spawns() {
+    let (_t, root) = workspace("happy-textile");
+    write_rule_pack(&root);
+    let fake = FakeAudit::new();
+    let mut h = harness(&root);
+    let mut job = job(&root, "content-audit-1");
+    job.mode = ContentAuditMode::Generic;
+    run(&mut h, &job, &fake);
+
+    let rec = record(&root, "content-audit-1");
+    assert_eq!(rec.page_family, "textile");
+    assert!(rec.refused.is_some(), "{rec:?}");
+    assert!(
+        !fake.argv().contains("--mode=generic"),
+        "generic markdown argv must not masquerade a textile workspace: {}",
+        fake.argv()
+    );
+}
+
+#[test]
+fn generic_unknown_workspace_input_format_is_a_truthful_refusal() {
+    let (_t, root) = workspace("happy");
+    let profile = root.join("boris.json");
+    let text = std::fs::read_to_string(&profile).unwrap();
+    std::fs::write(
+        &profile,
+        text.replace(
+            "\"input\": \"content\",",
+            "\"input\": \"content\",\n  \"input_format\": \"parchment\",",
+        ),
+    )
+    .unwrap();
+    write_rule_pack(&root);
+    let fake = FakeAudit::new();
+    let mut h = harness(&root);
+    let mut job = job(&root, "content-audit-1");
+    job.mode = ContentAuditMode::Generic;
+    run(&mut h, &job, &fake);
+
+    let rec = record(&root, "content-audit-1");
+    assert_eq!(rec.page_family, "unknown");
+    assert!(
+        rec.refused
+            .as_ref()
+            .is_some_and(|reason| reason.contains("cannot audit truthfully")),
+        "{rec:?}"
+    );
+    assert!(!fake.argv().contains("--mode=generic"));
+}
+
+#[test]
 fn held_workspace_mutation_lock_refuses_before_spawn() {
     let (_t, root) = workspace("happy");
     write_policy(&root);
