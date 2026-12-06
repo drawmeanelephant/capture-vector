@@ -52,14 +52,80 @@ fn clicking_another_dialog_text_field_moves_typing_there() {
             .find(|e| e.key.as_deref() == Some("dialog-field-path-box"))
             .unwrap()
             .rect;
-    let (x, y) = (rect[0] + 12.0, rect[1] - 2.0);
+    let (x, y) = (rect[0] + 12.0, rect[1] + 2.0);
     h.rt.pointer_down(x, y);
     h.rt.pointer_up(x, y);
+    h.settle();
+    assert_eq!(h.state().dialogs.open().unwrap().focus, 2);
     for ev in cv_widgets::keys::parse("text:guides/qa-test-page") {
         h.rt.key(ev);
     }
     h.settle();
     h.key("text:.md");
+
+    let fields = h.state().dialogs.open().unwrap().fields();
+    assert_eq!(
+        fields[0].value(),
+        cv_model::dialog::Value::Text("QA Test Page".into())
+    );
+    assert_eq!(
+        fields[2].value(),
+        cv_model::dialog::Value::Text("guides/qa-test-page.md".into())
+    );
+}
+
+#[test]
+fn clicking_the_visible_edge_of_a_dialog_text_field_moves_typing_there() {
+    let mut h = form_harness();
+    assert!(h.click("dialog-field-title-box"));
+    h.key("text:QA Test Page");
+
+    let elements = h.rt.elements();
+    let input_pos = elements
+        .iter()
+        .position(|e| e.key.as_deref() == Some("dialog-field-path-box"))
+        .unwrap();
+    let input = &elements[input_pos];
+    let wrapper = input.parent.map(|p| &elements[p]).unwrap_or(input);
+    let (x, y) = (
+        wrapper.rect[0] + wrapper.rect[2] * 0.5,
+        wrapper.rect[1] + 4.0,
+    );
+    assert_eq!(
+        input.rect, wrapper.rect,
+        "the editable control covers the whole visible field box"
+    );
+    let hit =
+        h.rt.element_at_with(x, y, rune::Pick::new().interactive(true))
+            .expect("visible field edge hit");
+    assert_eq!(hit.key(), Some("dialog-field-path-box"));
+    h.rt.pointer_down(x, y);
+    h.rt.pointer_up(x, y);
+    h.settle();
+    assert_eq!(h.state().dialogs.open().unwrap().focus, 2);
+    h.key("text:guides/qa-test-page.md");
+
+    let fields = h.state().dialogs.open().unwrap().fields();
+    assert_eq!(
+        fields[0].value(),
+        cv_model::dialog::Value::Text("QA Test Page".into())
+    );
+    assert_eq!(
+        fields[2].value(),
+        cv_model::dialog::Value::Text("guides/qa-test-page.md".into())
+    );
+}
+
+#[test]
+fn tabbing_to_another_dialog_text_field_moves_typing_there() {
+    let mut h = form_harness();
+    assert!(h.click("dialog-field-title-box"));
+    h.key("text:QA Test Page");
+    h.key("tab");
+    h.key("tab");
+
+    assert_eq!(h.state().dialogs.open().unwrap().focus, 2);
+    h.key("text:guides/qa-test-page.md");
 
     let fields = h.state().dialogs.open().unwrap().fields();
     assert_eq!(
