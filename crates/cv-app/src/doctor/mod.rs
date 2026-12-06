@@ -10,12 +10,14 @@ use cv_engine::EngineError;
 use cv_engine::content_audit as audit_tool;
 use cv_engine::lab::PINNED as LAB_PINNED;
 use cv_engine::locate::{EngineIdentity, Locator};
+use cv_engine::oliver::{self, OliverError};
 use cv_engine::probe::{CapabilityReport, WatchMode};
 use cv_model::modules::doctor::{
     self, AppBuild, ContentAuditHealth, ContentAuditLatestRun, ContentAuditReportState,
     ContentAuditRunLifecycle, ContentAuditState, EngineState, Feed, ImportsHealth, Located, Lock,
     LockHolder, Namespace, Pin, Probe, Stamp, Store,
 };
+use cv_model::modules::research::OliverState;
 use cv_store::content_audit as audit_evidence;
 use cv_store::imports::{self as imports_store, ReviewLog};
 use cv_store::sidecar;
@@ -40,6 +42,13 @@ pub fn content_audit_pin() -> Pin {
     Pin {
         version: audit_tool::PINNED.tool_id.into(),
         vcs_revision: audit_tool::PINNED.commit.into(),
+    }
+}
+
+pub fn oliver_pin() -> Pin {
+    Pin {
+        version: oliver::OLIVER_VERSION.into(),
+        vcs_revision: oliver::OLIVER_VCS_REVISION.into(),
     }
 }
 
@@ -109,6 +118,97 @@ pub fn locate_content_audit_detailed(
     ContentAuditLocation { state, candidates }
 }
 
+/// The Oliver renderer locate/gate plus the ordered search space it tried.
+/// The typed outcome is retained so the workspace installs exactly the
+/// renderer Doctor describes; it is never located twice with different facts.
+pub struct OliverLocation {
+    pub state: OliverState,
+    pub candidates: Vec<(EngineSource, String)>,
+    pub outcome: Result<oliver::Oliver, OliverError>,
+}
+
+fn oliver_source_label(source: &EngineSource) -> String {
+    match source {
+        EngineSource::EnvOverride => "CV_OLIVER_BIN",
+        EngineSource::Bundled => "bundled",
+        EngineSource::Path => "PATH",
+        EngineSource::SiblingCheckout => "sibling checkout",
+    }
+    .into()
+}
+
+fn oliver_source_for(path: &Path, candidates: &[(EngineSource, String)]) -> String {
+    let path = path.display().to_string();
+    candidates
+        .iter()
+        .find(|(_, candidate)| *candidate == path)
+        .map(|(source, _)| oliver_source_label(source))
+        .unwrap_or_else(|| "located candidate".into())
+}
+
+fn oliver_state_error(e: &OliverError, candidates: &[(EngineSource, String)]) -> OliverState {
+    match e {
+        OliverError::NotFound { .. } => OliverState::Absent {
+            searched: candidates.iter().map(|(_, p)| p.clone()).collect(),
+        },
+        OliverError::OverrideMissing(path) => OliverState::OverrideMissing {
+            path: path.display().to_string(),
+        },
+        OliverError::VersionMismatch {
+            path,
+            found,
+            expected,
+        } => OliverState::Mismatch {
+            found: found.clone(),
+            want: expected.clone(),
+            path: path.display().to_string(),
+            source: oliver_source_for(path, candidates),
+        },
+        OliverError::VersionInvalid { path, raw } => OliverState::Invalid {
+            path: path.display().to_string(),
+            raw: raw.clone(),
+            source: oliver_source_for(path, candidates),
+        },
+        other => OliverState::Failed {
+            error: other.to_string(),
+        },
+    }
+}
+
+/// Locate and gate the pinned Oliver binary. `None` uses the production
+/// search order; tests inject a locator instead of changing process-wide env.
+pub fn locate_oliver_detailed(root: &Path, locator: Option<&Locator>) -> OliverLocation {
+    let owned;
+    let loc = match locator {
+        Some(l) => l,
+        None => {
+            owned = oliver::locator(root);
+            &owned
+        }
+    };
+    let candidates: Vec<_> = oliver::candidates(loc)
+        .into_iter()
+        .map(|(source, path)| (source, path.display().to_string()))
+        .collect();
+    let outcome = oliver::locate_with(loc, root);
+    let state = match &outcome {
+        Ok(o) => {
+            let id = o.identity();
+            OliverState::Located {
+                version_line: id.version_line.clone(),
+                source: oliver_source_label(&id.source),
+                path: id.path.display().to_string(),
+            }
+        }
+        Err(e) => oliver_state_error(e, &candidates),
+    };
+    OliverLocation {
+        state,
+        candidates,
+        outcome,
+    }
+}
+
 pub fn app_build() -> AppBuild {
     AppBuild {
         version: build_info::version_line(),
@@ -158,6 +258,7 @@ pub fn feed_for(root: Option<&Path>, opened: Option<&StoreOpen>) -> Feed {
         f.pin = pin();
         f.lab.pin = lab_pin();
         f.content_audit.pin = content_audit_pin();
+        f.oliver.pin = oliver_pin();
         f.content_audit.grammar_pin = audit_tool::PINNED.boris_grammar_pin.into();
         f.content_audit.platforms = "macOS and Linux only at the pin; Windows unsupported".into();
         f.app = app_build();

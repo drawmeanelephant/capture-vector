@@ -973,6 +973,7 @@ impl RowReferencePort for PagesModule {
             module: super::outputs::ID,
             key: o.clone(),
             label: "Reveal output".into(),
+            nav: None,
         })
     }
 }
@@ -994,6 +995,7 @@ impl ReadingLinkPort for PagesModule {
                             module: ID,
                             key: page.path.clone(),
                             label: page.title.clone(),
+                            nav: None,
                         },
                     )
                 })

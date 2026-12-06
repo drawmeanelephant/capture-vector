@@ -10,7 +10,7 @@ use cv_model::dialog::{ActionTone, DialogKind, Field, Input, OpenDialog};
 use cv_model::module::Tone;
 use cv_model::theme::Theme;
 use cv_model::workbench::Workbench;
-use rune::{El, Key, KeyEvent, TextEdit, Tx, col, el, icon, row, spacer, text, text_input};
+use rune::{Align, El, Key, KeyEvent, TextEdit, Tx, col, el, icon, row, spacer, text, text_input};
 use rune_kit::{Dialog, Switch};
 
 /// A view state that can show a dialog.
@@ -118,7 +118,6 @@ fn edit_field<S: DialogHost>(s: &mut S, i: usize) -> &mut TextEdit {
     let d = s
         .open_dialog_mut()
         .expect("a mounted dialog field has an open dialog");
-    d.focus = i;
     d.field_view_state_mut(i, |field| {
         TextEdit::new(field.editable_text().expect("editable field"))
     })
@@ -146,6 +145,9 @@ fn text_box<S: DialogHost>(
         .grow(1.0)
         .shrink()
         .min_w(0.0)
+        .h_full()
+        .px(t.spacing.unit * 1.5)
+        .align_y(Align::Center)
         .color(color(t.colors.text))
         .placeholder(placeholder.to_string(), color(t.colors.text_dim))
         .caret(color(t.colors.accent), color(t.colors.selection))
@@ -156,13 +158,17 @@ fn text_box<S: DialogHost>(
             if let Some(d) = s.open_dialog_mut() {
                 d.edit_field_text(i, text);
             }
+        })
+        .on_focus_change(move |s: &mut S, focused, _| {
+            if focused && let Some(d) = s.open_dialog_mut() {
+                d.focus = i;
+            }
         });
     row()
         .role("textbox")
         .grow(1.0)
         .min_w(0.0)
         .min_h(t.spacing.row_h + t.spacing.unit)
-        .px(t.spacing.unit * 1.5)
         .items_center()
         .fill(color(t.colors.rail))
         .border(0.5, color(t.colors.border))

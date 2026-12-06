@@ -981,6 +981,7 @@ impl RowReferencePort for ActivityModule {
                 module: super::pages::ID,
                 key: s.path.clone(),
                 label: "Open in Pages".into(),
+                nav: None,
             }),
             _ => None,
         }

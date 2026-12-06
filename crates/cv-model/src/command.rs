@@ -265,11 +265,13 @@ pub struct Palette {
     pub cursor: usize,
 }
 
-/// Subsequence fuzzy score over `title` and `id`; lower is better, with an
-/// exact word match first.
-fn score(query: &str, c: &CommandSpec) -> Option<(u8, usize)> {
+/// Subsequence fuzzy score over `title` and `id`; lower is better. Exact
+/// word matches come first; among them, a command whose title is the module
+/// navigation for the exact query outranks utility verbs that merely use the
+/// module's name, so a broad module query does not default into a side effect.
+fn score(query: &str, c: &CommandSpec) -> Option<(u8, u8, usize)> {
     if query.is_empty() {
-        return Some((0, 0));
+        return Some((0, 0, 0));
     }
     let q = query.to_lowercase();
     [c.title.to_lowercase(), c.id.to_lowercase()]
@@ -296,7 +298,14 @@ fn score(query: &str, c: &CommandSpec) -> Option<(u8, usize)> {
                 at = end;
             }
             if let Some(first) = exact_word {
-                return Some((0, first));
+                let q = q.as_str();
+                let title = c.title.to_lowercase();
+                let id = c.id.to_lowercase();
+                let navigational = title == format!("open {q}")
+                    || title == format!("go to {q}")
+                    || id == format!("shell.goto.{q}")
+                    || id == format!("shell.{q}");
+                return Some((0, if navigational { 0 } else { 1 }, first));
             }
 
             let mut pos = 0usize;
@@ -308,7 +317,7 @@ fn score(query: &str, c: &CommandSpec) -> Option<(u8, usize)> {
                 gaps += found;
                 pos += found + qc.len_utf8();
             }
-            Some((1, first.unwrap_or(0) + gaps * 2))
+            Some((1, 0, first.unwrap_or(0) + gaps * 2))
         })
         .min()
 }

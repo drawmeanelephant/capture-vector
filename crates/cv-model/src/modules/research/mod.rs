@@ -7,11 +7,12 @@ mod filter;
 use crate::command::{CommandSpec, Intent};
 use crate::dialog::{ActionTone, DialogAnswer, DialogKind, DialogSpec, Field, FileFilter, Pick};
 use crate::module::{
-    Chip, InspectorModel, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel, ReadingLine,
-    ReadingModel, Registry, RowModel, Slot, Tone,
+    Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavItem, NavModel,
+    ReadingLine, ReadingModel, Registry, RowModel, Slot, Tone,
 };
 use crate::module::{
-    CommandPort, DialogPort, EventIngestPort, NounProjectionPort, SelectionInputPort,
+    CommandPort, DialogPort, EventIngestPort, NounProjectionPort, RowReferencePort,
+    SelectionInputPort,
 };
 use cv_core::engine::WriteOutcome;
 use cv_core::events::engine::EngineEvent;
@@ -31,9 +32,60 @@ pub const CONTENT_DIR: &str = "content";
 type Seed = (Box<dyn ResearchPort>, Notebook, String);
 pub type Renderer = Box<dyn OliverRender + Send>;
 
+/// Locate/gate health for the pinned Oliver renderer, as the composition
+/// root observed it when the workspace opened. Research owns this state
+/// because Oliver is its renderer; Doctor projects the same facts.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum OliverState {
+    /// No workspace is open, so nothing has looked for Oliver.
+    #[default]
+    NoWorkspace,
+    Located {
+        version_line: String,
+        source: String,
+        path: String,
+    },
+    Absent {
+        searched: Vec<String>,
+    },
+    OverrideMissing {
+        path: String,
+    },
+    Mismatch {
+        found: String,
+        want: String,
+        path: String,
+        source: String,
+    },
+    Invalid {
+        path: String,
+        raw: String,
+        source: String,
+    },
+    Failed {
+        error: String,
+    },
+}
+
+impl OliverState {
+    pub fn needs_recovery(&self) -> bool {
+        !matches!(self, Self::NoWorkspace | Self::Located { .. })
+    }
+
+    pub fn path(&self) -> Option<&str> {
+        match self {
+            Self::Located { path, .. }
+            | Self::OverrideMissing { path }
+            | Self::Mismatch { path, .. }
+            | Self::Invalid { path, .. } => Some(path),
+            _ => None,
+        }
+    }
+}
+
 thread_local! {
     static SEED: RefCell<Option<Seed>> = const { RefCell::new(None) };
-    static RENDERER: RefCell<Option<Renderer>> = const { RefCell::new(None) };
+    static RENDERER: RefCell<Option<(Renderer, Option<OliverState>)>> = const { RefCell::new(None) };
 }
 
 /// Composition-root hook: the next `register` (i.e. `Registry::with_all`)
@@ -52,7 +104,14 @@ pub fn install_in(port: Box<dyn ResearchPort>, notebook: Notebook, content_dir: 
 /// registration on this thread. Absence is itself a degraded state, so the
 /// composition root installs an erroring adapter when the binary is missing.
 pub fn install_renderer(renderer: Renderer) {
-    RENDERER.with(|r| *r.borrow_mut() = Some(renderer));
+    RENDERER.with(|r| *r.borrow_mut() = Some((renderer, None)));
+}
+
+/// [`install_renderer`] plus the workspace-open locate/gate health Doctor
+/// and the recovery action disclose. Production uses this; fixture scenes
+/// that replay captures may omit it.
+pub fn install_renderer_with_state(renderer: Renderer, state: OliverState) {
+    RENDERER.with(|r| *r.borrow_mut() = Some((renderer, Some(state))));
 }
 
 pub fn register(r: &mut Registry) {
@@ -63,10 +122,14 @@ pub fn register(r: &mut Registry) {
             CONTENT_DIR.into(),
         )
     });
-    let renderer = RENDERER.with(|r| r.borrow_mut().take());
+    let (renderer, oliver_state) = RENDERER
+        .with(|r| r.borrow_mut().take())
+        .map(|(renderer, state)| (Some(renderer), state))
+        .unwrap_or((None, None));
     let mut m = ResearchModule::new(Research::new(nb, port));
     m.content_dir = dir;
     m.renderer = renderer;
+    m.oliver_state = oliver_state;
     r.register(
         ModuleRegistration::new(m)
             .with_event_ingest()
@@ -74,6 +137,7 @@ pub fn register(r: &mut Registry) {
             .with_selection_input()
             .with_commands()
             .with_dialogs()
+            .with_row_references()
             .build(),
     )
     .expect("research module id is unique");
@@ -90,6 +154,7 @@ pub struct ResearchModule {
     /// Workspace-relative content input promotions write under.
     content_dir: String,
     renderer: Option<Renderer>,
+    oliver_state: Option<OliverState>,
     render_cache: RefCell<RenderCache>,
     search: Option<SearchState>,
 }
@@ -113,6 +178,7 @@ impl ResearchModule {
             last_build: None,
             content_dir: CONTENT_DIR.into(),
             renderer: None,
+            oliver_state: None,
             render_cache: RefCell::new(RenderCache::default()),
             search: None,
         }
@@ -164,6 +230,12 @@ impl ResearchModule {
             .unwrap_or_else(|| id.0.clone())
     }
 
+    fn oliver_needs_recovery(&self) -> bool {
+        self.oliver_state
+            .as_ref()
+            .is_some_and(OliverState::needs_recovery)
+    }
+
     fn with_target(
         &mut self,
         f: impl FnOnce(&mut Self, StableId) -> Result<String, String>,
@@ -201,7 +273,7 @@ impl ResearchModule {
         }
     }
 
-    fn capture_file_answer(&mut self, a: &DialogAnswer, image: bool) -> String {
+    fn capture_file_answer(&mut self, a: &DialogAnswer, image: bool) -> (String, Option<StableId>) {
         let path = a.text("path").unwrap_or_default().trim().to_string();
         let title = a
             .text("title")
@@ -254,9 +326,9 @@ impl ResearchModule {
                     },
                     _ => storage.disclosure().into(),
                 };
-                format!("captured {} to inbox · {detail}", id.0)
+                (format!("captured {} to inbox · {detail}", id.0), Some(id))
             }
-            Err(e) => format!("research: capture refused: {e}"),
+            Err(e) => (format!("research: capture refused: {e}"), None),
         }
     }
 }
@@ -415,6 +487,13 @@ impl Module for ResearchModule {
                         format!("Oliver unavailable: {e}; showing note source"),
                         Tone::Warn,
                     ));
+                    if self.oliver_needs_recovery() {
+                        lines.push(line(
+                            "recovery",
+                            "Open Doctor › Research for renderer health and the exact recovery command; the inspector has an Open Doctor action.",
+                            Tone::Warn,
+                        ));
+                    }
                     lines.extend(n.body_md.lines().map(|l| mono("", l, Tone::Normal)));
                 }
             },
@@ -512,6 +591,26 @@ impl Module for ResearchModule {
     }
 }
 
+impl RowReferencePort for ResearchModule {
+    fn contains(&self, key: &str) -> bool {
+        self.nb().note(&StableId(key.into())).is_some()
+    }
+
+    fn link(&self, key: &str) -> Option<Link> {
+        self.nb().note(&StableId(key.into()))?;
+        self.oliver_needs_recovery().then(|| Link {
+            module: crate::modules::doctor::ID,
+            key: "research.oliver.status".into(),
+            label: "Open Doctor: Oliver recovery".into(),
+            nav: Some("research"),
+        })
+    }
+
+    fn source(&self, _key: &str) -> Option<String> {
+        None
+    }
+}
+
 impl EventIngestPort for ResearchModule {
     fn ingest(&mut self, env: &Envelope) -> bool {
         let AppEvent::Engine(ev) = &env.payload else {
@@ -604,7 +703,7 @@ impl DialogPort for ResearchModule {
             }
             return out;
         }
-        let msg = match command {
+        let (msg, reveal) = match command {
             CAPTURE => {
                 let text = a.text("text").unwrap_or_default().trim().to_string();
                 if text.is_empty() {
@@ -614,14 +713,14 @@ impl DialogPort for ResearchModule {
                     )];
                 }
                 match self.session.capture(Capture::Idea { text }, None) {
-                    Ok(id) => format!("captured {} to inbox", id.0),
-                    Err(e) => format!("research: {e}"),
+                    Ok(id) => (format!("captured {} to inbox", id.0), Some(id)),
+                    Err(e) => (format!("research: {e}"), None),
                 }
             }
             CAPTURE_URL => {
                 let url = a.text("url").unwrap_or_default().trim().to_string();
                 if url.is_empty() {
-                    "research: URL is empty".into()
+                    ("research: URL is empty".into(), None)
                 } else {
                     let title = a
                         .text("title")
@@ -629,18 +728,21 @@ impl DialogPort for ResearchModule {
                         .filter(|t| !t.is_empty())
                         .map(str::to_string);
                     match self.session.capture(Capture::Url { url, title }, None) {
-                        Ok(id) => format!(
-                            "captured {} to inbox · URL recorded only; no network fetch",
-                            id.0
+                        Ok(id) => (
+                            format!(
+                                "captured {} to inbox · URL recorded only; no network fetch",
+                                id.0
+                            ),
+                            Some(id),
                         ),
-                        Err(e) => format!("research: {e}"),
+                        Err(e) => (format!("research: {e}"), None),
                     }
                 }
             }
             CAPTURE_SELECTION => {
                 let text = a.text("text").unwrap_or_default().trim().to_string();
                 if text.is_empty() {
-                    "research: selection text is empty".into()
+                    ("research: selection text is empty".into(), None)
                 } else {
                     let source = a
                         .text("source")
@@ -651,8 +753,11 @@ impl DialogPort for ResearchModule {
                         .session
                         .capture(Capture::Selection { text, source }, None)
                     {
-                        Ok(id) => format!("captured {} to inbox · selection recorded", id.0),
-                        Err(e) => format!("research: {e}"),
+                        Ok(id) => (
+                            format!("captured {} to inbox · selection recorded", id.0),
+                            Some(id),
+                        ),
+                        Err(e) => (format!("research: {e}"), None),
                     }
                 }
             }
@@ -663,17 +768,25 @@ impl DialogPort for ResearchModule {
                     return Vec::new();
                 };
                 match self.session.archive(&id) {
-                    Ok(_) => format!("archived {}", id.0),
-                    Err(e) => format!("research: {e}"),
+                    Ok(_) => (format!("archived {}", id.0), None),
+                    Err(e) => (format!("research: {e}"), None),
                 }
             }
             filter::BUILD => match self.filter.answer(a, &mut self.session) {
-                Ok(msg) => msg,
+                Ok(msg) => (msg, None),
                 Err(e) => return vec![Intent::dialog(self.filter.form(Some(a), Some(e)))],
             },
-            _ => format!("unknown answer {command}"),
+            _ => (format!("unknown answer {command}"), None),
         };
-        vec![Intent::Outcome(msg)]
+        let mut out = vec![Intent::Outcome(msg)];
+        if let Some(id) = reveal {
+            out.push(Intent::Reveal {
+                module: ID.into(),
+                key: id.0,
+                nav: Some("inbox".into()),
+            });
+        }
+        out
     }
 }
 

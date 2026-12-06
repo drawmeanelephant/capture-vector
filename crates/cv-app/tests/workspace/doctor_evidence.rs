@@ -355,3 +355,50 @@ fn a_symlinked_imports_schema_stamp_is_unreadable_not_trusted() {
         "symlinked schema stamp was trusted or hidden: {ns:?}"
     );
 }
+
+#[test]
+fn a_successful_research_capture_reveals_the_new_inbox_note() {
+    let ws = workspace("happy");
+    let cfg = tempfile::tempdir().unwrap();
+    let env = absent_env(cfg.path());
+    let mut wb = init();
+    open(&mut wb, ws.path(), &env);
+    wb.run_command("shell.goto.pages");
+    capture(&mut wb, "Reveal me");
+    assert_eq!(wb.registry.get(wb.active).unwrap().spec().id, "research");
+    assert_eq!(wb.active_nav(), Some("inbox"));
+    let key = wb.selected_key().expect("the captured note is selected");
+    assert!(key.starts_with("note-"), "{key}");
+    assert_eq!(module_len(&wb, "research", Some("inbox")), 1);
+}
+
+#[test]
+fn degraded_research_note_follows_the_oliver_evidence_in_doctor() {
+    let ws = workspace("happy");
+    let cfg = tempfile::tempdir().unwrap();
+    let mut env = absent_env(cfg.path());
+    env.oliver_locator = Some(Locator::default());
+    let mut wb = init();
+    open(&mut wb, ws.path(), &env);
+
+    let status = doctor_row(&wb, "research", "research.oliver.status");
+    assert_eq!(status.title, "Oliver not found", "{status:?}");
+    let pin = doctor_row(&wb, "research", "research.oliver.pin");
+    assert!(pin.detail.contains("oliver 1.3.0"), "{pin:?}");
+
+    capture(&mut wb, "# Source is still readable");
+    wb.follow_link();
+    assert_eq!(wb.registry.get(wb.active).unwrap().spec().id, "doctor");
+    assert_eq!(wb.active_nav(), Some("research"));
+    assert_eq!(wb.selected_key(), Some("research.oliver.status"));
+    wb.run_command(cv_model::modules::doctor::COPY_OLIVER_RECOVERY);
+    assert!(
+        wb.requests.iter().any(|r| matches!(
+            r,
+            ShellRequest::Copy(text)
+                if text == cv_model::modules::doctor::OLIVER_RECOVERY_COMMAND
+        )),
+        "{:?}",
+        wb.requests
+    );
+}

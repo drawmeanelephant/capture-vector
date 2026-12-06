@@ -40,9 +40,16 @@ fn module(port: Box<dyn ResearchPort>) -> ResearchModule {
 }
 
 fn status(v: Vec<Intent>) -> String {
-    match v.as_slice() {
-        [Intent::Outcome(s)] => s.clone(),
-        o => panic!("{o:?}"),
+    let outcomes: Vec<_> = v
+        .iter()
+        .filter_map(|i| match i {
+            Intent::Outcome(s) => Some(s.clone()),
+            _ => None,
+        })
+        .collect();
+    match outcomes.as_slice() {
+        [s] => s.clone(),
+        o => panic!("{o:?} in {v:?}"),
     }
 }
 
@@ -434,6 +441,57 @@ fn reading_renders_through_oliver_via_the_cache_not_capture_vector_markup() {
         calls.load(std::sync::atomic::Ordering::SeqCst),
         1,
         "second read must hit RenderCache"
+    );
+}
+
+#[test]
+fn a_successful_capture_reveals_the_new_note_in_the_inbox() {
+    let mut m = module(Box::new(MemoryPort::default()));
+    let spec = dialog(m.run("research.capture.idea"));
+    let out = reply(&mut m, spec, |d| type_in(d, "Idea 1"), "capture");
+    let reveal = out.iter().find_map(|i| match i {
+        Intent::Reveal { module, key, nav } => Some((module, key, nav)),
+        _ => None,
+    });
+    let (module, key, nav) = reveal.unwrap_or_else(|| panic!("no reveal in {out:?}"));
+    assert_eq!(*module, ID);
+    assert_eq!(nav.as_deref(), Some("inbox"));
+    assert!(m.index_of_key(Some("inbox"), key).is_some(), "{key}");
+    assert!(
+        out.iter()
+            .any(|i| matches!(i, Intent::Outcome(s) if s.contains("captured"))),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn degraded_research_notes_link_to_the_oliver_recovery_evidence() {
+    struct Missing;
+    impl cv_notes::OliverRender for Missing {
+        fn render(&self, _: cv_notes::Format, _: &str) -> Result<String, String> {
+            Err("oliver not found".into())
+        }
+    }
+    let mut m = module(Box::new(MemoryPort::default()));
+    capture(&mut m, "# Heading");
+    m.renderer = Some(Box::new(Missing));
+    m.oliver_state = Some(OliverState::Absent {
+        searched: vec!["/opt/bin/oliver".into()],
+    });
+    let key = m.row(Some("inbox"), 0).key;
+    let link = RowReferencePort::link(&m, &key).expect("recovery link");
+    assert_eq!(link.module, crate::modules::doctor::ID);
+    assert_eq!(link.key, "research.oliver.status");
+    assert_eq!(link.label, "Open Doctor: Oliver recovery");
+    let reading = m.reading(&key);
+    assert!(
+        reading
+            .lines
+            .iter()
+            .any(|l| l.label.as_deref() == Some("recovery")
+                && l.text.contains("Doctor › Research")
+                && l.tone == Tone::Warn),
+        "{reading:?}"
     );
 }
 

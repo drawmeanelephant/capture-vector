@@ -369,8 +369,10 @@ pub fn open_workspace(
                     (None, Some(format!("shell journal not persisted: {e}")))
                 }
             };
-            let oliver_renderer =
-                research::ProductionOliver::locate(&root, oliver_locator.as_ref());
+            let oliver = doctor::locate_oliver_detailed(&root, oliver_locator.as_ref());
+            let oliver_state = oliver.state.clone();
+            let oliver_candidates = oliver.candidates.clone();
+            let oliver_renderer = research::ProductionOliver::new(oliver.outcome);
             let lab = migrate::locate_detailed(&root, lab_locator.as_ref());
             let content_audit =
                 doctor::locate_content_audit_detailed(&root, content_audit_locator.as_ref());
@@ -383,6 +385,8 @@ pub fn open_workspace(
                 f.content_audit.state = content_audit.state.clone();
                 f.content_audit.candidates = content_audit.candidates.clone();
                 f.content_audit.content_root = Some(input.clone());
+                f.oliver.state = oliver_state.clone();
+                f.oliver.candidates = oliver_candidates.clone();
             });
             let mut cfg = cv_engine::EngineConfig::new(&root);
             cfg.content_input = input.clone().into();
@@ -459,7 +463,10 @@ pub fn open_workspace(
                     } else {
                         r.port
                     };
-                    cv_model::modules::research::install_renderer(Box::new(oliver_renderer));
+                    cv_model::modules::research::install_renderer_with_state(
+                        Box::new(oliver_renderer),
+                        oliver_state,
+                    );
                     cv_model::modules::research::install_in(
                         Box::new(port),
                         r.notebook,
@@ -994,6 +1001,7 @@ pub const SCENES: &[Scene] = &[
     ("doctor-version-mismatch", doctor::scene::version_mismatch),
     ("doctor-lab-absent", doctor::scene::lab_absent),
     ("doctor-lab-mismatch", doctor::scene::lab_mismatch),
+    ("doctor-oliver-absent", doctor::scene::oliver_absent),
     ("doctor-imports-missing", doctor::scene::imports_missing),
     ("doctor-imports-degraded", doctor::scene::imports_degraded),
     ("doctor-watch-dead", doctor::scene::watch_dead),
