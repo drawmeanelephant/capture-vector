@@ -57,6 +57,7 @@ pub fn writes_html(verb: &Verb) -> bool {
         Verb::Custom { name, args } => {
             name == "build"
                 && flag_value(args, "--html-dir").is_none()
+                && flag_value(args, "--target").is_none()
                 && flag_value(args, "--out").is_none()
         }
         _ => false,
@@ -306,6 +307,10 @@ mod tests {
         assert!(!writes_html(&Verb::Custom {
             name: "build".into(),
             args: vec!["--html-dir".into(), ".cv/out/1".into()],
+        }));
+        assert!(!writes_html(&Verb::Custom {
+            name: "build".into(),
+            args: vec!["--target".into(), "public=.cv/publish/run-1/site".into(),],
         }));
     }
 

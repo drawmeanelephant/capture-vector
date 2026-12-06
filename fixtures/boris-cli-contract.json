@@ -601,7 +601,7 @@
     {
       "id": "profile.plan-html-dir-override",
       "family": "profile",
-      "status": "intended",
+      "status": "emitted",
       "origin": "plan declaration output override",
       "prepare": "publish-run",
       "argv": [
@@ -685,7 +685,7 @@
     {
       "id": "profile.explicit-target-build",
       "family": "profile",
-      "status": "intended",
+      "status": "emitted",
       "origin": "normalized-plan explicit CLI compilation seam",
       "prepare": "publish-run",
       "argv": [
@@ -703,6 +703,69 @@
         "error_line": null,
         "stdout_excerpt": "",
         "stderr_excerpt": "  wrote .cv/publish/run-1/site/guides/getting-started.html\n  wrote .cv/publish/run-1/site/guides/publishing.html\n  wrote .cv/publish/run-1/site/index.html\nok: wrote HTML for 1 target(s):\n  target public: out=.cv/publish/run-1/site layout=themes/boris/layouts/main.html rules=0\n  checks: 3/3 passed"
+      }
+    },
+    {
+      "id": "profile.explicit-target-validate",
+      "family": "validate",
+      "status": "emitted",
+      "origin": "normalized-plan explicit CLI validation seam",
+      "prepare": "publish-run",
+      "argv": [
+        "validate",
+        "--input",
+        "content",
+        "--target",
+        "public=.cv/publish/run-1/site",
+        "--theme",
+        "themes/boris"
+      ],
+      "observed": {
+        "exit_code": 0,
+        "exit_class": "ok",
+        "error_line": null,
+        "stdout_excerpt": "",
+        "stderr_excerpt": "ok: validation passed for 1 target(s)"
+      }
+    },
+    {
+      "id": "profile.explicit-input-check",
+      "family": "check",
+      "status": "emitted",
+      "origin": "normalized-plan explicit input health seam",
+      "prepare": "publish-run",
+      "argv": [
+        "check",
+        "--input",
+        "content"
+      ],
+      "observed": {
+        "exit_code": 0,
+        "exit_class": "ok",
+        "error_line": null,
+        "stdout_excerpt": "",
+        "stderr_excerpt": "Documentation Intelligence (check)\npages: 3 (roots 1, satellites 2)\nsource endpoints: 0\nedge counts (incoming/outgoing): pages parent 2/2, include 0/0, reference 3/3; sources parent 0/0, include 0/0, reference 0/0\nunreferenced pages: 1\nhotspots: 0"
+      }
+    },
+    {
+      "id": "profile.explicit-input-ir",
+      "family": "build",
+      "status": "emitted",
+      "origin": "normalized-plan explicit input IR seam",
+      "prepare": "publish-run",
+      "argv": [
+        "build",
+        "--out",
+        ".cv/publish/run-1/ir",
+        "--input",
+        "content"
+      ],
+      "observed": {
+        "exit_code": 0,
+        "exit_class": "ok",
+        "error_line": null,
+        "stdout_excerpt": "",
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR → .cv/publish/run-1/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/publish/run-1/ir (3 page(s))"
       }
     },
     {
