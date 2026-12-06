@@ -39,6 +39,23 @@ pub struct PlanFile {
     pub advertised: Option<bool>,
 }
 
+/// Sealed locations and hashes of the native Nostr artifact chain. The
+/// artifacts live beside the run's private HTML output and are not payload:
+/// `plan` is the unsigned Boris artifact consumed by `nostr sign`, `bundle`
+/// is the offline-signed artifact consumed by `nostr publish`, and `report`
+/// is the machine relay outcome Boris writes. Hashes of the first two are
+/// the input-chain proof; the report is evidence, not an input.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NostrArtifactSeal {
+    pub plan_file: String,
+    pub plan_sha256: Hash,
+    pub bundle_file: String,
+    pub report_file: String,
+    pub articles: u64,
+    pub relays: u64,
+    pub expected_pubkey: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SealedPlan {
     pub target: String,
@@ -51,6 +68,11 @@ pub struct SealedPlan {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proof_target: Option<String>,
     pub files: Vec<PlanFile>,
+    /// Native Nostr plan/sign/publish artifact-chain seal. Absent for
+    /// ordinary file payload targets; serde defaults preserve in-flight
+    /// journal readability for this unmerged runtime evidence format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nostr: Option<NostrArtifactSeal>,
 }
 
 pub fn sha256(bytes: &[u8]) -> Hash {
@@ -76,7 +98,10 @@ impl SealedPlan {
     /// `artifact_set_hash`: the byte inventory alone, independent of
     /// where it's being delivered.
     pub fn artifact_set_hash(&self) -> Result<Hash> {
-        hash_json(&self.files)
+        // The Nostr unsigned plan is an input artifact of the published
+        // event chain, so its sha256 participates in the artifact-set seal
+        // rather than being a mere annotation on the delivery plan.
+        hash_json(&(&self.files, self.nostr.as_ref().map(|n| &n.plan_sha256)))
     }
 
     pub fn total_bytes(&self) -> u64 {

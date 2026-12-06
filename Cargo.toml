@@ -43,6 +43,7 @@ unicode-casefold = "0.2"
 # compare every member's requirement.
 tempfile = "3"
 zeroize = "1"
+keyring = "3"
 libc = "0.2"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",

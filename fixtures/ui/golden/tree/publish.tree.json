@@ -682,7 +682,7 @@
         88.0,
         40.3,
         180.0,
-        324.0
+        292.0
       ],
       "role": "listbox"
     },
@@ -1137,9 +1137,9 @@
     },
     {
       "fill": "#0e1014ff",
-      "key": "nav-target:nostr-nip23",
+      "key": "nav-target:standard-site",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:nostr-nip23",
+      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site",
       "radius": 4.0,
       "rect": [
         96.0,
@@ -1152,23 +1152,23 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:nostr-nip23/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site/#0",
       "rect": [
         104.0,
         270.8,
-        120.0,
+        121.2,
         15.0
       ],
       "role": "text",
-      "text": "Target · Nostr NIP-23"
+      "text": "Target · Standard.site (ATProto)"
     },
     {
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:nostr-nip23/#1",
+      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site/#1",
       "rect": [
-        228.0,
+        229.2,
         278.3,
-        3.4,
+        0.0,
         0.0
       ],
       "role": "group"
@@ -1176,12 +1176,12 @@
     {
       "fill": "#ffffff14",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:nostr-nip23/#2",
+      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site/#2",
       "radius": 999.0,
       "rect": [
-        235.4,
+        233.2,
         271.4,
-        16.6,
+        18.8,
         13.8
       ],
       "role": "group"
@@ -1189,21 +1189,21 @@
     {
       "color": "#8a93a3ff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:nostr-nip23/#2/#0",
+      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site/#2/#0",
       "rect": [
-        241.4,
+        239.2,
         271.4,
-        4.6,
+        6.8,
         13.8
       ],
       "role": "text",
-      "text": "1"
+      "text": "2"
     },
     {
       "fill": "#0e1014ff",
-      "key": "nav-target:standard-site",
+      "key": "nav-target:static-dist",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site",
+      "path": "shell/body/nav/nav-scroll/#2/nav-target:static-dist",
       "radius": 4.0,
       "rect": [
         96.0,
@@ -1216,74 +1216,10 @@
     {
       "color": "#e6e9efff",
       "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site/#0",
-      "rect": [
-        104.0,
-        302.8,
-        123.4,
-        15.0
-      ],
-      "role": "text",
-      "text": "Target · Standard.site (ATProto)"
-    },
-    {
-      "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site/#1",
-      "rect": [
-        231.4,
-        310.3,
-        0.0,
-        0.0
-      ],
-      "role": "group"
-    },
-    {
-      "fill": "#ffffff14",
-      "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site/#2",
-      "radius": 999.0,
-      "rect": [
-        235.4,
-        303.4,
-        16.6,
-        13.8
-      ],
-      "role": "group"
-    },
-    {
-      "color": "#8a93a3ff",
-      "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:standard-site/#2/#0",
-      "rect": [
-        241.4,
-        303.4,
-        4.6,
-        13.8
-      ],
-      "role": "text",
-      "text": "1"
-    },
-    {
-      "fill": "#0e1014ff",
-      "key": "nav-target:static-dist",
-      "opacity": 1.0,
-      "path": "shell/body/nav/nav-scroll/#2/nav-target:static-dist",
-      "radius": 4.0,
-      "rect": [
-        96.0,
-        328.3,
-        164.0,
-        28.0
-      ],
-      "role": "option"
-    },
-    {
-      "color": "#e6e9efff",
-      "opacity": 1.0,
       "path": "shell/body/nav/nav-scroll/#2/nav-target:static-dist/#0",
       "rect": [
         104.0,
-        334.8,
+        302.8,
         102.4,
         15.0
       ],
@@ -1295,7 +1231,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-target:static-dist/#1",
       "rect": [
         210.4,
-        342.3,
+        310.3,
         21.0,
         0.0
       ],
@@ -1308,7 +1244,7 @@
       "radius": 999.0,
       "rect": [
         235.4,
-        335.4,
+        303.4,
         16.6,
         13.8
       ],
@@ -1320,7 +1256,7 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-target:static-dist/#2/#0",
       "rect": [
         241.4,
-        335.4,
+        303.4,
         4.6,
         13.8
       ],
@@ -1492,7 +1428,7 @@
         15.0
       ],
       "role": "text",
-      "text": "Nostr NIP-23 · run-000002-28"
+      "text": "Standard.site (ATProto) · run-000002-28"
     },
     {
       "opacity": 1.0,
@@ -2710,7 +2646,7 @@
     },
     {
       "color": "#e6e9efff",
-      "help": "60be5bf00f07b0e4214275803ac6bc69098fabce93d67bc688edc95afa4de25e",
+      "help": "90009bd58923ebb6cb55e6e8445a628c60970c6708ee1f74838902d7a99303aa",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-artifact set/field-artifact set-head/#1",
       "rect": [
@@ -2720,7 +2656,7 @@
         13.8
       ],
       "role": "text",
-      "text": "60be5bf00f07b0e4214275803ac6bc69098fabce93d67bc688edc95afa4de25e"
+      "text": "90009bd58923ebb6cb55e6e8445a628c60970c6708ee1f74838902d7a99303aa"
     },
     {
       "help": "Show the full artifact set value",

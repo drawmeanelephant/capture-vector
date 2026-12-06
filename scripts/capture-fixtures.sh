@@ -18,7 +18,7 @@ FIX="$ROOT/fixtures"
 # .html content asset (kind content-asset, not a page). happy-broken-fragment
 # is happy plus a published-output fragment link that does not exist: build
 # exits 0 but rendered-html records a deploy-blocking HTML_FRAGMENT_MISSING.
-ALL_CORPORA="happy happy-assets happy-broken-fragment happy-textile cook-one dogfood broken-duplicate-id broken-frontmatter broken-parent broken-textile broken-wikilink content-only"
+ALL_CORPORA="happy happy-assets happy-broken-fragment happy-textile cook-one dogfood broken-duplicate-id broken-frontmatter broken-parent broken-textile broken-wikilink content-only nostr"
 # `init` is not a corpus: it captures `boris init` itself (see below).
 # `verbs` is not one either: one-shot palette verbs over corpus-src copies.
 # CV_CAPTURE_ONLY="<name> …" recaptures only those and keeps every other
@@ -55,7 +55,11 @@ for c in $CAPTURE; do
   if [ -f "$run/boris.json" ] || [ -d "$run/content" ]; then
     for verb in build validate check; do
       mkdir -p "$cap/$verb"
-      ( cd "$run" && "$BORIS" "$verb" ) > "$cap/$verb/stdout.txt" 2> "$cap/$verb/stderr.txt"
+      if [ "$c" = nostr ] && [ "$verb" = build ]; then
+        ( cd "$run" && "$BORIS" build --input content --target public=dist --theme themes/boris ) > "$cap/$verb/stdout.txt" 2> "$cap/$verb/stderr.txt"
+      else
+        ( cd "$run" && "$BORIS" "$verb" ) > "$cap/$verb/stdout.txt" 2> "$cap/$verb/stderr.txt"
+      fi
       echo $? > "$cap/$verb/exit-code.txt"
     done
     RUNV() { ( cd "$run" && "$BORIS" "$@" ); }
@@ -123,8 +127,28 @@ for c in $CAPTURE; do
   [ -n "$page" ] && { sleep 1; printf '\n' >> "$page"; sleep 2; }
   kill $WPID 2>/dev/null; wait $WPID 2>/dev/null
   [ -n "$page" ] && cp "$src/${page#"$run"/}" "$page"
+  # The Nostr lane's artifacts are real pinned-Boris outputs, never
+  # hand-authored JSON. `plan` and the normalized publication plan are
+  # read-only; `sign` receives the public BIP-340 test-vector key only on
+  # stdin; `publish` targets the corpus's loopback-only ws endpoint, so the
+  # failed relay report is offline conformance evidence rather than network
+  # smoke.
+  if [ "$c" = nostr ]; then
+    ( cd "$run" && "$BORIS" nostr plan --profile boris.json ) > "$cap/plan.json" 2> "$cap/plan.stderr.txt"
+    echo $? > "$cap/plan.exit-code.txt"
+    ( cd "$run" && "$BORIS" plan --profile boris.json --html-dir .cv/publish/run-1/site ) > "$cap/publication-plan.json" 2> "$cap/publication-plan.stderr.txt"
+    echo $? > "$cap/publication-plan.exit-code.txt"
+    printf '%s\n' 'b7e151628aed2a6abf7158809cf4f3c762e7160f38b4da56a784d9045190cfef' \
+      | "$BORIS" nostr sign --plan "$cap/plan.json" --key-stdin --out "$cap/signed-bundle.json" \
+        > "$cap/sign.stdout.txt" 2> "$cap/sign.stderr.txt"
+    echo $? > "$cap/sign.exit-code.txt"
+    ( cd "$run" && "$BORIS" nostr publish --plan "$cap/plan.json" --bundle "$cap/signed-bundle.json" --out "$cap/publish-report.json" ) \
+      > "$cap/publish.stdout.txt" 2> "$cap/publish.stderr.txt"
+    echo $? > "$cap/publish.exit-code.txt"
+  fi
+
   # keep corpus-src pristine: drop build artifacts the runs produced
-  rm -rf "$run/dist" "$run/.boris-cache" "$run/content/../.boris-cache"
+  rm -rf "$run/dist" "$run/.boris-cache" "$run/content/../.boris-cache" "$run/.cv"
 done
 
 # boris init: the archetype list (`init --help`), each INIT_TYPES starter

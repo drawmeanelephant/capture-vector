@@ -5,11 +5,13 @@
 
 use super::DiskPort;
 use cv_core::engine::{
-    Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint, PageDraft, Verb,
-    WatchHandle, WriteOutcome,
+    CancelToken, Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint,
+    NostrSignOutput, PageDraft, Verb, WatchHandle, WriteOutcome,
 };
+use cv_core::events::engine::{EngineEvent, VerbReport};
 use cv_core::events::shell::DegradedReason;
-use cv_core::id::StableId;
+use cv_core::events::{AppEvent, BuildId, Cursor, Envelope, EventId, SessionId, SnapshotEpoch};
+use cv_core::id::{StableId, WorkspaceId};
 use cv_core::rules::ArtifactSet;
 use cv_core::sys::{FixedClock, Hash, SeqIdGen, Timestamp};
 use cv_ledger::journal::JOURNAL_REL;
@@ -82,6 +84,27 @@ impl Engine for CapturedBuild {
             return Ok(ExitClass::Ok);
         };
         match name.as_str() {
+            "build" if args.iter().any(|a| a == "--target") => {
+                let dist = cv_fixtures::fixtures_root().join("captures/nostr/dist/dist");
+                let selected = flag(args, "--target")?;
+                let out = self.root.join(selected.split_once('=').unwrap().1);
+                copy_tree(&dist, &out).map_err(io)?;
+                let target = selected.split_once('=').unwrap().0;
+                for proof in ["artifacts.json", "checks.json"] {
+                    let path = out.join("_boris/proof").join(proof);
+                    if let Ok(bytes) = std::fs::read_to_string(&path) {
+                        std::fs::write(
+                            path,
+                            bytes.replace(
+                                "\"target\": \"default\"",
+                                &format!("\"target\": \"{target}\""),
+                            ),
+                        )
+                        .map_err(io)?;
+                    }
+                }
+                Ok(ExitClass::Ok)
+            }
             "build" if args.iter().any(|a| a == "--html-dir") => {
                 let dist = cv_fixtures::fixtures_root().join("captures/happy/dist/dist");
                 let out = self.root.join(flag(args, "--html-dir")?);
@@ -110,6 +133,68 @@ impl Engine for CapturedBuild {
         _: Option<&cv_core::events::EventId>,
     ) -> cv_core::Result<ExitClass> {
         self.run(cmd, sink)
+    }
+
+    fn run_reported(
+        &self,
+        cmd: &Verb,
+        mut sink: EventSink,
+        _: &CancelToken,
+    ) -> cv_core::Result<ExitClass> {
+        let Verb::Custom { name, args } = cmd else {
+            return self.run(cmd, sink);
+        };
+        if name != "plan" {
+            return self.run(cmd, sink);
+        }
+        let bytes = std::fs::read(
+            cv_fixtures::fixtures_root().join("captures/nostr/publication-plan.json"),
+        )
+        .map_err(|e| cv_core::Error::Engine(e.to_string()))?;
+        let mut plan: serde_json::Value =
+            serde_json::from_slice(&bytes).map_err(|e| cv_core::Error::Engine(e.to_string()))?;
+        if let Ok(html_dir) = flag(args, "--html-dir") {
+            plan["targets"][0]["output"] = serde_json::Value::String(html_dir.into());
+        }
+        let stdout = serde_json::to_string_pretty(&plan).unwrap()
+            + "
+";
+        sink(Envelope {
+            workspace: WorkspaceId("scene".into()),
+            snapshot_epoch: SnapshotEpoch(0),
+            build_id: Some(BuildId("scene".into())),
+            cursor: Cursor {
+                session: SessionId("scene".into()),
+                seq: 1,
+            },
+            event_id: EventId("scene".into()),
+            cause: None,
+            payload: AppEvent::Engine(EngineEvent::VerbReported(VerbReport {
+                verb: "plan".into(),
+                argv: std::iter::once("plan".to_string())
+                    .chain(args.iter().cloned())
+                    .collect(),
+                exit: ExitClass::Ok,
+                code: Some(0),
+                duration_ms: 0,
+                stdout,
+                stderr: String::new(),
+                operation: None,
+            })),
+        });
+        Ok(ExitClass::Ok)
+    }
+
+    fn plan_nostr(&self, _: &str, _: &CancelToken) -> cv_core::Result<NostrSignOutput> {
+        Ok(NostrSignOutput {
+            exit: ExitClass::Ok,
+            stdout: String::from_utf8(
+                std::fs::read(cv_fixtures::fixtures_root().join("captures/nostr/plan.json"))
+                    .map_err(|e| cv_core::Error::Engine(e.to_string()))?,
+            )
+            .map_err(|e| cv_core::Error::Engine(e.to_string()))?,
+            stderr: String::new(),
+        })
     }
 
     fn write_content(
@@ -172,6 +257,8 @@ pub(super) fn granted(o: cv_publish::Result<PreflightOutcome>) -> StableId {
 /// with its exports read back; blocked by a failing Boris check; touched
 /// with no recorded outcome (`unknown`); approved but not dispatched.
 pub fn seed(root: &Path) {
+    copy_tree(&cv_fixtures::fixtures_root().join("corpus-src/nostr"), root)
+        .expect("scene Nostr profile corpus");
     let ok = CapturedBuild {
         root: root.into(),
         check: ExitClass::Ok,
@@ -203,7 +290,11 @@ pub fn seed(root: &Path) {
     preflight(&mut p, &cfg, &mut ids).expect("scene preflight runs");
     drop(p);
 
-    let cfg = config(Target::NostrNip23, HTTP_POST, "https://relay.example.test/");
+    let cfg = config(
+        Target::StandardSite,
+        HTTP_POST,
+        "https://relay.example.test/",
+    );
     let mut p = open(root, &ok).with_adapter(LostOutcome);
     let run = granted(preflight(&mut p, &cfg, &mut ids));
     p.approve(&run, "local").expect("scene approval");
@@ -304,6 +395,7 @@ pub fn writer(root: &Path) -> super::write::Writer {
         rules: Box::new(super::write::AuditRules::shipped()),
         clock: Box::new(CLOCK),
         ids: Box::new(SeqIdGen::new("run")),
+        secrets: Box::new(cv_publish::secrets::NoSecrets),
     }
 }
 

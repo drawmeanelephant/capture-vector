@@ -384,6 +384,240 @@ impl<T: HttpTransport> DeliveryAdapter for HttpPost<T> {
     }
 }
 
+/// `Delivery.adapter` id for the native Boris Nostr NIP-23 chain. This is
+/// intentionally distinct from copy-to-folder: the destination is a relay set,
+/// and payload bytes are Boris's signed events rather than the HTML tree.
+pub const NOSTR_NIP23: &str = "nostr-nip23-artifact-chain";
+
+const NOSTR_SECRET: &str = "nostr-nsec";
+
+/// The native `nostr plan → nostr sign --key-stdin → nostr publish` chain.
+/// It never constructs the invalid generic `publish --target` spelling. The
+/// unsigned plan must still hash to the preflight seal before a secret is
+/// read; the signed bundle and publish report must bind back to those exact
+/// artifact bytes before any relay classification is believed.
+pub struct NostrArtifactChain;
+
+fn run_relative(plan: &SealedPlan, file: &str) -> Result<String, TransportFailure> {
+    let run_dir = plan
+        .site
+        .strip_suffix("/site")
+        .ok_or_else(|| TransportFailure::before_contact("sealed Nostr site path is malformed"))?;
+    Ok(format!("{run_dir}/{file}"))
+}
+
+fn artifact_path(d: &Delivery<'_>, file: &str) -> Result<PathBuf, TransportFailure> {
+    let run_dir = d
+        .site
+        .parent()
+        .ok_or_else(|| TransportFailure::before_contact("sealed run directory is unavailable"))?;
+    if file.contains('/') || file == "." || file == ".." {
+        return Err(TransportFailure::before_contact(
+            "sealed Nostr artifact file name is malformed",
+        ));
+    }
+    Ok(run_dir.join(file))
+}
+
+fn read_exact(path: &Path, expected: &str) -> Result<Vec<u8>, TransportFailure> {
+    std::fs::read(path).map_err(|e| {
+        TransportFailure::before_contact(format!("Nostr artifact {expected} is unreadable: {e}"))
+    })
+}
+
+fn unchanged(path: &Path, bytes: &[u8]) -> bool {
+    std::fs::read(path).is_ok_and(|now| now == bytes)
+}
+
+fn hex_digest(bytes: &[u8]) -> String {
+    sha256(bytes).to_hex()
+}
+
+fn nostr_failure(e: impl std::fmt::Display) -> TransportFailure {
+    TransportFailure::before_contact(format!("Nostr artifact chain refused before contact: {e}"))
+}
+
+/// argv after `boris` for exact-artifact Nostr publication. Kept as one
+/// mechanical constructor so the checked-in CLI contract can pin the spelling;
+/// Boris owns everything the command means.
+pub fn nostr_publish_args(plan: &str, bundle: &str, report: &str) -> Vec<String> {
+    vec![
+        "publish".into(),
+        "--plan".into(),
+        plan.into(),
+        "--bundle".into(),
+        bundle.into(),
+        "--out".into(),
+        report.into(),
+    ]
+}
+
+impl DeliveryAdapter for NostrArtifactChain {
+    fn id(&self) -> &str {
+        NOSTR_NIP23
+    }
+
+    fn deliver(&self, d: &Delivery<'_>) -> Result<Delivered, TransportFailure> {
+        let seal = d.plan.nostr.as_ref().ok_or_else(|| {
+            TransportFailure::before_contact("sealed plan carries no Nostr artifact chain")
+        })?;
+        let plan_file = artifact_path(d, &seal.plan_file)?;
+        let bundle_file = artifact_path(d, &seal.bundle_file)?;
+        let report_file = artifact_path(d, &seal.report_file)?;
+        let plan_rel = run_relative(d.plan, &seal.plan_file)?;
+        let bundle_rel = run_relative(d.plan, &seal.bundle_file)?;
+        let report_rel = run_relative(d.plan, &seal.report_file)?;
+
+        let unsigned = read_exact(&plan_file, &seal.plan_file)?;
+        if sha256(&unsigned) != seal.plan_sha256 {
+            return Err(TransportFailure::before_contact(
+                "sealed unsigned Nostr plan no longer matches preflight",
+            ));
+        }
+        let plan_contract =
+            cv_contracts::nostr::decode_publication_plan(&unsigned).map_err(nostr_failure)?;
+        if plan_contract.author.expected_pubkey != seal.expected_pubkey {
+            return Err(TransportFailure::before_contact(
+                "unsigned Nostr plan author differs from the preflight seal",
+            ));
+        }
+
+        let secret = d.secrets.get(NOSTR_SECRET).map_err(|e| {
+            TransportFailure::before_contact(format!(
+                "keychain item {NOSTR_SECRET} is unavailable: {e}"
+            ))
+        })?;
+        if bundle_file.exists() {
+            std::fs::remove_file(&bundle_file).map_err(|e| {
+                TransportFailure::before_contact(format!("stale signed Nostr bundle: {e}"))
+            })?;
+        }
+        let key = secret.expose().as_bytes().to_vec();
+        drop(secret);
+        let signed = d
+            .engine
+            .sign_nostr(
+                Path::new(&plan_rel),
+                Path::new(&bundle_rel),
+                &key,
+                &cv_core::engine::CancelToken::new(),
+            )
+            .map_err(|e| nostr_failure(format!("sign could not run: {e}")))?;
+        // `key` is an ordinary temporary buffer because the core engine port
+        // borrows bytes; wipe it immediately after the engine call returns.
+        let mut key = key;
+        use zeroize::Zeroize;
+        key.zeroize();
+        if signed.exit != ExitClass::Ok {
+            return Err(TransportFailure::before_contact(format!(
+                "nostr sign failed before relay contact: {:?}",
+                signed.exit
+            )));
+        }
+
+        let bundle = read_exact(&bundle_file, &seal.bundle_file)?;
+        let bundle_contract =
+            cv_contracts::nostr::decode_signed_bundle(&bundle).map_err(nostr_failure)?;
+        let plan_digest = hex_digest(&unsigned);
+        if bundle_contract.plan.digest != plan_digest
+            || bundle_contract.plan.format != cv_contracts::nostr::PLAN_FORMAT
+        {
+            return Err(TransportFailure::before_contact(
+                "signed Nostr bundle does not bind the sealed unsigned plan digest",
+            ));
+        }
+        if bundle_contract.signer.pubkey != plan_contract.author.expected_pubkey {
+            return Err(TransportFailure::before_contact(
+                "signed Nostr bundle signer differs from the plan's expected author",
+            ));
+        }
+        let mut planned: Vec<_> = plan_contract
+            .articles
+            .iter()
+            .map(|a| (a.entity_id.as_str(), a.intention_digest.as_str()))
+            .collect();
+        planned.sort_unstable();
+        let mut signed_articles: Vec<_> = bundle_contract
+            .articles
+            .iter()
+            .filter(|a| a.disposition == "signed")
+            .map(|a| (a.entity_id.as_str(), a.intention_digest.as_str()))
+            .collect();
+        signed_articles.sort_unstable();
+        if planned != signed_articles
+            || bundle_contract
+                .articles
+                .iter()
+                .any(|a| a.disposition == "signed" && !a.signature_verified)
+        {
+            return Err(TransportFailure::before_contact(
+                "signed Nostr bundle does not cover exactly the planned articles",
+            ));
+        }
+        let bundle_digest = hex_digest(&bundle);
+        let before_plan = unsigned.clone();
+        let before_bundle = bundle.clone();
+        if report_file.exists() {
+            std::fs::remove_file(&report_file).map_err(|e| {
+                TransportFailure::before_contact(format!("stale Nostr publish report: {e}"))
+            })?;
+        }
+
+        let publish = Verb::Custom {
+            name: "nostr".into(),
+            args: nostr_publish_args(&plan_rel, &bundle_rel, &report_rel),
+        };
+        match d.engine.run(&publish, Box::new(|_| {})) {
+            Ok(ExitClass::Ok) => {}
+            Ok(ExitClass::ContentFailure | ExitClass::UsageError) => {
+                return Err(TransportFailure::before_contact(
+                    "nostr publish refused the exact sealed artifact invocation before contact",
+                ));
+            }
+            Ok(exit) => {
+                return Err(TransportFailure::after_contact(format!(
+                    "nostr publish exited {exit:?}; relay contact is uncertain"
+                )));
+            }
+            Err(e) => {
+                return Err(TransportFailure::after_contact(format!(
+                    "nostr publish process failed after possible relay contact: {e}"
+                )));
+            }
+        }
+        if !unchanged(&plan_file, &before_plan) || !unchanged(&bundle_file, &before_bundle) {
+            return Err(TransportFailure::after_contact(
+                "sealed Nostr input artifacts changed during publish",
+            ));
+        }
+        let report_bytes = std::fs::read(&report_file).map_err(|e| {
+            TransportFailure::after_contact(format!(
+                "nostr publish produced no durable relay report: {e}"
+            ))
+        })?;
+        let report = cv_contracts::nostr::decode_publish_report(&report_bytes).map_err(|e| {
+            TransportFailure::after_contact(format!("nostr relay report is invalid: {e}"))
+        })?;
+        if report.plan.digest != plan_digest
+            || report.bundle.digest != bundle_digest
+            || report.plan.format != cv_contracts::nostr::PLAN_FORMAT
+            || report.bundle.format != cv_contracts::nostr::BUNDLE_FORMAT
+        {
+            return Err(TransportFailure::after_contact(
+                "nostr relay report does not bind the exact signed input artifacts",
+            ));
+        }
+        use cv_contracts::nostr::Classification as C;
+        let status = match report.classification {
+            C::Complete => RunStatus::Complete,
+            C::Partial => RunStatus::Partial,
+            C::Failed => RunStatus::Failed,
+            C::Incomplete => RunStatus::Incomplete,
+        };
+        Ok(Delivered::Complete(status))
+    }
+}
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::fsync_chain;

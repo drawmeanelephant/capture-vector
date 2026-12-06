@@ -78,7 +78,34 @@ impl DiskPort {
 
 impl PublishPort for DiskPort {
     fn targets(&self) -> Vec<TargetInfo> {
-        targets()
+        let root = self.root.clone();
+        registry()
+            .into_iter()
+            .map(|t| {
+                let missing = match (&root, &self.writer) {
+                    (Some(root), Some(w)) => {
+                        write::delivery_prerequisite(root, &*w.engine, &*w.secrets, t)
+                    }
+                    _ => write::delivery_config(t)
+                        .is_none()
+                        .then(|| format!("{} delivery is not wired yet", t.label())),
+                };
+                TargetInfo {
+                    id: t.id().into(),
+                    label: t.label().into(),
+                    verified: t.verified(),
+                    secret: t.secret_name().map(str::to_string),
+                    hosts_html: t.hosts_html(),
+                    delivery: if missing.is_none() {
+                        write::delivery_config(t)
+                            .map(|c| format!("{} → {}", c.adapter, c.destination))
+                    } else {
+                        None
+                    },
+                    delivery_disabled: missing,
+                }
+            })
+            .collect()
     }
     fn ledger(&mut self) -> LedgerRead {
         match (self.read.take(), &self.root) {
@@ -92,7 +119,10 @@ impl PublishPort for DiskPort {
     }
     fn adapters(&self) -> Vec<String> {
         match self.writer {
-            Some(_) => vec![cv_publish::adapters::COPY_TO_FOLDER.into()],
+            Some(_) => vec![
+                cv_publish::adapters::COPY_TO_FOLDER.into(),
+                cv_publish::adapters::NOSTR_NIP23.into(),
+            ],
             None => Vec::new(),
         }
     }
@@ -129,6 +159,7 @@ pub fn targets() -> Vec<TargetInfo> {
             hosts_html: t.hosts_html(),
             delivery: write::delivery_config(t)
                 .map(|c| format!("{} → {}", c.adapter, c.destination)),
+            delivery_disabled: None,
         })
         .collect()
 }

@@ -7,7 +7,7 @@ use crate::Result;
 use crate::preflight::{profile_plan_verb, profile_verbs, publication_plan_file, verbs};
 use crate::targets::TargetConfig;
 use cv_contracts::profile::decode_publication_profile;
-use cv_contracts::publication_plan::decode_publication_plan;
+use cv_contracts::publication_plan::{PublicationPlan, decode_publication_plan};
 use cv_core::engine::{CancelToken, Engine, ExitClass, Verb};
 use cv_core::events::AppEvent;
 use cv_core::events::engine::EngineEvent;
@@ -20,6 +20,7 @@ pub(crate) struct PreparedSteps {
     pub(crate) steps: Vec<(&'static str, Verb)>,
     pub(crate) proof_target: Option<String>,
     pub(crate) blocks: Vec<String>,
+    pub(crate) publication_plan: Option<PublicationPlan>,
 }
 
 /// Prepare the verb sequence for one preflight. Named profiles first ask
@@ -38,6 +39,7 @@ pub(crate) fn prepare_steps(
             steps: verbs(cfg, run)?,
             proof_target: None,
             blocks: Vec::new(),
+            publication_plan: None,
         });
     }
     let mut blocks = Vec::new();
@@ -53,6 +55,7 @@ pub(crate) fn prepare_steps(
                 steps: Vec::new(),
                 proof_target: None,
                 blocks,
+                publication_plan: None,
             });
         }
     };
@@ -64,6 +67,7 @@ pub(crate) fn prepare_steps(
                 steps: Vec::new(),
                 proof_target: None,
                 blocks,
+                publication_plan: None,
             });
         }
     };
@@ -73,6 +77,7 @@ pub(crate) fn prepare_steps(
             steps: Vec::new(),
             proof_target: None,
             blocks,
+            publication_plan: None,
         });
     }
     let plan_verb = match profile_plan_verb(cfg, run) {
@@ -83,6 +88,7 @@ pub(crate) fn prepare_steps(
                 steps: Vec::new(),
                 proof_target: None,
                 blocks,
+                publication_plan: None,
             });
         }
     };
@@ -124,6 +130,7 @@ pub(crate) fn prepare_steps(
                 steps: Vec::new(),
                 proof_target: None,
                 blocks,
+                publication_plan: None,
             });
         }
     };
@@ -138,6 +145,7 @@ pub(crate) fn prepare_steps(
                 steps: Vec::new(),
                 proof_target: None,
                 blocks,
+                publication_plan: None,
             });
         }
     };
@@ -148,6 +156,7 @@ pub(crate) fn prepare_steps(
                 steps,
                 proof_target: Some(target),
                 blocks,
+                publication_plan: Some(plan),
             })
         }
         Err(e) => {
@@ -156,6 +165,7 @@ pub(crate) fn prepare_steps(
                 steps: Vec::new(),
                 proof_target: None,
                 blocks,
+                publication_plan: None,
             })
         }
     }

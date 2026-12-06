@@ -83,6 +83,7 @@ fn forged_plan(site: &str, destination: &str, files: Vec<PlanFile>) -> SealedPla
         destination: destination.into(),
         site: site.into(),
         files,
+        nostr: None,
     }
 }
 
@@ -347,6 +348,7 @@ fn static_dist_plan_wire_shape_does_not_gain_a_proof_target_key() {
         destination: "deployed".into(),
         site: ".cv/publish/run-1/site".into(),
         files: vec![],
+        nostr: None,
     };
     let value = serde_json::to_value(&plan).unwrap();
     assert!(!value.as_object().unwrap().contains_key("proof_target"));

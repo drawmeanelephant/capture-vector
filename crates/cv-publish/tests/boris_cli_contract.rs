@@ -108,6 +108,7 @@ fn run_command_shape(cfg: &TargetConfig) -> Vec<String> {
         site: SITE.into(),
         proof_target: None,
         files: vec![],
+        nostr: None,
     };
     let delivery = Delivery {
         run: &run,

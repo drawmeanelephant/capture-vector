@@ -11,6 +11,7 @@ fn targets() -> Vec<TargetInfo> {
         secret: secret.map(str::to_string),
         hosts_html,
         delivery: (id == "static-dist").then(|| "copy-to-folder → deployed".into()),
+        delivery_disabled: None,
     };
     vec![
         t("github-pages", "GitHub Pages", true, None, true),

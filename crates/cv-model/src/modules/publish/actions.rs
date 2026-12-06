@@ -71,9 +71,11 @@ pub fn commands(m: &PublishModule) -> Vec<CommandSpec> {
         .iter()
         .map(|t| {
             let why = gate.clone().or_else(|| {
-                t.delivery
-                    .is_none()
-                    .then(|| format!("{} delivery is {UNWIRED_DELIVERY}", t.label))
+                t.delivery.is_none().then(|| {
+                    t.delivery_disabled
+                        .clone()
+                        .unwrap_or_else(|| format!("{} delivery is {UNWIRED_DELIVERY}", t.label))
+                })
             });
             CommandSpec::new(
                 format!("{PREFLIGHT_PREFIX}{}", t.id),

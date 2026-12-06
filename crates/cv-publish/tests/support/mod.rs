@@ -3,8 +3,8 @@
 #![allow(dead_code)]
 
 use cv_core::engine::{
-    CancelToken, Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint, PageDraft,
-    Verb, WatchHandle, WriteOutcome,
+    CancelToken, Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint,
+    NostrSignOutput, PageDraft, Verb, WatchHandle, WriteOutcome,
 };
 use cv_core::events::engine::{EngineEvent, VerbReport};
 use cv_core::events::{AppEvent, BuildId, Cursor, Envelope, EventId, SessionId, SnapshotEpoch};
@@ -38,6 +38,8 @@ pub struct FakeEngine {
     pub mutate_source_on_ir: bool,
     pub symlink_output: bool,
     pub verbs: Mutex<Vec<Verb>>,
+    /// Use the pinned Nostr publication corpus/artifact captures.
+    pub nostr: bool,
 }
 
 impl FakeEngine {
@@ -60,6 +62,7 @@ impl FakeEngine {
             mutate_source_on_ir: false,
             symlink_output: false,
             verbs: Mutex::new(vec![]),
+            nostr: false,
         }
     }
     pub fn verbs(&self) -> Vec<Verb> {
@@ -249,6 +252,18 @@ impl Engine for FakeEngine {
                 .unwrap();
                 Ok(ExitClass::Ok)
             }
+            Verb::Custom { name, args }
+                if name == "nostr" && args.first().is_some_and(|a| a == "publish") =>
+            {
+                let out = self.root.join(arg(args, "--out"));
+                std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+                std::fs::copy(
+                    cv_fixtures::fixtures_root().join("captures/nostr/publish-report.json"),
+                    out,
+                )
+                .unwrap();
+                Ok(ExitClass::Ok)
+            }
             Verb::Custom { name, .. } if name == "check" => Ok(self.check_exit),
             _ => Ok(ExitClass::Ok),
         }
@@ -272,15 +287,49 @@ impl Engine for FakeEngine {
         let Verb::Custom { name, args } = cmd else {
             return Err(cv_core::Error::Engine("unused".into()));
         };
+        if name == "nostr" && args.first().is_some_and(|a| a == "plan") {
+            let stdout = String::from_utf8(
+                std::fs::read(cv_fixtures::fixtures_root().join("captures/nostr/plan.json"))
+                    .unwrap(),
+            )
+            .unwrap();
+            sink(Envelope {
+                workspace: WorkspaceId("test".into()),
+                snapshot_epoch: SnapshotEpoch(0),
+                build_id: Some(BuildId("test".into())),
+                cursor: Cursor {
+                    session: SessionId("test".into()),
+                    seq: 1,
+                },
+                event_id: EventId("test".into()),
+                cause: None,
+                payload: AppEvent::Engine(EngineEvent::VerbReported(VerbReport {
+                    verb: "nostr".into(),
+                    argv: std::iter::once("nostr".to_string())
+                        .chain(args.iter().cloned())
+                        .collect(),
+                    exit: ExitClass::Ok,
+                    code: Some(0),
+                    duration_ms: 0,
+                    stdout,
+                    stderr: String::new(),
+                    operation: None,
+                })),
+            });
+            return Ok(ExitClass::Ok);
+        }
         if name != "plan" {
             return Err(cv_core::Error::Engine(
                 "reported run is only used for plan".into(),
             ));
         }
-        let mut plan: serde_json::Value = serde_json::from_slice(
-            &cv_fixtures::corpus(cv_fixtures::VERBS).file("happy/plan-html-dir/stdout.txt"),
-        )
-        .unwrap();
+        let bytes = if self.nostr {
+            std::fs::read(cv_fixtures::fixtures_root().join("captures/nostr/publication-plan.json"))
+                .unwrap()
+        } else {
+            cv_fixtures::corpus(cv_fixtures::VERBS).file("happy/plan-html-dir/stdout.txt")
+        };
+        let mut plan: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         let html_dir = arg(args, "--html-dir");
         plan["targets"][0]["output"] = serde_json::Value::String(html_dir.into());
         let stdout = serde_json::to_string_pretty(&plan).unwrap() + "\n";
@@ -308,6 +357,53 @@ impl Engine for FakeEngine {
             })),
         });
         Ok(ExitClass::Ok)
+    }
+
+    fn plan_nostr(&self, _: &str, _: &CancelToken) -> cv_core::Result<NostrSignOutput> {
+        if !self.nostr {
+            return Err(cv_core::Error::Engine("no Nostr fixture".into()));
+        }
+        Ok(NostrSignOutput {
+            exit: ExitClass::Ok,
+            stdout: String::from_utf8(
+                std::fs::read(cv_fixtures::fixtures_root().join("captures/nostr/plan.json"))
+                    .unwrap(),
+            )
+            .unwrap(),
+            stderr: String::new(),
+        })
+    }
+
+    fn supports_nostr_signing(&self) -> bool {
+        self.nostr
+    }
+
+    fn sign_nostr(
+        &self,
+        _plan: &Path,
+        out: &Path,
+        key: &[u8],
+        _: &CancelToken,
+    ) -> cv_core::Result<NostrSignOutput> {
+        if key != b"b7e151628aed2a6abf7158809cf4f3c762e7160f38b4da56a784d9045190cfef" {
+            return Ok(NostrSignOutput {
+                exit: ExitClass::ContentFailure,
+                stdout: String::new(),
+                stderr: "wrong fixture key".into(),
+            });
+        }
+        let out = self.root.join(out);
+        std::fs::create_dir_all(out.parent().unwrap()).unwrap();
+        std::fs::copy(
+            cv_fixtures::fixtures_root().join("captures/nostr/signed-bundle.json"),
+            out,
+        )
+        .unwrap();
+        Ok(NostrSignOutput {
+            exit: ExitClass::Ok,
+            stdout: String::new(),
+            stderr: String::new(),
+        })
     }
 
     fn write_content(

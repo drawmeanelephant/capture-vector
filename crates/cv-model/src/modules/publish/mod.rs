@@ -40,6 +40,8 @@ pub struct TargetInfo {
     /// (`copy-to-folder → publish/static-dist`); `None` while the
     /// target has no delivery configured.
     pub delivery: Option<String>,
+    /// Exact missing prerequisite when delivery is unavailable.
+    pub delivery_disabled: Option<String>,
 }
 
 /// `cv_ledger::RunPhase`, mirrored so this crate stays free of the

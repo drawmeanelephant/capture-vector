@@ -11,9 +11,9 @@ use cv_core::publish::{RunState, RunStatus};
 use cv_core::rules::{ArtifactKind, AuthorityTier, CheckStatus};
 use cv_core::sys::{Clock, Hash, IdGen};
 use cv_model::modules::publish::{Done, Observed};
-use cv_publish::adapters::{COPY_TO_FOLDER, CopyToFolder};
+use cv_publish::adapters::{COPY_TO_FOLDER, CopyToFolder, NOSTR_NIP23, NostrArtifactChain};
 use cv_publish::preflight::PreflightArtifacts;
-use cv_publish::secrets::NoSecrets;
+use cv_publish::secrets::{Secret, SecretBackend};
 use cv_publish::{
     Observation, PreflightOutcome, PreflightRequest, PublishError, Publisher, Ruleset,
     RulesetVerdict, Target, TargetConfig,
@@ -38,8 +38,50 @@ pub fn delivery_config(target: Target) -> Option<TargetConfig> {
             COPY_TO_FOLDER,
             STATIC_DIST_FOLDER,
         )),
-        Target::GithubPages | Target::StandardSite | Target::NostrNip23 => None,
+        Target::GithubPages | Target::StandardSite => None,
+        Target::NostrNip23 => Some(TargetConfig::new(
+            target,
+            "boris.json",
+            "",
+            NOSTR_NIP23,
+            "configured relays",
+        )),
     }
+}
+
+/// Exact prerequisite missing for one target in this workspace. This check
+/// reads only public configuration and capability metadata; it never reads a
+/// keychain secret merely to decide whether a command is enabled.
+pub fn delivery_prerequisite(
+    root: &Path,
+    engine: &dyn Engine,
+    secrets: &dyn SecretBackend,
+    target: Target,
+) -> Option<String> {
+    if target != Target::NostrNip23 {
+        return delivery_config(target)
+            .is_none()
+            .then(|| format!("{} delivery is not wired yet", target.label()));
+    }
+    let profile = root.join("boris.json");
+    let bytes = match std::fs::read(&profile) {
+        Ok(bytes) => bytes,
+        Err(e) => return Some(format!("publication profile boris.json is unreadable: {e}")),
+    };
+    match cv_contracts::profile::decode_publication_profile(&bytes) {
+        Ok(profile) if !profile.nostr.as_ref().is_some_and(|n| n.enabled) => {
+            return Some("publication profile boris.json does not enable Nostr".into());
+        }
+        Err(e) => return Some(format!("publication profile boris.json is invalid: {e}")),
+        _ => {}
+    }
+    if !engine.supports_nostr_signing() {
+        return Some("engine does not support stdin-secret Nostr signing".into());
+    }
+    if !secrets.backend_available() {
+        return Some("OS keychain secret backend is unavailable".into());
+    }
+    None
 }
 
 /// The shipped Audit packs over the sealed HTML. Blocking findings are
@@ -192,12 +234,33 @@ fn tier(t: AuthorityTier) -> &'static str {
     }
 }
 
+/// OS keychain backend for publish secrets. The keyring value is copied
+/// directly into cv-publish's zeroizing `Secret`; the intermediate platform
+/// string is wiped before return. It is never placed in argv or the process
+/// environment, and it is never written to `.cv` or UI state.
+pub struct KeyringSecrets;
+
+impl SecretBackend for KeyringSecrets {
+    fn get(&self, name: &str) -> cv_publish::Result<Secret> {
+        let entry = keyring::Entry::new("capture-vector", name)
+            .map_err(|e| cv_publish::PublishError::Secret(format!("keychain item {name}: {e}")))?;
+        let mut value = entry
+            .get_password()
+            .map_err(|e| cv_publish::PublishError::Secret(format!("keychain item {name}: {e}")))?;
+        let secret = Secret::new(value.clone());
+        use zeroize::Zeroize;
+        value.zeroize();
+        Ok(secret)
+    }
+}
+
 /// What the writable port publishes with.
 pub struct Writer {
     pub engine: Box<dyn Engine>,
     pub rules: Box<dyn Ruleset>,
     pub clock: Box<dyn Clock>,
     pub ids: Box<dyn IdGen>,
+    pub secrets: Box<dyn SecretBackend>,
 }
 
 fn why(e: PublishError) -> String {
@@ -223,15 +286,17 @@ fn open<'a>(
     root: &Path,
     engine: &'a dyn Engine,
     clock: &'a dyn Clock,
+    secrets: &'a dyn SecretBackend,
 ) -> Result<Publisher<'a>, String> {
-    Publisher::open(root, engine, clock, &NoSecrets)
+    Publisher::open(root, engine, clock, secrets)
         .map(|p| p.with_adapter(CopyToFolder::new(root)))
+        .map(|p| p.with_adapter(NostrArtifactChain))
         .map_err(why)
 }
 
 impl Writer {
     fn open(&self, root: &Path) -> Result<Publisher<'_>, String> {
-        open(root, &*self.engine, &*self.clock)
+        open(root, &*self.engine, &*self.clock, &*self.secrets)
     }
 
     pub fn preflight(&mut self, root: &Path, target: &str) -> Result<Done, String> {
@@ -242,8 +307,9 @@ impl Writer {
             rules,
             clock,
             ids,
+            secrets,
         } = self;
-        let out = open(root, &**engine, &**clock)?
+        let out = open(root, &**engine, &**clock, &**secrets)?
             .preflight(&PreflightRequest { config }, &**rules, &mut **ids)
             .map_err(why)?;
         Ok(match out {
@@ -457,10 +523,14 @@ captured = "2026-11-23"
     }
 
     #[test]
-    fn only_static_dist_has_wired_delivery() {
+    fn static_dist_and_the_nostr_artifact_chain_have_wired_delivery() {
         for t in cv_publish::registry() {
             let c = delivery_config(t);
-            assert_eq!(c.is_some(), t == Target::StaticDist, "{t:?}");
+            assert_eq!(
+                c.is_some(),
+                t == Target::StaticDist || t == Target::NostrNip23,
+                "{t:?}"
+            );
         }
         let c = delivery_config(Target::StaticDist).unwrap();
         assert_eq!(

@@ -94,6 +94,28 @@ pub fn publication_plan_file(run: &StableId) -> Result<String> {
     Ok(format!("{}/publication-plan.json", run_dir(run)?))
 }
 
+pub fn nostr_plan_file(run: &StableId) -> Result<String> {
+    Ok(format!("{}/nostr-plan.json", run_dir(run)?))
+}
+
+pub fn nostr_bundle_file(run: &StableId) -> Result<String> {
+    Ok(format!("{}/nostr-bundle.json", run_dir(run)?))
+}
+
+pub fn nostr_report_file(run: &StableId) -> Result<String> {
+    Ok(format!("{}/nostr-publish-report.json", run_dir(run)?))
+}
+
+/// The read-only native Nostr plan verb. It has no secret and names only the
+/// publication profile; the artifact bytes are Boris's exact stdout.
+pub fn nostr_plan_verb(cfg: &TargetConfig) -> Result<Verb> {
+    let profile = cfg.profile.as_deref().ok_or_else(|| {
+        PublishError::Refused("Nostr preflight needs a publication profile".into())
+    })?;
+    validate_profile_selector(profile)?;
+    Ok(custom("nostr", strings(&["plan", "--profile", profile])))
+}
+
 fn custom(name: &str, args: Vec<String>) -> Verb {
     Verb::Custom {
         name: name.into(),
@@ -193,11 +215,14 @@ pub fn proven_profile_target<'a>(
             plan.input_format
         )));
     }
-    if plan.publication.is_some() {
-        return Err(unsupported_plan("publication metadata is present"));
+    let nostr_enabled = plan.nostr.as_ref().is_some_and(|n| n.enabled);
+    if plan.publication.is_some() && !nostr_enabled {
+        return Err(unsupported_plan(
+            "publication metadata is present without enabled Nostr metadata",
+        ));
     }
-    if plan.nostr.is_some() {
-        return Err(unsupported_plan("nostr metadata is present"));
+    if plan.nostr.is_some() && !nostr_enabled {
+        return Err(unsupported_plan("nostr metadata is present but disabled"));
     }
     if plan.editions.ir.is_some() || plan.editions.rag.is_some() || plan.editions.context.is_some()
     {

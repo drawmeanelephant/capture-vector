@@ -2436,7 +2436,7 @@
     },
     {
       "color": "#e6e9efff",
-      "help": "60be5bf00f07b0e4214275803ac6bc69098fabce93d67bc688edc95afa4de25e",
+      "help": "90009bd58923ebb6cb55e6e8445a628c60970c6708ee1f74838902d7a99303aa",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/field-artifact set/field-artifact set-head/#1",
       "rect": [
@@ -2446,7 +2446,7 @@
         13.8
       ],
       "role": "text",
-      "text": "60be5bf00f07b0e4214275803ac6bc69098fabce93d67bc688edc95afa4de25e"
+      "text": "90009bd58923ebb6cb55e6e8445a628c60970c6708ee1f74838902d7a99303aa"
     },
     {
       "help": "Show the full artifact set value",

@@ -1,0 +1,78 @@
+{
+  "format": "boris-nostr-signed-bundle",
+  "schema_version": 1,
+  "protocol": {
+    "nips_revision": "656cecc7c0a815b6a2b218d3b5d6f078b3f4dbab",
+    "research_date": "2026-08-14",
+    "kind": 30023
+  },
+  "plan": {
+    "format": "boris-nostr-publication-plan",
+    "schema_version": 1,
+    "digest": "fac74243d8cf8228c5510f7441bf782ce88c3250bb52f1be6703a6b2a839ef64"
+  },
+  "signer": {
+    "pubkey": "dff1d77f2a671c5f36183726db2341be58feae1da2deced843240f7b502ba659",
+    "created_at_policy": "signing-time"
+  },
+  "articles": [
+    {
+      "entity_id": "articles/first",
+      "d": "articles/first",
+      "intention_digest": "5c4b308b4d0d8cbe4b10afea806d010b0cc626ee2275a49aaad59195a2588da0",
+      "disposition": "signed",
+      "created_at": 1796543592,
+      "published_at_unix": 1705761000,
+      "event_id": "8a6b7054f8981a19efba50cf86447f7cc804304d38ab9fe594ff7f5bc2685089",
+      "signature": "ce4dd3ad26b4e6cc3b3fe4d26fd0fccd31bae7159b8a10abdcf73712fadcbd8af1dbde3e183a70c6d9c0ef5c9cc843f83ec43211188aefea35032d87358998ec",
+      "signature_verified": true,
+      "event": {
+        "id": "8a6b7054f8981a19efba50cf86447f7cc804304d38ab9fe594ff7f5bc2685089",
+        "pubkey": "dff1d77f2a671c5f36183726db2341be58feae1da2deced843240f7b502ba659",
+        "created_at": 1796543592,
+        "kind": 30023,
+        "tags": [
+          ["d", "articles/first"],
+          ["title", "First article"],
+          ["summary", "The first fixture article."],
+          ["published_at", "1705761000"],
+          ["t", "long-form"],
+          ["t", "fixtures"],
+          ["r", "https://example.github.io/docs/articles/first.html"],
+          ["i", "https://example.github.io/docs/articles/first.html"],
+          ["k", "web"]
+        ],
+        "content": "\n# First article\n\nOne paragraph on one line, with *emphasis* and a [link](https://example.com/elsewhere).\n",
+        "sig": "ce4dd3ad26b4e6cc3b3fe4d26fd0fccd31bae7159b8a10abdcf73712fadcbd8af1dbde3e183a70c6d9c0ef5c9cc843f83ec43211188aefea35032d87358998ec"
+      }
+    },
+    {
+      "entity_id": "articles/second",
+      "d": "articles/second",
+      "intention_digest": "39fd8891486a4ac9f8b630003fa8e5d2f8165676108a6a39fec2bf49e61a9967",
+      "disposition": "signed",
+      "created_at": 1796543592,
+      "published_at_unix": 1675642635,
+      "event_id": "3f75fceb8af0f7ea60fac60ac301c5907764a5c815b62d6fb76888ddafc5bde4",
+      "signature": "5657cfd1a49318a270c4db27e07aeda60fd563865e311fa08dc6a18421c9d782e5e1fe67e5297e101383587980614aa69ea03f627d288326f636777f4990dc17",
+      "signature_verified": true,
+      "event": {
+        "id": "3f75fceb8af0f7ea60fac60ac301c5907764a5c815b62d6fb76888ddafc5bde4",
+        "pubkey": "dff1d77f2a671c5f36183726db2341be58feae1da2deced843240f7b502ba659",
+        "created_at": 1796543592,
+        "kind": 30023,
+        "tags": [
+          ["d", "articles/second"],
+          ["title", "Second article"],
+          ["summary", "An archived article stays eligible."],
+          ["published_at", "1675642635"],
+          ["r", "https://example.github.io/docs/articles/second.html"],
+          ["i", "https://example.github.io/docs/articles/second.html"],
+          ["k", "web"]
+        ],
+        "content": "\n# Second article\n\nArchived is still published; only a draft is refused.\n",
+        "sig": "5657cfd1a49318a270c4db27e07aeda60fd563865e311fa08dc6a18421c9d782e5e1fe67e5297e101383587980614aa69ea03f627d288326f636777f4990dc17"
+      }
+    }
+  ]
+}

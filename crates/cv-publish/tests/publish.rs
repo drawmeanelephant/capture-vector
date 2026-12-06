@@ -8,7 +8,7 @@ use cv_ledger::LedgerIndex;
 use cv_ledger::journal::Entry;
 use cv_publish::adapters::{
     COPY_TO_FOLDER, CopyToFolder, Delivered, Delivery, DeliveryAdapter, HTTP_POST, HttpPost,
-    HttpTransport, RUN_COMMAND, RunCommand, TransportFailure,
+    HttpTransport, NOSTR_NIP23, NostrArtifactChain, TransportFailure,
 };
 use cv_publish::exports;
 use cv_publish::plan::{PlanFile, SealedPlan, load_sealed};
@@ -200,6 +200,7 @@ fn sealed_inventory_rejects_escaping_file_names() {
                 bytes: 0,
                 sha256: Hash([0; 32]),
             }],
+            nostr: None,
         };
         assert!(
             matches!(
@@ -608,47 +609,101 @@ fn a_symlinked_sealed_site_is_a_durable_refusal() {
 // ── adapters ─────────────────────────────────────────────────────────
 
 #[test]
-fn run_command_goes_through_the_engine_port() {
+fn nostr_delivery_uses_the_native_plan_sign_publish_artifact_chain() {
+    fn copy_dir(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let dst = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_dir(&entry.path(), &dst);
+            } else {
+                std::fs::copy(entry.path(), dst).unwrap();
+            }
+        }
+    }
+
+    const KEY: &str = "b7e151628aed2a6abf7158809cf4f3c762e7160f38b4da56a784d9045190cfef";
     let dir = tempfile::tempdir().unwrap();
-    let eng = FakeEngine::new(dir.path());
-    let rules = Rules::ok();
-    let c = TargetConfig::default_html(
-        Target::NostrNip23,
-        "https://example.test/",
-        RUN_COMMAND,
-        "relays",
+    copy_dir(
+        &cv_fixtures::fixtures_root().join("corpus-src/nostr"),
+        dir.path(),
     );
-    let mut p = Publisher::open(dir.path(), &eng, &CLOCK, &NoSecrets)
+    let mut eng = FakeEngine::new(dir.path());
+    eng.nostr = true;
+    let rules = Rules::ok();
+    let config = TargetConfig::new(
+        Target::NostrNip23,
+        "boris.json",
+        "",
+        NOSTR_NIP23,
+        "configured relays",
+    );
+    let secrets = MockKeychain::default().with("nostr-nsec", KEY);
+    let mut p = Publisher::open(dir.path(), &eng, &CLOCK, &secrets)
         .unwrap()
-        .with_adapter(RunCommand::default());
+        .with_adapter(NostrArtifactChain);
     let run = granted(
         p.preflight(
-            &PreflightRequest { config: c.clone() },
+            &PreflightRequest {
+                config: config.clone(),
+            },
             &rules,
             &mut ids("run"),
         )
         .unwrap(),
     );
-    p.approve(&run, "tester").unwrap();
+    let run_dir = dir.path().join(run_dir(&run).unwrap());
+    let unsigned_before = std::fs::read(run_dir.join("nostr-plan.json")).unwrap();
     assert_eq!(
-        p.publish(&run, &c, &rules).unwrap(),
-        RunState::Complete(RunStatus::Complete)
+        unsigned_before,
+        std::fs::read(cv_fixtures::fixtures_root().join("captures/nostr/plan.json")).unwrap(),
+        "preflight seals Boris's exact unsigned artifact bytes"
     );
-    assert_eq!(eng.publishes(), 1);
+
+    p.approve(&run, "tester").unwrap();
+    let state = p.publish(&run, &config, &rules).unwrap();
+    assert_eq!(state, RunState::Complete(RunStatus::Failed));
+    assert_eq!(
+        std::fs::read(run_dir.join("nostr-plan.json")).unwrap(),
+        unsigned_before,
+        "publish left the sealed unsigned input unchanged"
+    );
+    assert_eq!(
+        std::fs::read(run_dir.join("nostr-bundle.json")).unwrap(),
+        std::fs::read(cv_fixtures::fixtures_root().join("captures/nostr/signed-bundle.json"))
+            .unwrap()
+    );
+    assert_eq!(
+        std::fs::read(run_dir.join("nostr-publish-report.json")).unwrap(),
+        std::fs::read(cv_fixtures::fixtures_root().join("captures/nostr/publish-report.json"))
+            .unwrap()
+    );
+    assert!(
+        !eng.verbs().iter().any(|v| matches!(
+            v,
+            Verb::Custom { name, .. } if name == "publish"
+        )),
+        "the invalid generic publish verb is never constructed: {:?}",
+        eng.verbs()
+    );
     let publish = eng
         .verbs()
         .into_iter()
         .find_map(|v| match v {
-            Verb::Custom { name, args } if name == "publish" => Some(args),
+            Verb::Custom { name, args }
+                if name == "nostr" && args.first().is_some_and(|a| a == "publish") =>
+            {
+                Some(args)
+            }
             _ => None,
         })
-        .unwrap();
-    assert_eq!(arg(&publish, "--target"), "nostr-nip23");
-    assert!(!publish.iter().any(|a| a == "--profile"));
-    assert!(
-        Path::new(arg(&publish, "--html-dir")).ends_with(format!(".cv/publish/{}/site", run.0)),
-        "engine is pointed at the sealed site, not a target id alone"
-    );
+        .expect("native nostr publish verb");
+    assert!(publish.iter().any(|a| a == "--plan"));
+    assert!(publish.iter().any(|a| a == "--bundle"));
+    assert!(!publish.iter().any(|a| a == "--target"));
+    let journal = std::fs::read(dir.path().join(".cv/ledger/ledger.jsonl")).unwrap();
+    assert!(!journal.windows(KEY.len()).any(|w| w == KEY.as_bytes()));
     assert!(
         p.run(&run).unwrap().exports.is_none(),
         "record targets ship no site exports"
@@ -823,6 +878,7 @@ fn copy_to_folder_never_clobbers_siblings() {
         site: "site".into(),
         proof_target: None,
         files: vec![files[0].0.clone()],
+        nostr: None,
     };
     let eng = FakeEngine::new(dir.path());
     let run = StableId("run-x".into());
@@ -882,6 +938,7 @@ fn copy_to_folder_accepts_names_at_the_length_limit() {
         site: "site".into(),
         proof_target: None,
         files: vec![files[0].0.clone()],
+        nostr: None,
     };
     let eng = FakeEngine::new(dir.path());
     let run = StableId("run-with-a-long-identifier-0000000000".into());
@@ -914,6 +971,7 @@ fn copy_to_folder_refuses_absolute_destinations_before_contact() {
         site: "site".into(),
         proof_target: None,
         files: vec![],
+        nostr: None,
     };
     let result = adapter.deliver(&Delivery {
         run: &StableId("run".into()),

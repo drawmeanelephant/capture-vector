@@ -1,0 +1,6 @@
+  wrote dist/articles/first.html
+  wrote dist/articles/second.html
+  wrote dist/index.html
+ok: wrote HTML for 1 target(s):
+  target public: out=dist layout=themes/boris/layouts/main.html rules=0
+  checks: 3/3 passed

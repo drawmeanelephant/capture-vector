@@ -1,0 +1,1 @@
+ok: wrote signed-event bundle to /Users/tbuddy/.t3/worktrees/capture-vector/t3-c12f05ab-ddc448ec7c56cf5d/fixtures/captures/nostr/signed-bundle.json

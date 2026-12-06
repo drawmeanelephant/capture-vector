@@ -498,21 +498,15 @@
       164.0,
       28.0
     ],
-    "nav-target:nostr-nip23": [
+    "nav-target:standard-site": [
       96.0,
       264.3,
       164.0,
       28.0
     ],
-    "nav-target:standard-site": [
-      96.0,
-      296.3,
-      164.0,
-      28.0
-    ],
     "nav-target:static-dist": [
       96.0,
-      328.3,
+      296.3,
       164.0,
       28.0
     ],

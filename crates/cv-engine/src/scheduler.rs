@@ -9,8 +9,8 @@
 use crate::EngineError;
 use crate::verbs::{flag_value, is_mutating, own_out_dir, writes_html};
 use cv_core::engine::{
-    CancelToken, Engine, EventSink, ExitClass, Fingerprint, MoveOutcome, PageDraft, PageMove,
-    RemoveOutcome, Verb, WatchHandle, WriteOutcome,
+    CancelToken, Engine, EventSink, ExitClass, Fingerprint, MoveOutcome, NostrSignOutput,
+    PageDraft, PageMove, RemoveOutcome, Verb, WatchHandle, WriteOutcome,
 };
 use cv_core::events::{EventId, SessionId};
 use cv_core::rules::ArtifactSet;
@@ -347,6 +347,35 @@ impl<E: Engine + Sync> EngineScheduler<E> {
         admission: impl FnOnce() -> bool,
     ) -> cv_core::Result<Option<RunReport>> {
         self.dispatch_admission(verb, |e, v| e.run_reported(v, sink, cancel), admission)
+    }
+
+    /// Native Nostr planning is read-only over source truth but is serialized
+    /// with the artifact lane so the normalized profile and HTML evidence are
+    /// one coherent workspace mutation epoch. Its full stdout bypasses the
+    /// bounded event stream.
+    pub fn plan_nostr(
+        &self,
+        profile: &str,
+        cancel: &CancelToken,
+    ) -> cv_core::Result<NostrSignOutput> {
+        let _w = write(&self.rw);
+        self.ready()?;
+        self.engine().plan_nostr(profile, cancel)
+    }
+
+    /// Offline Nostr signing is a serialized artifact-lane mutation. The
+    /// key is borrowed only for the call and is handed to the engine's
+    /// stdin-secret implementation; the scheduler never stores it.
+    pub fn sign_nostr(
+        &self,
+        plan: &Path,
+        out: &Path,
+        key: &[u8],
+        cancel: &CancelToken,
+    ) -> cv_core::Result<NostrSignOutput> {
+        let _w = write(&self.rw);
+        self.ready()?;
+        self.engine().sign_nostr(plan, out, key, cancel)
     }
 
     /// Run the fatal-watch diagnostic without ordinary stop-current-watch

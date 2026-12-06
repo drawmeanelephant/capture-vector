@@ -2,15 +2,17 @@
 //! journal state; every transition is fsynced before the next step.
 
 use crate::adapters::{COPY_TO_FOLDER, Delivered, Delivery, DeliveryAdapter, copy_destination};
-use crate::plan::{PlanFile, SealedPlan, hash_json, inventory, load_sealed, sha256};
+use crate::plan::{
+    NostrArtifactSeal, PlanFile, SealedPlan, hash_json, inventory, load_sealed, sha256,
+};
 use crate::preflight::{
-    PreflightArtifacts, PreflightOutcome, PreflightRequest, Ruleset, graph_file,
+    PreflightArtifacts, PreflightOutcome, PreflightRequest, Ruleset, graph_file, nostr_plan_file,
     publication_plan_file, run_dir, site_dir,
 };
 use crate::secrets::SecretBackend;
 use crate::targets::{DEFAULT_HTML_TARGET, TargetConfig};
 use crate::{PublishError, Result};
-use cv_core::engine::{Engine, ExitClass};
+use cv_core::engine::{CancelToken, Engine, ExitClass};
 use cv_core::events::publish::PublishEvent;
 use cv_core::id::StableId;
 use cv_core::publish::{PreflightGrant, RunState, RunStatus};
@@ -337,13 +339,18 @@ fn deployable_inventory(site: &Path, expected_target: &str) -> Result<Vec<PlanFi
     Ok(files)
 }
 
-fn artifact_seal_hash(site: &Path, files: &[PlanFile]) -> Result<Hash> {
+fn artifact_seal_hash(site: &Path, files: &[PlanFile], nostr_plan: Option<&[u8]>) -> Result<Hash> {
     let inventory_bytes = std::fs::read(site.join("_boris/proof/artifacts.json"))?;
     // G6: the checks evidence bytes seal with the payload. The hash is
     // re-derived at dispatch, so swapping or editing checks.json after the
     // grant breaks the seal and the run refuses before contact.
     let checks_bytes = std::fs::read(site.join("_boris/proof/checks.json"))?;
-    hash_json(&(files, sha256(&inventory_bytes), sha256(&checks_bytes)))
+    hash_json(&(
+        files,
+        sha256(&inventory_bytes),
+        sha256(&checks_bytes),
+        nostr_plan.map(sha256),
+    ))
 }
 
 fn target_cfg_seal_hash(root: &Path, cfg: &TargetConfig, run: &StableId) -> Result<Hash> {
@@ -508,6 +515,7 @@ impl<'a> Publisher<'a> {
         // it were the profile Boris normalized.
         let source_before = self.source_digest()?;
         let prepared = crate::profile_preflight::prepare_steps(&self.root, self.engine, cfg, &run)?;
+        let normalized_plan = prepared.publication_plan.clone();
         let proof_target = prepared
             .proof_target
             .clone()
@@ -537,6 +545,70 @@ impl<'a> Publisher<'a> {
             }
             if step == "build" && !blocks.is_empty() {
                 break;
+            }
+        }
+        let mut nostr_unsigned = None;
+        let mut nostr_seal = None;
+        if cfg.target.id() == "nostr-nip23" {
+            let declared_nostr = normalized_plan
+                .as_ref()
+                .and_then(|plan| plan.nostr.as_ref())
+                .filter(|nostr| nostr.enabled);
+            let declared_relays = declared_nostr.map(|nostr| nostr.relays.clone());
+            if declared_relays.is_none() {
+                blocks.push(
+                    "nostr plan: normalized publication profile does not enable Nostr".into(),
+                );
+            }
+            if declared_relays.is_some() {
+                let profile = cfg.profile.as_deref().unwrap_or("boris.json");
+                match self.engine.plan_nostr(profile, &CancelToken::new()) {
+                    Ok(output) if output.exit == ExitClass::Ok && !output.stdout.is_empty() => {
+                        let bytes = output.stdout.into_bytes();
+                        if self.source_digest()? != source_before
+                            && !blocks
+                                .iter()
+                                .any(|b| b == "source inputs changed during preflight")
+                        {
+                            blocks.push("source inputs changed during preflight".into());
+                        }
+                        match cv_contracts::nostr::decode_publication_plan(&bytes) {
+                            Ok(artifact) => {
+                                if artifact.articles.is_empty() {
+                                    blocks.push("nostr plan: artifact selects no articles".into());
+                                }
+                                if artifact.delivery.relays.is_empty() {
+                                    blocks.push("nostr plan: artifact selects no relays".into());
+                                }
+                                if declared_relays
+                                    .as_ref()
+                                    .is_some_and(|relays| artifact.delivery.relays != *relays)
+                                {
+                                    blocks.push(
+                                        "nostr plan: relay set differs from normalized publication metadata"
+                                            .into(),
+                                    );
+                                }
+                                let rel = nostr_plan_file(&run)?;
+                                let path = confined_file(&self.root, Path::new(&rel))?;
+                                std::fs::write(&path, &bytes)?;
+                                nostr_seal = Some(NostrArtifactSeal {
+                                    plan_file: "nostr-plan.json".into(),
+                                    plan_sha256: sha256(&bytes),
+                                    bundle_file: "nostr-bundle.json".into(),
+                                    report_file: "nostr-publish-report.json".into(),
+                                    articles: artifact.articles.len() as u64,
+                                    relays: artifact.delivery.relays.len() as u64,
+                                    expected_pubkey: artifact.author.expected_pubkey.clone(),
+                                });
+                                nostr_unsigned = Some(bytes);
+                            }
+                            Err(e) => blocks.push(format!("nostr plan artifact: {e}")),
+                        }
+                    }
+                    Ok(output) => blocks.push(format!("nostr plan: {:?}", output.exit)),
+                    Err(e) => blocks.push(format!("nostr plan: {e}")),
+                }
             }
         }
         if self.source_digest()? != source_before
@@ -676,9 +748,14 @@ impl<'a> Publisher<'a> {
             site: site_rel,
             proof_target: prepared.proof_target,
             files,
+            nostr: nostr_seal,
         };
         let grant = PreflightGrant {
-            artifact_set_hash: match artifact_seal_hash(&site, &plan.files) {
+            artifact_set_hash: match artifact_seal_hash(
+                &site,
+                &plan.files,
+                nostr_unsigned.as_deref(),
+            ) {
                 Ok(h) => h,
                 Err(e) => {
                     let blocks = vec![format!("proof artifacts: unreadable for sealing: {e}")];
@@ -828,6 +905,11 @@ impl<'a> Publisher<'a> {
         site: &Path,
     ) -> Result<Vec<&'static str>> {
         let mut broken = Vec::new();
+        let nostr_unsigned_now = plan.nostr.as_ref().and_then(|seal| {
+            site.parent()
+                .map(|run_dir| run_dir.join(&seal.plan_file))
+                .and_then(|path| std::fs::read(path).ok())
+        });
         let current = SealedPlan {
             files: if site.is_dir() {
                 deployable_inventory(
@@ -840,8 +922,14 @@ impl<'a> Publisher<'a> {
             },
             ..plan.clone()
         };
-        if artifact_seal_hash(site, &current.files).unwrap_or(Hash([0; 32]))
+        if artifact_seal_hash(site, &current.files, nostr_unsigned_now.as_deref())
+            .unwrap_or(Hash([0; 32]))
             != grant.artifact_set_hash
+        {
+            broken.push("artifact_set");
+        }
+        if let Some(seal) = &plan.nostr
+            && nostr_unsigned_now.as_deref().map(sha256) != Some(seal.plan_sha256)
         {
             broken.push("artifact_set");
         }
@@ -1134,6 +1222,7 @@ mod tests {
             site: site_dir(&other).unwrap(),
             proof_target: None,
             files: vec![],
+            nostr: None,
         };
         let decode = |plan: &SealedPlan| {
             decode_shipment(
