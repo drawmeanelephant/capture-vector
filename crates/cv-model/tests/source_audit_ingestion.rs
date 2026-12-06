@@ -3,12 +3,14 @@
 
 use cv_contracts::source_audit::{BaselineClass, BaselineV1, FindingsV1};
 use cv_core::id::AccountId;
-use cv_core::rules::{AuthorityTier, FindingLifecycle};
+use cv_core::rules::{AuthorityTier, DedupKey, FindingLifecycle};
+use cv_core::store::{SmartFilter, SmartFilterLoad};
 use cv_model::modules::audit::{
-    AuditModule, MemoryPort, SOURCE_AUDIT_CODE, SOURCE_AUDIT_PACK, SourceAuditEnforcement,
-    default_ruleset, merge_source_audit, project_source_audit,
+    AuditModule, AuditPort, MemoryPort, SOURCE_AUDIT_CODE, SOURCE_AUDIT_PACK,
+    SourceAuditEnforcement, default_ruleset, merge_source_audit, project_source_audit,
 };
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/captures/content-audit")
@@ -328,6 +330,183 @@ fn declared_continuity_transfers_owner_lifecycle_across_rule_and_finding_id_chan
             && e.af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"]
                 == current_digest
     }));
+}
+
+#[derive(Clone, Default)]
+struct SharedMemoryPort(Arc<Mutex<MemoryPort>>);
+
+impl AuditPort for SharedMemoryPort {
+    fn read(&self, root: &str, rel: &str) -> Result<Vec<u8>, String> {
+        self.0.lock().unwrap().read(root, rel)
+    }
+    fn lifecycle(&mut self) -> Result<Vec<(DedupKey, FindingLifecycle)>, String> {
+        self.0.lock().unwrap().lifecycle()
+    }
+    fn record(&mut self, key: &DedupKey, to: FindingLifecycle) -> Result<(), String> {
+        self.0.lock().unwrap().record(key, to)
+    }
+    fn filters(&mut self) -> Result<SmartFilterLoad, String> {
+        self.0.lock().unwrap().filters()
+    }
+    fn save_filter(&mut self, filter: &SmartFilter) -> Result<(), String> {
+        self.0.lock().unwrap().save_filter(filter)
+    }
+    fn delete_filter(&mut self, id: &cv_core::id::StableId) -> Result<(), String> {
+        self.0.lock().unwrap().delete_filter(id)
+    }
+    fn describe(&self) -> String {
+        "shared memory".into()
+    }
+}
+
+fn continued_fixture_keys(
+    account: &AccountId,
+) -> (
+    cv_rules::AuditFinding,
+    cv_rules::AuditFinding,
+    cv_contracts::source_audit::BaselineV1,
+    cv_model::modules::audit::SourceAuditProjection,
+    cv_model::modules::audit::SourceAuditProjection,
+) {
+    let previous = findings("generic/out/findings.v1.json");
+    let current = findings("baseline-continued/out/findings.v1.json");
+    let delta = baseline("baseline-continued/out/baseline.v1.json");
+    let previous_projection = project_source_audit(
+        account,
+        &previous,
+        None,
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let continued = delta
+        .findings
+        .iter()
+        .find(|row| {
+            row.continuity.as_deref() == Some("dash-rule-split") && row.finding_id.is_some()
+        })
+        .unwrap();
+    let previous_digest = continued.previous_finding_id.as_ref().unwrap().as_str();
+    let current_digest = continued.finding_id.as_ref().unwrap().as_str();
+    let previous_row = previous_projection
+        .findings
+        .iter()
+        .find(|af| {
+            af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"]
+                == previous_digest
+        })
+        .unwrap()
+        .clone();
+    let current_projection = project_source_audit(
+        account,
+        &current,
+        Some(&delta),
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let current_row = current_projection
+        .findings
+        .iter()
+        .find(|af| {
+            af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"] == current_digest
+        })
+        .unwrap()
+        .clone();
+    let aged_projection = project_source_audit(
+        account,
+        &current,
+        None,
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    (
+        previous_row,
+        current_row,
+        delta,
+        previous_projection,
+        aged_projection,
+    )
+}
+
+#[test]
+fn exact_override_wins_over_declared_continuity_on_a_cold_restart() {
+    let account = AccountId("local".into());
+    let (previous_row, current_row, delta, _previous_projection, _aged) =
+        continued_fixture_keys(&account);
+    let current = findings("baseline-continued/out/findings.v1.json");
+    let current_projection = project_source_audit(
+        &account,
+        &current,
+        Some(&delta),
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let mut restarted = AuditModule::new(
+        Box::new(MemoryPort {
+            files: Default::default(),
+            records: vec![
+                (previous_row.finding.key, FindingLifecycle::Ignored),
+                (current_row.finding.key.clone(), FindingLifecycle::Wontfix),
+            ],
+            filters: Vec::new(),
+        }),
+        default_ruleset(),
+    );
+
+    merge_source_audit(&mut restarted, &current_projection);
+
+    let current_id = cv_model::modules::audit::key_id(&current_row.finding.key);
+    let entry = restarted
+        .entries()
+        .iter()
+        .find(|e| e.id == current_id)
+        .unwrap();
+    assert_eq!(entry.state, FindingLifecycle::Wontfix);
+}
+
+#[test]
+fn continuity_transferred_owner_lifecycle_is_persisted_after_the_edge_ages_out() {
+    let account = AccountId("local".into());
+    let (previous_row, current_row, delta, previous_projection, aged_projection) =
+        continued_fixture_keys(&account);
+    let current = findings("baseline-continued/out/findings.v1.json");
+    let current_projection = project_source_audit(
+        &account,
+        &current,
+        Some(&delta),
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let port = SharedMemoryPort(Arc::new(Mutex::new(MemoryPort {
+        files: Default::default(),
+        records: vec![(previous_row.finding.key, FindingLifecycle::Ignored)],
+        filters: Vec::new(),
+    })));
+    let shared = port.clone();
+    let mut first_run = AuditModule::new(Box::new(port), default_ruleset());
+    merge_source_audit(&mut first_run, &previous_projection);
+    merge_source_audit(&mut first_run, &current_projection);
+
+    let persisted = shared.0.lock().unwrap().records.clone();
+    assert!(
+        persisted
+            .iter()
+            .any(|(key, state)| *key == current_row.finding.key
+                && *state == FindingLifecycle::Ignored),
+        "continuity transfer must write the successor key: {persisted:?}"
+    );
+
+    let mut restarted = AuditModule::new(
+        Box::new(MemoryPort {
+            files: Default::default(),
+            records: persisted,
+            filters: Vec::new(),
+        }),
+        default_ruleset(),
+    );
+    merge_source_audit(&mut restarted, &aged_projection);
+
+    let current_id = cv_model::modules::audit::key_id(&current_row.finding.key);
+    let entry = restarted
+        .entries()
+        .iter()
+        .find(|e| e.id == current_id)
+        .unwrap();
+    assert_eq!(entry.state, FindingLifecycle::Ignored);
 }
 
 #[test]

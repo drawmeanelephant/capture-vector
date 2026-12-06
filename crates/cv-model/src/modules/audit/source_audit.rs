@@ -382,42 +382,51 @@ pub fn merge_source_audit(module: &mut AuditModule, projection: &SourceAuditProj
     for af in projection.findings.clone() {
         let id = key_id(&af.finding.key);
         current_ids.insert(id.clone());
-        let exact_position = prev.iter().position(|e| e.id == id);
-        let continuity_position = exact_position.or_else(|| {
-            let detail = af.finding.evidence.detail.as_ref()?;
-            let previous = detail.get("delta")?.get("previous_finding_id")?.as_str()?;
-            detail.get("delta")?.get("continuity")?.as_str()?;
-            prev.iter()
-                .position(|e| upstream_finding_id(e) == Some(previous))
-        });
-        let continuity_override = continuity_position.is_none().then(|| {
-            let detail = af.finding.evidence.detail.as_ref()?;
+        let continuity_previous = af.finding.evidence.detail.as_ref().and_then(|detail| {
             let delta = detail.get("delta")?;
             delta.get("continuity")?.as_str()?;
-            let previous = delta.get("previous_finding_id")?.as_str()?;
+            delta.get("previous_finding_id")?.as_str()
+        });
+        let exact_position = prev.iter().position(|e| e.id == id);
+        let predecessor_position = if exact_position.is_none() {
+            continuity_previous.and_then(|previous| {
+                prev.iter()
+                    .position(|e| upstream_finding_id(e) == Some(previous))
+            })
+        } else {
+            None
+        };
+        let continuity_override = continuity_previous.and_then(|previous| {
             let predecessor = key_for_finding_digest(&af.finding.subject.account, previous)?;
             module.overrides.get(&key_id(&predecessor)).copied()
         });
-        let state = match continuity_position {
-            Some(i) if prev[i].state != FindingLifecycle::Fixed => prev.remove(i).state,
+        let exact_override = module.overrides.get(&id).copied();
+        let prior_position = exact_position.or(predecessor_position);
+        let state = match prior_position {
+            Some(i) if prev[i].state != FindingLifecycle::Fixed => {
+                let carried = prev.remove(i).state;
+                exact_override.unwrap_or(carried)
+            }
             Some(i) => {
                 prev.remove(i);
-                module
-                    .overrides
-                    .get(&id)
-                    .copied()
-                    .or_else(|| continuity_override.flatten())
+                exact_override
+                    .or(continuity_override)
                     .unwrap_or(FindingLifecycle::Open)
             }
-            None => continuity_override.flatten().unwrap_or_else(|| {
-                module
-                    .overrides
-                    .get(&id)
-                    .copied()
-                    .unwrap_or(FindingLifecycle::Open)
-            }),
+            None => exact_override
+                .or(continuity_override)
+                .unwrap_or(FindingLifecycle::Open),
         };
-        if continuity_position.is_some() {
+        if exact_override.is_none()
+            && matches!(state, FindingLifecycle::Ignored | FindingLifecycle::Wontfix)
+        {
+            module.overrides.insert(id.clone(), state);
+            match module.port.record(&af.finding.key, state) {
+                Ok(()) => module.store_error = None,
+                Err(err) => module.store_error = Some(err),
+            }
+        }
+        if prior_position.is_some() {
             refresh.carried += 1;
         } else {
             refresh.opened += 1;
