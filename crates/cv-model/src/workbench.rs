@@ -504,7 +504,7 @@ impl Workbench {
             Some(l) => self.apply(Intent::Reveal {
                 module: l.module.to_string(),
                 key: l.key,
-                nav: None,
+                nav: l.nav.map(str::to_string),
             }),
             None => {
                 self.outcome_status("nothing to open");

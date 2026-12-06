@@ -90,6 +90,7 @@ const TREE_SCENES: &[&str] = &[
     "doctor-version-mismatch",
     "doctor-lab-absent",
     "doctor-lab-mismatch",
+    "doctor-oliver-absent",
     "doctor-imports-missing",
     "doctor-imports-degraded",
     "doctor-watch-dead",

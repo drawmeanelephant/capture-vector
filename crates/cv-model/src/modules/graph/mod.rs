@@ -1079,6 +1079,7 @@ impl RowReferencePort for GraphModule {
             module: crate::modules::pages::ID,
             key: node.source_path.into(),
             label: "Open in Pages".into(),
+            nav: None,
         })
     }
 }

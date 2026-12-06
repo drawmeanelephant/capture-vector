@@ -521,6 +521,7 @@ impl RowReferencePort for OutputsModule {
             module: super::pages::ID,
             key: src.clone(),
             label: "Open source page".into(),
+            nav: None,
         })
     }
 

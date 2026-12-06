@@ -193,6 +193,45 @@ instead of silently overwriting it.
 
 ## Research, audit, and evidence
 
+### Research notes and Oliver recovery
+
+Research captures plain notes under `.cv/research/`. A successful capture
+selects the new Inbox row immediately, so the reading pane is never left
+at “Nothing selected” after the toast.
+
+Rendered note reading uses the pinned Oliver CLI (`oliver 1.3.0`). Boris
+and Oliver semantics stay external to Capture Vector; when Oliver cannot
+be located or fails its exact version gate, the note remains readable as
+source and the warning says so. That state is recoverable rather than a
+dead end:
+
+1. Open the degraded note's inspector and use **Open Doctor: Oliver
+   recovery** (or open Doctor › Research manually).
+2. Doctor shows the pin, the first located binary or absence, the exact
+   search order, and the recovery guidance.
+3. In a source checkout, use **Copy Oliver recovery command** and run the
+   copied command:
+
+   ```sh
+   cargo run -p xtask -- fetch-oliver
+   ```
+
+   That command fetches, builds, gates, and stages the pinned binary under
+   `vendor/engines` for release packaging. It does not alter process
+   discovery by itself. For a development launch, either put the staged
+   binary on `PATH` or point the shell at it before launching:
+
+   ```sh
+   export CV_OLIVER_BIN="$PWD/vendor/engines/oliver"
+   ```
+
+   Then reopen the workspace. If `CV_OLIVER_BIN` already points at a
+   missing or wrong binary, fix or unset it first: an explicit override
+   never falls through to another Oliver.
+
+A packaged release already embeds `engines/oliver`. There is no packaged
+in-place repair command; reinstall the package if that file is absent.
+
 ## Content audit
 
 `boris-content-audit` checks editorial coverage and poetry/source alignment.
@@ -422,11 +461,11 @@ degraded state as a crash:
 The Doctor shows the facts behind each one. Click the engine chip in the
 status bar, or run **Open Doctor** from the palette. Its sections cover
 the engine (binary, how it was found, version and build info against the
-pin, the search order), the migration lab and content-audit tool (the
-same locate, version/pin and search-order facts plus audit evidence
-health), the capability probe, the watch session, the `.cv/` store's
-schema stamps, locks and `.cv/imports/` evidence health, and this app
-build.
+pin, the search order), the migration lab, content-audit tool, and
+Research's Oliver renderer (the same locate, version/pin and search-order
+facts; content audit also includes evidence health), the capability probe,
+the watch session, the `.cv/` store's schema stamps, locks and
+`.cv/imports/` evidence health, and this app build.
 
 The runbook has the diagnostic flow for each: `docs/runbooks/desktop-app.md`.
 
@@ -443,11 +482,10 @@ are dropped by the logger, but page bodies and local paths can still be
 sensitive. Read logs before attaching them to an issue.
 
 **Copy Doctor support bundle** (palette) copies a JSON report of the
-Doctor's sections. It leaves out page bodies, the engine and migration
-lab's absolute paths, environment values, and secret-looking fields, and
-replaces the workspace root and home directory with `<workspace>` and
-`~`. Read it
-before attaching it to an issue.
+Doctor's sections. It leaves out page bodies, the engine, migration lab,
+content-audit and Oliver absolute paths, environment values, and
+secret-looking fields, and replaces the workspace root and home directory
+with `<workspace>` and `~`. Read it before attaching it to an issue.
 
 For UI problems, include the headless element tree:
 
