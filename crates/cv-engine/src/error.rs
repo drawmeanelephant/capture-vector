@@ -72,6 +72,14 @@ impl From<EngineError> for cv_core::Error {
     fn from(e: EngineError) -> Self {
         match e {
             EngineError::Cancelled => cv_core::Error::EngineCancelled,
+            other @ (EngineError::NotFound { .. }
+            | EngineError::OverrideMissing(_)
+            | EngineError::VersionMismatch { .. }
+            | EngineError::BuildInfoInvalid { .. }
+            | EngineError::Spawn { .. }
+            | EngineError::UnsupportedVerb(_)
+            | EngineError::Refused(_)
+            | EngineError::PathEscape(_)) => cv_core::Error::EngineNotStarted(other.to_string()),
             other => cv_core::Error::Engine(other.to_string()),
         }
     }

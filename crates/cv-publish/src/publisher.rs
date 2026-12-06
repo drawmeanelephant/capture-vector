@@ -2,15 +2,17 @@
 //! journal state; every transition is fsynced before the next step.
 
 use crate::adapters::{COPY_TO_FOLDER, Delivered, Delivery, DeliveryAdapter, copy_destination};
-use crate::plan::{PlanFile, SealedPlan, hash_json, inventory, load_sealed, sha256};
+use crate::plan::{
+    NostrArtifactSeal, PlanFile, SealedPlan, hash_json, inventory, load_sealed, sha256,
+};
 use crate::preflight::{
-    PreflightArtifacts, PreflightOutcome, PreflightRequest, Ruleset, graph_file,
+    PreflightArtifacts, PreflightOutcome, PreflightRequest, Ruleset, graph_file, nostr_plan_file,
     publication_plan_file, run_dir, site_dir,
 };
 use crate::secrets::SecretBackend;
 use crate::targets::{DEFAULT_HTML_TARGET, TargetConfig};
 use crate::{PublishError, Result};
-use cv_core::engine::{Engine, ExitClass};
+use cv_core::engine::{CancelToken, Engine, ExitClass};
 use cv_core::events::publish::PublishEvent;
 use cv_core::id::StableId;
 use cv_core::publish::{PreflightGrant, RunState, RunStatus};
@@ -20,10 +22,12 @@ use cv_ledger::journal::Entry;
 use crate::proofeval::{evaluate_proof_checks, proof_finding_detail};
 use cv_ledger::nouns::{DeliveryNoun, derive_id};
 use cv_ledger::{Journal, RunView, ingest, runs};
-use cv_store::paths::{confined, confined_file};
+use cv_store::paths::{confined, confined_file, portable_relative};
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+
+mod preflight_impl;
 
 /// What a human (or a read-only adapter probe) observed at the target
 /// while reconciling an `Unknown`/`Submitted` run.
@@ -337,13 +341,18 @@ fn deployable_inventory(site: &Path, expected_target: &str) -> Result<Vec<PlanFi
     Ok(files)
 }
 
-fn artifact_seal_hash(site: &Path, files: &[PlanFile]) -> Result<Hash> {
+fn artifact_seal_hash(site: &Path, files: &[PlanFile], nostr_plan: Option<&[u8]>) -> Result<Hash> {
     let inventory_bytes = std::fs::read(site.join("_boris/proof/artifacts.json"))?;
     // G6: the checks evidence bytes seal with the payload. The hash is
     // re-derived at dispatch, so swapping or editing checks.json after the
     // grant breaks the seal and the run refuses before contact.
     let checks_bytes = std::fs::read(site.join("_boris/proof/checks.json"))?;
-    hash_json(&(files, sha256(&inventory_bytes), sha256(&checks_bytes)))
+    hash_json(&(
+        files,
+        sha256(&inventory_bytes),
+        sha256(&checks_bytes),
+        nostr_plan.map(sha256),
+    ))
 }
 
 fn target_cfg_seal_hash(root: &Path, cfg: &TargetConfig, run: &StableId) -> Result<Hash> {
@@ -458,255 +467,6 @@ impl<'a> Publisher<'a> {
             )?;
         }
         Ok(stuck)
-    }
-
-    // ── preflight ────────────────────────────────────────────────────
-
-    /// Build the target profile into the run's own output dir, run
-    /// validate/check/ruleset on those bytes, seal a grant (or record
-    /// the blocks). Nothing is delivered.
-    pub fn preflight(
-        &mut self,
-        req: &PreflightRequest,
-        ruleset: &dyn Ruleset,
-        ids: &mut dyn IdGen,
-    ) -> Result<PreflightOutcome> {
-        let cfg = &req.config;
-        validate_destination(&cfg.adapter, &cfg.destination)?;
-        let seed = ids.next();
-        run_dir(&seed)?;
-        let target = cfg.target.id().to_string();
-        let publish = confined(&self.root, Path::new(".cv/publish"))?;
-        std::fs::create_dir_all(&publish)?;
-        // An IdGen can restart when the app restarts, and a crash before the
-        // first journal append can leave an orphan run directory behind. Pick
-        // the first durable-sequence id unused in both the journal and the
-        // filesystem; existing directories are evidence and are never reused.
-        let mut nonce = self.journal.records().len() as u64;
-        let (run, _run_rel, dir) = loop {
-            let candidate = StableId(format!("{}-{}", seed.0, nonce));
-            let rel = run_dir(&candidate)?;
-            let dir = confined(&self.root, Path::new(&rel))?;
-            let occupied = match std::fs::symlink_metadata(&dir) {
-                Ok(_) => true,
-                Err(e) if e.kind() == ErrorKind::NotFound => false,
-                Err(e) => return Err(e.into()),
-            };
-            if self.run(&candidate).is_none() && !occupied {
-                std::fs::create_dir(&dir)?;
-                break (candidate, rel, dir);
-            }
-            nonce = nonce
-                .checked_add(1)
-                .ok_or_else(|| PublishError::Refused("publish run id sequence exhausted".into()))?;
-        };
-        let site_rel = site_dir(&run)?;
-        std::fs::create_dir(dir.join("site"))?;
-
-        // The digest precedes even the read-only plan normalization: a
-        // profile swapped while Boris is planning must not be hashed as if
-        // it were the profile Boris normalized.
-        let source_before = self.source_digest()?;
-        let prepared = crate::profile_preflight::prepare_steps(&self.root, self.engine, cfg, &run)?;
-        let proof_target = prepared
-            .proof_target
-            .clone()
-            .unwrap_or_else(|| DEFAULT_HTML_TARGET.into());
-        let mut blocks = prepared.blocks;
-        for (step, verb) in prepared.steps {
-            match self.engine.run(&verb, Box::new(|_| {})) {
-                Ok(ExitClass::Ok) => {}
-                Ok(x) => {
-                    let detail = if step == "proof-verify" {
-                        proof_finding_detail(&dir.join("site"))
-                    } else {
-                        String::new()
-                    };
-                    let verdict = if step == "proof-verify" {
-                        " — deploy blocked by Boris proof verify"
-                    } else {
-                        ""
-                    };
-                    blocks.push(format!("{step}: {x:?}{verdict}{detail}"));
-                }
-                Err(e) => blocks.push(format!("{step}: {e}")),
-            }
-            if self.source_digest()? != source_before {
-                blocks.push("source inputs changed during preflight".into());
-                break;
-            }
-            if step == "build" && !blocks.is_empty() {
-                break;
-            }
-        }
-        if self.source_digest()? != source_before
-            && !blocks
-                .iter()
-                .any(|b| b == "source inputs changed during preflight")
-        {
-            blocks.push("source inputs changed during preflight".into());
-        }
-        let site = confined(&self.root, Path::new(&site_rel))?;
-        let output_files = match inventory(&site) {
-            Ok(files) => files,
-            Err(e) => {
-                blocks.push(format!("output inventory: {e}"));
-                Vec::new()
-            }
-        };
-        if blocks.is_empty() && output_files.is_empty() {
-            blocks.push("build: output dir is empty".into());
-        }
-        let inv_bytes = std::fs::read(site.join("_boris/proof/artifacts.json")).ok();
-        let (files, kinds, proof_inventory_valid) = match ingest::artifact_inventory(&site) {
-            Ok(Some(idx)) => {
-                let count = idx.artifacts.len();
-                let (files, kinds, valid) = evaluate_proof_inventory(
-                    &idx,
-                    &proof_target,
-                    &output_files,
-                    &site,
-                    &mut blocks,
-                );
-                // G5: one byte buffer feeds parse, binding and seal — the
-                // descriptor is checked against the same bytes just parsed.
-                if valid && let Some(bytes) = &inv_bytes {
-                    evaluate_proof_checks(
-                        &site,
-                        bytes,
-                        count,
-                        &sha256(bytes).to_hex(),
-                        &proof_target,
-                        &mut blocks,
-                    );
-                }
-                (files, kinds, valid)
-            }
-            Ok(None) => {
-                blocks.push("proof artifacts: artifacts.json missing".into());
-                Default::default()
-            }
-            Err(e) => {
-                blocks.push(format!("proof artifacts: {e}"));
-                Default::default()
-            }
-        };
-        let graph = self.read_graph(&run)?;
-        if blocks.is_empty() && graph.is_none() {
-            blocks.push("graph: not produced".into());
-        }
-        if proof_inventory_valid && let Some(graph_bytes) = &graph {
-            match graph_html_paths(graph_bytes) {
-                Ok(expected) => {
-                    let actual: std::collections::BTreeSet<String> = files
-                        .iter()
-                        .filter(|f| is_html_page(kinds.get(&f.path).map(String::as_str)))
-                        .map(|f| f.path.clone())
-                        .collect();
-                    for path in expected.difference(&actual) {
-                        blocks.push(format!("graph: {path} has no sealed HTML artifact"));
-                    }
-                    for path in actual.difference(&expected) {
-                        blocks.push(format!(
-                            "graph: sealed html-page artifact {path} has no IR page"
-                        ));
-                    }
-                }
-                Err(e) => blocks.push(e.to_string()),
-            }
-        }
-        let mut advisory = Vec::new();
-        if blocks.is_empty() {
-            let verdict = ruleset.evaluate(&PreflightArtifacts {
-                site: &site,
-                files: &files,
-                kinds: &kinds,
-                ir_graph: Some(confined_file(&self.root, Path::new(&graph_file(&run)?))?.as_path()),
-                config: cfg,
-            });
-            blocks.extend(
-                verdict
-                    .blocking
-                    .into_iter()
-                    .map(|b| format!("ruleset: {b}")),
-            );
-            advisory = verdict.advisory;
-        }
-
-        let proof = if proof_inventory_valid {
-            match ingest::from_output_dir(&run, &site) {
-                Ok(p) => p,
-                Err(e) => {
-                    blocks.push(format!("proof artifacts: {e}"));
-                    Default::default()
-                }
-            }
-        } else {
-            Default::default()
-        };
-        for n in proof.artifacts {
-            self.append(Entry::Artifact(n))?;
-        }
-        for n in proof.checks {
-            self.append(Entry::Check(n))?;
-        }
-        for n in proof.claims {
-            self.append(Entry::Claim(n))?;
-        }
-        if !advisory.is_empty() {
-            self.append(Entry::Advisory {
-                run: run.clone(),
-                findings: advisory,
-            })?;
-        }
-
-        if !blocks.is_empty() {
-            self.append(Entry::PreflightBlocked {
-                run: run.clone(),
-                target,
-                blocks: blocks.clone(),
-            })?;
-            return Ok(PreflightOutcome::Blocked { run, blocks });
-        }
-
-        let plan = SealedPlan {
-            target: target.clone(),
-            adapter: cfg.adapter.clone(),
-            destination: cfg.destination.clone(),
-            site: site_rel,
-            proof_target: prepared.proof_target,
-            files,
-        };
-        let grant = PreflightGrant {
-            artifact_set_hash: match artifact_seal_hash(&site, &plan.files) {
-                Ok(h) => h,
-                Err(e) => {
-                    let blocks = vec![format!("proof artifacts: unreadable for sealing: {e}")];
-                    self.append(Entry::PreflightBlocked {
-                        run: run.clone(),
-                        target,
-                        blocks: blocks.clone(),
-                    })?;
-                    return Ok(PreflightOutcome::Blocked { run, blocks });
-                }
-            },
-            graph_hash: sha256(graph.as_deref().unwrap_or_default()),
-            plan_hash: plan.hash()?,
-            target_cfg_hash: target_cfg_seal_hash(&self.root, cfg, &run)?,
-            ruleset_hash: ruleset.hash(),
-            boris_version: self.engine.locate()?.version,
-        };
-        self.append(Entry::GrantIssued {
-            run: run.clone(),
-            target,
-            grant: grant.clone(),
-            plan: serde_json::to_value(&plan)?,
-            target_cfg: serde_json::to_value(cfg)?,
-        })?;
-        self.events.push(PublishEvent::PreflightIssued {
-            grant: Box::new(grant.clone()),
-        });
-        Ok(PreflightOutcome::Granted { run, grant })
     }
 
     fn source_digest(&self) -> Result<Hash> {
@@ -828,6 +588,14 @@ impl<'a> Publisher<'a> {
         site: &Path,
     ) -> Result<Vec<&'static str>> {
         let mut broken = Vec::new();
+        let nostr_unsigned_now = plan.nostr.as_ref().and_then(|seal| {
+            let run_dir = site.parent()?;
+            let relative = portable_relative(&seal.plan_file).ok()?;
+            if relative.components().count() != 1 {
+                return None;
+            }
+            std::fs::read(confined_file(run_dir, relative).ok()?).ok()
+        });
         let current = SealedPlan {
             files: if site.is_dir() {
                 deployable_inventory(
@@ -840,8 +608,14 @@ impl<'a> Publisher<'a> {
             },
             ..plan.clone()
         };
-        if artifact_seal_hash(site, &current.files).unwrap_or(Hash([0; 32]))
+        if artifact_seal_hash(site, &current.files, nostr_unsigned_now.as_deref())
+            .unwrap_or(Hash([0; 32]))
             != grant.artifact_set_hash
+        {
+            broken.push("artifact_set");
+        }
+        if let Some(seal) = &plan.nostr
+            && nostr_unsigned_now.as_deref().map(sha256) != Some(seal.plan_sha256)
         {
             broken.push("artifact_set");
         }
@@ -1134,6 +908,7 @@ mod tests {
             site: site_dir(&other).unwrap(),
             proof_target: None,
             files: vec![],
+            nostr: None,
         };
         let decode = |plan: &SealedPlan| {
             decode_shipment(

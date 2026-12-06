@@ -15,8 +15,9 @@ use crate::verbs::{IR_DIR, VerbOutput, argv, flag_value, run_argv, verb_name};
 use crate::watch::WatchStart;
 use cv_core::engine::{BORIS_PIN, BorisPin};
 use cv_core::engine::{
-    Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint, MoveOutcome, PageDraft,
-    PageMove, RemoveOutcome, Verb, WatchHandle, WriteOutcome,
+    Engine, EngineCaps, EngineInfo, EventSink, ExitClass, Fingerprint, MoveOutcome,
+    NostrSignOutput as CoreNostrSignOutput, PageDraft, PageMove, RemoveOutcome, Verb, WatchHandle,
+    WriteOutcome,
 };
 use cv_core::events::engine::{BuildPhase, EngineEvent, VerbReport};
 use cv_core::events::{BuildId, Cursor};
@@ -162,7 +163,9 @@ impl ProcessEngine {
                         .into(),
                 )
             } else {
-                EngineError::Io(e)
+                EngineError::Refused(format!(
+                    "workspace mutation lock evidence is unavailable before the write: {e}"
+                ))
             }
         })
     }
@@ -385,6 +388,28 @@ impl ProcessEngine {
         Ok(exit)
     }
 
+    /// `boris nostr plan --profile PROFILE` with full stdout returned outside
+    /// the bounded event stream. No secret or network is involved; the unsigned
+    /// artifact is produced entirely by Boris.
+    pub fn plan_nostr(&self, profile: &str, cancel: &CancelToken) -> Result<SignOutput> {
+        if profile.contains('/') || cv_store::paths::portable_relative(profile).is_err() {
+            return Err(EngineError::Refused(
+                "Nostr publication profile must be a workspace-root file".into(),
+            ));
+        }
+        let verb = Verb::Custom {
+            name: "nostr".into(),
+            args: vec!["plan".into(), "--profile".into(), profile.into()],
+        };
+        let args = self.resolved_argv(&verb, None)?;
+        let out = self.invoke(&verb, &args, cancel)?;
+        Ok(SignOutput {
+            outcome: out.outcome,
+            stdout: out.stdout,
+            stderr: out.stderr,
+        })
+    }
+
     pub fn sign_nostr(
         &self,
         plan: &Path,
@@ -555,6 +580,67 @@ impl Engine for ProcessEngine {
         cancel: &cv_core::engine::CancelToken,
     ) -> cv_core::Result<ExitClass> {
         Ok(self.run_reported_cancellable(cmd, sink, cancel)?)
+    }
+
+    fn plan_nostr(
+        &self,
+        profile: &str,
+        cancel: &cv_core::engine::CancelToken,
+    ) -> cv_core::Result<CoreNostrSignOutput> {
+        let planned = ProcessEngine::plan_nostr(self, profile, cancel)?;
+        let exit = planned
+            .outcome
+            .class()
+            .ok_or(EngineError::Abnormal(planned.outcome))?;
+        Ok(CoreNostrSignOutput {
+            exit,
+            stdout: planned.stdout,
+            stderr: planned.stderr,
+        })
+    }
+
+    fn supports_nostr_signing(&self) -> bool {
+        true
+    }
+
+    fn sign_nostr(
+        &self,
+        plan: &str,
+        out: &str,
+        key: &[u8],
+        cancel: &cv_core::engine::CancelToken,
+    ) -> cv_core::Result<CoreNostrSignOutput> {
+        struct InlineSecret<'a>(&'a [u8]);
+        impl crate::secrets::SecretSource for InlineSecret<'_> {
+            fn nostr_key(&self) -> Result<crate::secrets::SecretKey> {
+                Ok(crate::secrets::SecretKey::new(self.0.to_vec()))
+            }
+        }
+        let rel_plan = cv_store::paths::portable_relative(plan).map_err(|e| {
+            cv_core::Error::Engine(format!("sign plan is not a confined workspace path: {e}"))
+        })?;
+        let rel_out = cv_store::paths::portable_relative(out).map_err(|e| {
+            cv_core::Error::Engine(format!("sign output is not a confined workspace path: {e}"))
+        })?;
+        if !rel_plan.starts_with(Path::new(".cv/publish"))
+            || !rel_out.starts_with(Path::new(".cv/publish"))
+        {
+            return Err(EngineError::Refused(
+                "sign artifacts are outside the owned publish artifact lane".into(),
+            )
+            .into());
+        }
+        let signed =
+            ProcessEngine::sign_nostr(self, rel_plan, Some(rel_out), &InlineSecret(key), cancel)?;
+        let exit = signed
+            .outcome
+            .class()
+            .ok_or(EngineError::Abnormal(signed.outcome))?;
+        Ok(CoreNostrSignOutput {
+            exit,
+            stdout: signed.stdout,
+            stderr: signed.stderr,
+        })
     }
 
     fn write_content(

@@ -40,6 +40,8 @@ pub struct TargetInfo {
     /// (`copy-to-folder → publish/static-dist`); `None` while the
     /// target has no delivery configured.
     pub delivery: Option<String>,
+    /// Exact missing prerequisite when delivery is unavailable.
+    pub delivery_disabled: Option<String>,
 }
 
 /// `cv_ledger::RunPhase`, mirrored so this crate stays free of the
@@ -420,6 +422,7 @@ impl PublishModule {
 
     /// Re-read the ledger through the port and rebuild every view.
     fn reload(&mut self) {
+        self.targets = self.port.targets();
         let (source, ledger) = match self.port.ledger() {
             LedgerRead::NoWorkspace => (Source::NoWorkspace, Ledger::default()),
             LedgerRead::Absent => (Source::Absent, Ledger::default()),

@@ -13,7 +13,8 @@
     "run": "run-1",
     "run_dir": ".cv/publish/run-1",
     "site": ".cv/publish/run-1/site",
-    "standard_site_plan": ".cv/publish/run-1/standard-site-plan.json"
+    "standard_site_plan": ".cv/publish/run-1/standard-site-plan.json",
+    "nostr_report": ".cv/publish/run-1/nostr-publish-report.json"
   },
   "notes": [
     "argv entries are canonical representatives: run ids and output paths are dynamic in production, while the flags and their order are the contract.",
@@ -147,7 +148,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR → .boris\nboris: reset done (3 page(s))\nok: wrote IR under .boris (3 page(s))"
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR \u2192 .boris\nboris: reset done (3 page(s))\nok: wrote IR under .boris (3 page(s))"
       }
     },
     {
@@ -165,7 +166,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\n\nExporting RAG corpus → rag/\n  rag pack    working-1.md (3641 bytes, 3 document(s))"
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\n\nExporting RAG corpus \u2192 rag/\n  rag pack    working-1.md (3641 bytes, 3 document(s))"
       }
     },
     {
@@ -256,7 +257,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR → .cv/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/ir (3 page(s))"
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR \u2192 .cv/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/ir (3 page(s))"
       }
     },
     {
@@ -277,7 +278,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR → .cv/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/ir (3 page(s))"
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR \u2192 .cv/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/ir (3 page(s))"
       }
     },
     {
@@ -296,7 +297,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR → .cv/ir.staging\nboris: reset done (3 page(s))\nok: wrote IR under .cv/ir.staging (3 page(s))"
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR \u2192 .cv/ir.staging\nboris: reset done (3 page(s))\nok: wrote IR under .cv/ir.staging (3 page(s))"
       }
     },
     {
@@ -317,7 +318,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR → .cv/ir.staging\nboris: reset done (3 page(s))\nok: wrote IR under .cv/ir.staging (3 page(s))"
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR \u2192 .cv/ir.staging\nboris: reset done (3 page(s))\nok: wrote IR under .cv/ir.staging (3 page(s))"
       }
     },
     {
@@ -513,51 +514,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR → .cv/publish/run-1/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/publish/run-1/ir (3 page(s))"
-      }
-    },
-    {
-      "id": "publish.adapter.generic-no-profile",
-      "family": "publish",
-      "status": "emitted",
-      "origin": "cv-publish RunCommand default without a named profile",
-      "prepare": "proof-site",
-      "argv": [
-        "publish",
-        "--target",
-        "nostr-nip23",
-        "--html-dir",
-        ".cv/publish/run-1/site"
-      ],
-      "observed": {
-        "exit_code": 2,
-        "exit_class": "usage-error",
-        "error_line": "error: unexpected argument: publish (try --help)",
-        "stdout_excerpt": "",
-        "stderr_excerpt": "error: unexpected argument: publish (try --help)\nusage: boris <command> [options] (run boris --help for the full option list)"
-      }
-    },
-    {
-      "id": "publish.adapter.generic-profile",
-      "family": "publish",
-      "status": "emitted",
-      "origin": "cv-publish RunCommand default with a named profile",
-      "prepare": "proof-site",
-      "argv": [
-        "publish",
-        "--target",
-        "nostr-nip23",
-        "--profile",
-        "boris.json",
-        "--html-dir",
-        ".cv/publish/run-1/site"
-      ],
-      "observed": {
-        "exit_code": 2,
-        "exit_class": "usage-error",
-        "error_line": "error: unexpected argument: publish (try --help)",
-        "stdout_excerpt": "",
-        "stderr_excerpt": "error: unexpected argument: publish (try --help)\nusage: boris <command> [options] (run boris --help for the full option list)"
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR \u2192 .cv/publish/run-1/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/publish/run-1/ir (3 page(s))"
       }
     },
     {
@@ -765,7 +722,7 @@
         "exit_class": "ok",
         "error_line": null,
         "stdout_excerpt": "",
-        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR → .cv/publish/run-1/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/publish/run-1/ir (3 page(s))"
+        "stderr_excerpt": "boris: load  scanning content\nboris: roll  parsing 3 page(s)\nboris: ignite validating graph\nboris: ignite emitting IR \u2192 .cv/publish/run-1/ir\nboris: reset done (3 page(s))\nok: wrote IR under .cv/publish/run-1/ir (3 page(s))"
       }
     },
     {
@@ -790,7 +747,7 @@
     {
       "id": "nostr.plan",
       "family": "publish",
-      "status": "intended",
+      "status": "emitted",
       "origin": "native Nostr unsigned plan artifact chain",
       "prepare": "none",
       "argv": [
@@ -810,8 +767,8 @@
     {
       "id": "nostr.publish",
       "family": "publish",
-      "status": "intended",
-      "origin": "native Nostr exact signed-event publication",
+      "status": "emitted",
+      "origin": "native Nostr exact signed-event publication with durable relay report",
       "prepare": "publish-run",
       "argv": [
         "nostr",
@@ -819,7 +776,9 @@
         "--plan",
         ".cv/publish/run-1/nostr-plan.json",
         "--bundle",
-        ".cv/publish/run-1/nostr-bundle.json"
+        ".cv/publish/run-1/nostr-bundle.json",
+        "--out",
+        ".cv/publish/run-1/nostr-publish-report.json"
       ],
       "observed": {
         "exit_code": 3,

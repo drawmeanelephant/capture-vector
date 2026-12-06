@@ -10,6 +10,7 @@ pub mod build_info;
 pub mod content_audit;
 pub mod graph;
 pub mod lab;
+pub mod nostr;
 pub mod profile;
 pub mod proof;
 pub mod publication_plan;

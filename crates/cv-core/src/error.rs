@@ -10,6 +10,10 @@ pub enum Error {
     /// confuse a user cancellation with a refusal after stringification.
     #[error("engine: cancelled; child process group killed")]
     EngineCancelled,
+    /// The engine refused or failed before a child process existed, so no
+    /// external transport could have been contacted.
+    #[error("engine did not start: {0}")]
+    EngineNotStarted(String),
     #[error("engine: {0}")]
     Engine(String),
     #[error("store: {0}")]

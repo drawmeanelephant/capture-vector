@@ -5,13 +5,9 @@ mod support;
 
 use cv_core::engine::Verb;
 use cv_core::id::StableId;
-use cv_publish::adapters::{Delivery, DeliveryAdapter, RUN_COMMAND, RunCommand};
-use cv_publish::plan::SealedPlan;
+use cv_publish::adapters::COPY_TO_FOLDER;
 use cv_publish::preflight::{profile_verbs, verbs};
-use cv_publish::secrets::NoSecrets;
 use cv_publish::{Target, TargetConfig};
-use std::path::Path;
-use support::FakeEngine;
 
 const CONTRACT_JSON: &str = include_str!("../../../fixtures/boris-cli-contract.json");
 const SITE: &str = ".cv/publish/run-1/site";
@@ -48,7 +44,7 @@ fn preflight_shapes_match_checked_in_contract() {
     let cfg = TargetConfig::default_html(
         Target::StaticDist,
         "https://example.test/",
-        RUN_COMMAND,
+        COPY_TO_FOLDER,
         "deployed",
     );
     let run = StableId("run-1".into());
@@ -95,64 +91,6 @@ fn profile_preflight_shapes_match_black_box_contract() {
             "{id} drifted from the checked-in Boris CLI contract"
         );
     }
-}
-
-fn run_command_shape(cfg: &TargetConfig) -> Vec<String> {
-    let dir = tempfile::tempdir().unwrap();
-    let engine = FakeEngine::new(dir.path());
-    let run = StableId("run-1".into());
-    let plan = SealedPlan {
-        target: cfg.target.id().into(),
-        adapter: cfg.adapter.clone(),
-        destination: cfg.destination.clone(),
-        site: SITE.into(),
-        proof_target: None,
-        files: vec![],
-    };
-    let delivery = Delivery {
-        run: &run,
-        plan: &plan,
-        files: &[],
-        site: Path::new(SITE),
-        config: cfg,
-        secrets: &NoSecrets,
-        engine: &engine,
-    };
-    RunCommand::default().deliver(&delivery).unwrap();
-    for verb in engine.verbs() {
-        if matches!(&verb, Verb::Custom { name, .. } if name == "publish") {
-            return verb_argv(&verb);
-        }
-    }
-    panic!("RunCommand did not emit a publish verb")
-}
-
-#[test]
-fn run_command_shapes_match_checked_in_contract() {
-    let no_profile = TargetConfig::default_html(
-        Target::NostrNip23,
-        "https://example.test/",
-        RUN_COMMAND,
-        "relays",
-    );
-    assert_eq!(
-        contract_shape("publish.adapter.generic-no-profile"),
-        run_command_shape(&no_profile),
-        "run-command shape without a profile drifted"
-    );
-
-    let named_profile = TargetConfig::new(
-        Target::NostrNip23,
-        "boris.json",
-        "https://example.test/",
-        RUN_COMMAND,
-        "relays",
-    );
-    assert_eq!(
-        contract_shape("publish.adapter.generic-profile"),
-        run_command_shape(&named_profile),
-        "run-command shape with a profile drifted"
-    );
 }
 
 #[test]

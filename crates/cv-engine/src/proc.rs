@@ -10,6 +10,7 @@ use std::path::Path;
 use std::process::{Child, ChildStderr, ChildStdout, Command, ExitStatus, Stdio};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+use zeroize::Zeroize;
 
 #[cfg(unix)]
 #[path = "proc/unix.rs"]
@@ -202,12 +203,22 @@ fn capture<R: Read + Send + 'static>(
         let mut chunk = [0; 8192];
         loop {
             let n = match r.read(&mut chunk) {
-                Ok(0) => return Ok(captured),
+                Ok(0) => {
+                    chunk.zeroize();
+                    return Ok(captured);
+                }
                 Ok(n) => n,
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(e.into()),
+                Err(e) => {
+                    chunk.zeroize();
+                    captured.zeroize();
+                    return Err(e.into());
+                }
             };
-            if !append(&mut captured, &chunk[..n], limit) {
+            let fits = append(&mut captured, &chunk[..n], limit);
+            chunk.zeroize();
+            if !fits {
+                captured.zeroize();
                 return Err(EngineError::OutputLimitExceeded { stream, limit });
             }
         }
@@ -241,17 +252,45 @@ fn drain_captured(
     cancel: &CancelToken,
     input_finished: impl Fn() -> bool,
 ) -> Result<Captured> {
-    let mut stdout = None;
-    let mut stderr = None;
+    let mut stdout: Option<Vec<u8>> = None;
+    let mut stderr: Option<Vec<u8>> = None;
     let mut exited_at = None;
     loop {
-        stdout = take_capture(out)?.or(stdout);
-        stderr = take_capture(err)?.or(stderr);
+        match take_capture(out) {
+            Ok(v) => stdout = v.or(stdout),
+            Err(e) => {
+                if let Some(v) = &mut stdout {
+                    v.zeroize();
+                }
+                if let Some(v) = &mut stderr {
+                    v.zeroize();
+                }
+                return Err(e);
+            }
+        }
+        match take_capture(err) {
+            Ok(v) => stderr = v.or(stderr),
+            Err(e) => {
+                if let Some(v) = &mut stdout {
+                    v.zeroize();
+                }
+                if let Some(v) = &mut stderr {
+                    v.zeroize();
+                }
+                return Err(e);
+            }
+        }
         // Terminal exit is latched before cancellation is consulted:
         // a process observed dead must not have its outcome rewritten
         // to cancellation by a token arriving in the same poll window.
         let exited = child.try_wait()?.is_some();
         if !exited && cancel.is_cancelled() {
+            if let Some(v) = &mut stdout {
+                v.zeroize();
+            }
+            if let Some(v) = &mut stderr {
+                v.zeroize();
+            }
             return Err(EngineError::Cancelled);
         }
         if exited {
@@ -265,6 +304,12 @@ fn drain_captured(
             // A descendant may still be flushing the pipes, but
             // must not hold them open indefinitely after exit.
             if exited_at.get_or_insert_with(Instant::now).elapsed() >= PIPE_EXIT_GRACE {
+                if let Some(v) = &mut stdout {
+                    v.zeroize();
+                }
+                if let Some(v) = &mut stderr {
+                    v.zeroize();
+                }
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
                     "child pipes stayed open after exit",
@@ -332,7 +377,9 @@ fn run_captured_with_limit(
             child.kill_tree(Duration::ZERO);
         }
         for reader in [out, err].into_iter().flatten() {
-            let _ = reader.join();
+            if let Ok(Ok(mut bytes)) = reader.join() {
+                bytes.zeroize();
+            }
         }
         result
     })

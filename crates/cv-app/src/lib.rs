@@ -347,6 +347,7 @@ pub fn open_workspace(
                     rules: Box::new(publish::write::AuditRules::shipped()),
                     clock: Box::new(SystemClock),
                     ids: Box::new(cv_core::sys::SeqIdGen::new("run")),
+                    secrets: Box::new(publish::write::KeyringSecrets),
                 },
             );
             let publish_err = publish_warning(&publish);

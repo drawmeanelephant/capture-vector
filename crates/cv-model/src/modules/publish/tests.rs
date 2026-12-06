@@ -11,6 +11,7 @@ fn targets() -> Vec<TargetInfo> {
         secret: secret.map(str::to_string),
         hosts_html,
         delivery: (id == "static-dist").then(|| "copy-to-folder → deployed".into()),
+        delivery_disabled: None,
     };
     vec![
         t("github-pages", "GitHub Pages", true, None, true),
@@ -346,6 +347,7 @@ struct Script {
     ledger: Ledger,
     calls: Vec<String>,
     refuse_dispatch: Option<String>,
+    static_delivery_disabled: bool,
 }
 
 struct FakePort(Rc<Shared<Script>>);
@@ -358,7 +360,16 @@ impl FakePort {
 
 impl PublishPort for FakePort {
     fn targets(&self) -> Vec<TargetInfo> {
-        targets()
+        let mut out = targets();
+        if self.0.borrow().static_delivery_disabled {
+            for target in &mut out {
+                if target.id == "static-dist" {
+                    target.delivery = None;
+                    target.delivery_disabled = Some("test secret backend disappeared".into());
+                }
+            }
+        }
+        out
     }
     fn ledger(&mut self) -> LedgerRead {
         LedgerRead::Read(self.0.borrow().ledger.clone())
@@ -433,6 +444,25 @@ fn scripted(l: Ledger) -> (PublishModule, Rc<Shared<Script>>) {
 
 fn command(m: &PublishModule, id: &str) -> CommandSpec {
     m.commands().into_iter().find(|c| c.id == id).unwrap()
+}
+
+#[test]
+fn target_prerequisites_are_recchecked_for_commands_and_execution() {
+    let (mut m, s) = scripted(Ledger::default());
+    assert_eq!(command(&m, "publish.preflight.static-dist").disabled, None);
+    s.borrow_mut().static_delivery_disabled = true;
+    let disabled = command(&m, "publish.preflight.static-dist")
+        .disabled
+        .expect("freshly unavailable target is disabled");
+    assert!(
+        disabled.contains("test secret backend disappeared"),
+        "{disabled}"
+    );
+    let outcome = status_of(&m.run("publish.preflight.static-dist"));
+    assert!(
+        outcome.contains("test secret backend disappeared"),
+        "{outcome}"
+    );
 }
 
 fn dialog(intents: &[Intent]) -> &DialogSpec {

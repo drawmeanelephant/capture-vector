@@ -1,0 +1,16 @@
+Documentation Intelligence (check)
+pages: 3 (roots 3, satellites 0)
+source endpoints: 0
+edge counts (incoming/outgoing): pages parent 0/0, include 0/0, reference 0/0; sources parent 0/0, include 0/0, reference 0/0
+unreferenced pages: 3
+hotspots: 0
+findings:
+  unreferenced_page: articles/first
+  unlinked_page: articles/first
+  unreferenced_page: articles/second
+  unlinked_page: articles/second
+  unreferenced_page: index
+  unlinked_page: index
+  flat_graph: corpus (3)
+  zero_includes: corpus
+  zero_relations: corpus

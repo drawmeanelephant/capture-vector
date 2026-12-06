@@ -9,3 +9,6 @@ description = "Serde mirrors of Boris JSON contracts, version-keyed. Fixture-dec
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+sha2.workspace = true

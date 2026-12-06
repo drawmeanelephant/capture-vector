@@ -9,7 +9,7 @@ use crate::exit::ExitOutcome;
 use crate::proc::{CancelToken, boris_command, run_captured};
 use std::ffi::OsString;
 use std::path::Path;
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 pub struct SecretKey(Zeroizing<Vec<u8>>);
 
@@ -61,19 +61,26 @@ pub struct SignOutput {
 
 const REDACTED: &str = "<redacted>";
 
+fn replace_redacted(stage: &mut Zeroizing<String>, needle: &str) {
+    let replaced = stage.replace(needle, REDACTED);
+    *stage = Zeroizing::new(replaced);
+}
+
 fn redact(text: &[u8], key: &[u8]) -> String {
-    let s = String::from_utf8_lossy(text).into_owned();
-    let k = String::from_utf8_lossy(key);
-    let k = k.trim();
+    let mut stage = Zeroizing::new(String::from_utf8_lossy(text).into_owned());
+    let k = std::str::from_utf8(key).ok().map(str::trim).unwrap_or("");
     if k.is_empty() {
-        return s;
+        return std::mem::take(&mut stage);
     }
     // Normalized encodings a child might echo: raw, lowercase hex,
     // standard base64. Partial or line-split leaks aren't recoverable
     // by replace — structure beats scrubbing for those.
-    s.replace(k, REDACTED)
-        .replace(&hex_lower(key), REDACTED)
-        .replace(&b64_standard(key), REDACTED)
+    replace_redacted(&mut stage, k);
+    let hex = Zeroizing::new(hex_lower(key));
+    replace_redacted(&mut stage, hex.as_str());
+    let b64 = Zeroizing::new(b64_standard(key));
+    replace_redacted(&mut stage, b64.as_str());
+    std::mem::take(&mut stage)
 }
 
 fn hex_lower(key: &[u8]) -> String {
@@ -127,11 +134,15 @@ pub fn nostr_sign(
     cmd.args(nostr_sign_args(plan, out));
     let mut stdin = Zeroizing::new(key.expose().to_vec());
     stdin.push(b'\n');
-    let c = run_captured(cmd, Some(&stdin), cancel)?;
+    let mut c = run_captured(cmd, Some(&stdin), cancel)?;
+    let stdout = redact(&c.stdout, key.expose());
+    let stderr = redact(&c.stderr, key.expose());
+    c.stdout.zeroize();
+    c.stderr.zeroize();
     Ok(SignOutput {
         outcome: c.outcome,
-        stdout: redact(&c.stdout, key.expose()),
-        stderr: redact(&c.stderr, key.expose()),
+        stdout,
+        stderr,
     })
 }
 

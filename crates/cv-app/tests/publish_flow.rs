@@ -211,10 +211,15 @@ fn targets_without_wired_delivery_are_disabled() {
             .disabled
             .clone()
     };
-    for t in ["github-pages", "standard-site", "nostr-nip23"] {
+    for t in ["github-pages", "standard-site"] {
         let w = why(&format!("publish.preflight.{t}")).unwrap_or_default();
         assert!(w.contains("not wired yet"), "{t}: {w}");
     }
+    let nostr = why("publish.preflight.nostr-nip23").unwrap_or_default();
+    assert!(
+        nostr.contains("publication profile boris.json is unreadable"),
+        "nostr disabled copy names the missing profile prerequisite: {nostr}"
+    );
     assert_eq!(why(PREFLIGHT), None);
 }
 

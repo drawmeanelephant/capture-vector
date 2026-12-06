@@ -43,6 +43,14 @@ unicode-casefold = "0.2"
 # compare every member's requirement.
 tempfile = "3"
 zeroize = "1"
+dbus = { version = "0.9.12", features = ["vendored"] }
+keyring = { version = "3", features = [
+    "apple-native",
+    "windows-native",
+    "sync-secret-service",
+    "crypto-rust",
+    "vendored",
+] }
 libc = "0.2"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",

@@ -24,6 +24,7 @@ const SITE: &str = ".cv/publish/run-1/site";
 const PROFILE: &str = "boris.json";
 const NOSTR_PLAN: &str = ".cv/publish/run-1/nostr-plan.json";
 const NOSTR_BUNDLE: &str = ".cv/publish/run-1/nostr-bundle.json";
+const NOSTR_REPORT: &str = ".cv/publish/run-1/nostr-publish-report.json";
 const STANDARD_SITE_PLAN: &str = ".cv/publish/run-1/standard-site-plan.json";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -291,30 +292,6 @@ fn catalog() -> Vec<ShapeSpec> {
             &["build", "--out", ".cv/publish/run-1/ir"],
         ),
         shape(
-            "publish.adapter.generic-no-profile",
-            "publish",
-            "emitted",
-            "cv-publish RunCommand default without a named profile",
-            Proof,
-            &["publish", "--target", "nostr-nip23", "--html-dir", SITE],
-        ),
-        shape(
-            "publish.adapter.generic-profile",
-            "publish",
-            "emitted",
-            "cv-publish RunCommand default with a named profile",
-            Proof,
-            &[
-                "publish",
-                "--target",
-                "nostr-nip23",
-                "--profile",
-                PROFILE,
-                "--html-dir",
-                SITE,
-            ],
-        ),
-        shape(
             "profile.build",
             "profile",
             "intended",
@@ -433,7 +410,7 @@ fn catalog() -> Vec<ShapeSpec> {
         shape(
             "nostr.plan",
             "publish",
-            "intended",
+            "emitted",
             "native Nostr unsigned plan artifact chain",
             N,
             &["nostr", "plan", "--profile", PROFILE],
@@ -441,8 +418,8 @@ fn catalog() -> Vec<ShapeSpec> {
         shape(
             "nostr.publish",
             "publish",
-            "intended",
-            "native Nostr exact signed-event publication",
+            "emitted",
+            "native Nostr exact signed-event publication with durable relay report",
             Run,
             &[
                 "nostr",
@@ -451,6 +428,8 @@ fn catalog() -> Vec<ShapeSpec> {
                 NOSTR_PLAN,
                 "--bundle",
                 NOSTR_BUNDLE,
+                "--out",
+                NOSTR_REPORT,
             ],
         ),
         shape(
@@ -883,6 +862,8 @@ fn generated_contract(version: String, vcs_revision: String, bin: &Path) -> Cont
     canonical_values.insert("run_dir".into(), RUN_DIR.into());
     canonical_values.insert("site".into(), SITE.into());
     canonical_values.insert("nostr_plan".into(), NOSTR_PLAN.into());
+    canonical_values.insert("nostr_bundle".into(), NOSTR_BUNDLE.into());
+    canonical_values.insert("nostr_report".into(), NOSTR_REPORT.into());
     canonical_values.insert("nostr_bundle".into(), NOSTR_BUNDLE.into());
     canonical_values.insert("standard_site_plan".into(), STANDARD_SITE_PLAN.into());
     Contract {

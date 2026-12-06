@@ -32,6 +32,11 @@ impl std::fmt::Debug for Secret {
 }
 
 pub trait SecretBackend: Send + Sync {
+    /// Whether this backend is a usable production/test secret store. This
+    /// is metadata only: checking it never reads or exposes a secret value.
+    fn backend_available(&self) -> bool {
+        true
+    }
     fn get(&self, name: &str) -> Result<Secret>;
 }
 
@@ -39,6 +44,9 @@ pub trait SecretBackend: Send + Sync {
 pub struct NoSecrets;
 
 impl SecretBackend for NoSecrets {
+    fn backend_available(&self) -> bool {
+        false
+    }
     fn get(&self, name: &str) -> Result<Secret> {
         Err(PublishError::Secret(format!(
             "no secret '{name}' available"

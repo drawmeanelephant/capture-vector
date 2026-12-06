@@ -73,7 +73,7 @@ fn seeded_runs_fold_in_record_order_with_their_ledger_phases() {
         [
             ("static-dist", Phase::Complete),
             ("github-pages", Phase::PreflightBlocked),
-            ("nostr-nip23", Phase::Unknown),
+            ("standard-site", Phase::Unknown),
             ("standard-site", Phase::Approved),
         ]
     );

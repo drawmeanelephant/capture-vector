@@ -1,0 +1,27 @@
+{
+  "format": "boris-rendered-search-index",
+  "schema_version": 1,
+  "documents": [
+    {
+      "path": "articles/first.html",
+      "title": "First article",
+      "sections": [
+        {"level": 1, "heading": "First article", "fragment": "first-article", "text": "One paragraph on one line, with emphasis and a link.", "code": ""}
+      ]
+    },
+    {
+      "path": "articles/second.html",
+      "title": "Second article",
+      "sections": [
+        {"level": 1, "heading": "Second article", "fragment": "second-article", "text": "Archived is still published; only a draft is refused.", "code": ""}
+      ]
+    },
+    {
+      "path": "index.html",
+      "title": "Fixture site",
+      "sections": [
+        {"level": 1, "heading": "Fixture site", "fragment": "fixture-site", "text": "A trunk page that is not selected for Nostr publication.", "code": ""}
+      ]
+    }
+  ]
+}

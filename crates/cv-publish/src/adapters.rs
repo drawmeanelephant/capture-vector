@@ -123,7 +123,6 @@ pub(crate) fn copy_destination(destination: &str) -> std::io::Result<&Path> {
 }
 
 pub const COPY_TO_FOLDER: &str = "copy-to-folder";
-pub const RUN_COMMAND: &str = "run-command";
 pub const HTTP_POST: &str = "http-post";
 
 #[cfg(unix)]
@@ -250,64 +249,6 @@ impl DeliveryAdapter for CopyToFolder {
     }
 }
 
-/// Hand delivery to an engine verb pointed at the sealed site dir
-/// (default `publish --target T --profile P --html-dir SITE`). Process
-/// execution stays inside cv-engine behind the port. After the verb
-/// returns, the site is re-verified against the seal: if its bytes
-/// changed mid-delivery, what shipped is unknowable.
-pub struct RunCommand {
-    verb: fn(&TargetConfig, &Path) -> Verb,
-}
-
-impl Default for RunCommand {
-    fn default() -> Self {
-        Self {
-            verb: |cfg, site| {
-                let mut args = vec!["--target".into(), cfg.target.id().into()];
-                if let Some(profile) = &cfg.profile {
-                    args.extend(["--profile".into(), profile.clone()]);
-                }
-                args.extend(["--html-dir".into(), site.to_string_lossy().into_owned()]);
-                Verb::Custom {
-                    name: "publish".into(),
-                    args,
-                }
-            },
-        }
-    }
-}
-
-impl RunCommand {
-    pub fn new(verb: fn(&TargetConfig, &Path) -> Verb) -> Self {
-        Self { verb }
-    }
-}
-
-impl DeliveryAdapter for RunCommand {
-    fn id(&self) -> &str {
-        RUN_COMMAND
-    }
-
-    fn deliver(&self, d: &Delivery<'_>) -> Result<Delivered, TransportFailure> {
-        let verb = (self.verb)(d.config, d.site);
-        let out = match d.engine.run(&verb, Box::new(|_| {})) {
-            Ok(ExitClass::Ok) => Ok(Delivered::Complete(RunStatus::Complete)),
-            // Rejected at argument parsing: nothing was sent.
-            Ok(ExitClass::UsageError) => {
-                return Err(TransportFailure::before_contact("usage error"));
-            }
-            Ok(other) => Err(TransportFailure::after_contact(format!("exit {other:?}"))),
-            Err(e) => Err(TransportFailure::after_contact(format!("engine: {e}"))),
-        };
-        if crate::plan::load_sealed(d.site, d.plan).is_err() {
-            return Err(TransportFailure::after_contact(
-                "sealed site changed during delivery",
-            ));
-        }
-        out
-    }
-}
-
 /// HTTP transport port — the shell supplies the real client.
 ///
 /// Auth is a *header* the transport writes — `("Authorization",
@@ -384,10 +325,297 @@ impl<T: HttpTransport> DeliveryAdapter for HttpPost<T> {
     }
 }
 
+/// `Delivery.adapter` id for the native Boris Nostr NIP-23 chain. This is
+/// intentionally distinct from copy-to-folder: the destination is a relay set,
+/// and payload bytes are Boris's signed events rather than the HTML tree.
+pub const NOSTR_NIP23: &str = "nostr-nip23-artifact-chain";
+
+const NOSTR_SECRET: &str = "nostr-nsec";
+
+/// The native `nostr plan → nostr sign --key-stdin → nostr publish` chain.
+/// It never constructs the invalid generic `publish --target` spelling. The
+/// unsigned plan must still hash to the preflight seal before a secret is
+/// read; the signed bundle and publish report must bind back to those exact
+/// artifact bytes before any relay classification is believed.
+pub struct NostrArtifactChain;
+
+fn run_relative(plan: &SealedPlan, file: &str) -> Result<String, TransportFailure> {
+    let run_dir = plan
+        .site
+        .strip_suffix("/site")
+        .ok_or_else(|| TransportFailure::before_contact("sealed Nostr site path is malformed"))?;
+    Ok(format!("{run_dir}/{file}"))
+}
+
+fn confined_artifact_file(run_dir: &Path, file: &str) -> Result<PathBuf, TransportFailure> {
+    let relative = portable_relative(file).map_err(|_| {
+        TransportFailure::before_contact("sealed Nostr artifact file name is malformed")
+    })?;
+    if relative.components().count() != 1 {
+        return Err(TransportFailure::before_contact(
+            "sealed Nostr artifact file name is malformed",
+        ));
+    }
+    confined_file(run_dir, relative).map_err(|e| {
+        TransportFailure::before_contact(format!(
+            "sealed Nostr artifact file is not confined ordinary evidence: {e}"
+        ))
+    })
+}
+
+fn artifact_path(d: &Delivery<'_>, file: &str) -> Result<PathBuf, TransportFailure> {
+    let run_dir = d
+        .site
+        .parent()
+        .ok_or_else(|| TransportFailure::before_contact("sealed run directory is unavailable"))?;
+    confined_artifact_file(run_dir, file)
+}
+
+fn read_exact(path: &Path, expected: &str) -> Result<Vec<u8>, TransportFailure> {
+    std::fs::read(path).map_err(|e| {
+        TransportFailure::before_contact(format!("Nostr artifact {expected} is unreadable: {e}"))
+    })
+}
+
+fn unchanged(path: &Path, bytes: &[u8]) -> bool {
+    std::fs::read(path).is_ok_and(|now| now == bytes)
+}
+
+fn hex_digest(bytes: &[u8]) -> String {
+    sha256(bytes).to_hex()
+}
+
+fn nostr_failure(e: impl std::fmt::Display) -> TransportFailure {
+    TransportFailure::before_contact(format!("Nostr artifact chain refused before contact: {e}"))
+}
+
+/// argv after `boris` for exact-artifact Nostr publication. Kept as one
+/// mechanical constructor so the checked-in CLI contract can pin the spelling;
+/// Boris owns everything the command means.
+pub fn nostr_publish_args(plan: &str, bundle: &str, report: &str) -> Vec<String> {
+    vec![
+        "publish".into(),
+        "--plan".into(),
+        plan.into(),
+        "--bundle".into(),
+        bundle.into(),
+        "--out".into(),
+        report.into(),
+    ]
+}
+
+impl DeliveryAdapter for NostrArtifactChain {
+    fn id(&self) -> &str {
+        NOSTR_NIP23
+    }
+
+    fn deliver(&self, d: &Delivery<'_>) -> Result<Delivered, TransportFailure> {
+        let seal = d.plan.nostr.as_ref().ok_or_else(|| {
+            TransportFailure::before_contact("sealed plan carries no Nostr artifact chain")
+        })?;
+        let plan_file = artifact_path(d, &seal.plan_file)?;
+        let bundle_file = artifact_path(d, &seal.bundle_file)?;
+        let report_file = artifact_path(d, &seal.report_file)?;
+        let plan_rel = run_relative(d.plan, &seal.plan_file)?;
+        let bundle_rel = run_relative(d.plan, &seal.bundle_file)?;
+        let report_rel = run_relative(d.plan, &seal.report_file)?;
+
+        let unsigned = read_exact(&plan_file, &seal.plan_file)?;
+        if sha256(&unsigned) != seal.plan_sha256 {
+            return Err(TransportFailure::before_contact(
+                "sealed unsigned Nostr plan no longer matches preflight",
+            ));
+        }
+        let plan_contract =
+            cv_contracts::nostr::decode_publication_plan(&unsigned).map_err(nostr_failure)?;
+        if plan_contract.author.expected_pubkey != seal.expected_pubkey {
+            return Err(TransportFailure::before_contact(
+                "unsigned Nostr plan author differs from the preflight seal",
+            ));
+        }
+
+        let secret = d.secrets.get(NOSTR_SECRET).map_err(|e| {
+            TransportFailure::before_contact(format!(
+                "keychain item {NOSTR_SECRET} is unavailable: {e}"
+            ))
+        })?;
+        if bundle_file.exists() {
+            std::fs::remove_file(&bundle_file).map_err(|e| {
+                TransportFailure::before_contact(format!("stale signed Nostr bundle: {e}"))
+            })?;
+        }
+        let mut key = secret.expose().as_bytes().to_vec();
+        drop(secret);
+        let signed_result = d.engine.sign_nostr(
+            &plan_rel,
+            &bundle_rel,
+            &key,
+            &cv_core::engine::CancelToken::new(),
+        );
+        // `key` is an ordinary temporary buffer because the core engine port
+        // borrows bytes; wipe it on success and error alike.
+        use zeroize::Zeroize;
+        key.zeroize();
+        let signed =
+            signed_result.map_err(|e| nostr_failure(format!("sign could not run: {e}")))?;
+        if signed.exit != ExitClass::Ok {
+            return Err(TransportFailure::before_contact(format!(
+                "nostr sign failed before relay contact: {:?}",
+                signed.exit
+            )));
+        }
+
+        let bundle = read_exact(&bundle_file, &seal.bundle_file)?;
+        let bundle_contract =
+            cv_contracts::nostr::decode_signed_bundle(&bundle).map_err(nostr_failure)?;
+        let plan_digest = hex_digest(&unsigned);
+        if bundle_contract.plan.digest != plan_digest
+            || bundle_contract.plan.format != cv_contracts::nostr::PLAN_FORMAT
+            || bundle_contract.plan.schema_version != cv_contracts::nostr::SCHEMA_VERSION
+        {
+            return Err(TransportFailure::before_contact(
+                "signed Nostr bundle does not bind the sealed unsigned plan digest",
+            ));
+        }
+        if bundle_contract.signer.pubkey != plan_contract.author.expected_pubkey {
+            return Err(TransportFailure::before_contact(
+                "signed Nostr bundle signer differs from the plan's expected author",
+            ));
+        }
+        let mut planned: Vec<_> = plan_contract
+            .articles
+            .iter()
+            .map(|a| (a.entity_id.as_str(), a.intention_digest.as_str()))
+            .collect();
+        planned.sort_unstable();
+        let mut signed_articles: Vec<_> = bundle_contract
+            .articles
+            .iter()
+            .filter(|a| a.disposition == "signed")
+            .map(|a| (a.entity_id.as_str(), a.intention_digest.as_str()))
+            .collect();
+        signed_articles.sort_unstable();
+        if planned != signed_articles
+            || bundle_contract
+                .articles
+                .iter()
+                .any(|a| a.disposition == "signed" && !a.signature_verified)
+        {
+            return Err(TransportFailure::before_contact(
+                "signed Nostr bundle does not cover exactly the planned articles",
+            ));
+        }
+        let bundle_digest = hex_digest(&bundle);
+        let before_plan = unsigned.clone();
+        let before_bundle = bundle.clone();
+        if report_file.exists() {
+            std::fs::remove_file(&report_file).map_err(|e| {
+                TransportFailure::before_contact(format!("stale Nostr publish report: {e}"))
+            })?;
+        }
+
+        let publish = Verb::Custom {
+            name: "nostr".into(),
+            args: nostr_publish_args(&plan_rel, &bundle_rel, &report_rel),
+        };
+        match d.engine.run(&publish, Box::new(|_| {})) {
+            Ok(ExitClass::Ok) => {}
+            Ok(ExitClass::ContentFailure | ExitClass::UsageError) => {
+                return Err(TransportFailure::before_contact(
+                    "nostr publish refused the exact sealed artifact invocation before contact",
+                ));
+            }
+            Ok(exit) => {
+                return Err(TransportFailure::after_contact(format!(
+                    "nostr publish exited {exit:?}; relay contact is uncertain"
+                )));
+            }
+            Err(cv_core::Error::EngineNotStarted(e)) => {
+                return Err(TransportFailure::before_contact(format!(
+                    "nostr publish process did not start: {e}"
+                )));
+            }
+            Err(e) => {
+                return Err(TransportFailure::after_contact(format!(
+                    "nostr publish process failed after possible relay contact: {e}"
+                )));
+            }
+        }
+        if !unchanged(&plan_file, &before_plan) || !unchanged(&bundle_file, &before_bundle) {
+            return Err(TransportFailure::after_contact(
+                "sealed Nostr input artifacts changed during publish",
+            ));
+        }
+        let report_bytes = std::fs::read(&report_file).map_err(|e| {
+            TransportFailure::after_contact(format!(
+                "nostr publish produced no durable relay report: {e}"
+            ))
+        })?;
+        let report = cv_contracts::nostr::decode_publish_report(&report_bytes).map_err(|e| {
+            TransportFailure::after_contact(format!("nostr relay report is invalid: {e}"))
+        })?;
+        if report.plan.digest != plan_digest
+            || report.bundle.digest != bundle_digest
+            || report.plan.format != cv_contracts::nostr::PLAN_FORMAT
+            || report.plan.schema_version != cv_contracts::nostr::SCHEMA_VERSION
+            || report.bundle.format != cv_contracts::nostr::BUNDLE_FORMAT
+            || report.bundle.schema_version != cv_contracts::nostr::SCHEMA_VERSION
+            || report.signer.pubkey != plan_contract.author.expected_pubkey
+        {
+            return Err(TransportFailure::after_contact(
+                "nostr relay report does not bind the exact signed input artifacts",
+            ));
+        }
+        use cv_contracts::nostr::Classification as C;
+        let status = match report.classification {
+            C::Complete => RunStatus::Complete,
+            C::Partial => RunStatus::Partial,
+            C::Failed => RunStatus::Failed,
+            C::Incomplete => RunStatus::Incomplete,
+        };
+        Ok(Delivered::Complete(status))
+    }
+}
+
 #[cfg(all(test, unix))]
 mod tests {
-    use super::fsync_chain;
+    use super::{confined_artifact_file, fsync_chain};
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn nostr_artifact_names_use_the_portable_sidecar_grammar() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(confined_artifact_file(dir.path(), "nostr-plan.json").is_ok());
+        for name in [
+            "..\\nostr-plan.json",
+            "nested/nostr-plan.json",
+            "aux.json",
+            "nostr-plan.json:stream",
+        ] {
+            assert!(
+                confined_artifact_file(dir.path(), name).is_err(),
+                "{name} must refuse"
+            );
+        }
+    }
+
+    #[test]
+    fn nostr_artifact_never_writes_through_a_symlinked_final_file() {
+        let dir = tempfile::tempdir();
+        // Windows junction/symlink creation needs privilege Unix tests do not;
+        // the path checker is shared, so a Unix symlink is sufficient evidence.
+        #[cfg(unix)]
+        {
+            let dir = dir.unwrap();
+            let outside = tempfile::tempdir().unwrap();
+            let target = outside.path().join("outside.json");
+            std::fs::write(&target, b"outside").unwrap();
+            std::os::unix::fs::symlink(&target, dir.path().join("nostr-plan.json")).unwrap();
+            assert!(confined_artifact_file(dir.path(), "nostr-plan.json").is_err());
+        }
+        #[cfg(not(unix))]
+        drop(dir);
+    }
 
     #[test]
     fn copy_fsync_chain_is_complete_and_deepest_first() {

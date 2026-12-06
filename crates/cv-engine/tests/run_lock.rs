@@ -1,6 +1,10 @@
 //! Cross-process proof for the cv-store per-run lock. The spawn lives in
 //! cv-engine because no other crate may create processes.
 
+mod common;
+
+use common::FakeBoris;
+use cv_core::engine::{Engine, Verb};
 use cv_store::imports::{self as store, RunProbe};
 use std::path::PathBuf;
 use std::process::Command;
@@ -151,5 +155,34 @@ fn a_sigkilled_lock_owner_does_not_leave_the_lock_with_an_orphaned_grandchild() 
     assert!(
         free,
         "an orphaned grandchild must not inherit or retain the owner's run lock"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn workspace_lock_confinement_failure_is_before_process_start_evidence() {
+    let fake = FakeBoris::new();
+    std::os::unix::fs::symlink("/definitely-outside-the-workspace", fake.root().join(".cv"))
+        .unwrap();
+    let engine = fake.engine();
+    let argv_before = fake.read("argv.log");
+    let (sink, _) = common::collector();
+    let err = engine
+        .run(
+            &Verb::Custom {
+                name: "nostr".into(),
+                args: vec!["publish".into()],
+            },
+            sink,
+        )
+        .expect_err("symlinked mutation-lock evidence refuses before spawn");
+    assert!(
+        matches!(err, cv_core::Error::EngineNotStarted(_)),
+        "{err:?}"
+    );
+    assert_eq!(
+        fake.read("argv.log"),
+        argv_before,
+        "the nostr child process never started"
     );
 }

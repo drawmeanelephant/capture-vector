@@ -375,6 +375,31 @@ impl Engine for SlotEngine {
             .exit)
     }
 
+    fn plan_nostr(
+        &self,
+        profile: &str,
+        cancel: &cv_core::engine::CancelToken,
+    ) -> cv_core::Result<cv_core::engine::NostrSignOutput> {
+        self.0.get().ok_or_else(absent)?.plan_nostr(profile, cancel)
+    }
+
+    fn supports_nostr_signing(&self) -> bool {
+        self.0.get().is_some()
+    }
+
+    fn sign_nostr(
+        &self,
+        plan: &str,
+        out: &str,
+        key: &[u8],
+        cancel: &cv_core::engine::CancelToken,
+    ) -> cv_core::Result<cv_core::engine::NostrSignOutput> {
+        self.0
+            .get()
+            .ok_or_else(absent)?
+            .sign_nostr(plan, out, key, cancel)
+    }
+
     fn write_content(
         &self,
         draft: &PageDraft,

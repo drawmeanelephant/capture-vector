@@ -86,6 +86,15 @@ pub struct EngineCaps {
     pub writes: bool,
 }
 
+/// Redacted output of the offline Nostr signer. stdout/stderr have already
+/// been scrubbed against the key encoding forms by the engine boundary.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NostrSignOutput {
+    pub exit: ExitClass,
+    pub stdout: String,
+    pub stderr: String,
+}
+
 /// Exit code classes: Boris exit `0/1/2/3` maps verbatim.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExitClass {
@@ -312,6 +321,42 @@ pub trait Engine: Send {
         let _ = (cmd, sink, cancel);
         Err(crate::Error::Engine(
             "engine does not support reported verb runs".into(),
+        ))
+    }
+
+    /// Run the read-only native Nostr planner and return its full stdout
+    /// out-of-band. Unlike `run_reported`, this artifact channel is not
+    /// bounded by the event journal's stdout cap: the unsigned plan embeds
+    /// article bodies and byte truncation would corrupt the sealed input.
+    fn plan_nostr(&self, profile: &str, cancel: &CancelToken) -> crate::Result<NostrSignOutput> {
+        let _ = (profile, cancel);
+        Err(crate::Error::Engine(
+            "engine does not support native Nostr planning".into(),
+        ))
+    }
+
+    /// Sign one Nostr plan artifact offline, with key material supplied
+    /// only for this call. Implementations must feed it to `boris nostr
+    /// sign --key-stdin` on stdin and must never place it in argv, env,
+    /// logs, events, or persistent state. Paths are workspace-relative
+    /// artifact paths owned by the publish lane. Engines without the
+    /// stdin-secret channel refuse honestly.
+    /// Whether the implementation exposes the stdin-secret Nostr signer.
+    /// This is capability metadata only and never touches key material.
+    fn supports_nostr_signing(&self) -> bool {
+        false
+    }
+
+    fn sign_nostr(
+        &self,
+        plan: &str,
+        out: &str,
+        key: &[u8],
+        cancel: &CancelToken,
+    ) -> crate::Result<NostrSignOutput> {
+        let _ = (plan, out, key, cancel);
+        Err(crate::Error::Engine(
+            "engine does not support stdin-secret Nostr signing".into(),
         ))
     }
     fn write_content(

@@ -1,0 +1,72 @@
+{
+  "format": "boris-publication-artifacts",
+  "schema_version": 1,
+  "target": "public",
+  "artifacts": [
+    {
+      "path": "_boris/search/search-index.json",
+      "kind": "rendered-search",
+      "producer": "rendered-search",
+      "required": true,
+      "status": "committed",
+      "bytes": 879,
+      "sha256": "2a65d573706ee4edf6d1dc8e000a225cd54d70299412b49b38e448da2ae91504",
+      "format_version": "1",
+      "dimensions": null,
+      "semantics": null,
+      "advertised": null
+    },
+    {
+      "path": "articles/first.html",
+      "kind": "html-page",
+      "producer": "html-render",
+      "required": true,
+      "status": "committed",
+      "bytes": 1286,
+      "sha256": "adf2adc84dc68f22dc97a97098671e3e446453984501bd42708c90eac5dbe788",
+      "format_version": null,
+      "dimensions": null,
+      "semantics": null,
+      "advertised": true
+    },
+    {
+      "path": "articles/second.html",
+      "kind": "html-page",
+      "producer": "html-render",
+      "required": true,
+      "status": "committed",
+      "bytes": 1240,
+      "sha256": "05c8017ffa8b6562a5b277891f6dc970d5d889969db4f7b178d4608516bf8fd0",
+      "format_version": null,
+      "dimensions": null,
+      "semantics": null,
+      "advertised": true
+    },
+    {
+      "path": "assets/css/boris.css",
+      "kind": "theme-asset",
+      "producer": "theme-assets",
+      "required": true,
+      "status": "committed",
+      "bytes": 1483,
+      "sha256": "ac4dc197bb46ade5432be1a4ed5d0a958c4834f386909577c3b5f1b74e8d219e",
+      "format_version": null,
+      "dimensions": null,
+      "semantics": "static",
+      "advertised": null
+    },
+    {
+      "path": "index.html",
+      "kind": "html-page",
+      "producer": "html-render",
+      "required": true,
+      "status": "committed",
+      "bytes": 1243,
+      "sha256": "7961bc638ae38d64059f23a0cb72da8ddd835eb1f718c06a370c245dfc453aee",
+      "format_version": null,
+      "dimensions": null,
+      "semantics": null,
+      "advertised": true
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+error: ENOSTRRELAY: ws://127.0.0.1:9: ws://127.0.0.1:9: connect or handshake failed (ConnectFailed) [check the relay's policy and connectivity, then re-run]
+ok: wrote publish report (failed) to /Users/tbuddy/.t3/worktrees/capture-vector/t3-c12f05ab-ddc448ec7c56cf5d/fixtures/captures/nostr/publish-report.json

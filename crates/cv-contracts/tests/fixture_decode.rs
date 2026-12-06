@@ -547,6 +547,27 @@ fn publication_profile_version_and_shape_drift_fail_closed() {
 }
 
 #[test]
+fn present_but_null_nostr_fields_fail_closed() {
+    use cv_contracts::profile::{ProfileDecodeError, decode_publication_profile};
+
+    for field in ["pubkey", "timeout_ms", "retries", "auth"] {
+        let mut value = serde_json::json!({
+            "format": "boris-publication-profile",
+            "schema_version": 1,
+            "nostr": { "enabled": false }
+        });
+        value["nostr"][field] = serde_json::Value::Null;
+        assert!(
+            matches!(
+                decode_publication_profile(serde_json::to_string(&value).unwrap().as_bytes()),
+                Err(ProfileDecodeError::Json(_))
+            ),
+            "{field}:null must not decode as absent"
+        );
+    }
+}
+
+#[test]
 fn authority_oracle_decodes_and_evidence_is_internally_complete() {
     use cv_contracts::authority::{
         AUTHORITY_ORACLE_FORMAT, AUTHORITY_ORACLE_SCHEMA_VERSION, decode_authority_oracle,

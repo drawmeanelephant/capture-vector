@@ -1,0 +1,130 @@
+{
+  "format": "boris-publication-claims",
+  "schema_version": 1,
+  "target": "public",
+  "artifact_inventory": {
+    "path": "_boris/proof/artifacts.json",
+    "bytes": 2002,
+    "sha256": "c9492b85d728ca64579b83c57b4abe942189145bd06186a03e02c31b91bdd89d",
+    "format": "boris-publication-artifacts",
+    "schema_version": 1,
+    "target": "public",
+    "artifact_count": 5
+  },
+  "publication_checks": {
+    "path": "_boris/proof/checks.json",
+    "bytes": 2239,
+    "sha256": "d8bd6c4e846abc93e01be8f0e737045b46eaec92b0eec8091e6263c9e4aedbc9",
+    "format": "boris-publication-checks",
+    "schema_version": 1,
+    "target": "public",
+    "check_count": 3,
+    "finding_count": 0
+  },
+  "claims": [
+    {
+      "id": "committed-artifacts-match-inventory",
+      "statement": "Every committed artifact record selected by the artifact-integrity check was inspected and matched its declared byte count and SHA-256 digest.",
+      "status": "verified",
+      "evidence": {
+        "check_id": "artifact-integrity",
+        "check_status": "passed",
+        "coverage": "complete",
+        "counts": {"eligible": 5, "checked": 5, "findings": 0},
+        "subject_sha256": "d59c7d40f8f7edb53655fa7ea939ad086150246e5a203956bf55422a02a27fbc",
+        "supporting_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "checks_report_sha256": "d8bd6c4e846abc93e01be8f0e737045b46eaec92b0eec8091e6263c9e4aedbc9",
+        "reason": null
+      },
+      "scope": {
+        "subject_statuses": ["committed"],
+        "subject_kinds": [],
+        "supporting_statuses": [],
+        "supporting_kinds": []
+      },
+      "limitation_ids": ["target-local-only","no-deployment-verification","no-accessibility-verification","no-prose-quality-verification","no-universal-reproducibility-claim"]
+    },
+    {
+      "id": "rendered-html-passed-declared-audit",
+      "statement": "Every committed HTML page selected by the rendered-html check completed the declared structural, route, fragment, and duplicate-ID audit within that check's scope.",
+      "status": "verified",
+      "evidence": {
+        "check_id": "rendered-html",
+        "check_status": "passed",
+        "coverage": "complete",
+        "counts": {"eligible": 3, "checked": 3, "findings": 0},
+        "subject_sha256": "c974061a149b4408b94048ef866dba71462613c7fa6fdbf220aef401a9942bcb",
+        "supporting_sha256": "d59c7d40f8f7edb53655fa7ea939ad086150246e5a203956bf55422a02a27fbc",
+        "checks_report_sha256": "d8bd6c4e846abc93e01be8f0e737045b46eaec92b0eec8091e6263c9e4aedbc9",
+        "reason": null
+      },
+      "scope": {
+        "subject_statuses": ["committed"],
+        "subject_kinds": ["html-page"],
+        "supporting_statuses": ["committed"],
+        "supporting_kinds": []
+      },
+      "limitation_ids": ["target-local-only","no-deployment-verification","no-accessibility-verification","no-prose-quality-verification","no-universal-reproducibility-claim"]
+    },
+    {
+      "id": "rendered-search-matches-selected-html",
+      "statement": "The single selected rendered-search artifact matched the committed HTML page set and derived rendered-search content inspected by the rendered-search check.",
+      "status": "verified",
+      "evidence": {
+        "check_id": "rendered-search",
+        "check_status": "passed",
+        "coverage": "complete",
+        "counts": {"eligible": 1, "checked": 1, "findings": 0},
+        "subject_sha256": "f8fe15bd1fd99cc13dd7c2b0926bb81dd5e70e39f1f17910839746bbc23c6221",
+        "supporting_sha256": "c974061a149b4408b94048ef866dba71462613c7fa6fdbf220aef401a9942bcb",
+        "checks_report_sha256": "d8bd6c4e846abc93e01be8f0e737045b46eaec92b0eec8091e6263c9e4aedbc9",
+        "reason": null
+      },
+      "scope": {
+        "subject_statuses": ["committed"],
+        "subject_kinds": ["rendered-search"],
+        "supporting_statuses": ["committed"],
+        "supporting_kinds": ["html-page"]
+      },
+      "limitation_ids": ["target-local-only","no-deployment-verification","no-accessibility-verification","no-prose-quality-verification","no-universal-reproducibility-claim","omitted-projections-not-certified"]
+    }
+  ],
+  "limitations": [
+    {
+      "id": "target-local-only",
+      "statement": "These claims describe one selected local HTML target after its commit and say nothing about any other target or environment.",
+      "applies_to_claims": ["committed-artifacts-match-inventory","rendered-html-passed-declared-audit","rendered-search-matches-selected-html"],
+      "source": "docs/contracts/publication-checks.md#authority-and-transaction-boundary"
+    },
+    {
+      "id": "no-deployment-verification",
+      "statement": "No deployment was performed or verified; local generation cannot verify deployed behavior.",
+      "applies_to_claims": ["committed-artifacts-match-inventory","rendered-html-passed-declared-audit","rendered-search-matches-selected-html"],
+      "source": "docs/contracts/publication-model.md#verification-vocabulary-and-claims"
+    },
+    {
+      "id": "no-accessibility-verification",
+      "statement": "No accessibility audit was performed for any page or artifact in this target.",
+      "applies_to_claims": ["committed-artifacts-match-inventory","rendered-html-passed-declared-audit","rendered-search-matches-selected-html"],
+      "source": "docs/contracts/publication-model.md#projections"
+    },
+    {
+      "id": "no-prose-quality-verification",
+      "statement": "No prose, writing, or documentation-quality judgment was made.",
+      "applies_to_claims": ["committed-artifacts-match-inventory","rendered-html-passed-declared-audit","rendered-search-matches-selected-html"],
+      "source": "docs/contracts/publication-model.md#verification-vocabulary-and-claims"
+    },
+    {
+      "id": "no-universal-reproducibility-claim",
+      "statement": "Deterministic bytes on one recorded environment are not universal reproducibility.",
+      "applies_to_claims": ["committed-artifacts-match-inventory","rendered-html-passed-declared-audit","rendered-search-matches-selected-html"],
+      "source": "docs/contracts/publication-model.md#verification-vocabulary-and-claims"
+    },
+    {
+      "id": "omitted-projections-not-certified",
+      "statement": "An omitted or unselected projection remains explicitly unverified and is not certified by this report.",
+      "applies_to_claims": ["rendered-search-matches-selected-html"],
+      "source": "docs/contracts/publication-model.md#the-conductor-rule"
+    }
+  ]
+}

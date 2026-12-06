@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "0.2.0",
+  "frozen": true,
+  "nodes": [
+    {
+      "index": 0,
+      "id": "articles/first",
+      "sourcePath": "articles/first.md",
+      "role": "trunk",
+      "parent": null,
+      "parentIndex": null,
+      "title": "First article",
+      "status": "published",
+      "tags": ["long-form", "fixtures"],
+      "bodyOffset": 165
+    },
+    {
+      "index": 1,
+      "id": "articles/second",
+      "sourcePath": "articles/second.md",
+      "role": "trunk",
+      "parent": null,
+      "parentIndex": null,
+      "title": "Second article",
+      "status": "archived",
+      "tags": [],
+      "bodyOffset": 147
+    },
+    {
+      "index": 2,
+      "id": "index",
+      "sourcePath": "index.md",
+      "role": "trunk",
+      "parent": null,
+      "parentIndex": null,
+      "title": "Fixture site",
+      "status": null,
+      "tags": [],
+      "bodyOffset": 38
+    }
+  ],
+  "edges": [
+  ],
+  "reverseIndex": [
+  ],
+  "nav": [
+    {
+      "index": 0,
+      "id": "articles/first",
+      "breadcrumb": [0],
+      "children": [],
+      "siblings": []
+    },
+    {
+      "index": 1,
+      "id": "articles/second",
+      "breadcrumb": [1],
+      "children": [],
+      "siblings": []
+    },
+    {
+      "index": 2,
+      "id": "index",
+      "breadcrumb": [2],
+      "children": [],
+      "siblings": []
+    }
+  ]
+}

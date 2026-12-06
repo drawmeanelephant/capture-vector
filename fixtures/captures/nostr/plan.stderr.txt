@@ -1,0 +1,3 @@
+boris: load  scanning content
+boris: roll  parsing 3 page(s)
+boris: ignite validating graph

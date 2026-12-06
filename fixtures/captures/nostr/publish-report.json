@@ -1,0 +1,33 @@
+{
+  "format": "boris-nostr-publish-report",
+  "schema_version": 1,
+  "plan": {
+    "format": "boris-nostr-publication-plan",
+    "schema_version": 1,
+    "digest": "fac74243d8cf8228c5510f7441bf782ce88c3250bb52f1be6703a6b2a839ef64"
+  },
+  "bundle": {
+    "format": "boris-nostr-signed-bundle",
+    "schema_version": 1,
+    "digest": "7f982e4795b3829cc109a09ccf9a02c2fd0281ec30061e5b7f99553ae29acf7e"
+  },
+  "signer": {
+    "pubkey": "dff1d77f2a671c5f36183726db2341be58feae1da2deced843240f7b502ba659"
+  },
+  "classification": "failed",
+  "relays": [
+    {
+      "url": "ws://127.0.0.1:9",
+      "outcome": "error",
+      "attempts": 1,
+      "events": [
+        {
+          "entity_id": "",
+          "event_id": "",
+          "result": "error",
+          "message": "ConnectFailed"
+        }
+      ]
+    }
+  ]
+}
