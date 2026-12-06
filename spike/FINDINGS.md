@@ -58,7 +58,9 @@ Evidence recorded below:
 Still unproven or narrow:
 
 - Windows native multi-window behavior beyond the one WARP VM pass recorded
-  for #90, plus IME composition and dirty-close behavior.
+  for #90, plus IME composition and dirty-close behavior. The #420 collector
+  makes this repeatable, but it is not completed evidence until a workflow
+  artifact is linked and read.
 - macOS broader Japanese input replay and candidate-window placement.
 - `TextEdit::rich` decorations — rune-edit compiles with `typing_tests`;
   no typed probe has been written.
@@ -551,6 +553,40 @@ ring on the inspector relations disclosure, and the ui-explore keyboard pass
 captures the same `f6-focus` mark on every platform run (#322). Cross-OS scripted hover/press evidence remains
 incomplete only because the macOS/Windows archives are lost, not because the
 Linux `--at mark` export is empty.
+
+## 2026-12-06 — issue #420 Windows evidence collection lane
+
+Issue #420 adds a reproducible Windows evidence collector and CI/manual
+runbook, but this entry is **infrastructure state, not completed Windows
+platform evidence**. Do not cite it as proof of Windows behavior until a
+completed artifact from the exact commit is linked here and its limitations
+are read.
+
+The lane is [`docs/runbooks/windows-ui-evidence.md`](../docs/runbooks/windows-ui-evidence.md),
+backed by `.github/workflows/windows-ui-evidence.yml` and
+`scripts/windows-ui-evidence.py`. A successful run uploads a GitHub Actions
+artifact named `windows-ui-evidence-<full-commit-sha>-run-<run-id>-attempt-<n>`
+for 90 days. The durable index is the workflow's run history:
+<https://github.com/drawmeanelephant/capture-vector/actions/workflows/windows-ui-evidence.yml>.
+Each artifact contains a compressed payload, `summary.md`, and
+`artifact-manifest.json`; the payload carries the command transcript
+(operator-home absolute prefixes redacted as `~` in the public artifact),
+runner/OS/session/video-controller facts, the Rune pin check, canonical
+ui-explore captures, real-window replay logs/traces, window inventories,
+Windows UIA trees where available, editor save facts, dirty-close facts, and
+any ffmpeg `gdigrab` desktop video the session could record.
+
+This closes the repeatability gap left by #90 without revising its evidence
+status: the prior Windows Server 2022 WARP archives remain lost. It also does
+not erase the input-tooling boundary. At pinned Rune
+`2079bb52c669573d2c473dbc729fda336945481b`, `--window-script` runs in a real
+window but is app-side scripted input, cannot combine with `--tree` or
+`--video`, and cannot exercise the OS pointer-message path. The bundle
+therefore pairs native real-window logs/traces/UIA evidence with separately
+captured headless element trees and videos. Hardware GPUs, physical machines,
+IME composition, interactive desktop variations, and broad Windows support
+remain unproven unless a future artifact explicitly proves that narrower
+claim.
 
 ## 2026-11-30 — issue #325 platform keycaps and the headless boundary
 
