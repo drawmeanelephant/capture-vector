@@ -2252,7 +2252,7 @@
     {
       "fill": "#00d1ffff",
       "key": "follow-link",
-      "label": "Open output",
+      "label": "Reveal output",
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/follow-link",
       "radius": 4.0,
@@ -2280,13 +2280,13 @@
       "opacity": 1.0,
       "path": "shell/body/inspector/inspector-scroll/inspector-body/follow-link/label",
       "rect": [
-        1117.3,
+        1114.0,
         307.3,
-        65.4,
+        72.0,
         12.0
       ],
       "role": "text",
-      "text": "Open output"
+      "text": "Reveal output"
     },
     {
       "help": "Drag to resize navigation pane; double-click restores the default width. Arrow keys resize in 8-point steps.",
