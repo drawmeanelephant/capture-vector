@@ -163,7 +163,9 @@ impl ProcessEngine {
                         .into(),
                 )
             } else {
-                EngineError::Io(e)
+                EngineError::Refused(format!(
+                    "workspace mutation lock evidence is unavailable before the write: {e}"
+                ))
             }
         })
     }

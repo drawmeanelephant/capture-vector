@@ -68,12 +68,27 @@ pub fn delivery_prerequisite(
         Ok(bytes) => bytes,
         Err(e) => return Some(format!("publication profile boris.json is unreadable: {e}")),
     };
-    match cv_contracts::profile::decode_publication_profile(&bytes) {
-        Ok(profile) if !profile.nostr.as_ref().is_some_and(|n| n.enabled) => {
-            return Some("publication profile boris.json does not enable Nostr".into());
-        }
+    let profile = match cv_contracts::profile::decode_publication_profile(&bytes) {
+        Ok(profile) => profile,
         Err(e) => return Some(format!("publication profile boris.json is invalid: {e}")),
-        _ => {}
+    };
+    let Some(nostr) = profile.nostr.as_ref().filter(|n| n.enabled) else {
+        return Some("publication profile boris.json does not enable Nostr".into());
+    };
+    if nostr.pubkey.as_deref().is_none_or(|p| p.trim().is_empty()) {
+        return Some(
+            "publication profile boris.json does not configure a Nostr author pubkey".into(),
+        );
+    }
+    if nostr.articles.is_empty() {
+        return Some(
+            "publication profile boris.json does not configure a Nostr article allowlist".into(),
+        );
+    }
+    if nostr.relays.is_empty() {
+        return Some(
+            "publication profile boris.json does not configure Nostr relay endpoints".into(),
+        );
     }
     if !engine.supports_nostr_signing() {
         return Some("engine does not support stdin-secret Nostr signing".into());
@@ -241,6 +256,29 @@ fn tier(t: AuthorityTier) -> &'static str {
 pub struct KeyringSecrets;
 
 impl SecretBackend for KeyringSecrets {
+    fn backend_available(&self) -> bool {
+        static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *AVAILABLE.get_or_init(|| {
+            let probe = format!("capture-vector-backend-probe-{}", std::process::id());
+            let Ok(entry) = keyring::Entry::new("capture-vector", &probe) else {
+                return false;
+            };
+            match entry.get_password() {
+                Ok(mut value) => {
+                    use zeroize::Zeroize;
+                    value.zeroize();
+                    true
+                }
+                Err(
+                    keyring::Error::NoEntry
+                    | keyring::Error::BadEncoding(_)
+                    | keyring::Error::Ambiguous(_),
+                ) => true,
+                Err(_) => false,
+            }
+        })
+    }
+
     fn get(&self, name: &str) -> cv_publish::Result<Secret> {
         let entry = keyring::Entry::new("capture-vector", name)
             .map_err(|e| cv_publish::PublishError::Secret(format!("keychain item {name}: {e}")))?;
@@ -537,5 +575,31 @@ captured = "2026-11-23"
             (c.adapter.as_str(), c.destination.as_str()),
             (COPY_TO_FOLDER, STATIC_DIST_FOLDER)
         );
+    }
+
+    #[test]
+    fn nostr_enablement_requires_profile_contract_fields_and_a_real_secret_backend() {
+        let d = tempfile::tempdir().unwrap();
+        let profile = d.path().join("boris.json");
+        std::fs::write(
+            &profile,
+            br#"{"format":"boris-publication-profile","schema_version":1,"nostr":{"enabled":true}}"#,
+        )
+        .unwrap();
+        let w = crate::publish::scene::writer(d.path());
+        let missing =
+            super::delivery_prerequisite(d.path(), &*w.engine, &*w.secrets, Target::NostrNip23)
+                .expect("enabled-only profile must not enable Nostr");
+        assert!(missing.contains("author pubkey"), "{missing}");
+
+        std::fs::write(
+            &profile,
+            br#"{"format":"boris-publication-profile","schema_version":1,"nostr":{"enabled":true,"pubkey":"0123456789abcdef","articles":["posts"],"relays":["wss://relay.example.test"]}}"#,
+        )
+        .unwrap();
+        let missing =
+            super::delivery_prerequisite(d.path(), &*w.engine, &*w.secrets, Target::NostrNip23)
+                .expect("NoSecrets must not enable a secret-backed target");
+        assert!(missing.contains("OS keychain secret backend"), "{missing}");
     }
 }

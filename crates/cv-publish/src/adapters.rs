@@ -433,22 +433,20 @@ impl DeliveryAdapter for NostrArtifactChain {
                 TransportFailure::before_contact(format!("stale signed Nostr bundle: {e}"))
             })?;
         }
-        let key = secret.expose().as_bytes().to_vec();
+        let mut key = secret.expose().as_bytes().to_vec();
         drop(secret);
-        let signed = d
-            .engine
-            .sign_nostr(
-                &plan_rel,
-                &bundle_rel,
-                &key,
-                &cv_core::engine::CancelToken::new(),
-            )
-            .map_err(|e| nostr_failure(format!("sign could not run: {e}")))?;
+        let signed_result = d.engine.sign_nostr(
+            &plan_rel,
+            &bundle_rel,
+            &key,
+            &cv_core::engine::CancelToken::new(),
+        );
         // `key` is an ordinary temporary buffer because the core engine port
-        // borrows bytes; wipe it immediately after the engine call returns.
-        let mut key = key;
+        // borrows bytes; wipe it on success and error alike.
         use zeroize::Zeroize;
         key.zeroize();
+        let signed =
+            signed_result.map_err(|e| nostr_failure(format!("sign could not run: {e}")))?;
         if signed.exit != ExitClass::Ok {
             return Err(TransportFailure::before_contact(format!(
                 "nostr sign failed before relay contact: {:?}",

@@ -197,6 +197,29 @@ impl Engine for CapturedBuild {
         })
     }
 
+    fn supports_nostr_signing(&self) -> bool {
+        true
+    }
+
+    fn sign_nostr(
+        &self,
+        _: &str,
+        out: &str,
+        _: &[u8],
+        _: &CancelToken,
+    ) -> cv_core::Result<NostrSignOutput> {
+        let bytes =
+            std::fs::read(cv_fixtures::fixtures_root().join("captures/nostr/signed-bundle.json"))
+                .map_err(|e| cv_core::Error::Engine(e.to_string()))?;
+        std::fs::write(self.root.join(out), bytes)
+            .map_err(|e| cv_core::Error::Engine(e.to_string()))?;
+        Ok(NostrSignOutput {
+            exit: ExitClass::Ok,
+            stdout: String::new(),
+            stderr: String::new(),
+        })
+    }
+
     fn write_content(
         &self,
         _: &PageDraft,
