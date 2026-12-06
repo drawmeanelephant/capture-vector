@@ -221,7 +221,7 @@ fn generic_mode_receives_exact_disjoint_argv_and_hashes_expected_artifacts() {
     assert!(!want.contains("--format="));
     assert!(!want.contains("--fail-on="));
     assert!(!want.contains("--policy="));
-    assert_eq!(output.process_exit, AuditExit::CompletedNoSelectedFindings);
+    assert_eq!(output.process_exit, AuditExit::Completed);
     match &output.artifacts {
         AuditArtifactEvidence::ConsistentWithPinnedPublication { paths, .. } => {
             let names: Vec<_> = paths
