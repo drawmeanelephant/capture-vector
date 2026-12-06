@@ -1,0 +1,4 @@
+#!/bin/sh
+# Test-double trampoline: the per-test script is data written beside the
+# symlink, so the test process never opens this executable inode for writing.
+exec /bin/sh "$0.contents" "$@"

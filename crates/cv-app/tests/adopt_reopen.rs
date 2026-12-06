@@ -151,7 +151,7 @@ fn fake_boris_with_controlled_verb_holds() -> (tempfile::TempDir, PathBuf) {
     let (dir, bin) = fake_boris_holding_watch(true);
     const HOLD: &str = r#"if [ -f "$D/verbs/$V/hold" ]; then sleep 300 & wait; fi"#;
     const CONTROLLED: &str = r#"if [ -f "$D/verbs/$V/hold" ]; then while [ -f "$D/verbs/$V/hold" ]; do sleep 0.02; done; fi"#;
-    let shim = std::fs::read_to_string(&bin).unwrap();
+    let shim = std::fs::read_to_string(bin.with_added_extension("contents")).unwrap();
     assert!(shim.contains(HOLD));
     common::install_executable(&bin, &shim.replace(HOLD, CONTROLLED));
     (dir, bin)
@@ -166,7 +166,7 @@ fn fake_boris_with_controlled_holds_and_probe() -> (tempfile::TempDir, PathBuf) 
     let (dir, bin) = fake_boris_with_controlled_verb_holds();
     const VERSION_CASE: &str = r#"  --version) cat "$D/version.txt"; exit 0 ;;"#;
     const HELD_VERSION_CASE: &str = r#"  --version) while [ -f "$D/version-hold" ]; do sleep 0.02; done; cat "$D/version.txt"; exit 0 ;;"#;
-    let shim = std::fs::read_to_string(&bin).unwrap();
+    let shim = std::fs::read_to_string(bin.with_added_extension("contents")).unwrap();
     assert!(shim.contains(VERSION_CASE));
     common::install_executable(&bin, &shim.replace(VERSION_CASE, HELD_VERSION_CASE));
     (dir, bin)
