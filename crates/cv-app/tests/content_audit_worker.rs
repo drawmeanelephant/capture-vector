@@ -685,6 +685,16 @@ fn generic_runs_chain_previous_findings_decode_baseline_and_expose_grouped_workl
             .any(|a| a.path == "baseline.v1.json")
     );
 
+    assert!(
+        h.state().chrome.status.contains("content-audit-2 finished"),
+        "{}",
+        h.state().chrome.status
+    );
+    assert!(
+        !h.state().chrome.status.contains("no selected findings"),
+        "generic exit zero does not encode finding selection: {}",
+        h.state().chrome.status
+    );
     let open = audit_rows(&h, "open");
     assert!(
         open.iter().any(|row| row

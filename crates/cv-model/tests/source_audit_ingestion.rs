@@ -190,6 +190,62 @@ fn merge_preserves_owner_lifecycle_and_marks_only_no_longer_observed_fixed() {
 }
 
 #[test]
+fn reobserved_fixed_finding_restores_its_owner_lifecycle() {
+    let account = AccountId("local".into());
+    let previous = findings("generic/out/findings.v1.json");
+    let current = findings("baseline/out/findings.v1.json");
+    let delta = baseline("baseline/out/baseline.v1.json");
+    let first = project_source_audit(
+        &account,
+        &previous,
+        None,
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    let fixed_digest = delta
+        .findings
+        .iter()
+        .find(|row| row.class == BaselineClass::NoLongerObserved)
+        .unwrap()
+        .previous_finding_id
+        .as_ref()
+        .unwrap()
+        .as_str();
+    let owner_key = first
+        .findings
+        .iter()
+        .find(|af| {
+            af.finding.evidence.detail.as_ref().unwrap()["upstream"]["finding_id"] == fixed_digest
+        })
+        .unwrap()
+        .finding
+        .key
+        .clone();
+    let owner_id = cv_model::modules::audit::key_id(&owner_key);
+    let mut m = AuditModule::new(
+        Box::new(MemoryPort {
+            files: Default::default(),
+            records: vec![(owner_key, FindingLifecycle::Ignored)],
+            filters: Vec::new(),
+        }),
+        default_ruleset(),
+    );
+    merge_source_audit(&mut m, &first);
+    let second = project_source_audit(
+        &account,
+        &current,
+        Some(&delta),
+        SourceAuditEnforcement::AdvisoryOnly,
+    );
+    merge_source_audit(&mut m, &second);
+    let state = |m: &AuditModule| m.entries().iter().find(|e| e.id == owner_id).unwrap().state;
+    assert_eq!(state(&m), FindingLifecycle::Fixed);
+
+    merge_source_audit(&mut m, &first);
+
+    assert_eq!(state(&m), FindingLifecycle::Ignored);
+}
+
+#[test]
 fn declared_continuity_transfers_owner_lifecycle_across_rule_and_finding_id_changes() {
     let account = AccountId("local".into());
     let previous = findings("generic/out/findings.v1.json");

@@ -402,8 +402,11 @@ pub fn merge_source_audit(module: &mut AuditModule, projection: &SourceAuditProj
             Some(i) if prev[i].state != FindingLifecycle::Fixed => prev.remove(i).state,
             Some(i) => {
                 prev.remove(i);
-                continuity_override
-                    .flatten()
+                module
+                    .overrides
+                    .get(&id)
+                    .copied()
+                    .or_else(|| continuity_override.flatten())
                     .unwrap_or(FindingLifecycle::Open)
             }
             None => continuity_override.flatten().unwrap_or_else(|| {

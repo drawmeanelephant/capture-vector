@@ -496,7 +496,7 @@ fn audit_exit_classes_do_not_masquerade_unknown_endings_as_audit_outcomes() {
         assert_eq!(
             AuditExit::from_outcome(ExitOutcome::Exited { code }, AuditMode::Generic),
             Some(if code == 0 {
-                AuditExit::CompletedNoSelectedFindings
+                AuditExit::Completed
             } else {
                 AuditExit::SystemFailure
             }),

@@ -64,6 +64,7 @@ fn family_name(f: ContentAuditPageFamily) -> &'static str {
 
 fn terminal(exit: AuditExit) -> ContentAuditTerminal {
     match exit {
+        AuditExit::Completed => ContentAuditTerminal::Completed,
         AuditExit::CompletedNoSelectedFindings => ContentAuditTerminal::CompletedNoSelectedFindings,
         AuditExit::CompletedWithSelectedFindings => {
             ContentAuditTerminal::CompletedWithSelectedFindings
@@ -77,6 +78,7 @@ fn terminal(exit: AuditExit) -> ContentAuditTerminal {
 
 fn exit_class(exit: AuditExit) -> ExitClassification {
     match exit {
+        AuditExit::Completed => ExitClassification::Completed,
         AuditExit::CompletedNoSelectedFindings => ExitClassification::CompletedNoSelectedFindings,
         AuditExit::CompletedWithSelectedFindings => {
             ExitClassification::CompletedWithSelectedFindings
@@ -213,7 +215,8 @@ fn previous_findings(root: &Path, record: &RunRecord) -> Option<(PathBuf, Previo
                 && rec.finished.as_ref().is_some_and(|f| {
                     matches!(
                         f.exit,
-                        ExitClassification::CompletedNoSelectedFindings
+                        ExitClassification::Completed
+                            | ExitClassification::CompletedNoSelectedFindings
                             | ExitClassification::CompletedWithSelectedFindings
                     )
                 }))
@@ -257,7 +260,8 @@ fn previous_report(root: &Path, record: &RunRecord) -> Option<(PathBuf, Previous
                 && rec.finished.as_ref().is_some_and(|f| {
                     matches!(
                         f.exit,
-                        ExitClassification::CompletedNoSelectedFindings
+                        ExitClassification::Completed
+                            | ExitClassification::CompletedNoSelectedFindings
                             | ExitClassification::CompletedWithSelectedFindings
                     )
                 }))
@@ -392,7 +396,8 @@ fn decode_generic(
     let finished = rec.finished.as_ref()?;
     if !matches!(
         finished.exit,
-        ExitClassification::CompletedNoSelectedFindings
+        ExitClassification::Completed
+            | ExitClassification::CompletedNoSelectedFindings
             | ExitClassification::CompletedWithSelectedFindings
     ) || finished.artifacts.consistency != ArtifactConsistency::ConsistentWithPinnedPublication
         || rec.mode != "generic"
@@ -468,7 +473,8 @@ fn decode_report(
     let finished = rec.finished.as_ref()?;
     if !matches!(
         finished.exit,
-        ExitClassification::CompletedNoSelectedFindings
+        ExitClassification::Completed
+            | ExitClassification::CompletedNoSelectedFindings
             | ExitClassification::CompletedWithSelectedFindings
     ) || finished.artifacts.consistency != ArtifactConsistency::ConsistentWithPinnedPublication
         || !matches!(rec.report_format.as_str(), "json" | "all")

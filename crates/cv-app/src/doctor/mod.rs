@@ -336,6 +336,7 @@ fn audit_report_state(s: audit_evidence::ReportState) -> ContentAuditReportState
 
 fn audit_exit(e: cv_store::content_audit::ExitClassification, code: Option<i32>) -> String {
     let label = match e {
+        cv_store::content_audit::ExitClassification::Completed => "completed",
         cv_store::content_audit::ExitClassification::CompletedNoSelectedFindings => {
             "completed without selected findings"
         }

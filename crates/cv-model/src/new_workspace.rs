@@ -183,6 +183,7 @@ impl Notices {
 fn content_audit_terminal_text(summary: &cv_core::events::shell::ContentAuditRunSummary) -> String {
     use cv_core::events::shell::ContentAuditTerminal as T;
     let base = match summary.terminal {
+        T::Completed => format!("content audit {} finished", summary.run_id),
         T::CompletedNoSelectedFindings => format!(
             "content audit {} finished with no selected findings",
             summary.run_id

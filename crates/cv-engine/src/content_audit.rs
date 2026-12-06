@@ -609,6 +609,7 @@ impl AuditRun {
 /// and crash statuses are system failures, never audit verdicts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AuditExit {
+    Completed,
     CompletedNoSelectedFindings,
     CompletedWithSelectedFindings,
     UsageError,
@@ -622,7 +623,11 @@ impl AuditExit {
     /// as `EngineError::Cancelled` before this classification is consumed.
     pub fn from_outcome(outcome: ExitOutcome, mode: AuditMode) -> Option<Self> {
         match outcome {
-            ExitOutcome::Exited { code: 0 } => Some(Self::CompletedNoSelectedFindings),
+            ExitOutcome::Exited { code: 0 } => Some(if mode == AuditMode::Generic {
+                Self::Completed
+            } else {
+                Self::CompletedNoSelectedFindings
+            }),
             // `--fail-on` is poetry-only. In generic mode upstream success is
             // exit 0 even when findings exist, so exit 1 is an unexpected
             // process ending rather than completion evidence.
@@ -640,7 +645,9 @@ impl AuditExit {
     pub fn completed(self) -> bool {
         matches!(
             self,
-            Self::CompletedNoSelectedFindings | Self::CompletedWithSelectedFindings
+            Self::Completed
+                | Self::CompletedNoSelectedFindings
+                | Self::CompletedWithSelectedFindings
         )
     }
 }
