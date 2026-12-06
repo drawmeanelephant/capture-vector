@@ -191,6 +191,16 @@ def terminate_process_tree(process: subprocess.Popen[Any]) -> None:
         process.kill()
 
 
+def git_bash_command(*args: str) -> list[str]:
+    if os.name == "nt":
+        roots = [os.environ.get("ProgramFiles", ""), r"C:\Program Files"]
+        for root in roots:
+            candidate = Path(root) / "Git" / "bin" / "bash.exe"
+            if root and candidate.exists():
+                return [str(candidate), *args]
+    return ["bash", *args]
+
+
 def run_command(
     transcript: Transcript,
     commands_dir: Path,
@@ -990,8 +1000,8 @@ def collect(output_root: Path) -> int:
 
     try:
         phase("platform-facts", lambda: capture_platform_facts(transcript, commands_dir, metadata_dir))
-        fetch = phase("fetch-rune", lambda: run_command(transcript, commands_dir, "fetch-rune", ["bash", "scripts/fetch-rune.sh"], timeout_s=300))
-        pin = phase("check-rune-pin", lambda: run_command(transcript, commands_dir, "check-rune-pin", ["bash", "scripts/check-rune-pin.sh"], timeout_s=60))
+        fetch = phase("fetch-rune", lambda: run_command(transcript, commands_dir, "fetch-rune", git_bash_command("scripts/fetch-rune.sh"), timeout_s=300))
+        pin = phase("check-rune-pin", lambda: run_command(transcript, commands_dir, "check-rune-pin", git_bash_command("scripts/check-rune-pin.sh"), timeout_s=60))
         setup_failed = fetch is None or pin is None
         if fetch is not None and fetch.exit_code != 0:
             setup_failed = True
@@ -1033,7 +1043,7 @@ def collect(output_root: Path) -> int:
                     transcript,
                     commands_dir,
                     "ui-explore-headless",
-                    ["bash", "scripts/ui-explore.sh", "headless"],
+                    git_bash_command("scripts/ui-explore.sh", "headless"),
                     env_overrides={"CV_EXPLORE_VIDEO": "1"},
                     timeout_s=7200,
                 ),
@@ -1068,7 +1078,7 @@ def collect(output_root: Path) -> int:
                 }
             pack = phase(
                 "ui-explore-pack",
-                lambda: run_command(transcript, commands_dir, "ui-explore-pack", ["bash", "scripts/ui-explore.sh", "pack"], timeout_s=600),
+                lambda: run_command(transcript, commands_dir, "ui-explore-pack", git_bash_command("scripts/ui-explore.sh", "pack"), timeout_s=600),
             )
             if pack is not None and pack.exit_code != 0:
                 status["blockers"].append(f"ui-explore pack exited {pack.exit_code}; direct payload copy is retained")
