@@ -293,7 +293,7 @@ impl Workbench {
     /// Drain pending envelopes. Returns true when visible state changed.
     pub fn drain(&mut self) -> bool {
         enum Item {
-            Inbox(Queued),
+            Inbox { q: Queued, generation: u64 },
             Outcome(Envelope),
         }
 
@@ -335,8 +335,9 @@ impl Workbench {
         // the queue is actually empty so one drain settles the whole
         // causal chain. Later-arriving outcomes simply drain next wake.
         loop {
+            let generation = self.events.generation();
             while let Ok(q) = self.events.try_recv() {
-                ordered.push((q.seq(), Item::Inbox(q)));
+                ordered.push((q.seq(), Item::Inbox { q, generation }));
             }
             if ordered.is_empty() {
                 break;
@@ -346,7 +347,10 @@ impl Workbench {
             for (seq, item) in ordered.drain(..) {
                 match item {
                     Item::Outcome(env) => changed |= self.commit(&env, seq),
-                    Item::Inbox(q) => {
+                    Item::Inbox { q, generation } => {
+                        if generation != self.events.generation() {
+                            continue;
+                        }
                         let m = match q {
                             Queued::Msg { msg, .. } => msg,
                             Queued::Snapshot { .. } => match self.events.take_snapshot() {
