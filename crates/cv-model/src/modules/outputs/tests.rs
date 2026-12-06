@@ -163,14 +163,47 @@ fn serve_started_enables_browser_actions_for_the_site_and_selected_html() {
 }
 
 #[test]
-fn output_urls_percent_encode_segments_and_refuse_escapes() {
+fn output_urls_use_only_paths_boris_serve_can_answer() {
     assert_eq!(
-        output_url("http://127.0.0.1:1/", "guides/a page/é.html"),
-        Some("http://127.0.0.1:1/guides/a%20page/%C3%A9.html".into())
+        output_url("http://127.0.0.1:1/", "guides/getting-started.html"),
+        Some("http://127.0.0.1:1/guides/getting-started.html".into())
     );
-    for path in ["../index.html", "/index.html", "a//b.html", "a/./b.html"] {
+    for path in [
+        "../index.html",
+        "/index.html",
+        "a//b.html",
+        "a/./b.html",
+        "guides/a page/index.html",
+        "guides/café.html",
+        "guides/100%.html",
+    ] {
         assert_eq!(output_url("http://127.0.0.1:1/", path), None, "{path}");
     }
+}
+
+#[test]
+fn unservable_html_output_is_disabled_instead_of_opening_a_not_found_url() {
+    let mut s = snap();
+    s.outputs.push(out("guides/café.html", "html-page", "u"));
+    let mut m = OutputsModule::default();
+    m.load(&s);
+    serve(&mut m);
+    m.select(Some("guides/café.html"));
+    let open = m
+        .commands()
+        .into_iter()
+        .find(|c| c.id == OPEN_OUTPUT)
+        .unwrap();
+    assert_eq!(
+        open.disabled.as_deref(),
+        Some("selected output cannot be served by Boris preview")
+    );
+    assert_eq!(
+        m.run(OPEN_OUTPUT),
+        vec![Intent::outcome(
+            "guides/café.html cannot be opened through Boris serve"
+        )]
+    );
 }
 
 #[test]

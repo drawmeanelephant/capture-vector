@@ -129,33 +129,42 @@ fn html_output(o: &OutputRecord) -> bool {
     o.kind == "html-page" || o.path.ends_with(".html")
 }
 
-fn percent_encode_segment(segment: &str) -> String {
-    let mut out = String::new();
-    for b in segment.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
+fn uri_path_byte(b: u8) -> bool {
+    matches!(
+        b,
+        b'a'..=b'z'
+            | b'A'..=b'Z'
+            | b'0'..=b'9'
+            | b'-'
+            | b'.'
+            | b'_'
+            | b'~'
+            | b'!'
+            | b'$'
+            | b'&'
+            | b'\''
+            | b'('
+            | b')'
+            | b'*'
+            | b'+'
+            | b','
+            | b';'
+            | b'='
+            | b':'
+            | b'@'
+    )
 }
 
 fn output_url(base: &str, path: &str) -> Option<String> {
     if path.is_empty()
         || path.starts_with('/')
-        || path
-            .split('/')
-            .any(|part| part.is_empty() || part == "." || part == "..")
+        || path.split('/').any(|part| {
+            part.is_empty() || part == "." || part == ".." || !part.bytes().all(uri_path_byte)
+        })
     {
         return None;
     }
-    let mut url = base.trim_end_matches('/').to_string();
-    for part in path.split('/') {
-        url.push('/');
-        url.push_str(&percent_encode_segment(part));
-    }
-    Some(url)
+    Some(format!("{}/{}", base.trim_end_matches('/'), path))
 }
 
 impl OutputsModule {
@@ -422,7 +431,12 @@ impl CommandPort for OutputsModule {
         let output_disabled = no_serve().or_else(|| match self.focus.as_deref() {
             None => Some("select an HTML output first".into()),
             Some(key) => match self.by_path.get(key).map(|&i| &self.snap.outputs[i]) {
-                Some(o) if html_output(o) => None,
+                Some(o) if html_output(o) => self
+                    .serve
+                    .as_ref()
+                    .and_then(|serve| output_url(&serve.url, &o.path))
+                    .is_none()
+                    .then(|| "selected output cannot be served by Boris preview".into()),
                 Some(_) => Some("selected output is not an HTML page".into()),
                 None => Some("select an HTML output first".into()),
             },
