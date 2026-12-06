@@ -238,6 +238,8 @@ fn output_urls_use_only_paths_boris_serve_can_answer() {
         "guides/a page/index.html",
         "guides/café.html",
         "guides/100%.html",
+        "foo..bar.html",
+        "guides/foo..bar/index.html",
     ] {
         assert_eq!(output_url("http://127.0.0.1:1/", path), None, "{path}");
     }

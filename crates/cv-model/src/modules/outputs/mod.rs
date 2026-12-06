@@ -158,9 +158,10 @@ fn uri_path_byte(b: u8) -> bool {
 fn output_url(base: &str, path: &str) -> Option<String> {
     if path.is_empty()
         || path.starts_with('/')
-        || path.split('/').any(|part| {
-            part.is_empty() || part == "." || part == ".." || !part.bytes().all(uri_path_byte)
-        })
+        || path.contains("..")
+        || path
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || !part.bytes().all(uri_path_byte))
     {
         return None;
     }
