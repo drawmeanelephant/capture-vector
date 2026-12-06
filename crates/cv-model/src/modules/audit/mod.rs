@@ -9,7 +9,7 @@
 //! Heuristic-tier findings are advisory: they never count as blocking
 //! (`AuditFinding::blocks_publish` → `AuthorityTier::may_block`).
 
-use crate::command::{CommandSpec, ContentAuditJob, Intent};
+use crate::command::{CommandSpec, ContentAuditJob, ContentAuditMode, Intent};
 use crate::module::{
     Chip, InspectorModel, Link, Module, ModuleRegistration, ModuleSpec, NavCache, NavItem,
     NavModel, OutputRecord, ProjectSnapshot, ReadingLine, ReadingModel, Registry, RowModel, Slot,
@@ -50,15 +50,18 @@ pub use filter::{
     FILTER_APPLY, FILTER_BUILD, FILTER_CLEAR, FILTER_DELETE, FILTER_SAVE, filter_view_key,
 };
 pub use source_audit::{
-    LifecycleEvidence, SOURCE_AUDIT_CODE, SOURCE_AUDIT_PACK, SourceAuditEnforcement,
-    SourceAuditProjection, SourceAuditWorklists, lifecycle_evidence_for_row, merge_source_audit,
-    project_source_audit,
+    LifecycleEvidence, SOURCE_AUDIT_CODE, SOURCE_AUDIT_PACK, SourceAuditCompleteRun,
+    SourceAuditEnforcement, SourceAuditProjection, SourceAuditWorklists,
+    lifecycle_evidence_for_row, merge_source_audit, project_source_audit,
 };
 
 pub const ID: &str = "audit";
 pub const CONTENT_AUDIT_NAV: &str = "content-audit";
 pub const CONTENT_AUDIT_RUN_KEY: &str = "content-audit:run";
 pub const CONTENT_AUDIT_REPORT_KEY: &str = "content-audit:latest";
+pub const SOURCE_AUDIT_RUN_KEY: &str = "content-audit:source-run";
+pub const SOURCE_AUDIT_REPORT_KEY: &str = "content-audit:source-latest";
+pub const SOURCE_WORKLIST_PREFIX: &str = "content-audit:source-worklist:";
 
 /// Packs evaluated on every build: the full shipped v1 set minus
 /// `targets`, whose canonical/parity checks need a deploy profile
@@ -139,10 +142,11 @@ impl AuditPort for MemoryPort {
 mod policy;
 pub use policy::{
     CANCEL_CONTENT_AUDIT, CONTENT_AUDIT_COLLECTIONS, ContentAuditControl, ContentAuditPolicyPort,
-    ContentAuditToolState, EMPTY_STARTER_POLICY, LatestContentAudit, MemoryPolicyPort,
-    OPEN_CONTENT_AUDIT_REPORT, POLICY_IMPORT, POLICY_PATH, POLICY_SETUP, PolicyCollectionHints,
-    PolicyFileState, PolicyStatus, RUN_CONTENT_AUDIT, RUN_CONTENT_AUDIT_SCOPED, collection_hints,
-    policy_explanation,
+    ContentAuditToolState, EMPTY_STARTER_POLICY, EMPTY_STARTER_RULE_PACK, LatestContentAudit,
+    MemoryPolicyPort, OPEN_CONTENT_AUDIT_REPORT, OPEN_SOURCE_AUDIT_FINDINGS, POLICY_IMPORT,
+    POLICY_PATH, POLICY_SETUP, PolicyCollectionHints, PolicyFileState, PolicyStatus,
+    RULE_PACK_PATH, RUN_CONTENT_AUDIT, RUN_CONTENT_AUDIT_SCOPED, RUN_SOURCE_AUDIT, RulePackStatus,
+    SOURCE_AUDIT_IMPORT, SOURCE_AUDIT_SETUP, collection_hints, policy_explanation,
 };
 
 thread_local! {
@@ -252,6 +256,7 @@ const MERGE_DRIVEN_PACKS: &[&str] = &[
     boris_check::PACK,
     LINK_AUDIT_PACK,
     CONTENT_AUDIT_PACK,
+    SOURCE_AUDIT_PACK,
     COMPILER_PACK,
 ];
 
@@ -294,6 +299,8 @@ pub struct AuditModule {
     policy: Box<dyn ContentAuditPolicyPort>,
     control: ContentAuditControl,
     policy_status: PolicyStatus,
+    rule_pack_status: RulePackStatus,
+    source_worklists: SourceAuditWorklists,
     running: Option<ContentAuditJob>,
     next_run_sequence: u64,
     rules: Ruleset,
@@ -304,7 +311,8 @@ pub struct AuditModule {
     positions: BTreeMap<String, usize>,
     compiler_ids: BTreeSet<String>,
     views: BTreeMap<String, Vec<usize>>,
-    /// Persisted non-default lifecycle by key id.
+    /// Last persisted lifecycle decision by key id. `Open` is retained as
+    /// an exact owner decision, not treated as the absence of one.
     overrides: BTreeMap<String, FindingLifecycle>,
     hashes: Option<(Hash, Hash)>,
     refresh: Option<Refresh>,
@@ -346,11 +354,7 @@ impl AuditModule {
         let store_error = match port.lifecycle() {
             Ok(v) => {
                 for (k, l) in v {
-                    if l == FindingLifecycle::Open {
-                        overrides.remove(&key_id(&k));
-                    } else {
-                        overrides.insert(key_id(&k), l);
-                    }
+                    overrides.insert(key_id(&k), l);
                 }
                 None
             }
@@ -360,6 +364,9 @@ impl AuditModule {
         let policy_status = policy
             .status()
             .unwrap_or_else(|_| PolicyStatus::new(PolicyFileState::Absent));
+        let rule_pack_status = policy
+            .rule_pack_status()
+            .unwrap_or_else(|_| RulePackStatus::new(PolicyFileState::Absent));
         let (saved_filters, filter_error) = match port.filters() {
             Ok(load) => (load.filters, load.warning),
             Err(e) => (Vec::new(), Some(e)),
@@ -369,6 +376,8 @@ impl AuditModule {
             policy,
             control,
             policy_status,
+            rule_pack_status,
+            source_worklists: SourceAuditWorklists::default(),
             running: None,
             next_run_sequence: 1,
             rules,
@@ -669,11 +678,7 @@ impl AuditModule {
         let dk = e.af.finding.key.clone();
         let code = e.af.finding.code.clone();
         self.entries[i].state = to;
-        if to == FindingLifecycle::Open {
-            self.overrides.remove(&key);
-        } else {
-            self.overrides.insert(key, to);
-        }
+        self.overrides.insert(key, to);
         self.reindex();
         let msg = format!("{code} → {}", lifecycle_label(to));
         match self.port.record(&dk, to) {
@@ -785,7 +790,7 @@ impl Module for AuditModule {
     }
     fn list_len(&self, nav: Option<&str>) -> usize {
         if nav == Some(CONTENT_AUDIT_NAV) {
-            return 2;
+            return 4 + self.source_worklist_rows().len();
         }
         let len = self.view(nav).len();
         if len == 0
@@ -806,7 +811,13 @@ impl Module for AuditModule {
             return match i {
                 0 => self.control_row(),
                 1 => self.report_row(),
-                _ => RowModel::default(),
+                2 => self.source_control_row(),
+                3 => self.source_report_row(),
+                _ => self
+                    .source_worklist_rows()
+                    .into_iter()
+                    .nth(i.saturating_sub(4))
+                    .unwrap_or_default(),
             };
         }
         let Some(e) = self.view(nav).get(i).map(|&j| &self.entries[j]) else {
@@ -880,7 +891,13 @@ impl Module for AuditModule {
             return match key {
                 CONTENT_AUDIT_RUN_KEY => Some(0),
                 CONTENT_AUDIT_REPORT_KEY => Some(1),
-                _ => None,
+                SOURCE_AUDIT_RUN_KEY => Some(2),
+                SOURCE_AUDIT_REPORT_KEY => Some(3),
+                _ => self
+                    .source_worklist_rows()
+                    .iter()
+                    .position(|row| row.key == key)
+                    .map(|i| i + 4),
             };
         }
         if key.starts_with("empty-filter:")
@@ -899,6 +916,15 @@ impl Module for AuditModule {
         }
         if key == CONTENT_AUDIT_REPORT_KEY {
             return self.report_reading();
+        }
+        if key == SOURCE_AUDIT_RUN_KEY {
+            return self.source_control_reading();
+        }
+        if key == SOURCE_AUDIT_REPORT_KEY {
+            return self.source_report_reading();
+        }
+        if key.starts_with(SOURCE_WORKLIST_PREFIX) {
+            return self.source_worklist_reading(key);
         }
         let Some(e) = self.entry(key) else {
             return ReadingModel {
@@ -1025,11 +1051,16 @@ impl Module for AuditModule {
     }
 
     fn inspector(&self, key: &str) -> InspectorModel {
-        if key == CONTENT_AUDIT_RUN_KEY || key == CONTENT_AUDIT_REPORT_KEY {
-            let row = if key == CONTENT_AUDIT_RUN_KEY {
-                self.control_row()
-            } else {
-                self.report_row()
+        if key == CONTENT_AUDIT_RUN_KEY
+            || key == CONTENT_AUDIT_REPORT_KEY
+            || key == SOURCE_AUDIT_RUN_KEY
+            || key == SOURCE_AUDIT_REPORT_KEY
+        {
+            let row = match key {
+                CONTENT_AUDIT_RUN_KEY => self.control_row(),
+                CONTENT_AUDIT_REPORT_KEY => self.report_row(),
+                SOURCE_AUDIT_RUN_KEY => self.source_control_row(),
+                _ => self.source_report_row(),
             };
             return InspectorModel {
                 badges: row.badge.into_iter().collect(),

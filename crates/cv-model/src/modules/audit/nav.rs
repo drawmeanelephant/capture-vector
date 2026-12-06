@@ -16,7 +16,7 @@ impl AuditModule {
             NavItem {
                 key: CONTENT_AUDIT_NAV.into(),
                 label: "Content audit".into(),
-                count: Some(2),
+                count: Some((4 + self.source_worklist_rows().len()) as u64),
             },
         );
         for filter in &self.saved_filters {

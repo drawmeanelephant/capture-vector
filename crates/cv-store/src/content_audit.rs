@@ -45,8 +45,11 @@ pub const RUN_LOCK: &str = "run.lock";
 pub const STDERR_LOG: &str = "stderr.log";
 /// `format` of a [`RunRecord`].
 pub const RECORD_FORMAT: &str = "cv-content-audit-run";
-/// Version of `<run-id>/run.json`.
-pub const RECORD_SCHEMA_VERSION: u32 = 1;
+/// Version of `<run-id>/run.json` written by this build. Version 1 records
+/// are still read; version 2 adds generic-mode rule-pack/findings linkage as
+/// additive evidence while preserving the poetry fields.
+pub const RECORD_SCHEMA_VERSION: u32 = 2;
+const MIN_READABLE_RECORD_SCHEMA_VERSION: u32 = 1;
 /// Version of the content-audit namespace layout.
 pub const NAMESPACE_SCHEMA_VERSION: u32 = 1;
 /// The process adapter captures at most 8 MiB per stream. Keeping the same
@@ -101,6 +104,18 @@ pub struct RecordedPolicy {
     pub bytes: u64,
 }
 
+/// Rule-pack file identity without copying the pack into `.cv`. The digest is
+/// of the exact transported bytes; upstream's canonical pack digest remains
+/// inside findings.v1.json and is never recomputed here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecordedRulePack {
+    pub path: String,
+    pub path_sha256: String,
+    pub digest: String,
+    pub bytes: u64,
+}
+
 /// The schema-v1 report a run consumed for delta comparison.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -113,6 +128,20 @@ pub struct PreviousReportLink {
     /// sha256 and byte length of the report bytes when the run was prepared.
     pub report_sha256: String,
     pub report_bytes: u64,
+}
+
+/// The generic findings document a run consumed for factual baseline comparison.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PreviousFindingsLink {
+    /// The retained Capture Vector run that produced it, when known.
+    pub run_id: Option<String>,
+    /// Validated absolute spelling passed as `--previous-findings`.
+    pub path: String,
+    pub path_sha256: String,
+    /// sha256 and byte length of the findings bytes when the run was prepared.
+    pub findings_sha256: String,
+    pub findings_bytes: u64,
 }
 
 /// Persisted lifecycle. `Interrupted` is deliberately not written: it is the
@@ -131,6 +160,7 @@ pub enum StoredLifecycle {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ExitClassification {
+    Completed,
     CompletedNoSelectedFindings,
     CompletedWithSelectedFindings,
     UsageError,
@@ -243,6 +273,10 @@ pub struct RunRecord {
     pub quiet: bool,
     pub argv: Vec<String>,
     pub previous_report: Option<PreviousReportLink>,
+    #[serde(default)]
+    pub rule_pack: Option<RecordedRulePack>,
+    #[serde(default)]
+    pub previous_findings: Option<PreviousFindingsLink>,
     pub started_ms: i64,
     pub finished: Option<Finished>,
     /// Pre-spawn adapter/store refusal, in plain language.
@@ -276,6 +310,8 @@ impl RunRecord {
             quiet: false,
             argv: Vec::new(),
             previous_report: None,
+            rule_pack: None,
+            previous_findings: None,
             started_ms,
             finished: None,
             refused: None,
@@ -371,6 +407,12 @@ pub fn write(lock: &RunLock, record: &RunRecord) -> Result<PathBuf, Error> {
             record: record.run_id.clone(),
         });
     }
+    if record.schema_version != RECORD_SCHEMA_VERSION {
+        return Err(Error::Io(invalid(format!(
+            "schema_version {} is not current write schema {RECORD_SCHEMA_VERSION}",
+            record.schema_version
+        ))));
+    }
     validate_record_shape(record).map_err(Error::Io)?;
     let root = &lock.root;
     let dir = &lock.dir;
@@ -394,14 +436,18 @@ fn validate_record_shape(record: &RunRecord) -> Result<(), std::io::Error> {
             record.format
         )));
     }
-    if record.schema_version != RECORD_SCHEMA_VERSION {
+    if !(MIN_READABLE_RECORD_SCHEMA_VERSION..=RECORD_SCHEMA_VERSION)
+        .contains(&record.schema_version)
+    {
         return Err(invalid(format!(
-            "schema_version {} is not {RECORD_SCHEMA_VERSION}",
+            "schema_version {} is outside {MIN_READABLE_RECORD_SCHEMA_VERSION}..={RECORD_SCHEMA_VERSION}",
             record.schema_version
         )));
     }
-    if !matches!(record.mode.as_str(), "poetry") {
-        return Err(invalid(format!("unknown audit mode {:?}", record.mode)));
+    match record.mode.as_str() {
+        "poetry" => {}
+        "generic" if record.schema_version >= 2 => {}
+        _ => return Err(invalid(format!("unknown audit mode {:?}", record.mode))),
     }
     let resolved_family = matches!(
         record.page_family.as_str(),
@@ -414,13 +460,18 @@ fn validate_record_shape(record: &RunRecord) -> Result<(), std::io::Error> {
             record.page_family
         )));
     }
-    if !matches!(
-        record.report_format.as_str(),
-        "json" | "markdown" | "html" | "all"
-    ) {
+    let format_ok = if record.mode == "generic" {
+        record.report_format == "findings"
+    } else {
+        matches!(
+            record.report_format.as_str(),
+            "json" | "markdown" | "html" | "all"
+        )
+    };
+    if !format_ok {
         return Err(invalid(format!(
-            "unknown audit report format {:?}",
-            record.report_format
+            "unknown audit report format {:?} for mode {:?}",
+            record.report_format, record.mode
         )));
     }
     if !matches!(record.fail_on.as_str(), "none" | "structural" | "policy") {
@@ -504,9 +555,11 @@ fn read_record(path: &Path) -> Result<RunRecord, String> {
             h.format
         ));
     }
-    if h.schema_version != u64::from(RECORD_SCHEMA_VERSION) {
+    if !(u64::from(MIN_READABLE_RECORD_SCHEMA_VERSION)..=u64::from(RECORD_SCHEMA_VERSION))
+        .contains(&h.schema_version)
+    {
         return Err(format!(
-            "{RECORD} schema_version {} is not supported (this build reads {RECORD_SCHEMA_VERSION})",
+            "{RECORD} schema_version {} is not supported (this build reads {MIN_READABLE_RECORD_SCHEMA_VERSION}..={RECORD_SCHEMA_VERSION})",
             h.schema_version
         ));
     }

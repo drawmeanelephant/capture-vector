@@ -8,9 +8,9 @@ mod common;
 
 use cv_core::engine::EngineSource;
 use cv_engine::content_audit::{self as engine, ContentAuditIdentity, PINNED};
-use cv_model::command::ContentAuditJob;
+use cv_model::command::{ContentAuditJob, ContentAuditMode};
 use cv_model::module::Registry;
-use cv_model::modules::audit::POLICY_PATH;
+use cv_model::modules::audit::{self, POLICY_PATH, RULE_PACK_PATH};
 use cv_model::workbench::Workbench;
 use cv_store::content_audit::{self as store, ExitClassification, Lifecycle};
 use cv_widgets::harness::Harness;
@@ -119,6 +119,24 @@ fn record(root: &Path, run_id: &str) -> store::RunRecord {
         .unwrap_or_else(|| panic!("run {run_id} missing"))
         .record
         .unwrap()
+}
+
+fn audit_rows(h: &Harness, nav: &str) -> Vec<cv_model::module::RowModel> {
+    let i = h.state().registry.index_of(audit::ID).unwrap();
+    let module = h.state().registry.get(i).unwrap();
+    (0..module.list_len(Some(nav)))
+        .map(|row| module.row(Some(nav), row))
+        .collect()
+}
+
+fn write_rule_pack(root: &Path) {
+    std::fs::create_dir_all(root.join(".cv")).unwrap();
+    std::fs::write(
+        root.join(RULE_PACK_PATH),
+        b"rule-pack bytes for fake-tool transport
+",
+    )
+    .unwrap();
 }
 
 fn write_policy(root: &Path) {
@@ -282,6 +300,57 @@ fn textile_workspace_input_format_selects_the_textile_family_explicitly() {
 
     assert!(fake.argv().contains("--textile"), "{}", fake.argv());
     assert_eq!(record(&root, "content-audit-1").page_family, "textile");
+}
+
+#[test]
+fn generic_workspace_page_family_is_resolved_and_non_markdown_never_spawns() {
+    let (_t, root) = workspace("happy-textile");
+    write_rule_pack(&root);
+    let fake = FakeAudit::new();
+    let mut h = harness(&root);
+    let mut job = job(&root, "content-audit-1");
+    job.mode = ContentAuditMode::Generic;
+    run(&mut h, &job, &fake);
+
+    let rec = record(&root, "content-audit-1");
+    assert_eq!(rec.page_family, "textile");
+    assert!(rec.refused.is_some(), "{rec:?}");
+    assert!(
+        !fake.argv().contains("--mode=generic"),
+        "generic markdown argv must not masquerade a textile workspace: {}",
+        fake.argv()
+    );
+}
+
+#[test]
+fn generic_unknown_workspace_input_format_is_a_truthful_refusal() {
+    let (_t, root) = workspace("happy");
+    let profile = root.join("boris.json");
+    let text = std::fs::read_to_string(&profile).unwrap();
+    std::fs::write(
+        &profile,
+        text.replace(
+            "\"input\": \"content\",",
+            "\"input\": \"content\",\n  \"input_format\": \"parchment\",",
+        ),
+    )
+    .unwrap();
+    write_rule_pack(&root);
+    let fake = FakeAudit::new();
+    let mut h = harness(&root);
+    let mut job = job(&root, "content-audit-1");
+    job.mode = ContentAuditMode::Generic;
+    run(&mut h, &job, &fake);
+
+    let rec = record(&root, "content-audit-1");
+    assert_eq!(rec.page_family, "unknown");
+    assert!(
+        rec.refused
+            .as_ref()
+            .is_some_and(|reason| reason.contains("cannot audit truthfully")),
+        "{rec:?}"
+    );
+    assert!(!fake.argv().contains("--mode=generic"));
 }
 
 #[test]
@@ -554,4 +623,103 @@ fn interrupted_running_records_are_reconstructed_when_the_lock_is_gone() {
         .find(|run| run.id == "content-audit-crash")
         .unwrap();
     assert_eq!(crashed.lifecycle(), Lifecycle::Interrupted);
+}
+
+#[test]
+fn generic_runs_chain_previous_findings_decode_baseline_and_expose_grouped_worklists() {
+    let (_t, root) = workspace("happy");
+    write_rule_pack(&root);
+    let fake = FakeAudit::new();
+    let mut h = harness(&root);
+
+    fake.replay("generic");
+    fake.set("exit-code.txt", "0\n");
+    let mut first = job(&root, "content-audit-1");
+    first.mode = ContentAuditMode::Generic;
+    run(&mut h, &first, &fake);
+
+    let first_rec = record(&root, "content-audit-1");
+    assert_eq!(first_rec.mode, "generic");
+    assert_eq!(first_rec.report_format, "findings");
+    assert!(first_rec.rule_pack.is_some());
+    assert!(first_rec.previous_findings.is_none());
+    let argv = fake.argv();
+    assert!(argv.contains("--mode=generic\n"), "{argv}");
+    assert!(argv.contains("--rules="), "{argv}");
+    assert!(!argv.contains("--format="), "{argv}");
+    assert!(!argv.contains("--fail-on="), "{argv}");
+    assert!(!argv.contains("--policy="), "{argv}");
+    assert!(
+        first_rec
+            .finished
+            .as_ref()
+            .unwrap()
+            .artifact_hashes
+            .iter()
+            .any(|a| a.path == "findings.v1.json")
+    );
+
+    fake.replay("baseline");
+    fake.set("exit-code.txt", "0\n");
+    let mut second = job(&root, "content-audit-2");
+    second.mode = ContentAuditMode::Generic;
+    run(&mut h, &second, &fake);
+
+    let second_rec = record(&root, "content-audit-2");
+    let link = second_rec
+        .previous_findings
+        .expect("same-series previous findings");
+    assert_eq!(link.run_id.as_deref(), Some("content-audit-1"));
+    assert!(fake.argv().contains("--previous-findings="));
+    assert!(
+        root.join(".cv/content-audit/content-audit-2/out/baseline.v1.json")
+            .is_file()
+    );
+    assert!(
+        second_rec
+            .finished
+            .as_ref()
+            .unwrap()
+            .artifact_hashes
+            .iter()
+            .any(|a| a.path == "baseline.v1.json")
+    );
+
+    assert!(
+        h.state().chrome.status.contains("content-audit-2 finished"),
+        "{}",
+        h.state().chrome.status
+    );
+    assert!(
+        !h.state().chrome.status.contains("no selected findings"),
+        "generic exit zero does not encode finding selection: {}",
+        h.state().chrome.status
+    );
+    let open = audit_rows(&h, "open");
+    assert!(
+        open.iter().any(|row| row
+            .title
+            .starts_with("boris-content-audit-source-finding ·")),
+        "generic rows missing: {open:?}"
+    );
+    assert_eq!(audit_rows(&h, "blocking").len(), 0);
+    let content = audit_rows(&h, "content-audit");
+    assert!(
+        content
+            .iter()
+            .any(|row| row.title.starts_with("latest generic · content-audit-2")),
+        "latest generic row missing: {content:?}"
+    );
+    for dimension in ["rule ·", "pack ·", "collection ·", "participant ·"] {
+        assert!(
+            content.iter().any(|row| row.title.starts_with(dimension)),
+            "{dimension} worklist missing: {content:?}"
+        );
+    }
+    assert!(
+        content
+            .iter()
+            .any(|row| row.detail.contains("never publish blocking")),
+        "worklists must not imply publish blocking: {content:?}"
+    );
 }

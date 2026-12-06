@@ -33,6 +33,8 @@ fn live_pinned_consecutive_publications_are_publication_consistent() {
             out: out.clone(),
             policy: None,
             previous_report: None,
+            rule_pack: None,
+            previous_findings: None,
             collections: Vec::new(),
             format: AuditFormat::Json,
             fail_on: FailOn::None,

@@ -34,6 +34,8 @@ fn run(root: &Path, out: PathBuf) -> AuditRun {
         out,
         policy: None,
         previous_report: None,
+        rule_pack: None,
+        previous_findings: None,
         collections: Vec::new(),
         format: AuditFormat::Json,
         fail_on: FailOn::Structural,
@@ -477,29 +479,52 @@ fn audit_exit_classes_do_not_masquerade_unknown_endings_as_audit_outcomes() {
         (0xC000_0005_u32 as i32, AuditExit::SystemFailure),
     ] {
         assert_eq!(
-            AuditExit::from_outcome(ExitOutcome::Exited { code }),
+            AuditExit::from_outcome(ExitOutcome::Exited { code }, AuditMode::Poetry),
             Some(exit),
             "{code}"
         );
     }
     assert_eq!(
-        AuditExit::from_outcome(ExitOutcome::Signaled { signal: 9 }),
+        AuditExit::from_outcome(ExitOutcome::Signaled { signal: 9 }, AuditMode::Poetry),
         Some(AuditExit::SystemFailure)
     );
-    assert_eq!(AuditExit::from_outcome(ExitOutcome::Killed), None);
+    assert_eq!(
+        AuditExit::from_outcome(ExitOutcome::Killed, AuditMode::Poetry),
+        None
+    );
+    for code in [0, 1] {
+        assert_eq!(
+            AuditExit::from_outcome(ExitOutcome::Exited { code }, AuditMode::Generic),
+            Some(if code == 0 {
+                AuditExit::Completed
+            } else {
+                AuditExit::SystemFailure
+            }),
+            "generic exit {code}"
+        );
+    }
 }
 
 #[test]
 fn expected_artifact_sets_are_the_format_union_with_marker_first() {
     let out = Path::new("out");
-    let json = expected_artifacts(out, AuditFormat::Json);
+    let json = expected_artifacts(out, AuditMode::Poetry, AuditFormat::Json, false);
     assert_eq!(json.len(), 3);
     assert_eq!(json[0], out.join(OUTPUT_MARKER));
     assert!(json.contains(&out.join("report.json")));
     assert!(json.contains(&out.join("report.v2.json")));
-    assert_eq!(expected_artifacts(out, AuditFormat::Markdown).len(), 2);
-    assert_eq!(expected_artifacts(out, AuditFormat::Html).len(), 8);
-    assert_eq!(expected_artifacts(out, AuditFormat::All).len(), 11);
+    assert_eq!(
+        expected_artifacts(out, AuditMode::Poetry, AuditFormat::Markdown, false).len(),
+        2
+    );
+    assert_eq!(
+        expected_artifacts(out, AuditMode::Poetry, AuditFormat::Html, false).len(),
+        8
+    );
+    assert_eq!(
+        expected_artifacts(out, AuditMode::Poetry, AuditFormat::All, false).len(),
+        11
+    );
 }
 
 #[test]
@@ -510,7 +535,7 @@ fn artifact_scan_rejects_zero_length_required_files() {
     std::fs::write(out.join(OUTPUT_MARKER), OUTPUT_MARKER_BYTES).unwrap();
     std::fs::write(out.join("report.json"), b"").unwrap();
     std::fs::write(out.join("report.v2.json"), b"json v2 artifact\n").unwrap();
-    let expected = expected_artifacts(&out, AuditFormat::Json);
+    let expected = expected_artifacts(&out, AuditMode::Poetry, AuditFormat::Json, false);
     let scan = scan_artifacts(&expected);
     assert_eq!(scan.invalid, vec![out.join("report.json")]);
     assert!(scan.missing.is_empty());
@@ -525,7 +550,7 @@ fn artifact_scan_requires_exact_marker_bytes_and_every_selected_file() {
     std::fs::write(out.join(OUTPUT_MARKER), OUTPUT_MARKER_BYTES).unwrap();
     std::fs::write(out.join("report.json"), b"json artifact\n").unwrap();
     std::fs::write(out.join("report.v2.json"), b"json v2 artifact\n").unwrap();
-    let expected = expected_artifacts(&out, AuditFormat::Json);
+    let expected = expected_artifacts(&out, AuditMode::Poetry, AuditFormat::Json, false);
     let scan = scan_artifacts(&expected);
     assert_eq!(scan.present, expected);
     assert!(scan.missing.is_empty());

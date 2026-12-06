@@ -107,6 +107,8 @@ fn audit_run(root: &Path, out: PathBuf) -> AuditRun {
         out,
         policy: None,
         previous_report: None,
+        rule_pack: None,
+        previous_findings: None,
         collections: Vec::new(),
         format: AuditFormat::Json,
         fail_on: FailOn::Structural,
@@ -171,6 +173,173 @@ fn run_at(
     audit.format = format;
     audit.quiet = true;
     content_audit::run(id, &audit, &CancelToken::new()).unwrap()
+}
+
+fn install_generic_replay(fake: &FakeAudit, baseline: bool) -> PathBuf {
+    let replay = fake.dir.path().join("replay");
+    let _ = std::fs::remove_dir_all(&replay);
+    std::fs::create_dir_all(&replay).unwrap();
+    std::fs::write(
+        replay.join(content_audit::OUTPUT_MARKER),
+        content_audit::OUTPUT_MARKER_BYTES,
+    )
+    .unwrap();
+    std::fs::write(replay.join("findings.v1.json"), b"findings artifact\n").unwrap();
+    if baseline {
+        std::fs::write(replay.join("baseline.v1.json"), b"baseline artifact\n").unwrap();
+    }
+    replay
+}
+
+#[test]
+fn generic_mode_receives_exact_disjoint_argv_and_hashes_expected_artifacts() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    fake.clear_invocations();
+    install_generic_replay(&fake, true);
+    fake.set("exit-code.txt", "0");
+    let ws = workspace();
+    let pack = ws.content.join("rules pack.json");
+    let previous = ws.content.join("previous findings.json");
+    std::fs::write(&pack, b"rule pack bytes").unwrap();
+    std::fs::write(&previous, b"previous findings bytes").unwrap();
+    let mut audit = audit_run(&ws.root, ws.out.clone());
+    audit.mode = AuditMode::Generic;
+    audit.rule_pack = Some(pack.clone());
+    audit.previous_findings = Some(previous.clone());
+    audit.quiet = true;
+    let output = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
+
+    let want = format!(
+        "--mode=generic\n--root={}\n--content-root=content\n--out={}\n--rules={}\n--previous-findings={}\n--quiet\n",
+        ws.root.display(),
+        ws.out.display(),
+        pack.display(),
+        previous.display()
+    );
+    assert_eq!(fake.read("argv.log").unwrap(), want);
+    assert!(!want.contains("--format="));
+    assert!(!want.contains("--fail-on="));
+    assert!(!want.contains("--policy="));
+    assert_eq!(output.process_exit, AuditExit::Completed);
+    match &output.artifacts {
+        AuditArtifactEvidence::ConsistentWithPinnedPublication { paths, .. } => {
+            let names: Vec<_> = paths
+                .iter()
+                .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+                .collect();
+            assert_eq!(
+                names,
+                vec![
+                    content_audit::OUTPUT_MARKER,
+                    "findings.v1.json",
+                    "baseline.v1.json"
+                ]
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn generic_exit_one_is_not_completion_evidence() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    install_generic_replay(&fake, false);
+    fake.set("exit-code.txt", "1");
+    let ws = workspace();
+    let pack = ws.content.join("rules.json");
+    std::fs::write(&pack, b"rule pack bytes").unwrap();
+    let mut audit = audit_run(&ws.root, ws.out.clone());
+    audit.mode = AuditMode::Generic;
+    audit.rule_pack = Some(pack);
+    let output = content_audit::run(&id, &audit, &CancelToken::new()).unwrap();
+    assert_eq!(output.process_exit, AuditExit::SystemFailure);
+    assert_eq!(
+        output.artifacts,
+        AuditArtifactEvidence::NotCompletionEvidence
+    );
+    assert!(output.system_or_evidence_failure());
+    assert!(output.publication_consistent_paths().is_none());
+}
+
+#[test]
+fn generic_stderr_is_capped_at_the_process_capture_boundary() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    install_generic_replay(&fake, false);
+    fake.set("exit-code.txt", "1");
+    fake.set_bytes("stderr.txt", &vec![b'x'; 8 * 1024 * 1024 + 17]);
+    let ws = workspace();
+    let pack = ws.content.join("rules.json");
+    std::fs::write(&pack, b"{}").unwrap();
+    let mut audit = audit_run(&ws.root, ws.out);
+    audit.mode = AuditMode::Generic;
+    audit.rule_pack = Some(pack);
+    let err = content_audit::run(&id, &audit, &CancelToken::new()).unwrap_err();
+    assert!(matches!(
+        &err,
+        AuditError::Engine(EngineError::OutputLimitExceeded {
+            stream: "stderr",
+            ..
+        })
+    ));
+}
+
+#[test]
+fn generic_mode_rejects_mode_invalid_inputs_before_spawn() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    let ws = workspace();
+    let pack = ws.content.join("rules.json");
+    std::fs::write(&pack, b"{}").unwrap();
+    for (name, mutate) in [
+        (
+            "missing rule pack",
+            Box::new(|audit: &mut AuditRun| audit.rule_pack = None) as Box<dyn Fn(&mut AuditRun)>,
+        ),
+        (
+            "poetry policy",
+            Box::new(|audit: &mut AuditRun| audit.policy = Some(pack.clone())),
+        ),
+        (
+            "collection filter",
+            Box::new(|audit: &mut AuditRun| audit.collections = vec!["posts".into()]),
+        ),
+        (
+            "non-markdown family",
+            Box::new(|audit: &mut AuditRun| audit.page_family = PageFamily::Textile),
+        ),
+    ] {
+        fake.clear_invocations();
+        let mut audit = audit_run(&ws.root, ws.out.clone());
+        audit.mode = AuditMode::Generic;
+        audit.rule_pack = Some(pack.clone());
+        mutate(&mut audit);
+        assert!(
+            matches!(
+                content_audit::run(&id, &audit, &CancelToken::new()),
+                Err(AuditError::ModeInput { .. })
+            ),
+            "{name}"
+        );
+        assert_eq!(fake.read("argv.log"), None, "{name} spawned");
+    }
+
+    let outside = tempfile::tempdir().unwrap();
+    let outside_pack = outside.path().join("rules.json");
+    std::fs::write(&outside_pack, b"{}").unwrap();
+    let mut audit = audit_run(&ws.root, ws.out.clone());
+    audit.mode = AuditMode::Generic;
+    audit.rule_pack = Some(outside_pack);
+    assert!(matches!(
+        content_audit::run(&id, &audit, &CancelToken::new()),
+        Err(AuditError::InputInvalid {
+            flag: "--rules",
+            ..
+        })
+    ));
+    assert_eq!(fake.read("argv.log"), None, "outside rule pack spawned");
 }
 
 fn filesystem_aliases(existing: &Path, alias: &Path) -> bool {
@@ -515,6 +684,33 @@ fn cancellation_kills_the_audit_process_tree_in_bounded_time() {
     });
     let start = Instant::now();
     let result = content_audit::run(&id, &audit_run(&ws.root, ws.out), &cancel);
+    canceller.join().unwrap();
+    assert!(
+        matches!(result, Err(AuditError::Engine(EngineError::Cancelled))),
+        "{result:?}"
+    );
+    assert!(start.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn generic_cancellation_uses_the_same_process_tree_boundary() {
+    let fake = FakeAudit::new(PINNED.tool_id);
+    let id = fake.identity();
+    fake.set("hold", "");
+    let ws = workspace();
+    let pack = ws.content.join("rules.json");
+    std::fs::write(&pack, b"{}").unwrap();
+    let mut audit = audit_run(&ws.root, ws.out);
+    audit.mode = AuditMode::Generic;
+    audit.rule_pack = Some(pack);
+    let cancel = CancelToken::new();
+    let c2 = cancel.clone();
+    let canceller = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(150));
+        c2.cancel();
+    });
+    let start = Instant::now();
+    let result = content_audit::run(&id, &audit, &cancel);
     canceller.join().unwrap();
     assert!(
         matches!(result, Err(AuditError::Engine(EngineError::Cancelled))),

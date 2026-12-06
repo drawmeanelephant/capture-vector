@@ -129,9 +129,9 @@ Tech-debt ledger: `docs/tech-debt.md`.
   `spec/contracts.md`: schema v2 is evidence, schema v1 is delta input only,
   root-input workspaces are unsupported, Textile and Cooklang are explicit
   one-family runs, and audit findings never block publishing. Generic
-  `findings.v1`/`baseline.v1`/noncanonical `run-cost.v1` captures are contract
-  fixtures for headless ingestion only; Capture Vector does not expose
-  generic-mode execution or a generic audit UI yet.
+  `findings.v1`/`baseline.v1`/noncanonical `run-cost.v1` captures are real
+  contract fixtures. Generic execution is exposed through the typed app
+  workflow as advisory-only evidence; upstream remains the semantics owner.
 
 ## Hard rules (violations = wrong work)
 

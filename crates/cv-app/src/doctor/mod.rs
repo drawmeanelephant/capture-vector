@@ -336,6 +336,7 @@ fn audit_report_state(s: audit_evidence::ReportState) -> ContentAuditReportState
 
 fn audit_exit(e: cv_store::content_audit::ExitClassification, code: Option<i32>) -> String {
     let label = match e {
+        cv_store::content_audit::ExitClassification::Completed => "completed",
         cv_store::content_audit::ExitClassification::CompletedNoSelectedFindings => {
             "completed without selected findings"
         }
@@ -396,6 +397,17 @@ fn content_audit_health(root: &Path) -> ContentAuditHealth {
             ContentAuditReportState::Missing => out.missing += 1,
             ContentAuditReportState::Oversized => out.oversized += 1,
         }
+        if item
+            .run
+            .record
+            .as_ref()
+            .is_ok_and(|rec| rec.mode == "generic")
+        {
+            out.generic_runs += 1;
+            if item.report.state == audit_evidence::ReportState::Intact {
+                out.generic_intact += 1;
+            }
+        }
         out.report_bytes = out.report_bytes.saturating_add(item.report.bytes);
         out.report_entries = out.report_entries.saturating_add(item.report.entries);
     }
@@ -415,6 +427,51 @@ fn content_audit_health(root: &Path) -> ContentAuditHealth {
             missing: item.report.missing.iter().take(5).cloned().collect(),
             problems: item.report.problems.iter().take(5).cloned().collect(),
         });
+    if let Some((_, record)) = items
+        .iter()
+        .filter_map(|item| item.run.record.as_ref().ok().map(|record| (item, record)))
+        .filter(|(item, record)| {
+            record.mode == "generic" && item.report.state == audit_evidence::ReportState::Intact
+        })
+        .max_by_key(|(item, record)| (record.started_ms, item.run.id.as_str()))
+    {
+        let findings = root
+            .join(audit_evidence::DIR)
+            .join(&record.run_id)
+            .join(audit_evidence::OUT)
+            .join("findings.v1.json");
+        if let Ok(bytes) = std::fs::read(findings)
+            && let Ok(decoded) = cv_contracts::source_audit::FindingsV1::decode(&bytes)
+        {
+            out.upstream_rule_pack_id = Some(decoded.rule_pack.pack_id.clone());
+            out.upstream_rule_pack_version = decoded.rule_pack.pack_version.clone();
+            out.upstream_rule_pack_digest = Some(decoded.rule_pack.digest.as_str().into());
+        }
+    }
+    let pack_rel = std::path::Path::new(cv_model::modules::audit::RULE_PACK_PATH);
+    match cv_store::paths::confined(root, pack_rel).and_then(|path| {
+        let meta = std::fs::symlink_metadata(&path)?;
+        if cv_store::paths::is_link(&meta) || !meta.is_file() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "not a regular non-link file",
+            ));
+        }
+        std::fs::read(&path).map(|bytes| (path, meta.len(), bytes))
+    }) {
+        Ok((path, len, bytes)) => {
+            out.rule_pack_state = Some("present".into());
+            out.rule_pack_path = Some(path.display().to_string());
+            out.rule_pack_bytes = Some(len);
+            out.rule_pack_sha256 = Some(audit_evidence::sha256_hex(&bytes));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            out.rule_pack_state = Some("absent".into());
+        }
+        Err(e) => {
+            out.rule_pack_state = Some(format!("unusable: {e}"));
+        }
+    }
     out
 }
 

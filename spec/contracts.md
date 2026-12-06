@@ -281,7 +281,7 @@ Current open upstream issues are non-blocking for this initial integration:
 | [boris-content-audit#25](https://github.com/drawmeanelephant/boris-content-audit/issues/25), standalone-first consumer integration contract | Non-blocking; the initial integration consumes the pinned schema-v1 and schema-v2 poetry reports directly |
 | [boris-content-audit#26](https://github.com/drawmeanelephant/boris-content-audit/issues/26), legacy poetry convergence | Non-blocking; the pin isolates Capture Vector until upstream proves a compatible replacement |
 | [boris-content-audit#28](https://github.com/drawmeanelephant/boris-content-audit/issues/28), release plumbing and the missing `v0.2.0` tag | Non-blocking; Capture Vector pins a full commit and verifies exact build provenance rather than depending on a tag or release artifact |
-| [boris-content-audit#59](https://github.com/drawmeanelephant/boris-content-audit/issues/59), generic-mode peak memory | Non-blocking for contract decode/fixtures on small pinned corpora, but a blocker to treat generic execution as production-ready at scale; Capture Vector does not expose generic mode in this integration |
+| [boris-content-audit#59](https://github.com/drawmeanelephant/boris-content-audit/issues/59), generic-mode peak memory | Non-blocking for contract decode/fixtures on small pinned corpora, but a blocker to treat generic execution as production-ready at scale; Capture Vector exposes small generic executions as advisory-only evidence, but does not claim production readiness at scale |
 
 ## Content-audit mirrors (`cv-contracts::content_audit`)
 
@@ -366,7 +366,9 @@ JSON is hand-authored. The headless ingestion fixture lives in
 `crates/cv-model/tests/source_audit_ingestion.rs` and proves exact navigation,
 physical/logical separation, worklist grouping by rule/pack/collection/
 logical population/participant/delta class, conservative lifecycle mapping,
-and advisory enforcement representation before any UI expansion.
+and advisory enforcement representation. The production app consumes the same
+projection; it does not reimplement matching, indexing, population, or delta
+semantics.
 
 Fixtures are real output from the pinned binary only, under
 `fixtures/captures/content-audit/`, with authoring inputs in

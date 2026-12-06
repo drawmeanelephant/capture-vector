@@ -27,6 +27,16 @@ use thiserror::Error;
 pub const ENV_OVERRIDE: &str = "CV_CONTENT_AUDIT_BIN";
 /// Opt-in for the sibling-checkout candidate (`1` enables it).
 pub const ENV_SIBLING: &str = "CV_CONTENT_AUDIT_SIBLING";
+mod artifacts;
+
+#[cfg(test)]
+use artifacts::scan_artifacts;
+use artifacts::{
+    PreRunPublicationSnapshot, expected_artifacts, flag_value, inspect_run_artifacts,
+    validate_content_root, validate_input_spelling, validate_mode_inputs, validate_out,
+    validate_scalar,
+};
+
 const CHECKOUT: &str = "boris-content-audit";
 
 pub const OUTPUT_MARKER: &str = ".boris-content-audit-output";
@@ -171,6 +181,12 @@ pub enum AuditError {
     UnsupportedWorkspace { path: PathBuf },
     #[error("--content-root {path:?} {reason}")]
     ContentRoot { path: PathBuf, reason: &'static str },
+    #[error("{flag} is not valid for --mode={mode}: {reason}")]
+    ModeInput {
+        flag: &'static str,
+        mode: &'static str,
+        reason: &'static str,
+    },
     #[error("{flag} value {value:?} {reason}")]
     ScalarValue {
         flag: &'static str,
@@ -270,17 +286,21 @@ pub fn gate_with_cancel(
     })
 }
 
-/// The audit mode. Poetry is the only mode exposed by the pinned tool.
+/// The audit mode exposed by the pinned tool. Generic mode is a separate
+/// artifact family: it emits findings/baseline JSON rather than poetry
+/// reports, and this adapter never mixes the two flag surfaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AuditMode {
     Poetry,
+    Generic,
 }
 
 impl AuditMode {
     pub fn cli_name(self) -> &'static str {
         match self {
             Self::Poetry => "poetry",
+            Self::Generic => "generic",
         }
     }
 }
@@ -378,6 +398,12 @@ pub struct AuditRun {
     pub out: PathBuf,
     pub policy: Option<PathBuf>,
     pub previous_report: Option<PathBuf>,
+    /// Generic mode only: workspace-confined JSON rule pack bytes. Capture
+    /// Vector validates transport and confinement, never rule semantics.
+    pub rule_pack: Option<PathBuf>,
+    /// Generic mode only: an earlier findings.v1.json input for the pinned
+    /// tool's factual baseline comparison.
+    pub previous_findings: Option<PathBuf>,
     /// Repeatable collection filters in caller-supplied argv order.
     pub collections: Vec<String>,
     pub format: AuditFormat,
@@ -401,6 +427,8 @@ pub struct PreparedAuditRun {
     pub out: PathBuf,
     pub policy: Option<PathBuf>,
     pub previous_report: Option<PathBuf>,
+    pub rule_pack: Option<PathBuf>,
+    pub previous_findings: Option<PathBuf>,
     pub collections: Vec<String>,
     pub format: AuditFormat,
     pub fail_on: FailOn,
@@ -418,7 +446,12 @@ impl PreparedAuditRun {
     /// in deterministic order. The ownership marker is required for every
     /// format; JSON, Markdown, and HTML add their own files.
     pub fn expected_artifacts(&self) -> Vec<PathBuf> {
-        expected_artifacts(&self.out, self.format)
+        expected_artifacts(
+            &self.out,
+            self.mode,
+            self.format,
+            self.previous_findings.is_some(),
+        )
     }
 }
 
@@ -451,6 +484,33 @@ impl AuditRun {
             .as_deref()
             .map(|p| validate_input_spelling("--previous-report", p, InputKind::File))
             .transpose()?;
+        let rule_pack = self
+            .rule_pack
+            .as_deref()
+            .map(|p| validate_input_spelling("--rules", p, InputKind::File))
+            .transpose()?;
+        let previous_findings = self
+            .previous_findings
+            .as_deref()
+            .map(|p| validate_input_spelling("--previous-findings", p, InputKind::File))
+            .transpose()?;
+        validate_mode_inputs(
+            self.mode,
+            self.policy.is_some(),
+            previous_report.is_some(),
+            rule_pack.is_some(),
+            &self.collections,
+            self.page_family,
+        )?;
+        if let Some(rule_pack) = &rule_pack
+            && !rule_pack.starts_with(&root)
+        {
+            return Err(AuditError::InputInvalid {
+                flag: "--rules",
+                path: rule_pack.clone(),
+                reason: "must be confined below the audit workspace root",
+            });
+        }
         let (out, cwd) = validate_out(&self.out)?;
 
         for protected in [
@@ -480,24 +540,43 @@ impl AuditRun {
             flag_value("--root", root.as_os_str()),
             flag_value("--content-root", content_root.as_os_str()),
         ];
-        if let Some(flag) = self.page_family.cli_flag() {
-            argv.push(OsString::from(flag));
+        match self.mode {
+            AuditMode::Poetry => {
+                if let Some(flag) = self.page_family.cli_flag() {
+                    argv.push(OsString::from(flag));
+                }
+                argv.push(flag_value("--out", out.as_os_str()));
+                if let Some(policy) = &policy {
+                    argv.push(flag_value("--policy", policy.as_os_str()));
+                }
+                if let Some(previous_report) = &previous_report {
+                    argv.push(flag_value("--previous-report", previous_report.as_os_str()));
+                }
+                for collection in &self.collections {
+                    argv.push(flag_value("--collection", OsStr::new(collection)));
+                }
+                argv.push(flag_value("--format", OsStr::new(self.format.cli_name())));
+                if self.quiet {
+                    argv.push(OsString::from("--quiet"));
+                }
+                argv.push(flag_value("--fail-on", OsStr::new(self.fail_on.cli_name())));
+            }
+            AuditMode::Generic => {
+                argv.push(flag_value("--out", out.as_os_str()));
+                if let Some(rule_pack) = &rule_pack {
+                    argv.push(flag_value("--rules", rule_pack.as_os_str()));
+                }
+                if let Some(previous_findings) = &previous_findings {
+                    argv.push(flag_value(
+                        "--previous-findings",
+                        previous_findings.as_os_str(),
+                    ));
+                }
+                if self.quiet {
+                    argv.push(OsString::from("--quiet"));
+                }
+            }
         }
-        argv.push(flag_value("--out", out.as_os_str()));
-        if let Some(policy) = &policy {
-            argv.push(flag_value("--policy", policy.as_os_str()));
-        }
-        if let Some(previous_report) = &previous_report {
-            argv.push(flag_value("--previous-report", previous_report.as_os_str()));
-        }
-        for collection in &self.collections {
-            argv.push(flag_value("--collection", OsStr::new(collection)));
-        }
-        argv.push(flag_value("--format", OsStr::new(self.format.cli_name())));
-        if self.quiet {
-            argv.push(OsString::from("--quiet"));
-        }
-        argv.push(flag_value("--fail-on", OsStr::new(self.fail_on.cli_name())));
         if let Some(revision) = &self.revision {
             argv.push(flag_value("--revision", OsStr::new(revision)));
         }
@@ -510,6 +589,8 @@ impl AuditRun {
             out,
             policy,
             previous_report,
+            rule_pack,
+            previous_findings,
             collections: self.collections.clone(),
             format: self.format,
             fail_on: self.fail_on,
@@ -522,12 +603,13 @@ impl AuditRun {
     }
 }
 
-/// The audit's process-exit classes at the pin. `0` and `1` both mean the
-/// audit completed; they differ only in whether the selected `--fail-on`
-/// class had findings. Unknown codes, signals, and crash statuses are system
-/// failures, never audit verdicts.
+/// The audit's process-exit classes at the pin. Poetry exits `0` or `1`
+/// according to the selected `--fail-on` class. Generic mode has no
+/// `--fail-on`; there only exit `0` is completion. Unknown codes, signals,
+/// and crash statuses are system failures, never audit verdicts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AuditExit {
+    Completed,
     CompletedNoSelectedFindings,
     CompletedWithSelectedFindings,
     UsageError,
@@ -539,10 +621,19 @@ pub enum AuditExit {
 impl AuditExit {
     /// `None` only for our own process-tree kill; cancellation is reported
     /// as `EngineError::Cancelled` before this classification is consumed.
-    pub fn from_outcome(outcome: ExitOutcome) -> Option<Self> {
+    pub fn from_outcome(outcome: ExitOutcome, mode: AuditMode) -> Option<Self> {
         match outcome {
-            ExitOutcome::Exited { code: 0 } => Some(Self::CompletedNoSelectedFindings),
-            ExitOutcome::Exited { code: 1 } => Some(Self::CompletedWithSelectedFindings),
+            ExitOutcome::Exited { code: 0 } => Some(if mode == AuditMode::Generic {
+                Self::Completed
+            } else {
+                Self::CompletedNoSelectedFindings
+            }),
+            // `--fail-on` is poetry-only. In generic mode upstream success is
+            // exit 0 even when findings exist, so exit 1 is an unexpected
+            // process ending rather than completion evidence.
+            ExitOutcome::Exited { code: 1 } if mode == AuditMode::Poetry => {
+                Some(Self::CompletedWithSelectedFindings)
+            }
             ExitOutcome::Exited { code: 2 } => Some(Self::UsageError),
             ExitOutcome::Exited { code: 3 } => Some(Self::IoOrOwnershipError),
             ExitOutcome::Exited { code: 4 } => Some(Self::ContractInputError),
@@ -554,7 +645,9 @@ impl AuditExit {
     pub fn completed(self) -> bool {
         matches!(
             self,
-            Self::CompletedNoSelectedFindings | Self::CompletedWithSelectedFindings
+            Self::Completed
+                | Self::CompletedNoSelectedFindings
+                | Self::CompletedWithSelectedFindings
         )
     }
 }
@@ -699,7 +792,8 @@ pub fn run(
     cmd.args(&prepared.argv);
     let started = Instant::now();
     let captured = run_captured(cmd, None, cancel)?;
-    let process_exit = AuditExit::from_outcome(captured.outcome).ok_or(EngineError::Cancelled)?;
+    let process_exit =
+        AuditExit::from_outcome(captured.outcome, prepared.mode).ok_or(EngineError::Cancelled)?;
     let artifacts = if process_exit.completed() {
         inspect_run_artifacts(&prepared.out, &expected, &before)
     } else {
@@ -716,414 +810,6 @@ pub fn run(
         stderr_bytes: captured.stderr,
         duration_ms: started.elapsed().as_millis() as u64,
     })
-}
-
-fn validate_scalar(flag: &'static str, value: &str) -> Result<(), AuditError> {
-    if value.is_empty() {
-        return Err(AuditError::ScalarValue {
-            flag,
-            value: value.into(),
-            reason: "must not be empty",
-        });
-    }
-    if value.contains('\0') {
-        return Err(AuditError::ScalarValue {
-            flag,
-            value: value.into(),
-            reason: "must not contain NUL",
-        });
-    }
-    Ok(())
-}
-
-/// Validate one absolute input spelling and return it after lexical/system-
-/// alias normalization. No symlink is followed except the narrow platform
-/// alias documented on `normalize_system_aliases`.
-fn validate_input_spelling(
-    flag: &'static str,
-    path: &Path,
-    expected: InputKind,
-) -> Result<PathBuf, AuditError> {
-    if !path.is_absolute() {
-        return Err(AuditError::InputRelative {
-            flag,
-            path: path.to_path_buf(),
-        });
-    }
-    if path.components().any(|c| matches!(c, Component::ParentDir)) {
-        return Err(AuditError::InputInvalid {
-            flag,
-            path: path.to_path_buf(),
-            reason: "must not contain `..`",
-        });
-    }
-    let spelling = normalize_system_aliases(&collapse_lexically(path));
-    if let Some(component) = symlink_component(&spelling) {
-        return Err(AuditError::InputSymlink {
-            flag,
-            input: path.to_path_buf(),
-            component,
-        });
-    }
-    let meta = std::fs::symlink_metadata(&spelling).map_err(|source| AuditError::InputPath {
-        flag,
-        path: path.to_path_buf(),
-        source,
-    })?;
-    let kind_ok = match expected {
-        InputKind::Dir => meta.is_dir(),
-        InputKind::File => meta.is_file(),
-    };
-    if !kind_ok {
-        return Err(AuditError::InputKind {
-            flag,
-            path: spelling,
-            expected,
-        });
-    }
-    Ok(spelling)
-}
-
-/// Validate and normalize the relative content-root spelling once. `.` and
-/// `./` mean a root-input workspace and get their own typed refusal; leading
-/// or interior `.` components, absolute spellings, and parent traversal are
-/// invalid rather than silently flattened. Duplicate separators and trailing
-/// separators are normalized by reconstructing from normal components.
-fn validate_content_root(raw: &Path) -> Result<PathBuf, AuditError> {
-    let mut parts = Vec::new();
-    let mut saw_cur_dir = false;
-    for component in raw.components() {
-        match component {
-            Component::Normal(name) => parts.push(name),
-            Component::CurDir => saw_cur_dir = true,
-            Component::ParentDir => {
-                return Err(AuditError::ContentRoot {
-                    path: raw.to_path_buf(),
-                    reason: "must not contain parent traversal",
-                });
-            }
-            Component::Prefix(_) | Component::RootDir => {
-                return Err(AuditError::ContentRoot {
-                    path: raw.to_path_buf(),
-                    reason: "must be relative to --root",
-                });
-            }
-        }
-    }
-    // `Path::components` normalizes interior and trailing `.` away, while
-    // the audit CLI treats `./...` as a distinct forbidden spelling. Inspect
-    // separator-delimited text as well so canonicalization cannot smuggle a
-    // root-input or non-canonical spelling through the typed boundary.
-    let lossy = raw.as_os_str().to_string_lossy();
-    let explicit_cur_dir = if cfg!(windows) {
-        lossy.split(['/', '\\']).any(|part| part == ".")
-    } else {
-        lossy.split('/').any(|part| part == ".")
-    };
-    if parts.is_empty() {
-        return Err(AuditError::UnsupportedWorkspace {
-            path: raw.to_path_buf(),
-        });
-    }
-    if saw_cur_dir || explicit_cur_dir {
-        return Err(AuditError::ContentRoot {
-            path: raw.to_path_buf(),
-            reason: "must be a canonical named relative directory without `.` components",
-        });
-    }
-    let mut normalized = PathBuf::new();
-    for part in parts {
-        normalized.push(part);
-    }
-    Ok(normalized)
-}
-
-fn flag_value(flag: &str, value: &OsStr) -> OsString {
-    let mut s = OsString::from(flag);
-    s.push("=");
-    s.push(value);
-    s
-}
-
-/// Validate the caller-selected absolute output spelling without following
-/// symlinks. Returns `(out, cwd)`: the deepest existing ancestor for an
-/// absent output, or the existing output's parent so the child never starts
-/// inside the tree the audit may rename or replace.
-fn validate_out(out: &Path) -> Result<(PathBuf, PathBuf), AuditError> {
-    let refuse = |reason: String| AuditError::OutPath {
-        path: out.to_path_buf(),
-        reason,
-    };
-    if !out.is_absolute() {
-        return Err(refuse("must be an absolute path".into()));
-    }
-    if out.components().any(|c| matches!(c, Component::ParentDir)) {
-        return Err(refuse("must not contain `..`".into()));
-    }
-    let spelling = normalize_system_aliases(&collapse_lexically(out));
-    if spelling.file_name().is_none() {
-        return Err(refuse("is a filesystem root".into()));
-    }
-    if let Some(component) = symlink_component(&spelling) {
-        return Err(refuse(format!(
-            "contains symlink component {component:?}; the run was not started"
-        )));
-    }
-    for sibling in [
-        publication_sibling(&spelling, STAGE_SUFFIX),
-        publication_sibling(&spelling, BACKUP_SUFFIX),
-    ] {
-        if let Some(component) = symlink_component(&sibling) {
-            return Err(refuse(format!(
-                "output sibling {sibling:?} contains symlink component {component:?}; the run was not started"
-            )));
-        }
-    }
-
-    let mut existing = spelling.clone();
-    let mut missing = Vec::new();
-    let meta = loop {
-        match std::fs::symlink_metadata(&existing) {
-            Ok(meta) => break meta,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                let (Some(name), Some(parent)) = (existing.file_name(), existing.parent()) else {
-                    return Err(refuse("has no existing ancestor".into()));
-                };
-                missing.push(name.to_os_string());
-                existing = parent.to_path_buf();
-            }
-            Err(e) => return Err(refuse(e.to_string())),
-        }
-    };
-    if !meta.is_dir() {
-        return Err(refuse(format!("{existing:?} is not a directory")));
-    }
-    let cwd = if missing.is_empty() {
-        spelling
-            .parent()
-            .ok_or_else(|| refuse("is a filesystem root".into()))?
-            .to_path_buf()
-    } else {
-        existing
-    };
-    Ok((spelling, cwd))
-}
-
-fn expected_artifacts(out: &Path, format: AuditFormat) -> Vec<PathBuf> {
-    let mut paths = vec![out.join(OUTPUT_MARKER)];
-    if format.includes_json() {
-        paths.push(out.join("report.json"));
-        paths.push(out.join("report.v2.json"));
-    }
-    if format.includes_markdown() {
-        paths.push(out.join("REPORT.md"));
-    }
-    if format.includes_html() {
-        let site = out.join("site");
-        for rel in [
-            "index.html",
-            "coverage.html",
-            "density.html",
-            "alignment.html",
-            "exceptions.html",
-            "changes.html",
-            "audit.css",
-        ] {
-            paths.push(site.join(rel));
-        }
-    }
-    paths
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum OutputPathState {
-    Absent,
-    Directory((u64, u64)),
-    Other,
-    IdentityUnknown,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ArtifactState {
-    Absent,
-    File((u64, u64)),
-    Other,
-    IdentityUnknown,
-}
-
-#[derive(Debug, Clone)]
-struct PreRunPublicationSnapshot {
-    output: OutputPathState,
-    artifacts: Vec<ArtifactState>,
-}
-
-impl PreRunPublicationSnapshot {
-    fn capture(out: &Path, expected: &[PathBuf]) -> Self {
-        Self {
-            output: output_path_state(out),
-            artifacts: expected.iter().map(|p| artifact_state(p)).collect(),
-        }
-    }
-}
-
-fn output_path_state(path: &Path) -> OutputPathState {
-    match std::fs::symlink_metadata(path) {
-        Ok(meta) if meta.file_type().is_dir() => crate::file_identity::identity(path)
-            .map(OutputPathState::Directory)
-            .unwrap_or(OutputPathState::IdentityUnknown),
-        Ok(_) => OutputPathState::Other,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => OutputPathState::Absent,
-        Err(_) => OutputPathState::IdentityUnknown,
-    }
-}
-
-fn artifact_state(path: &Path) -> ArtifactState {
-    match std::fs::symlink_metadata(path) {
-        Ok(meta) if meta.file_type().is_file() => crate::file_identity::identity(path)
-            .map(ArtifactState::File)
-            .unwrap_or(ArtifactState::IdentityUnknown),
-        Ok(_) => ArtifactState::Other,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => ArtifactState::Absent,
-        Err(_) => ArtifactState::IdentityUnknown,
-    }
-}
-
-fn output_path_transition(before: OutputPathState, after: OutputPathState) -> OutputPathTransition {
-    match (before, after) {
-        (OutputPathState::Absent, OutputPathState::Directory(_)) => {
-            OutputPathTransition::AbsentToDirectory
-        }
-        (OutputPathState::Directory(before), OutputPathState::Directory(after)) => {
-            if before == after {
-                OutputPathTransition::DirectoryIdentityUnchanged
-            } else {
-                OutputPathTransition::DirectoryIdentityChanged
-            }
-        }
-        (OutputPathState::IdentityUnknown, _) | (_, OutputPathState::IdentityUnknown) => {
-            OutputPathTransition::IdentityUnknown
-        }
-        _ => OutputPathTransition::Other,
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SamePathIdentity {
-    NoPreexistingFile,
-    DifferentFilesystemObject,
-    SameFilesystemObject,
-    IdentityUnknown,
-}
-
-fn compare_artifact_identity(before: &ArtifactState, path: &Path) -> SamePathIdentity {
-    match before {
-        ArtifactState::Absent | ArtifactState::Other => SamePathIdentity::NoPreexistingFile,
-        ArtifactState::IdentityUnknown => SamePathIdentity::IdentityUnknown,
-        ArtifactState::File(before_identity) => match artifact_state(path) {
-            ArtifactState::File(after_identity) if after_identity == *before_identity => {
-                SamePathIdentity::SameFilesystemObject
-            }
-            ArtifactState::File(_) => SamePathIdentity::DifferentFilesystemObject,
-            ArtifactState::Absent | ArtifactState::Other | ArtifactState::IdentityUnknown => {
-                SamePathIdentity::IdentityUnknown
-            }
-        },
-    }
-}
-
-fn artifact_identity_findings(
-    present: &[PathBuf],
-    expected: &[PathBuf],
-    before: &PreRunPublicationSnapshot,
-) -> (Vec<PathBuf>, Vec<PathBuf>) {
-    let mut same_object_at_path = Vec::new();
-    let mut identity_unknown = Vec::new();
-    for path in present {
-        let comparison = expected
-            .iter()
-            .position(|candidate| candidate == path)
-            .and_then(|index| before.artifacts.get(index))
-            .map(|before_artifact| compare_artifact_identity(before_artifact, path))
-            .unwrap_or(SamePathIdentity::IdentityUnknown);
-        match comparison {
-            SamePathIdentity::NoPreexistingFile | SamePathIdentity::DifferentFilesystemObject => {}
-            SamePathIdentity::SameFilesystemObject => same_object_at_path.push(path.clone()),
-            SamePathIdentity::IdentityUnknown => identity_unknown.push(path.clone()),
-        }
-    }
-    (same_object_at_path, identity_unknown)
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct ArtifactScan {
-    present: Vec<PathBuf>,
-    missing: Vec<PathBuf>,
-    invalid: Vec<PathBuf>,
-}
-
-fn inspect_run_artifacts(
-    out: &Path,
-    expected: &[PathBuf],
-    before: &PreRunPublicationSnapshot,
-) -> AuditArtifactEvidence {
-    let scan = scan_artifacts(expected);
-    let output_transition = output_path_transition(before.output, output_path_state(out));
-    let (same_object_at_path, identity_unknown) =
-        artifact_identity_findings(&scan.present, expected, before);
-    // `AbsentToDirectory` is deliberately only shape consistency. A hidden
-    // pre-assembled tree renamed into an absent output is indistinguishable
-    // from a compliant first publication without upstream run-bound evidence
-    // or trusted isolation, and this adapter must not claim otherwise.
-    let consistent = scan.missing.is_empty()
-        && scan.invalid.is_empty()
-        && same_object_at_path.is_empty()
-        && identity_unknown.is_empty()
-        && output_transition.consistent_with_pinned_publication();
-    if consistent {
-        AuditArtifactEvidence::ConsistentWithPinnedPublication {
-            paths: scan.present,
-            output_transition,
-        }
-    } else {
-        AuditArtifactEvidence::InconsistentWithPinnedPublication {
-            expected: expected.to_vec(),
-            present: scan.present,
-            missing: scan.missing,
-            invalid: scan.invalid,
-            same_object_at_path,
-            identity_unknown,
-            output_transition,
-        }
-    }
-}
-
-fn scan_artifacts(expected: &[PathBuf]) -> ArtifactScan {
-    let mut scan = ArtifactScan {
-        present: Vec::new(),
-        missing: Vec::new(),
-        invalid: Vec::new(),
-    };
-    for path in expected {
-        match std::fs::symlink_metadata(path) {
-            Ok(meta) if meta.file_type().is_file() => {
-                let valid_marker = path.file_name().is_some_and(|n| n == OUTPUT_MARKER);
-                if meta.len() == 0 || (valid_marker && !marker_bytes_valid(path, &meta)) {
-                    scan.invalid.push(path.clone());
-                } else {
-                    scan.present.push(path.clone());
-                }
-            }
-            Ok(_) => scan.invalid.push(path.clone()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => scan.missing.push(path.clone()),
-            Err(_) => scan.invalid.push(path.clone()),
-        }
-    }
-    scan
-}
-
-fn marker_bytes_valid(path: &Path, meta: &std::fs::Metadata) -> bool {
-    meta.len() == OUTPUT_MARKER_BYTES.len() as u64
-        && std::fs::read(path).is_ok_and(|bytes| bytes == OUTPUT_MARKER_BYTES)
 }
 
 #[cfg(test)]

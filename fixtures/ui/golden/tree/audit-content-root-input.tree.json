@@ -657,7 +657,7 @@
       "rect": [
         186.4,
         86.3,
-        42.8,
+        42.4,
         0.0
       ],
       "role": "group"
@@ -668,9 +668,9 @@
       "path": "shell/body/nav/nav-scroll/#2/nav-content-audit/#2",
       "radius": 999.0,
       "rect": [
-        233.2,
+        232.8,
         79.4,
-        18.8,
+        19.2,
         13.8
       ],
       "role": "group"
@@ -680,13 +680,13 @@
       "opacity": 1.0,
       "path": "shell/body/nav/nav-scroll/#2/nav-content-audit/#2/#0",
       "rect": [
-        239.2,
+        238.8,
         79.4,
-        6.8,
+        7.2,
         13.8
       ],
       "role": "text",
-      "text": "2"
+      "text": "4"
     },
     {
       "fill": "#0e1014ff",
@@ -1585,6 +1585,174 @@
       ],
       "role": "text",
       "text": "not completion evidence"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "row-content-audit:source-run",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-run",
+      "rect": [
+        268.0,
+        76.0,
+        320.0,
+        34.0
+      ],
+      "role": "listitem"
+    },
+    {
+      "fill": "#8a93a3ff",
+      "key": "rail",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-run/rail",
+      "radius": 1.5,
+      "rect": [
+        276.0,
+        82.5,
+        3.0,
+        21.1
+      ],
+      "role": "group"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-run/#1",
+      "rect": [
+        287.0,
+        77.6,
+        293.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-run/#1/#0",
+      "rect": [
+        287.0,
+        77.6,
+        293.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "generic source audit unavailable"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-run/#1/#1",
+      "rect": [
+        287.0,
+        94.6,
+        293.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "help": "set up .cv/content-audit-rule-pack.json first; Capture Vector never invents source-audit rules",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-run/#1/#1/#0",
+      "rect": [
+        287.0,
+        94.6,
+        213.4,
+        13.8
+      ],
+      "role": "text",
+      "text": "set up .cv/content-audit-rule-pack.json first; Capture Vector never invents source-audit rules"
+    },
+    {
+      "color": "#8a93a3ff",
+      "fill": "#8a93a326",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-run/#1/#1/#1",
+      "radius": 999.0,
+      "rect": [
+        508.4,
+        94.6,
+        71.6,
+        13.8
+      ],
+      "role": "text",
+      "text": "unavailable"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "row-content-audit:source-latest",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-latest",
+      "rect": [
+        268.0,
+        110.0,
+        320.0,
+        34.0
+      ],
+      "role": "listitem"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-latest/#0",
+      "rect": [
+        276.0,
+        111.6,
+        304.0,
+        30.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-latest/#0/#0",
+      "rect": [
+        276.0,
+        111.6,
+        304.0,
+        15.0
+      ],
+      "role": "text",
+      "text": "no generic source-audit findings"
+    },
+    {
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-latest/#0/#1",
+      "rect": [
+        276.0,
+        128.6,
+        304.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "help": "complete a run; a missing or malformed findings artifact is never a clean pass",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-latest/#0/#1/#0",
+      "rect": [
+        276.0,
+        128.6,
+        250.7,
+        13.8
+      ],
+      "role": "text",
+      "text": "complete a run; a missing or malformed findings artifact is never a clean pass"
+    },
+    {
+      "color": "#8a93a3ff",
+      "fill": "#8a93a326",
+      "opacity": 1.0,
+      "path": "shell/body/list-pane/list-viewport/list/row-content-audit:source-latest/#0/#1/#1",
+      "radius": 999.0,
+      "rect": [
+        534.7,
+        128.6,
+        45.3,
+        13.8
+      ],
+      "role": "text",
+      "text": "empty"
     },
     {
       "fill": "#14171dff",

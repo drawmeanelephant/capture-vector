@@ -139,13 +139,23 @@ pub enum ContentAuditPageFamily {
     Cooklang,
 }
 
+/// Which pinned boris-content-audit artifact family the job runs. Poetry and
+/// generic have disjoint upstream flags and outputs; the composition root is
+/// responsible for never mixing them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentAuditMode {
+    Poetry,
+    Generic,
+}
+
 /// One user-requested content-audit run. The composition root resolves the
-/// workspace-owned content root, canonical policy, output claim, and delta
-/// input; the module remains path-free except for the workspace the shell
+/// workspace-owned content root, canonical policy/rule pack, output claim, and
+/// delta input; the module remains path-free except for the workspace the shell
 /// fills in when it accepts the intent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContentAuditJob {
     pub workspace: PathBuf,
+    pub mode: ContentAuditMode,
     /// Candidate id; the evidence claim can retarget it on collision.
     pub run_id: String,
     /// `None` resolves the workspace publication profile; `Some` is an
@@ -164,6 +174,7 @@ impl ContentAuditJob {
     pub fn new(run_id: impl Into<String>) -> Self {
         Self {
             workspace: PathBuf::new(),
+            mode: ContentAuditMode::Poetry,
             run_id: run_id.into(),
             page_family: None,
             collections: Vec::new(),

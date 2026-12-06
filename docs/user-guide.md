@@ -208,8 +208,10 @@ supported platforms for this integration. Windows is unsupported until a
 native Windows pass produces evidence.
 
 The pinned binary also contains upstream's generic source-audit mode. Capture
-Vector currently uses that mode only for contract fixtures and headless
-ingestion tests; generic execution is not exposed as an app workflow yet.
+Vector exposes it as an advisory app workflow with a workspace-local,
+byte-preserved rule pack and grouped Audit worklists. It never becomes a
+publish gate: repository `blocking` intent remains upstream data, while Capture
+Vector enforcement is `advisory_only`.
 
 ### Fresh workspace to first report
 
@@ -242,6 +244,31 @@ ingestion tests; generic execution is not exposed as an app workflow yet.
 If any step is unavailable, the palette command carries the reason. Doctor
 shows whether the cause is tool discovery, the pin gate, workspace shape,
 policy state, or degraded evidence.
+
+### Run a generic source audit
+
+1. Run **Set up source-audit rule pack…** and create the starter or import an
+   existing JSON rule pack. The canonical file is
+   `.cv/content-audit-rule-pack.json`; creation/import is explicit, atomic,
+   no-clobber, and byte-preserving. Capture Vector checks only transport
+   (workspace confinement, regular file/no symlink, readability, and byte
+   bound). It deliberately does not parse rule semantics; the pinned tool
+   remains the only rule-pack validator.
+2. Run **Run generic source audit**. Each attempt uses a fresh
+   `.cv/content-audit/<run-id>/` directory and the typed adapter's exact
+   `--mode=generic` argv. Cancellation uses the same process-tree boundary as
+   poetry audits.
+3. A later completed run in the same conservative audit series passes the
+   previous intact `findings.v1.json` back to the pinned tool as
+   `--previous-findings`; upstream, not Capture Vector, produces
+   `baseline.v1.json` and its delta classes.
+4. The Audit lane's **Content audit** section shows generic run state, latest
+   artifact state, and worklists grouped by rule, pack, collection, logical
+   population, participant, and delta class. These rows are advisory and do
+   not block preflight or publish.
+
+Doctor discloses the rule pack's transport identity, generic artifact health,
+retention pressure, and upstream's measured generic-mode memory limitation.
 
 ### Set up the policy
 

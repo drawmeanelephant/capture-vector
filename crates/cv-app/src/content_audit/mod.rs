@@ -10,18 +10,18 @@ use cv_engine::content_audit::{
     ContentAuditIdentity, FailOn, PageFamily,
 };
 use cv_engine::error::EngineError;
-use cv_model::command::{ContentAuditJob, ContentAuditPageFamily};
+use cv_model::command::{ContentAuditJob, ContentAuditMode, ContentAuditPageFamily};
 use cv_model::modules::audit::{
     ContentAuditCompleteRun, ContentAuditDeltaBasis, ContentAuditEvidence, ContentAuditStaleness,
-    POLICY_PATH,
+    POLICY_PATH, RULE_PACK_PATH, SourceAuditCompleteRun,
 };
 use cv_model::new_workspace::{Notices, ShellNotice};
 use cv_model::status::StatusOperationScope;
 use cv_model::workbench::Workbench;
 use cv_store::content_audit::{
     self as store, ArtifactConsistency, ArtifactEvidence, ExitClassification, Finished,
-    OutputTransition, PreviousReportLink, RecordedPolicy, RecordedSource, RecordedTool,
-    ReportState, RunRecord,
+    OutputTransition, PreviousFindingsLink, PreviousReportLink, RecordedPolicy, RecordedRulePack,
+    RecordedSource, RecordedTool, ReportState, RunRecord,
 };
 use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
@@ -64,6 +64,7 @@ fn family_name(f: ContentAuditPageFamily) -> &'static str {
 
 fn terminal(exit: AuditExit) -> ContentAuditTerminal {
     match exit {
+        AuditExit::Completed => ContentAuditTerminal::Completed,
         AuditExit::CompletedNoSelectedFindings => ContentAuditTerminal::CompletedNoSelectedFindings,
         AuditExit::CompletedWithSelectedFindings => {
             ContentAuditTerminal::CompletedWithSelectedFindings
@@ -77,6 +78,7 @@ fn terminal(exit: AuditExit) -> ContentAuditTerminal {
 
 fn exit_class(exit: AuditExit) -> ExitClassification {
     match exit {
+        AuditExit::Completed => ExitClassification::Completed,
         AuditExit::CompletedNoSelectedFindings => ExitClassification::CompletedNoSelectedFindings,
         AuditExit::CompletedWithSelectedFindings => {
             ExitClassification::CompletedWithSelectedFindings
@@ -173,6 +175,76 @@ fn resolve_policy(root: &Path) -> Result<Option<(PathBuf, Vec<u8>)>, String> {
     Ok(Some((path, bytes)))
 }
 
+fn resolve_rule_pack(root: &Path) -> Result<Option<(PathBuf, Vec<u8>)>, String> {
+    let path = cv_store::paths::confined(root, Path::new(RULE_PACK_PATH))
+        .map_err(|e| format!("workspace-confined resolution refused {RULE_PACK_PATH}: {e}"))?;
+    let meta = match std::fs::symlink_metadata(&path) {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("cannot inspect {RULE_PACK_PATH}: {e}")),
+    };
+    if cv_store::paths::is_link(&meta) {
+        return Err(format!("{RULE_PACK_PATH} is a symlink or reparse point"));
+    }
+    if !meta.is_file() {
+        return Err(format!("{RULE_PACK_PATH} is not a regular file"));
+    }
+    if meta.len() > MAX_POLICY_BYTES {
+        return Err(format!(
+            "{RULE_PACK_PATH} is {} bytes, above Capture Vector's {MAX_POLICY_BYTES}-byte transport bound",
+            meta.len()
+        ));
+    }
+    let bytes = std::fs::read(&path).map_err(|e| format!("cannot read {RULE_PACK_PATH}: {e}"))?;
+    Ok(Some((path, bytes)))
+}
+
+fn previous_findings(root: &Path, record: &RunRecord) -> Option<(PathBuf, PreviousFindingsLink)> {
+    if record.mode != "generic" {
+        return None;
+    }
+    let series = store::series_key(record);
+    let mut candidates: Vec<_> = store::inspect(root)
+        .ok()?
+        .into_iter()
+        .filter_map(|item| {
+            let rec = item.run.record.ok()?;
+            (item.report.state == ReportState::Intact
+                && rec.mode == "generic"
+                && store::series_key(&rec) == series
+                && rec.finished.as_ref().is_some_and(|f| {
+                    matches!(
+                        f.exit,
+                        ExitClassification::Completed
+                            | ExitClassification::CompletedNoSelectedFindings
+                            | ExitClassification::CompletedWithSelectedFindings
+                    )
+                }))
+            .then_some(rec)
+        })
+        .collect();
+    candidates
+        .sort_by(|a, b| (a.started_ms, a.run_id.as_str()).cmp(&(b.started_ms, b.run_id.as_str())));
+    let previous = candidates.pop()?;
+    let path = root
+        .join(store::DIR)
+        .join(&previous.run_id)
+        .join(store::OUT)
+        .join("findings.v1.json");
+    let bytes = std::fs::read(&path).ok()?;
+    let spelling = path.display().to_string();
+    Some((
+        path,
+        PreviousFindingsLink {
+            run_id: Some(previous.run_id),
+            path_sha256: store::path_sha256(&spelling),
+            path: spelling,
+            findings_sha256: store::sha256_hex(&bytes),
+            findings_bytes: bytes.len() as u64,
+        },
+    ))
+}
+
 fn previous_report(root: &Path, record: &RunRecord) -> Option<(PathBuf, PreviousReportLink)> {
     if !matches!(record.report_format.as_str(), "json" | "all") {
         return None;
@@ -188,7 +260,8 @@ fn previous_report(root: &Path, record: &RunRecord) -> Option<(PathBuf, Previous
                 && rec.finished.as_ref().is_some_and(|f| {
                     matches!(
                         f.exit,
-                        ExitClassification::CompletedNoSelectedFindings
+                        ExitClassification::Completed
+                            | ExitClassification::CompletedNoSelectedFindings
                             | ExitClassification::CompletedWithSelectedFindings
                     )
                 }))
@@ -315,6 +388,83 @@ fn evidence_relpath(run_id: &str, tail: &str) -> String {
     format!("{}/{run_id}/{tail}", store::DIR)
 }
 
+fn decode_generic(
+    rec: &RunRecord,
+    out: &Path,
+    content_input_identity: Option<String>,
+) -> Option<ContentAuditEvidence> {
+    let finished = rec.finished.as_ref()?;
+    if !matches!(
+        finished.exit,
+        ExitClassification::Completed
+            | ExitClassification::CompletedNoSelectedFindings
+            | ExitClassification::CompletedWithSelectedFindings
+    ) || finished.artifacts.consistency != ArtifactConsistency::ConsistentWithPinnedPublication
+        || rec.mode != "generic"
+    {
+        return None;
+    }
+    let findings_path = out.join("findings.v1.json");
+    let findings_bytes = match std::fs::read(&findings_path) {
+        Ok(bytes) => bytes,
+        Err(e) => {
+            return Some(ContentAuditEvidence::failed(
+                &rec.run_id,
+                format!("findings.v1.json could not be read for typed handoff: {e}"),
+            ));
+        }
+    };
+    let findings = match cv_contracts::source_audit::FindingsV1::decode(&findings_bytes) {
+        Ok(findings) => findings,
+        Err(e) => {
+            return Some(ContentAuditEvidence::failed(
+                &rec.run_id,
+                format!("findings.v1.json failed typed schema-v1 decode: {e}"),
+            ));
+        }
+    };
+    let mut baseline = None;
+    if rec.previous_findings.is_some() {
+        let baseline_path = out.join("baseline.v1.json");
+        let baseline_bytes = match std::fs::read(&baseline_path) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                return Some(ContentAuditEvidence::failed(
+                    &rec.run_id,
+                    format!("baseline.v1.json could not be read for typed handoff: {e}"),
+                ));
+            }
+        };
+        match cv_contracts::source_audit::BaselineV1::decode(&baseline_bytes) {
+            Ok(decoded) => baseline = Some(decoded),
+            Err(e) => {
+                return Some(ContentAuditEvidence::failed(
+                    &rec.run_id,
+                    format!("baseline.v1.json failed typed schema-v1 decode: {e}"),
+                ));
+            }
+        }
+    }
+    Some(ContentAuditEvidence::GenericComplete(Box::new(
+        SourceAuditCompleteRun {
+            run_id: rec.run_id.clone(),
+            findings,
+            baseline,
+            evidence_path: Some(evidence_relpath(&rec.run_id, "out/findings.v1.json")),
+            baseline_path: rec
+                .previous_findings
+                .as_ref()
+                .map(|_| evidence_relpath(&rec.run_id, "out/baseline.v1.json")),
+            content_input_identity,
+            previous_run_id: rec
+                .previous_findings
+                .as_ref()
+                .and_then(|link| link.run_id.clone()),
+            previous_findings_path: rec.previous_findings.as_ref().map(|link| link.path.clone()),
+        },
+    )))
+}
+
 fn decode_report(
     rec: &RunRecord,
     out: &Path,
@@ -323,7 +473,8 @@ fn decode_report(
     let finished = rec.finished.as_ref()?;
     if !matches!(
         finished.exit,
-        ExitClassification::CompletedNoSelectedFindings
+        ExitClassification::Completed
+            | ExitClassification::CompletedNoSelectedFindings
             | ExitClassification::CompletedWithSelectedFindings
     ) || finished.artifacts.consistency != ArtifactConsistency::ConsistentWithPinnedPublication
         || !matches!(rec.report_format.as_str(), "json" | "all")
@@ -487,6 +638,121 @@ fn discover_audit(
     }
 }
 
+#[derive(Default)]
+struct ModeInputPaths {
+    policy_path: Option<PathBuf>,
+    previous_path: Option<PathBuf>,
+    rule_pack_path: Option<PathBuf>,
+    previous_findings_path: Option<PathBuf>,
+}
+
+fn prepare_mode_inputs(
+    root: &Path,
+    rec: &mut RunRecord,
+    mode: ContentAuditMode,
+) -> Result<ModeInputPaths, String> {
+    let mut paths = ModeInputPaths::default();
+    if mode == ContentAuditMode::Poetry {
+        let Some((path, bytes)) = resolve_policy(root)? else {
+            return Err(format!(
+                "{POLICY_PATH} is absent; Capture Vector will not run a zero-population audit"
+            ));
+        };
+        rec.policy = Some(RecordedPolicy {
+            path_sha256: store::path_sha256(&path.display().to_string()),
+            path: path.display().to_string(),
+            digest: store::sha256_hex(&bytes),
+            bytes: bytes.len() as u64,
+        });
+        paths.policy_path = Some(path);
+        if let Some((path, link)) = previous_report(root, rec) {
+            rec.previous_report = Some(link);
+            paths.previous_path = Some(path);
+        }
+        return Ok(paths);
+    }
+    let Some((path, bytes)) = resolve_rule_pack(root)? else {
+        return Err(format!(
+            "{RULE_PACK_PATH} is absent; Capture Vector will not invent source-audit rules"
+        ));
+    };
+    rec.rule_pack = Some(RecordedRulePack {
+        path_sha256: store::path_sha256(&path.display().to_string()),
+        path: path.display().to_string(),
+        digest: store::sha256_hex(&bytes),
+        bytes: bytes.len() as u64,
+    });
+    paths.rule_pack_path = Some(path);
+    if let Some((path, link)) = previous_findings(root, rec) {
+        rec.previous_findings = Some(link);
+        paths.previous_findings_path = Some(path);
+    }
+    Ok(paths)
+}
+
+struct EngineFailure<'a> {
+    root: &'a Path,
+    expected_instance: &'a cv_engine::adopt::ExpectedWorkspaceInstance,
+    workspace_mutation: &'a cv_store::workspace_mutation::WorkspaceMutationLock,
+    actual: &'a str,
+    rec: RunRecord,
+    error: EngineError,
+    cancel: &'a cv_engine::proc::CancelToken,
+    command: Vec<String>,
+    wait_started: Instant,
+    lock: &'a store::RunLock,
+}
+
+fn engine_failure_outcome(input: EngineFailure<'_>) -> WorkerOutcome {
+    if !workspace_instance_matches(
+        input.root,
+        input.expected_instance,
+        input.workspace_mutation,
+    ) {
+        return identity_changed_outcome(input.actual);
+    }
+    let cancelled = matches!(input.error, EngineError::Cancelled) && input.cancel.is_cancelled();
+    let mut rec = input.rec;
+    rec.finish(Finished {
+        exit_code: None,
+        exit: if cancelled {
+            ExitClassification::Cancelled
+        } else {
+            ExitClassification::SystemFailure
+        },
+        outcome: input.error.to_string(),
+        duration_ms: input.wait_started.elapsed().as_millis() as u64,
+        artifacts: ArtifactEvidence::not_completion(),
+        artifact_hashes: Vec::new(),
+    });
+    let write_error = store::write(input.lock, &rec).err().map(|e| e.to_string());
+    let mut out = summary(
+        input.actual,
+        if cancelled {
+            ContentAuditTerminal::Cancelled
+        } else {
+            ContentAuditTerminal::WorkerFailed
+        },
+        write_error.unwrap_or_else(|| input.error.to_string()),
+    );
+    out.command = input.command;
+    out.duration_ms = rec.finished.as_ref().map(|f| f.duration_ms);
+    out.evidence_path = Some(evidence_relpath(input.actual, ""));
+    WorkerOutcome {
+        actual_run_id: Some(input.actual.into()),
+        summary: out,
+        evidence: None,
+    }
+}
+
+fn exit_code_and_outcome(outcome: cv_engine::exit::ExitOutcome) -> (Option<i32>, String) {
+    match outcome {
+        cv_engine::exit::ExitOutcome::Exited { code } => (Some(code), format!("exited {code}")),
+        cv_engine::exit::ExitOutcome::Signaled { signal } => (None, format!("signal {signal}")),
+        cv_engine::exit::ExitOutcome::Killed => (None, "killed".into()),
+    }
+}
+
 fn execute(
     job: &ContentAuditJob,
     audit_override: Option<ContentAuditIdentity>,
@@ -555,7 +821,10 @@ fn execute(
 
     let mut seed_rec = RunRecord::started(
         &actual,
-        AuditMode::Poetry.cli_name(),
+        match job.mode {
+            ContentAuditMode::Poetry => AuditMode::Poetry.cli_name(),
+            ContentAuditMode::Generic => AuditMode::Generic.cli_name(),
+        },
         job.page_family.map(family_name).unwrap_or("unknown"),
         RecordedTool {
             tool_id: audit.tool_id.clone(),
@@ -572,8 +841,16 @@ fn execute(
         now_ms(),
     );
     seed_rec.collections = job.collections.clone();
-    seed_rec.report_format = "json".into();
-    seed_rec.fail_on = "structural".into();
+    seed_rec.report_format = if job.mode == ContentAuditMode::Generic {
+        "findings".into()
+    } else {
+        "json".into()
+    };
+    seed_rec.fail_on = if job.mode == ContentAuditMode::Generic {
+        "none".into()
+    } else {
+        "structural".into()
+    };
     seed_rec.quiet = job.quiet;
 
     if cfg!(windows) {
@@ -644,39 +921,22 @@ fn execute(
             "root-input workspaces are unsupported: the content audit requires a named content root below the project root".into(),
         );
     }
-    let policy = match resolve_policy(&root) {
-        Ok(Some(policy)) => Some(policy),
-        Ok(None) => {
-            return finish_refusal(
-                rec,
-                format!(
-                    "{POLICY_PATH} is absent; Capture Vector will not run a zero-population audit"
-                ),
-            );
-        }
+    let input_paths = match prepare_mode_inputs(&root, &mut rec, job.mode) {
+        Ok(paths) => paths,
         Err(reason) => return finish_refusal(rec, reason),
     };
-    let policy_path = policy.as_ref().map(|(path, _)| path.clone());
-    if let Some((path, bytes)) = policy {
-        rec.policy = Some(RecordedPolicy {
-            path_sha256: store::path_sha256(&path.display().to_string()),
-            path: path.display().to_string(),
-            digest: store::sha256_hex(&bytes),
-            bytes: bytes.len() as u64,
-        });
-    }
-    let previous = previous_report(&root, &rec);
-    let previous_path = previous.as_ref().map(|(path, _)| path.clone());
-    if let Some((_, link)) = previous {
-        rec.previous_report = Some(link);
-    }
     let run = AuditRun {
-        mode: AuditMode::Poetry,
+        mode: match job.mode {
+            ContentAuditMode::Poetry => AuditMode::Poetry,
+            ContentAuditMode::Generic => AuditMode::Generic,
+        },
         root: root.clone(),
         content_root: input_path,
         out: lock.out(),
-        policy: policy_path,
-        previous_report: previous_path,
+        policy: input_paths.policy_path,
+        previous_report: input_paths.previous_path,
+        rule_pack: input_paths.rule_pack_path,
+        previous_findings: input_paths.previous_findings_path,
         collections: job.collections.clone(),
         format: AuditFormat::Json,
         fail_on: FailOn::Structural,
@@ -715,38 +975,18 @@ fn execute(
     let output = match engine::run(&audit, &run, &job.cancel) {
         Ok(output) => output,
         Err(AuditError::Engine(e)) => {
-            if !workspace_instance_matches(&root, &expected_instance, &_workspace_mutation) {
-                return identity_changed_outcome(&actual);
-            }
-            let cancelled = matches!(e, EngineError::Cancelled) && job.cancel.is_cancelled();
-            let classification = if cancelled {
-                ExitClassification::Cancelled
-            } else {
-                ExitClassification::SystemFailure
-            };
-            rec.finish(Finished {
-                exit_code: None,
-                exit: classification,
-                outcome: e.to_string(),
-                duration_ms: wait_started.elapsed().as_millis() as u64,
-                artifacts: ArtifactEvidence::not_completion(),
-                artifact_hashes: Vec::new(),
+            return engine_failure_outcome(EngineFailure {
+                root: &root,
+                expected_instance: &expected_instance,
+                workspace_mutation: &_workspace_mutation,
+                actual: &actual,
+                rec,
+                error: e,
+                cancel: &job.cancel,
+                command,
+                wait_started,
+                lock: &lock,
             });
-            let write_error = store::write(&lock, &rec).err().map(|e| e.to_string());
-            let term = if cancelled {
-                ContentAuditTerminal::Cancelled
-            } else {
-                ContentAuditTerminal::WorkerFailed
-            };
-            let mut out = summary(&actual, term, write_error.unwrap_or_else(|| e.to_string()));
-            out.command = command;
-            out.duration_ms = rec.finished.as_ref().map(|f| f.duration_ms);
-            out.evidence_path = Some(evidence_relpath(&actual, ""));
-            return WorkerOutcome {
-                actual_run_id: Some(actual.clone()),
-                summary: out,
-                evidence: None,
-            };
         }
         Err(e) => return finish_refusal(rec, e.to_string()),
     };
@@ -793,17 +1033,7 @@ fn execute(
     if !workspace_instance_matches(&root, &expected_instance, &_workspace_mutation) {
         return identity_changed_outcome(&actual);
     }
-    let exit_code = match output.outcome {
-        cv_engine::exit::ExitOutcome::Exited { code } => Some(code),
-        cv_engine::exit::ExitOutcome::Signaled { .. } | cv_engine::exit::ExitOutcome::Killed => {
-            None
-        }
-    };
-    let outcome = match output.outcome {
-        cv_engine::exit::ExitOutcome::Exited { code } => format!("exited {code}"),
-        cv_engine::exit::ExitOutcome::Signaled { signal } => format!("signal {signal}"),
-        cv_engine::exit::ExitOutcome::Killed => "killed".into(),
-    };
+    let (exit_code, outcome) = exit_code_and_outcome(output.outcome);
     rec.finish(Finished {
         exit_code,
         exit: exit_class(output.process_exit),
@@ -832,9 +1062,26 @@ fn execute(
             rec.finished.as_ref().map(|f| &f.artifacts.consistency),
             Some(ArtifactConsistency::ConsistentWithPinnedPublication)
         )
-        && matches!(rec.report_format.as_str(), "json" | "all"))
-    .then(|| evidence_relpath(&actual, "out/report.v2.json"));
-    let evidence = decode_report(&rec, &output.run.out, content_identity);
+        && if rec.mode == "generic" {
+            true
+        } else {
+            matches!(rec.report_format.as_str(), "json" | "all")
+        })
+    .then(|| {
+        evidence_relpath(
+            &actual,
+            if rec.mode == "generic" {
+                "out/findings.v1.json"
+            } else {
+                "out/report.v2.json"
+            },
+        )
+    });
+    let evidence = if rec.mode == "generic" {
+        decode_generic(&rec, &output.run.out, content_identity)
+    } else {
+        decode_report(&rec, &output.run.out, content_identity)
+    };
     let mut terminal_state = terminal(output.process_exit);
     if output.process_exit.completed() {
         if matches!(

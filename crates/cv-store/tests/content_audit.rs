@@ -111,6 +111,34 @@ fn complete_run(root: &Path, id: &str, started_ms: i64, format: &str) -> PathBuf
 }
 
 #[test]
+fn schema_v1_poetry_records_remain_readable_but_are_not_rewriteable() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    complete_run(root, "run-v1", 100, "json");
+    let path = root.join(".cv/content-audit/run-v1/run.json");
+    let mut value: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let object = value.as_object_mut().unwrap();
+    object.insert("schema_version".into(), 1.into());
+    object.remove("rule_pack");
+    object.remove("previous_findings");
+    std::fs::write(&path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
+
+    let run = ca::scan(root)
+        .unwrap()
+        .into_iter()
+        .find(|run| run.id == "run-v1")
+        .unwrap();
+    let record = run.record.unwrap();
+    assert_eq!(record.schema_version, 1);
+    assert_eq!(record.mode, "poetry");
+    assert!(record.rule_pack.is_none());
+
+    let lock = ca::lock_run(root, "run-v1").unwrap();
+    assert!(ca::write(&lock, &record).is_err());
+}
+
+#[test]
 fn completed_run_round_trips_schema_metadata_stderr_and_artifacts() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
@@ -255,6 +283,73 @@ fn missing_primary_report_is_missing_evidence_never_a_clean_audit() {
             .any(|path| path == "report.v2.json")
     );
     assert_ne!(inspected[0].report.state, ca::ReportState::Intact);
+}
+
+#[test]
+fn classification_time_missing_generic_baseline_never_rescans_intact() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let lock = ca::claim_run(root, "run-generic-missing").unwrap();
+    let out = lock.out();
+    std::fs::create_dir_all(&out).unwrap();
+    let present = vec![
+        out.join(".boris-content-audit-output"),
+        out.join("findings.v1.json"),
+    ];
+    std::fs::write(&present[0], MARKER).unwrap();
+    std::fs::write(&present[1], b"findings artifact\n").unwrap();
+    let hashes = ca::hash_tool_artifacts(&lock, &present).unwrap();
+    let mut record = started_record(root, "run-generic-missing", 410, "json");
+    record.mode = "generic".into();
+    record.report_format = "findings".into();
+    record.previous_findings = Some(ca::PreviousFindingsLink {
+        run_id: Some("run-generic-previous".into()),
+        path: root.join("previous-findings.json").display().to_string(),
+        path_sha256: ca::path_sha256(&root.join("previous-findings.json").display().to_string()),
+        findings_sha256: ca::sha256_hex(b"previous"),
+        findings_bytes: 8,
+    });
+    record.finish(ca::Finished {
+        exit_code: Some(0),
+        exit: ca::ExitClassification::CompletedNoSelectedFindings,
+        outcome: "exited 0".into(),
+        duration_ms: 25,
+        artifacts: ca::ArtifactEvidence {
+            consistency: ca::ArtifactConsistency::InconsistentWithPinnedPublication,
+            output_transition: Some(ca::OutputTransition::AbsentToDirectory),
+            expected: vec![
+                ".boris-content-audit-output".into(),
+                "findings.v1.json".into(),
+                "baseline.v1.json".into(),
+            ],
+            present: vec![
+                ".boris-content-audit-output".into(),
+                "findings.v1.json".into(),
+            ],
+            missing: vec!["baseline.v1.json".into()],
+            invalid: Vec::new(),
+            same_object_at_path: Vec::new(),
+            identity_unknown: Vec::new(),
+        },
+        artifact_hashes: hashes,
+    });
+    ca::write(&lock, &record).unwrap();
+    drop(lock);
+
+    let inspected = ca::inspect(root).unwrap();
+    assert_eq!(inspected[0].report.state, ca::ReportState::Missing);
+    assert_eq!(inspected[0].report.missing, ["baseline.v1.json"]);
+
+    std::fs::write(out.join("baseline.v1.json"), b"late baseline\n").unwrap();
+    let inspected = ca::inspect(root).unwrap();
+    assert_eq!(inspected[0].report.state, ca::ReportState::Corrupt);
+    assert!(
+        inspected[0]
+            .report
+            .problems
+            .iter()
+            .any(|problem| problem.contains("missing at process classification"))
+    );
 }
 
 #[test]
