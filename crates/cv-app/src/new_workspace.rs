@@ -112,6 +112,14 @@ pub fn create_workspace(
     env: &WorkspaceEnv,
 ) -> Option<JoinHandle<()>> {
     wb.register_status_operation(creation.operation, StatusOperationScope::Shell);
+    let editors = crate::editor::editor_companion_count(wb);
+    if editors > 0 {
+        wb.refuse_workspace_creation(
+            creation,
+            format!("close {editors} editor window(s) before creating a workspace."),
+        );
+        return None;
+    }
     let notices = wb.notices();
     let cwd = creation.draft.parent.clone();
     let locator = locator(env, &cwd);

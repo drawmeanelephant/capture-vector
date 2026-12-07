@@ -520,6 +520,30 @@ impl Workbench {
         }
     }
 
+    /// Refuse an accepted creation before its worker starts. The model does
+    /// not know the composition root's reason; it owns only the lifecycle:
+    /// end the operation, retire the progress dialog, and return the filled
+    /// form with the refusal.
+    pub fn refuse_workspace_creation(&mut self, creation: WorkspaceCreation, reason: String) {
+        if self
+            .create_cancel
+            .as_ref()
+            .is_some_and(|c| *c == creation.cancel)
+        {
+            self.create_cancel = None;
+            self.create_status_operation = None;
+        }
+        self.dialogs.close(CREATING);
+        self.set_status_notice(StatusNotice::operation_outcome(
+            creation.operation,
+            format!("Workspace creation did not start: {reason}"),
+        ));
+        if let Ok(a) = self.archetypes.clone() {
+            let spec = self.new_workspace_form(&a, Some(&creation.draft), Some(reason));
+            self.dialogs.push(spec);
+        }
+    }
+
     pub(crate) fn notice(&mut self, n: ShellNotice) {
         self.notice_inner(n);
         self.reclamp_rows();

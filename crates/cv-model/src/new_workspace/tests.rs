@@ -96,6 +96,41 @@ fn create_asks_the_root_to_run_init_and_shows_progress() {
 }
 
 #[test]
+fn a_pre_worker_refusal_ends_progress_and_returns_to_the_filled_form() {
+    let mut wb = wb();
+    fill(&mut wb, "notes");
+    wb.key(&KeyPress::new(KeyInput::Enter));
+    let creation = take_creation(&mut wb);
+    assert!(wb.dialogs.open().is_some_and(|d| d.spec.id == CREATING));
+
+    wb.refuse_workspace_creation(
+        creation,
+        "close 1 editor window(s) before creating a workspace.".into(),
+    );
+
+    assert!(wb.create_cancel.is_none());
+    assert!(
+        !wb.requests
+            .iter()
+            .any(|r| matches!(r, ShellRequest::OpenWorkspace(_))),
+        "a refused creation must never queue the guaranteed-refused open: {:?}",
+        wb.requests
+    );
+    let d = wb.dialogs.open().expect("the form asks again");
+    assert_eq!(d.spec.id, NEW);
+    assert_eq!(
+        d.spec.error.as_deref(),
+        Some("close 1 editor window(s) before creating a workspace.")
+    );
+    assert_eq!(d.fields()[0].value(), Value::Choice("garden".into()));
+    assert_eq!(d.fields()[2].value(), Value::Text("notes".into()));
+    assert_eq!(
+        wb.chrome.status,
+        "Workspace creation did not start: close 1 editor window(s) before creating a workspace."
+    );
+}
+
+#[test]
 fn dismissing_progress_cancels_init_and_success_cannot_force_open() {
     let mut wb = wb();
     fill(&mut wb, "notes");

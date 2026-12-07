@@ -18,6 +18,15 @@ use std::path::{Component, Path};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
+/// Editor companions whose buffers belong to the current workspace.
+pub(crate) fn editor_companion_count(wb: &Workbench) -> usize {
+    wb.windows
+        .companions
+        .iter()
+        .filter(|c| c.module == editor::MODULE)
+        .count()
+}
+
 /// Open `rel` (repo-relative, under `root`) for editing. Saves stage
 /// through `FsWriter` rooted at `root`; wikilink completion uses
 /// `root/.boris/completion.json` when Boris has written one.

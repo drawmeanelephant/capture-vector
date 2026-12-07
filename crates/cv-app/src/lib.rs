@@ -214,19 +214,14 @@ pub fn open_workspace(
             return None;
         }
     };
-    let editors = wb
-        .windows
-        .companions
-        .iter()
-        .filter(|c| c.module == cv_widgets::editor::MODULE)
-        .count();
+    let editors = editor::editor_companion_count(wb);
     if editors > 0 {
         logging::warn(
             "workspace_switch_blocked",
             &[("editors", serde_json::json!(editors))],
         );
         wb.outcome_status(format!(
-            "close {editors} editor window(s) before opening {}",
+            "opening {} was refused: close {editors} editor window(s), then choose Open workspace…",
             root.display()
         ));
         return None;
