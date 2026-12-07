@@ -542,7 +542,7 @@ fn expanded_frontmatter_compacts_instead_of_starving_the_body_in_a_short_window(
 #[test]
 fn problem_jump_focuses_the_body_and_reveals_an_offscreen_target() {
     let page = long_page(180);
-    let needle = "Padding line 0150";
+    let needle = "Padding line 0100";
     let start = page.find(needle).unwrap();
     let end = start + needle.len();
     let line = page[..start].bytes().filter(|b| *b == b'\n').count() + 1;
