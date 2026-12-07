@@ -3,9 +3,10 @@
 //! rune mapping lives in `cv-widgets::theme`.
 
 use serde::{Deserialize, Serialize};
+use std::hash::{Hash, Hasher};
 
 /// sRGB colour as `#rrggbbaa` hex in serialized form.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rgba(pub u8, pub u8, pub u8, pub u8);
 
 impl Rgba {
@@ -39,7 +40,7 @@ impl<'de> Deserialize<'de> for Rgba {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
     #[default]
@@ -47,7 +48,7 @@ pub enum Mode {
     Light,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Hash, Serialize, Deserialize)]
 pub struct Colors {
     pub bg: Rgba,
     pub rail: Rgba,
@@ -74,7 +75,7 @@ pub struct TypeStyle {
     pub mono: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Hash, Serialize, Deserialize)]
 pub struct Type {
     /// The reading pane's title: one step above every pane header.
     pub display: TypeStyle,
@@ -147,7 +148,7 @@ pub struct ShadowTok {
 }
 
 /// Depth levels, each a stack of shadow layers.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Hash, Serialize, Deserialize)]
 pub struct Elevation {
     /// Cards and chips resting on a pane.
     pub raised: Vec<ShadowTok>,
@@ -158,7 +159,7 @@ pub struct Elevation {
 }
 
 /// Interaction overlays: translucent colours painted over a surface.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Hash, Serialize, Deserialize)]
 pub struct States {
     pub hover: Rgba,
     pub press: Rgba,
@@ -168,13 +169,13 @@ pub struct States {
 }
 
 /// Two-stop gradient: `start` at the top (or left), `end` at the bottom (or right).
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Hash, Serialize, Deserialize)]
 pub struct GradientTok {
     pub start: Rgba,
     pub end: Rgba,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Hash, Serialize, Deserialize)]
 pub struct Gradients {
     pub selection: GradientTok,
     pub rail_active: GradientTok,
@@ -190,7 +191,7 @@ pub struct SpringTok {
     pub bounce: f32,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Hash, Serialize, Deserialize)]
 pub struct Motion {
     pub reduced: bool,
     /// Selection/hover — sharp.
@@ -203,7 +204,7 @@ pub struct Motion {
     pub glide: SpringTok,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Hash, Serialize, Deserialize)]
 pub struct Theme {
     pub name: String,
     pub mode: Mode,
@@ -220,6 +221,79 @@ pub struct Theme {
     /// default; reduced motion overrides it (see [`Theme::effects_on`]).
     #[serde(default)]
     pub effects: bool,
+}
+
+fn hash_f32<H: Hasher>(v: f32, state: &mut H) {
+    v.to_bits().hash(state);
+}
+
+impl Hash for TypeStyle {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        hash_f32(self.size, state);
+        hash_f32(self.weight, state);
+        self.mono.hash(state);
+    }
+}
+
+impl Hash for Spacing {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        for v in [
+            self.unit,
+            self.rail_w,
+            self.nav_w,
+            self.nav_min_w,
+            self.nav_max_w,
+            self.list_w,
+            self.list_min_w,
+            self.list_max_w,
+            self.inspector_w,
+            self.inspector_min_w,
+            self.inspector_max_w,
+            self.row_h,
+            self.list_row_h,
+            self.nav_row_h,
+            self.section_top_inset,
+            self.pane_grip_w,
+            self.reading_min_w,
+            self.palette_w,
+            self.inspector_label_w,
+            self.reading_label_w,
+            self.editor_side_w,
+            self.editor_label_w,
+            self.editor_hint_w,
+            self.editor_field_h,
+            self.editor_body_min_h,
+            self.editor_gutter_w,
+        ] {
+            hash_f32(v, state);
+        }
+    }
+}
+
+impl Hash for Shape {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        for v in [self.xs, self.sm, self.md, self.lg, self.pill] {
+            hash_f32(v, state);
+        }
+        self.continuous.hash(state);
+    }
+}
+
+impl Hash for ShadowTok {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        for v in [self.x, self.y, self.blur, self.spread] {
+            hash_f32(v, state);
+        }
+        self.color.hash(state);
+        self.inset.hash(state);
+    }
+}
+
+impl Hash for SpringTok {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        hash_f32(self.duration, state);
+        hash_f32(self.bounce, state);
+    }
 }
 
 const INSTANT: SpringTok = SpringTok {

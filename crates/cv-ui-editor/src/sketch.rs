@@ -8,8 +8,8 @@ use crate::buffer::Buffer;
 use crate::frontmatter;
 
 pub const LABEL: &str = "Draft sketch — advisory";
-pub const DISCLAIMER: &str = "Not Boris output. The next build is authoritative; \
-     see the site in your browser via `boris watch --serve`.";
+pub const DISCLAIMER: &str = "Not Boris output. Refreshes when typing pauses; \
+     the next build is authoritative. See the site in your browser via `boris watch --serve`.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sketch {

@@ -641,20 +641,53 @@ fn cjk_window() -> Runtime<EditorWindow> {
     rt
 }
 
-#[test]
-fn editor_goldens() {
+fn window_with_size(
+    ses: &Rc<RefCell<EditorSession>>,
+    id: u32,
+    buf: BufferId,
+    size: (f32, f32),
+) -> Runtime<EditorWindow> {
+    let w = EditorWindow::new(WindowId(id), ses.clone(), buf, Theme::dark());
+    let env = rune::Env {
+        system_dark: true,
+        scale: 1.0,
+    };
+    cv_widgets::keys::pin_keycaps(rune::KeyPlatform::Mac);
+    let mut rt = Runtime::with_text(w, editor::view, size, env, cv_widgets::fonts::text_system());
+    rt.poll = Some(editor::poll);
+    rt.on_key = Some(editor::on_key);
+    rt.frame(0.0);
+    rt
+}
+
+fn broken_golden_window(size: (f32, f32), collapsed: bool) -> Runtime<EditorWindow> {
     let ses = session();
     let buf = ses.borrow_mut().open("page.md", &broken_page(), None);
-    let mut rt = window(&ses, 1, buf);
+    let mut rt = window_with_size(&ses, 1, buf, size);
     let (build, diags) = stub_build("broken-wikilink");
     ses.borrow_mut().ingest_build(build, &diags);
     settle(&mut rt);
+    if collapsed {
+        click(&mut rt, "editor-form-toggle");
+    }
+    rt
+}
+
+#[test]
+fn editor_goldens() {
+    let rt = broken_golden_window(editor::SIZE, false);
+    let collapsed = broken_golden_window(editor::SIZE, true);
+    let expanded_small = broken_golden_window((760.0, 520.0), false);
+    let collapsed_small = broken_golden_window((760.0, 520.0), true);
     let (_ses, _buf, close, _dir) = dirty_closed_window();
     let dir = repo().join("fixtures/ui/golden/editor");
     let mut errs = vec![];
     let cjk = cjk_window();
     for (scene, rt) in [
         ("broken-wikilink", &rt),
+        ("broken-wikilink-collapsed", &collapsed),
+        ("broken-wikilink-expanded-small", &expanded_small),
+        ("broken-wikilink-collapsed-small", &collapsed_small),
         ("close-prompt", &close),
         ("editor-cjk", &cjk),
     ] {
