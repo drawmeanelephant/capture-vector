@@ -627,7 +627,8 @@ fn problems(s: &EditorWindow) -> El {
                 .press_scale(controls::PRESS_SCALE)
                 .on_press_tx(move |s: &mut EditorWindow, tx| {
                     if s.jump(n) {
-                        tx.focus("editor-body", false);
+                        tx.blur();
+                        s.focus_jump(tx.clock(), tx);
                     }
                 });
         }

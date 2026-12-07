@@ -109,6 +109,9 @@ pub struct EditorWindow {
     /// `closing` as last drawn: a host-side change needs a rebuild.
     drawn_closing: Closing,
     pending: Option<(SaveTicket, SaveRx)>,
+    /// Deferred problem-jump focus. The selection commits first; focusing on
+    /// a later frame makes the caret reveal use that committed layout.
+    jump_focus_at: Option<f64>,
     seen: (u64, u64),
     fault: Option<EditorError>,
 }
@@ -146,6 +149,7 @@ impl EditorWindow {
             closing: Closing::Open,
             drawn_closing: Closing::Open,
             pending: None,
+            jump_focus_at: None,
             seen: (u64::MAX, u64::MAX),
             fault: None,
         };
@@ -506,6 +510,12 @@ impl EditorWindow {
         }
     }
 
+    /// Defer focus after a problem jump so focus gain is a real caret reveal.
+    pub fn focus_jump(&mut self, now: f64, tx: &mut Tx) {
+        self.jump_focus_at = Some(now + 0.001);
+        tx.wake_at(now + 0.001);
+    }
+
     /// Move the caret to problem `i`'s target (fresh problems only).
     pub fn jump(&mut self, i: usize) -> bool {
         let Some(target) = self.problems().get(i).and_then(|p| p.target.clone()) else {
@@ -584,12 +594,18 @@ pub fn on_key(s: &mut EditorWindow, ev: &KeyEvent, tx: &mut Tx) -> bool {
 }
 
 pub fn poll(s: &mut EditorWindow, t: f64, tx: &mut Tx) -> bool {
+    let mut focus_jump = false;
+    if s.jump_focus_at.is_some_and(|due| t >= due) {
+        s.jump_focus_at = None;
+        tx.focus("editor-body", false);
+        focus_jump = true;
+    }
     let saved = s.poll_save();
     let synced = s.sync(tx);
     let sketched = s.poll_sketch(t, tx);
     s.step_close(tx);
     let prompt = std::mem::replace(&mut s.drawn_closing, s.closing) != s.closing;
-    synced || saved || sketched || prompt
+    focus_jump || synced || saved || sketched || prompt
 }
 
 pub const SIZE: (f32, f32) = (1100.0, 760.0);
