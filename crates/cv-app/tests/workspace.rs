@@ -4,6 +4,8 @@
 //! through the cursor-resync sink, and the open/recent commands.
 
 mod common;
+#[path = "workspace/creation.rs"]
+mod creation;
 #[path = "workspace/doctor_evidence.rs"]
 mod doctor_evidence;
 #[path = "workspace/editors.rs"]
@@ -1023,7 +1025,9 @@ fn open_editors_block_a_workspace_switch() {
     cv_app::editor::open_page(&mut wb, a.path(), "content/index.md").unwrap();
     assert!(open_workspace(&mut wb, b.path().to_path_buf(), &env).is_none());
     assert!(
-        wb.chrome.status.contains("editor window"),
+        wb.chrome.status.contains("was refused")
+            && wb.chrome.status.contains("editor window")
+            && wb.chrome.status.contains("Open workspace"),
         "{}",
         wb.chrome.status
     );
