@@ -74,6 +74,18 @@ pub enum Closing {
     SaveThenClose,
 }
 
+/// The advisory sketch lags typing by this long. It is advisory evidence,
+/// never the authoritative render, so coalescing keystrokes is deliberate.
+const SKETCH_DEBOUNCE: f64 = 0.35;
+
+/// Explicit timer state for the advisory sketch. A timed refresh carries
+/// the buffer revision it is waiting for; an old wake cannot fire a newer edit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum SketchRefresh {
+    Current,
+    Debouncing { revision: u64, due: f64 },
+}
+
 pub struct EditorWindow {
     pub id: WindowId,
     pub session: Rc<RefCell<EditorSession>>,
@@ -85,10 +97,21 @@ pub struct EditorWindow {
     pub decorations: bool,
     pub writer: Option<Arc<dyn ContentWriter>>,
     pub sketch: Sketch,
+    /// Visible sketch content generation. Buffer revisions can move when
+    /// frontmatter changes leave the extracted body byte-identical; this
+    /// version moves only when the sketch's source does.
+    sketch_version: u64,
+    sketch_refresh: SketchRefresh,
+    /// Window-local frontmatter disclosure. Visual only: field edits and
+    /// dirty state live in the buffer/session, not in this toggle.
+    pub form_open: bool,
     pub closing: Closing,
     /// `closing` as last drawn: a host-side change needs a rebuild.
     drawn_closing: Closing,
     pending: Option<(SaveTicket, SaveRx)>,
+    /// Deferred problem-jump focus. The selection commits first; focusing on
+    /// a later frame makes the caret reveal use that committed layout.
+    jump_focus_at: Option<f64>,
     seen: (u64, u64),
     fault: Option<EditorError>,
 }
@@ -120,9 +143,13 @@ impl EditorWindow {
             decorations: DECORATIONS,
             writer: None,
             sketch,
+            sketch_version: 0,
+            sketch_refresh: SketchRefresh::Current,
+            form_open: true,
             closing: Closing::Open,
             drawn_closing: Closing::Open,
             pending: None,
+            jump_focus_at: None,
             seen: (u64::MAX, u64::MAX),
             fault: None,
         };
@@ -201,16 +228,31 @@ impl EditorWindow {
 
     /// Re-read the session if it changed outside this window (a build
     /// landed, another window edited the same buffer); true when it did.
-    pub fn sync(&mut self) -> bool {
-        if self.stamp() == self.seen {
+    /// Text widgets follow immediately, while revision-driven sketch work
+    /// joins the same typing debounce in every window over the buffer.
+    fn sync(&mut self, tx: &mut Tx) -> bool {
+        let before = self.seen;
+        let after = self.stamp();
+        if after == before {
             return false;
         }
-        self.refresh();
+        self.sync_widgets();
+        if before.1 != after.1 {
+            self.debounce_sketch(after.1, tx);
+        }
         true
     }
 
     /// Push buffer text into the widgets (after undo, form edits, reloads).
     pub fn refresh(&mut self) {
+        self.sync_widgets();
+        self.refresh_sketch();
+    }
+
+    /// Push buffer text into the form and body widgets without touching the
+    /// advisory sketch. Typing uses this cheap half; the sketch has its own
+    /// explicit debounce state.
+    fn sync_widgets(&mut self) {
         self.seen = self.stamp();
         let text = self.text();
         let form = frontmatter::read(&text);
@@ -228,16 +270,46 @@ impl EditorWindow {
                 edit.set_caret(v.len());
             }
         }
-        let s = self.session.borrow();
-        if let Some(e) = s.get(self.buffer)
-            && e.buffer.revision() != self.sketch.revision
-        {
-            self.sketch = Sketch::of(&e.buffer);
-        }
     }
 
-    /// Fold the body field back into the buffer.
-    pub fn body_changed(&mut self) {
+    /// Snapshot the current body for the advisory sketch; true when its
+    /// source changed. Frontmatter edits advance the buffer revision without
+    /// necessarily changing the extracted body; those revisions are marked as
+    /// seen without invalidating the visible sketch.
+    fn refresh_sketch(&mut self) -> bool {
+        let s = self.session.borrow();
+        let Some(e) = s.get(self.buffer) else {
+            self.sketch_refresh = SketchRefresh::Current;
+            return false;
+        };
+        if e.buffer.revision() == self.sketch.revision {
+            self.sketch_refresh = SketchRefresh::Current;
+            return false;
+        }
+        let next = Sketch::of(&e.buffer);
+        if next.source == self.sketch.source {
+            self.sketch.revision = next.revision;
+            self.sketch_refresh = SketchRefresh::Current;
+            return false;
+        }
+        self.sketch = next;
+        self.sketch_version += 1;
+        self.sketch_refresh = SketchRefresh::Current;
+        true
+    }
+
+    /// Defer advisory sketch work for buffer `revision` until typing pauses.
+    fn debounce_sketch(&mut self, revision: u64, tx: &mut Tx) {
+        if revision == self.sketch.revision {
+            return;
+        }
+        let due = tx.clock() + SKETCH_DEBOUNCE;
+        self.sketch_refresh = SketchRefresh::Debouncing { revision, due };
+        tx.wake_at(due);
+    }
+
+    /// Fold the body field into the session buffer. Returns the buffer's new revision.
+    fn fold_body(&mut self) -> Option<u64> {
         let text = self.text();
         let form = frontmatter::read(&text);
         let mut next = text[..form.body_offset].to_string();
@@ -258,21 +330,71 @@ impl EditorWindow {
             }
         }
         next.push_str(&self.body.text);
-        if let Some(e) = self.session.borrow_mut().get_mut(self.buffer) {
-            let _ = e.buffer.set_text(&next);
-        }
+        let mut s = self.session.borrow_mut();
+        let e = s.get_mut(self.buffer)?;
+        let _ = e.buffer.set_text(&next);
+        Some(e.buffer.revision())
+    }
+
+    /// Fold the body field back into the buffer for a programmatic edit.
+    /// Programmatic scenes and tests refresh the advisory sketch immediately;
+    /// the typing path uses `body_typed` so sustained input coalesces instead.
+    pub fn body_changed(&mut self) {
+        self.fold_body();
         self.refresh();
     }
 
-    pub fn field_changed(&mut self, i: usize) {
+    /// Fold one typing edit back into the buffer and debounce the advisory sketch.
+    fn body_typed(&mut self, tx: &mut Tx) {
+        let Some(revision) = self.fold_body() else {
+            return;
+        };
+        self.sync_widgets();
+        self.debounce_sketch(revision, tx);
+    }
+
+    /// Timer event for the advisory sketch. Rearming is explicit: an older
+    /// wake can arrive after a newer keystroke, so the state, not the wake
+    /// itself, decides whether the refresh is due.
+    fn poll_sketch(&mut self, now: f64, tx: &mut Tx) -> bool {
+        let SketchRefresh::Debouncing { revision, due } = self.sketch_refresh else {
+            return false;
+        };
+        if revision == self.sketch.revision {
+            self.sketch_refresh = SketchRefresh::Current;
+            return false;
+        }
+        if now < due {
+            tx.wake_at(due);
+            return false;
+        }
+        self.refresh_sketch()
+    }
+
+    /// Collapse or expand the frontmatter form. This is window-local visual
+    /// state only; field contents and the buffer's dirty/undo state are untouched.
+    pub fn toggle_form(&mut self) {
+        self.form_open = !self.form_open;
+    }
+
+    fn field_changed(&mut self, i: usize, tx: &mut Tx) {
         let (Some(spec), Some(edit)) = (SCHEMA.get(i), self.fields.get(i)) else {
             return;
         };
         let value = edit.text.clone();
-        if let Some(e) = self.session.borrow_mut().get_mut(self.buffer) {
-            let _ = frontmatter::set_field(&mut e.buffer, spec.key, &value);
+        let revision = self
+            .session
+            .borrow_mut()
+            .get_mut(self.buffer)
+            .and_then(|e| {
+                frontmatter::set_field(&mut e.buffer, spec.key, &value)
+                    .ok()
+                    .map(|_| e.buffer.revision())
+            });
+        self.sync_widgets();
+        if let Some(revision) = revision {
+            self.debounce_sketch(revision, tx);
         }
-        self.refresh();
     }
 
     pub fn undo(&mut self) -> bool {
@@ -388,6 +510,12 @@ impl EditorWindow {
         }
     }
 
+    /// Defer focus after a problem jump so focus gain is a real caret reveal.
+    pub fn focus_jump(&mut self, now: f64, tx: &mut Tx) {
+        self.jump_focus_at = Some(now + 0.001);
+        tx.wake_at(now + 0.001);
+    }
+
     /// Move the caret to problem `i`'s target (fresh problems only).
     pub fn jump(&mut self, i: usize) -> bool {
         let Some(target) = self.problems().get(i).and_then(|p| p.target.clone()) else {
@@ -465,11 +593,19 @@ pub fn on_key(s: &mut EditorWindow, ev: &KeyEvent, tx: &mut Tx) -> bool {
     s.key(ev)
 }
 
-pub fn poll(s: &mut EditorWindow, _t: f64, tx: &mut Tx) -> bool {
+pub fn poll(s: &mut EditorWindow, t: f64, tx: &mut Tx) -> bool {
+    let mut focus_jump = false;
+    if s.jump_focus_at.is_some_and(|due| t >= due) {
+        s.jump_focus_at = None;
+        tx.focus("editor-body", false);
+        focus_jump = true;
+    }
     let saved = s.poll_save();
+    let synced = s.sync(tx);
+    let sketched = s.poll_sketch(t, tx);
     s.step_close(tx);
     let prompt = std::mem::replace(&mut s.drawn_closing, s.closing) != s.closing;
-    s.sync() || saved || prompt
+    focus_jump || synced || saved || sketched || prompt
 }
 
 pub const SIZE: (f32, f32) = (1100.0, 760.0);
