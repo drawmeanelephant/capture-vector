@@ -13,7 +13,7 @@ use cv_ui_editor::save::{FsWriter, SaveStatus};
 use cv_ui_editor::{BufferId, EditorSession};
 use cv_widgets::editor::{self, EditorWindow};
 use rune::accesskit::{Action, Role};
-use rune::{Ime, Runtime};
+use rune::{Ime, Key, KeyEvent, Mods, Runtime};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -123,6 +123,275 @@ fn stub_build(corpus: &str) -> (BuildId, Vec<Diagnostic>) {
 
 fn broken_page() -> String {
     std::fs::read_to_string(repo().join("fixtures/corpus-src/broken-wikilink/page.md")).unwrap()
+}
+
+fn element(rt: &Runtime<EditorWindow>, key: &str) -> rune::ElementInfo {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key))
+        .unwrap_or_else(|| panic!("{key} not mounted"))
+}
+
+fn rect(rt: &Runtime<EditorWindow>, key: &str) -> [f32; 4] {
+    element(rt, key).rect
+}
+
+fn scoped_texts(rt: &Runtime<EditorWindow>, key: &str) -> Vec<String> {
+    let els = rt.elements();
+    let root = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some(key))
+        .unwrap_or_else(|| panic!("{key} not mounted"));
+    let prefix = format!("{}/", root.path);
+    els.into_iter()
+        .filter(|e| e.path.starts_with(&prefix))
+        .filter_map(|e| e.text)
+        .collect()
+}
+
+/// A long real page: the broken-wikilink fixture plus hard-wrapped body
+/// lines, so the same document exercises overflow and gutter alignment.
+fn long_page(lines: usize) -> String {
+    let mut page = broken_page();
+    for n in 0..lines {
+        page.push_str(&format!(
+            "Padding line {n:04}: hard wrapped prose keeps the editor body measurable.\n"
+        ));
+        if n % 8 == 7 {
+            page.push('\n');
+        }
+    }
+    page
+}
+
+#[test]
+fn long_document_body_scrolls_inside_a_bounded_viewport_and_edits_at_end() {
+    let ses = session();
+    let buf = ses.borrow_mut().open("page.md", &long_page(420), None);
+    let (build, diags) = stub_build("broken-wikilink");
+    ses.borrow_mut().ingest_build(build, &diags);
+    let mut rt = window(&ses, 1, buf);
+    settle(&mut rt);
+
+    let viewport = element(&rt, "editor-body-scroll");
+    assert_eq!(
+        viewport.scroll_axes,
+        [false, true],
+        "the body viewport scrolls vertically: {viewport:?}"
+    );
+    assert!(viewport.clips, "the body viewport clips overflow");
+    assert!(
+        viewport.rect[3] < editor::SIZE.1,
+        "the viewport is bounded by the window, not the document: {:?}",
+        viewport.rect
+    );
+    let body_start = element(&rt, "editor-body");
+    assert!(
+        body_start.rect[3] > viewport.rect[3] * 2.0,
+        "the long input overflows its viewport: body {:?}, viewport {:?}",
+        body_start.rect,
+        viewport.rect
+    );
+
+    let before_body_y = body_start.rect[1];
+    let before_gutter_y = rect(&rt, "gutter-6")[1];
+    let shown = viewport.visible;
+    rt.wheel(shown[0] + shown[2] * 0.5, shown[1] + shown[3] * 0.5, -500.0);
+    settle(&mut rt);
+    let after_body_y = rect(&rt, "editor-body")[1];
+    let after_gutter_y = rect(&rt, "gutter-6")[1];
+    assert!(
+        after_body_y < before_body_y - 100.0,
+        "the wheel scrolls the long body: before {before_body_y}, after {after_body_y}"
+    );
+    assert!(
+        ((after_gutter_y - before_gutter_y) - (after_body_y - before_body_y)).abs() < 0.6,
+        "gutter and body move together: gutter {before_gutter_y}→{after_gutter_y}, body {before_body_y}→{after_body_y}"
+    );
+
+    let shown_body = element(&rt, "editor-body").visible;
+    rt.pointer_down(
+        shown_body[0] + shown_body[2] * 0.5,
+        shown_body[1] + shown_body[3] * 0.5,
+    );
+    rt.pointer_up(
+        shown_body[0] + shown_body[2] * 0.5,
+        shown_body[1] + shown_body[3] * 0.5,
+    );
+    settle(&mut rt);
+
+    // Ctrl+End is document-end on every target; Cmd as well keeps the chord
+    // inside the platform's document-navigation spelling.
+    rt.key(KeyEvent {
+        key: Key::End,
+        mods: Mods {
+            cmd: true,
+            ctrl: true,
+            ..Mods::default()
+        },
+    });
+    settle(&mut rt);
+    let viewport = element(&rt, "editor-body-scroll");
+    let caret = element(&rt, "editor-body")
+        .caret
+        .expect("the focused body exposes its caret");
+    assert_eq!(rt.state.body.range().1, rt.state.body.text.len());
+    assert!(
+        caret[1] >= viewport.rect[1]
+            && caret[1] + caret[3] <= viewport.rect[1] + viewport.rect[3] + 0.5,
+        "the end caret is revealed inside the viewport: caret {caret:?}, viewport {:?}",
+        viewport.rect
+    );
+
+    type_str(&mut rt, "end-edit");
+    assert!(rt.state.body.text.ends_with("end-edit"));
+    assert!(
+        ses.borrow()
+            .get(buf)
+            .unwrap()
+            .buffer
+            .text()
+            .ends_with("end-edit")
+    );
+}
+
+#[test]
+fn sustained_typing_coalesces_advisory_sketch_renders_until_the_debounce_fires() {
+    let ses = session();
+    let buf = ses.borrow_mut().open("long.md", &long_page(160), None);
+    let mut rt = window(&ses, 1, buf);
+    settle(&mut rt);
+    let shown_body = element(&rt, "editor-body").visible;
+    rt.pointer_down(
+        shown_body[0] + shown_body[2] * 0.5,
+        shown_body[1] + shown_body[3] * 0.5,
+    );
+    rt.pointer_up(
+        shown_body[0] + shown_body[2] * 0.5,
+        shown_body[1] + shown_body[3] * 0.5,
+    );
+    rt.key(KeyEvent {
+        key: Key::End,
+        mods: Mods {
+            cmd: true,
+            ctrl: true,
+            ..Mods::default()
+        },
+    });
+    settle(&mut rt);
+    assert_eq!(rt.state.body.range().1, rt.state.body.text.len());
+    rune_kit::markdown::reset_block_builds();
+
+    for _ in 0..8 {
+        rt.key(KeyEvent {
+            key: Key::Text("x".into()),
+            mods: Mods::default(),
+        });
+        rt.frame(1.0 / 60.0);
+    }
+    assert_eq!(rt.state.body.range().1, rt.state.body.text.len());
+    assert!(
+        rt.state.body.text.ends_with("xxxxxxxx"),
+        "the scripted keystrokes reached the body"
+    );
+    assert_eq!(
+        rune_kit::markdown::block_builds(),
+        0,
+        "sustained typing must not rebuild the full advisory sketch per keystroke"
+    );
+    assert!(
+        !scoped_texts(&rt, "draft-sketch")
+            .iter()
+            .any(|t| t.contains("xxxxxxxx")),
+        "the advisory sketch may lag while typing continues"
+    );
+
+    rt.frame(0.5);
+    rt.frame(1.0 / 60.0);
+    assert!(
+        rune_kit::markdown::block_builds() > 0,
+        "the debounced refresh eventually renders the changed sketch"
+    );
+    assert!(
+        scoped_texts(&rt, "draft-sketch")
+            .iter()
+            .any(|t| t.contains("xxxxxxxx")),
+        "the advisory sketch visibly refreshes after typing stops"
+    );
+}
+
+#[test]
+fn collapsing_frontmatter_recovers_body_space_and_preserves_edits_and_field_names() {
+    let ses = session();
+    let buf = ses.borrow_mut().open("page.md", &broken_page(), None);
+    let mut rt = window(&ses, 1, buf);
+    settle(&mut rt);
+    let summary = cv_ui_editor::frontmatter::SCHEMA
+        .iter()
+        .position(|k| k.key == "summary")
+        .unwrap();
+    click(&mut rt, "fm-summary");
+    type_str(&mut rt, "Recovered summary");
+
+    let open_form_h = rect(&rt, "editor-form")[3];
+    let open_body_top = rect(&rt, "editor-body")[1];
+    click(&mut rt, "editor-form-toggle");
+
+    assert!(
+        rt.find("fm-summary").is_none(),
+        "collapsed frontmatter unmounts its inputs"
+    );
+    let collapsed_form_h = rect(&rt, "editor-form")[3];
+    let viewport = rect(&rt, "editor-body-scroll");
+    assert!(
+        collapsed_form_h < open_form_h * 0.4,
+        "the collapsed form is compact: open {open_form_h}, collapsed {collapsed_form_h}"
+    );
+    assert!(
+        viewport[1] < open_body_top - 100.0,
+        "the body moves up into the recovered space: open top {open_body_top}, viewport {viewport:?}"
+    );
+    assert!(
+        rt.find("editor-dirty").is_some(),
+        "edits stay honestly dirty"
+    );
+    assert_eq!(rt.state.fields[summary].text, "Recovered summary");
+    assert!(
+        ses.borrow()
+            .get(buf)
+            .unwrap()
+            .buffer
+            .text()
+            .contains("summary: Recovered summary"),
+        "collapsing is visual only; the buffer keeps the edit"
+    );
+
+    let toggle = element(&rt, "editor-form-toggle");
+    assert_eq!(toggle.expanded, Some(false));
+    let tree = rt.accessibility_tree();
+    let (_, node) = tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.author_id() == Some("editor-form-toggle"))
+        .expect("frontmatter toggle in the accessibility tree");
+    assert_eq!(node.role(), Role::Button);
+    assert!(
+        node.label().is_some_and(|l| l.contains("Frontmatter")),
+        "toggle label: {:?}",
+        node.label()
+    );
+    let description = node.description().unwrap_or_default();
+    for spec in cv_ui_editor::frontmatter::SCHEMA {
+        assert!(
+            description.contains(spec.key),
+            "collapsed disclosure keeps field `{}` accessible in {description:?}",
+            spec.key
+        );
+    }
+
+    key(&mut rt, "space");
+    assert!(rt.find("fm-summary").is_some());
+    assert_eq!(rt.state.fields[summary].text, "Recovered summary");
 }
 
 #[test]
@@ -641,20 +910,51 @@ fn cjk_window() -> Runtime<EditorWindow> {
     rt
 }
 
-#[test]
-fn editor_goldens() {
+fn window_with_size(
+    ses: &Rc<RefCell<EditorSession>>,
+    id: u32,
+    buf: BufferId,
+    size: (f32, f32),
+) -> Runtime<EditorWindow> {
+    let w = EditorWindow::new(WindowId(id), ses.clone(), buf, Theme::dark());
+    let env = rune::Env {
+        system_dark: true,
+        scale: 1.0,
+    };
+    cv_widgets::keys::pin_keycaps(rune::KeyPlatform::Mac);
+    let mut rt = Runtime::with_text(w, editor::view, size, env, cv_widgets::fonts::text_system());
+    rt.poll = Some(editor::poll);
+    rt.on_key = Some(editor::on_key);
+    rt.frame(0.0);
+    rt
+}
+
+fn broken_golden_window(size: (f32, f32), collapsed: bool) -> Runtime<EditorWindow> {
     let ses = session();
     let buf = ses.borrow_mut().open("page.md", &broken_page(), None);
-    let mut rt = window(&ses, 1, buf);
+    let mut rt = window_with_size(&ses, 1, buf, size);
     let (build, diags) = stub_build("broken-wikilink");
     ses.borrow_mut().ingest_build(build, &diags);
     settle(&mut rt);
+    if collapsed {
+        click(&mut rt, "editor-form-toggle");
+    }
+    rt
+}
+
+#[test]
+fn editor_goldens() {
+    let rt = broken_golden_window(editor::SIZE, false);
+    let collapsed = broken_golden_window(editor::SIZE, true);
+    let collapsed_small = broken_golden_window((760.0, 520.0), true);
     let (_ses, _buf, close, _dir) = dirty_closed_window();
     let dir = repo().join("fixtures/ui/golden/editor");
     let mut errs = vec![];
     let cjk = cjk_window();
     for (scene, rt) in [
         ("broken-wikilink", &rt),
+        ("broken-wikilink-collapsed", &collapsed),
+        ("broken-wikilink-collapsed-small", &collapsed_small),
         ("close-prompt", &close),
         ("editor-cjk", &cjk),
     ] {

@@ -1,0 +1,711 @@
+{
+  "nodes": [
+    {
+      "key": "kit-root",
+      "opacity": 1.0,
+      "path": "kit-root",
+      "rect": [
+        0.0,
+        0.0,
+        1100.0,
+        760.0
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#0e1014ff",
+      "key": "editor",
+      "opacity": 1.0,
+      "path": "kit-root/editor",
+      "rect": [
+        0.0,
+        0.0,
+        1100.0,
+        760.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "editor-header",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header",
+      "rect": [
+        0.0,
+        0.0,
+        1100.0,
+        48.0
+      ],
+      "role": "toolbar"
+    },
+    {
+      "key": "leading",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/leading",
+      "rect": [
+        12.0,
+        15.9,
+        55.5,
+        16.3
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "editor-path",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/leading/editor-path",
+      "rect": [
+        12.0,
+        15.9,
+        55.5,
+        16.3
+      ],
+      "role": "text",
+      "text": "page.md"
+    },
+    {
+      "key": "spacer",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/spacer",
+      "rect": [
+        75.5,
+        24.0,
+        868.7,
+        0.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "trailing",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/trailing",
+      "rect": [
+        952.2,
+        14.0,
+        135.8,
+        20.0
+      ],
+      "role": "group"
+    },
+    {
+      "help": "Undo  ⌘Z",
+      "key": "editor-undo",
+      "label": "Undo",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/trailing/editor-undo",
+      "radius": 4.0,
+      "rect": [
+        952.2,
+        14.0,
+        20.0,
+        20.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "icon",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/trailing/editor-undo/icon",
+      "rect": [
+        954.2,
+        16.0,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "help": "Redo  ⇧⌘Z",
+      "key": "editor-redo",
+      "label": "Redo",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/trailing/editor-redo",
+      "radius": 4.0,
+      "rect": [
+        976.2,
+        14.0,
+        20.0,
+        20.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "icon",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/trailing/editor-redo/icon",
+      "rect": [
+        978.2,
+        16.0,
+        16.0,
+        16.0
+      ],
+      "role": "icon"
+    },
+    {
+      "fill": "#00d1ffff",
+      "help": "Save  ⌘S",
+      "key": "editor-save",
+      "label": "Save",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/trailing/editor-save",
+      "radius": 4.0,
+      "rect": [
+        1000.2,
+        14.0,
+        87.8,
+        20.0
+      ],
+      "role": "button",
+      "shadows": [
+        [
+          0.0,
+          1.0,
+          1.5,
+          0.0,
+          "#0000004d",
+          false
+        ]
+      ]
+    },
+    {
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/trailing/editor-save/#0",
+      "rect": [
+        1010.2,
+        17.0,
+        67.8,
+        14.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#001018ff",
+      "key": "label",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-header/trailing/editor-save/#0/label",
+      "rect": [
+        1010.2,
+        18.0,
+        25.8,
+        12.0
+      ],
+      "role": "text",
+      "text": "Save"
+    },
+    {
+      "key": "keys",
+      "label": "⌘ S",
+      "opacity": 0.8,
+      "path": "kit-root/editor/editor-header/trailing/editor-save/#0/keys",
+      "rect": [
+        1042.0,
+        17.0,
+        36.0,
+        14.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "key0",
+      "opacity": 0.8,
+      "path": "kit-root/editor/editor-header/trailing/editor-save/#0/keys/key0",
+      "radius": 2.0,
+      "rect": [
+        1042.0,
+        17.0,
+        18.9,
+        14.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#797b81ff",
+      "opacity": 0.8,
+      "path": "kit-root/editor/editor-header/trailing/editor-save/#0/keys/key0/#0",
+      "rect": [
+        1046.0,
+        18.5,
+        10.9,
+        11.0
+      ],
+      "role": "text",
+      "text": "⌘"
+    },
+    {
+      "key": "key1",
+      "opacity": 0.8,
+      "path": "kit-root/editor/editor-header/trailing/editor-save/#0/keys/key1",
+      "radius": 2.0,
+      "rect": [
+        1062.9,
+        17.0,
+        15.1,
+        14.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#797b81ff",
+      "opacity": 0.8,
+      "path": "kit-root/editor/editor-header/trailing/editor-save/#0/keys/key1/#0",
+      "rect": [
+        1066.9,
+        18.5,
+        7.1,
+        11.0
+      ],
+      "role": "text",
+      "text": "S"
+    },
+    {
+      "key": "editor-panes",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes",
+      "rect": [
+        0.0,
+        48.0,
+        1100.0,
+        712.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "editor-main",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main",
+      "rect": [
+        12.0,
+        60.0,
+        724.0,
+        688.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "editor-form",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form",
+      "rect": [
+        12.0,
+        60.0,
+        724.0,
+        22.0
+      ],
+      "role": "group"
+    },
+    {
+      "focused": true,
+      "help": "Expand the frontmatter form. Fields: id, title, parent, status, tags, relations, published_at, summary, servings, serves, yield",
+      "hover": 1.0,
+      "key": "editor-form-toggle",
+      "label": "Expand Frontmatter",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/editor-form-toggle",
+      "radius": 4.0,
+      "rect": [
+        12.0,
+        60.0,
+        724.0,
+        22.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/editor-form-toggle/#0",
+      "rect": [
+        16.0,
+        66.0,
+        10.0,
+        10.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/editor-form-toggle/#1",
+      "rect": [
+        30.0,
+        64.1,
+        61.3,
+        13.8
+      ],
+      "role": "text",
+      "text": "Frontmatter"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "editor-form-summary",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/editor-form-toggle/editor-form-summary",
+      "rect": [
+        95.3,
+        64.1,
+        106.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "2 of 11 fields: id, title"
+    },
+    {
+      "key": "editor-body-scroll",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll",
+      "rect": [
+        12.0,
+        90.0,
+        724.0,
+        658.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "editor-body-row",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row",
+      "rect": [
+        12.0,
+        90.0,
+        724.0,
+        658.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "editor-gutter",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row/editor-gutter",
+      "rect": [
+        12.0,
+        90.0,
+        56.0,
+        658.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "gutter-6",
+      "label": "Problem on line 6",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row/editor-gutter/gutter-6",
+      "rect": [
+        12.0,
+        94.0,
+        56.0,
+        13.8
+      ],
+      "role": "note"
+    },
+    {
+      "fill": "#ff3d71ff",
+      "key": "dot",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row/editor-gutter/gutter-6/dot",
+      "radius": 999.0,
+      "rect": [
+        12.0,
+        96.9,
+        8.0,
+        8.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row/editor-gutter/gutter-6/#1",
+      "rect": [
+        24.0,
+        94.0,
+        6.8,
+        13.8
+      ],
+      "role": "text",
+      "text": "6"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "editor-body",
+      "label": "Markdown body",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row/editor-body",
+      "rect": [
+        72.0,
+        90.0,
+        664.0,
+        658.0
+      ],
+      "role": "textbox",
+      "text": "\nThis page links to [[non-existent-page-target]] which does not exist in the corpus.\n"
+    },
+    {
+      "key": "editor-side",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side",
+      "rect": [
+        748.0,
+        60.0,
+        340.0,
+        688.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "problems",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems",
+      "rect": [
+        748.0,
+        60.0,
+        340.0,
+        149.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/#0",
+      "rect": [
+        748.0,
+        60.0,
+        340.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "Problems"
+    },
+    {
+      "fill": "#ff3d711a",
+      "key": "problem-0",
+      "label": "EREFERENCEMISSING: go to line 6",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0",
+      "radius": 6.0,
+      "rect": [
+        748.0,
+        79.8,
+        340.0,
+        129.3
+      ],
+      "role": "button"
+    },
+    {
+      "fill": "#ff3d71ff",
+      "key": "diag-rail",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-rail",
+      "radius": 6.0,
+      "rect": [
+        748.0,
+        79.8,
+        3.0,
+        129.3
+      ],
+      "role": "group"
+    },
+    {
+      "key": "diag-body",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body",
+      "rect": [
+        751.0,
+        79.8,
+        337.0,
+        129.3
+      ],
+      "role": "group"
+    },
+    {
+      "key": "diag-head",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head",
+      "rect": [
+        759.0,
+        87.8,
+        321.0,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "fill": "#ff3d712e",
+      "key": "diag-severity",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head/diag-severity",
+      "radius": 999.0,
+      "rect": [
+        759.0,
+        87.8,
+        37.8,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#ff3d71ff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head/diag-severity/#0",
+      "rect": [
+        765.0,
+        87.8,
+        25.8,
+        13.8
+      ],
+      "role": "text",
+      "text": "error"
+    },
+    {
+      "fill": "#e6e9ef2e",
+      "key": "diag-code",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head/diag-code",
+      "radius": 999.0,
+      "rect": [
+        800.8,
+        87.8,
+        129.1,
+        13.8
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-head/diag-code/#0",
+      "rect": [
+        806.8,
+        87.8,
+        117.1,
+        13.8
+      ],
+      "role": "text",
+      "text": "EREFERENCEMISSING"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "diag-at",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-at",
+      "rect": [
+        759.0,
+        105.5,
+        321.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "page.md:6:20"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "diag-msg",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-msg",
+      "rect": [
+        759.0,
+        123.3,
+        321.0,
+        60.0
+      ],
+      "role": "text",
+      "text": "wiki-link target \"non-existent-page-target\" not found in the page graph [Point the wiki-link at an existing page entity id, and if using #heading-id match a rendered heading id on that page]"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "diag-build",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/problems/problem-0/diag-body/diag-build",
+      "rect": [
+        759.0,
+        187.3,
+        321.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "build stub-build-1"
+    },
+    {
+      "key": "draft-sketch",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch",
+      "rect": [
+        748.0,
+        221.0,
+        340.0,
+        527.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#ffb020ff",
+      "key": "sketch-label",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-label",
+      "rect": [
+        748.0,
+        221.0,
+        340.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "Draft sketch — advisory"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "sketch-disclaimer",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-disclaimer",
+      "rect": [
+        748.0,
+        238.8,
+        340.0,
+        41.3
+      ],
+      "role": "text",
+      "text": "Not Boris output. Refreshes when typing pauses; the next build is authoritative. See the site in your browser via `boris watch --serve`."
+    },
+    {
+      "key": "sketch-body",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body",
+      "rect": [
+        748.0,
+        284.0,
+        340.0,
+        464.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "editor-sketch-document",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body/editor-sketch-document",
+      "rect": [
+        748.0,
+        284.0,
+        340.0,
+        40.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "b0",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body/editor-sketch-document/b0",
+      "rect": [
+        748.0,
+        284.0,
+        340.0,
+        40.0
+      ],
+      "role": "text",
+      "text": "This page links to ⁦[[non-existent-page-target]]⁩ which does not exist in the corpus."
+    }
+  ],
+  "schema": 2
+}

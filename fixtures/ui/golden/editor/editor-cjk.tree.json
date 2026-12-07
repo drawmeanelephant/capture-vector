@@ -316,16 +316,70 @@
         12.0,
         60.0,
         724.0,
-        368.0
+        396.0
       ],
       "role": "group"
     },
     {
+      "help": "Collapse the frontmatter form. Fields: id, title, parent, status, tags, relations, published_at, summary, servings, serves, yield",
+      "key": "editor-form-toggle",
+      "label": "Collapse Frontmatter",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#0",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/editor-form-toggle",
+      "radius": 4.0,
       "rect": [
         12.0,
         60.0,
+        724.0,
+        22.0
+      ],
+      "role": "button"
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/editor-form-toggle/#0",
+      "rect": [
+        16.0,
+        66.0,
+        10.0,
+        10.0
+      ],
+      "role": "icon"
+    },
+    {
+      "color": "#e6e9efff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/editor-form-toggle/#1",
+      "rect": [
+        30.0,
+        64.1,
+        61.3,
+        13.8
+      ],
+      "role": "text",
+      "text": "Frontmatter"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "editor-form-summary",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/editor-form-toggle/editor-form-summary",
+      "rect": [
+        95.3,
+        64.1,
+        93.5,
+        13.8
+      ],
+      "role": "text",
+      "text": "0 of 11 fields filled"
+    },
+    {
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1",
+      "rect": [
+        12.0,
+        88.0,
         724.0,
         28.0
       ],
@@ -335,10 +389,10 @@
       "color": "#8a93a3ff",
       "key": "fm-label-id",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#0/fm-label-id",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/fm-label-id",
       "rect": [
         12.0,
-        67.1,
+        95.1,
         96.0,
         13.8
       ],
@@ -349,11 +403,11 @@
       "fill": "#08090cff",
       "key": "fm-box-id",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#0/fm-box-id",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/fm-box-id",
       "radius": 4.0,
       "rect": [
         116.0,
-        60.0,
+        88.0,
         456.6,
         28.0
       ],
@@ -363,77 +417,11 @@
       "color": "#e6e9efff",
       "key": "fm-id",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#0/fm-box-id/fm-id",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/fm-box-id/fm-id",
       "rect": [
         122.0,
-        66.5,
+        94.5,
         444.6,
-        15.0
-      ],
-      "role": "textbox",
-      "text": ""
-    },
-    {
-      "color": "#8a93a3ff",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#0/#2",
-      "rect": [
-        580.6,
-        67.1,
-        155.4,
-        13.8
-      ],
-      "role": "text",
-      "text": "entity id (defaults to the path)"
-    },
-    {
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1",
-      "rect": [
-        12.0,
-        94.0,
-        724.0,
-        28.0
-      ],
-      "role": "group"
-    },
-    {
-      "color": "#8a93a3ff",
-      "key": "fm-label-title",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/fm-label-title",
-      "rect": [
-        12.0,
-        101.1,
-        96.0,
-        13.8
-      ],
-      "role": "text",
-      "text": "title"
-    },
-    {
-      "fill": "#08090cff",
-      "key": "fm-box-title",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/fm-box-title",
-      "radius": 4.0,
-      "rect": [
-        116.0,
-        94.0,
-        570.7,
-        28.0
-      ],
-      "role": "group"
-    },
-    {
-      "color": "#e6e9efff",
-      "key": "fm-title",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/fm-box-title/fm-title",
-      "rect": [
-        122.0,
-        100.5,
-        558.7,
         15.0
       ],
       "role": "textbox",
@@ -444,8 +432,74 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#1/#2",
       "rect": [
+        580.6,
+        95.1,
+        155.4,
+        13.8
+      ],
+      "role": "text",
+      "text": "entity id (defaults to the path)"
+    },
+    {
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2",
+      "rect": [
+        12.0,
+        122.0,
+        724.0,
+        28.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "fm-label-title",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/fm-label-title",
+      "rect": [
+        12.0,
+        129.1,
+        96.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "title"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "fm-box-title",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/fm-box-title",
+      "radius": 4.0,
+      "rect": [
+        116.0,
+        122.0,
+        570.7,
+        28.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "fm-title",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/fm-box-title/fm-title",
+      "rect": [
+        122.0,
+        128.5,
+        558.7,
+        15.0
+      ],
+      "role": "textbox",
+      "text": ""
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/#2",
+      "rect": [
         694.7,
-        101.1,
+        129.1,
         41.3,
         13.8
       ],
@@ -454,10 +508,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3",
       "rect": [
         12.0,
-        128.0,
+        156.0,
         724.0,
         28.0
       ],
@@ -467,10 +521,10 @@
       "color": "#8a93a3ff",
       "key": "fm-label-parent",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/fm-label-parent",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/fm-label-parent",
       "rect": [
         12.0,
-        135.1,
+        163.1,
         96.0,
         13.8
       ],
@@ -481,11 +535,11 @@
       "fill": "#08090cff",
       "key": "fm-box-parent",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/fm-box-parent",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/fm-box-parent",
       "radius": 4.0,
       "rect": [
         116.0,
-        128.0,
+        156.0,
         412.0,
         28.0
       ],
@@ -495,10 +549,10 @@
       "color": "#e6e9efff",
       "key": "fm-parent",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/fm-box-parent/fm-parent",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/fm-box-parent/fm-parent",
       "rect": [
         122.0,
-        134.5,
+        162.5,
         400.0,
         15.0
       ],
@@ -509,10 +563,10 @@
       "color": "#8a93a3ff",
       "help": "parent page id — makes this a Satellite",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#2/#2",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/#2",
       "rect": [
         536.0,
-        135.1,
+        163.1,
         200.0,
         13.8
       ],
@@ -521,10 +575,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4",
       "rect": [
         12.0,
-        162.0,
+        190.0,
         724.0,
         28.0
       ],
@@ -534,10 +588,10 @@
       "color": "#8a93a3ff",
       "key": "fm-label-status",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/fm-label-status",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/fm-label-status",
       "rect": [
         12.0,
-        169.1,
+        197.1,
         96.0,
         13.8
       ],
@@ -548,11 +602,11 @@
       "fill": "#08090cff",
       "key": "fm-box-status",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/fm-box-status",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/fm-box-status",
       "radius": 4.0,
       "rect": [
         116.0,
-        162.0,
+        190.0,
         470.9,
         28.0
       ],
@@ -562,77 +616,11 @@
       "color": "#e6e9efff",
       "key": "fm-status",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/fm-box-status/fm-status",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/fm-box-status/fm-status",
       "rect": [
         122.0,
-        168.5,
+        196.5,
         458.9,
-        15.0
-      ],
-      "role": "textbox",
-      "text": ""
-    },
-    {
-      "color": "#8a93a3ff",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#3/#2",
-      "rect": [
-        594.9,
-        169.1,
-        141.1,
-        13.8
-      ],
-      "role": "text",
-      "text": "draft | published | archived"
-    },
-    {
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4",
-      "rect": [
-        12.0,
-        196.0,
-        724.0,
-        28.0
-      ],
-      "role": "group"
-    },
-    {
-      "color": "#8a93a3ff",
-      "key": "fm-label-tags",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/fm-label-tags",
-      "rect": [
-        12.0,
-        203.1,
-        96.0,
-        13.8
-      ],
-      "role": "text",
-      "text": "tags"
-    },
-    {
-      "fill": "#08090cff",
-      "key": "fm-box-tags",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/fm-box-tags",
-      "radius": 4.0,
-      "rect": [
-        116.0,
-        196.0,
-        584.8,
-        28.0
-      ],
-      "role": "group"
-    },
-    {
-      "color": "#e6e9efff",
-      "key": "fm-tags",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/fm-box-tags/fm-tags",
-      "rect": [
-        122.0,
-        202.5,
-        572.8,
         15.0
       ],
       "role": "textbox",
@@ -643,20 +631,20 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#4/#2",
       "rect": [
-        708.8,
-        203.1,
-        27.2,
+        594.9,
+        197.1,
+        141.1,
         13.8
       ],
       "role": "text",
-      "text": "[a, b]"
+      "text": "draft | published | archived"
     },
     {
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5",
       "rect": [
         12.0,
-        230.0,
+        224.0,
         724.0,
         28.0
       ],
@@ -664,41 +652,41 @@
     },
     {
       "color": "#8a93a3ff",
-      "key": "fm-label-relations",
+      "key": "fm-label-tags",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/fm-label-relations",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/fm-label-tags",
       "rect": [
         12.0,
-        237.1,
+        231.1,
         96.0,
         13.8
       ],
       "role": "text",
-      "text": "relations"
+      "text": "tags"
     },
     {
       "fill": "#08090cff",
-      "key": "fm-box-relations",
+      "key": "fm-box-tags",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/fm-box-relations",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/fm-box-tags",
       "radius": 4.0,
       "rect": [
         116.0,
-        230.0,
-        526.9,
+        224.0,
+        584.8,
         28.0
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "key": "fm-relations",
+      "key": "fm-tags",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/fm-box-relations/fm-relations",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/fm-box-tags/fm-tags",
       "rect": [
         122.0,
-        236.5,
-        514.9,
+        230.5,
+        572.8,
         15.0
       ],
       "role": "textbox",
@@ -709,8 +697,74 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#5/#2",
       "rect": [
+        708.8,
+        231.1,
+        27.2,
+        13.8
+      ],
+      "role": "text",
+      "text": "[a, b]"
+    },
+    {
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6",
+      "rect": [
+        12.0,
+        258.0,
+        724.0,
+        28.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "fm-label-relations",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/fm-label-relations",
+      "rect": [
+        12.0,
+        265.1,
+        96.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "relations"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "fm-box-relations",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/fm-box-relations",
+      "radius": 4.0,
+      "rect": [
+        116.0,
+        258.0,
+        526.9,
+        28.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "fm-relations",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/fm-box-relations/fm-relations",
+      "rect": [
+        122.0,
+        264.5,
+        514.9,
+        15.0
+      ],
+      "role": "textbox",
+      "text": ""
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/#2",
+      "rect": [
         650.9,
-        237.1,
+        265.1,
         85.1,
         13.8
       ],
@@ -719,10 +773,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7",
       "rect": [
         12.0,
-        264.0,
+        292.0,
         724.0,
         28.0
       ],
@@ -732,10 +786,10 @@
       "color": "#8a93a3ff",
       "key": "fm-label-published_at",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/fm-label-published_at",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/fm-label-published_at",
       "rect": [
         12.0,
-        271.1,
+        299.1,
         96.0,
         13.8
       ],
@@ -746,11 +800,11 @@
       "fill": "#08090cff",
       "key": "fm-box-published_at",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/fm-box-published_at",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/fm-box-published_at",
       "radius": 4.0,
       "rect": [
         116.0,
-        264.0,
+        292.0,
         412.0,
         28.0
       ],
@@ -760,10 +814,10 @@
       "color": "#e6e9efff",
       "key": "fm-published_at",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/fm-box-published_at/fm-published_at",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/fm-box-published_at/fm-published_at",
       "rect": [
         122.0,
-        270.5,
+        298.5,
         400.0,
         15.0
       ],
@@ -774,10 +828,10 @@
       "color": "#8a93a3ff",
       "help": "YYYY-MM-DDTHH:MM:SSZ (needs summary)",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#6/#2",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/#2",
       "rect": [
         536.0,
-        271.1,
+        299.1,
         200.0,
         13.8
       ],
@@ -786,10 +840,10 @@
     },
     {
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8",
       "rect": [
         12.0,
-        298.0,
+        326.0,
         724.0,
         28.0
       ],
@@ -799,10 +853,10 @@
       "color": "#8a93a3ff",
       "key": "fm-label-summary",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/fm-label-summary",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/fm-label-summary",
       "rect": [
         12.0,
-        305.1,
+        333.1,
         96.0,
         13.8
       ],
@@ -813,11 +867,11 @@
       "fill": "#08090cff",
       "key": "fm-box-summary",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/fm-box-summary",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/fm-box-summary",
       "radius": 4.0,
       "rect": [
         116.0,
-        298.0,
+        326.0,
         570.7,
         28.0
       ],
@@ -827,77 +881,11 @@
       "color": "#e6e9efff",
       "key": "fm-summary",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/fm-box-summary/fm-summary",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/fm-box-summary/fm-summary",
       "rect": [
         122.0,
-        304.5,
+        332.5,
         558.7,
-        15.0
-      ],
-      "role": "textbox",
-      "text": ""
-    },
-    {
-      "color": "#8a93a3ff",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#7/#2",
-      "rect": [
-        694.7,
-        305.1,
-        41.3,
-        13.8
-      ],
-      "role": "text",
-      "text": "one line"
-    },
-    {
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8",
-      "rect": [
-        12.0,
-        332.0,
-        724.0,
-        28.0
-      ],
-      "role": "group"
-    },
-    {
-      "color": "#8a93a3ff",
-      "key": "fm-label-servings",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/fm-label-servings",
-      "rect": [
-        12.0,
-        339.1,
-        96.0,
-        13.8
-      ],
-      "role": "text",
-      "text": "servings"
-    },
-    {
-      "fill": "#08090cff",
-      "key": "fm-box-servings",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/fm-box-servings",
-      "radius": 4.0,
-      "rect": [
-        116.0,
-        332.0,
-        454.1,
-        28.0
-      ],
-      "role": "group"
-    },
-    {
-      "color": "#e6e9efff",
-      "key": "fm-servings",
-      "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/fm-box-servings/fm-servings",
-      "rect": [
-        122.0,
-        338.5,
-        442.1,
         15.0
       ],
       "role": "textbox",
@@ -908,20 +896,20 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#8/#2",
       "rect": [
-        578.1,
-        339.1,
-        157.9,
+        694.7,
+        333.1,
+        41.3,
         13.8
       ],
       "role": "text",
-      "text": "Cooklang count, e.g. 4 people"
+      "text": "one line"
     },
     {
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9",
       "rect": [
         12.0,
-        366.0,
+        360.0,
         724.0,
         28.0
       ],
@@ -929,41 +917,41 @@
     },
     {
       "color": "#8a93a3ff",
-      "key": "fm-label-serves",
+      "key": "fm-label-servings",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/fm-label-serves",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/fm-label-servings",
       "rect": [
         12.0,
-        373.1,
+        367.1,
         96.0,
         13.8
       ],
       "role": "text",
-      "text": "serves"
+      "text": "servings"
     },
     {
       "fill": "#08090cff",
-      "key": "fm-box-serves",
+      "key": "fm-box-servings",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/fm-box-serves",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/fm-box-servings",
       "radius": 4.0,
       "rect": [
         116.0,
-        366.0,
-        473.2,
+        360.0,
+        454.1,
         28.0
       ],
       "role": "group"
     },
     {
       "color": "#e6e9efff",
-      "key": "fm-serves",
+      "key": "fm-servings",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/fm-box-serves/fm-serves",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/fm-box-servings/fm-servings",
       "rect": [
         122.0,
-        372.5,
-        461.2,
+        366.5,
+        442.1,
         15.0
       ],
       "role": "textbox",
@@ -974,20 +962,20 @@
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#9/#2",
       "rect": [
-        597.2,
-        373.1,
-        138.8,
+        578.1,
+        367.1,
+        157.9,
         13.8
       ],
       "role": "text",
-      "text": "Cooklang alias of servings"
+      "text": "Cooklang count, e.g. 4 people"
     },
     {
       "opacity": 1.0,
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10",
       "rect": [
         12.0,
-        400.0,
+        394.0,
         724.0,
         28.0
       ],
@@ -995,27 +983,27 @@
     },
     {
       "color": "#8a93a3ff",
-      "key": "fm-label-yield",
+      "key": "fm-label-serves",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/fm-label-yield",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/fm-label-serves",
       "rect": [
         12.0,
-        407.1,
+        401.1,
         96.0,
         13.8
       ],
       "role": "text",
-      "text": "yield"
+      "text": "serves"
     },
     {
       "fill": "#08090cff",
-      "key": "fm-box-yield",
+      "key": "fm-box-serves",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/fm-box-yield",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/fm-box-serves",
       "radius": 4.0,
       "rect": [
         116.0,
-        400.0,
+        394.0,
         473.2,
         28.0
       ],
@@ -1023,12 +1011,12 @@
     },
     {
       "color": "#e6e9efff",
-      "key": "fm-yield",
+      "key": "fm-serves",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/fm-box-yield/fm-yield",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/fm-box-serves/fm-serves",
       "rect": [
         122.0,
-        406.5,
+        400.5,
         461.2,
         15.0
       ],
@@ -1041,7 +1029,7 @@
       "path": "kit-root/editor/editor-panes/editor-main/editor-form/#10/#2",
       "rect": [
         597.2,
-        407.1,
+        401.1,
         138.8,
         13.8
       ],
@@ -1050,24 +1038,103 @@
     },
     {
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/#1",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#11",
       "rect": [
         12.0,
-        436.0,
+        428.0,
         724.0,
-        312.0
+        28.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#8a93a3ff",
+      "key": "fm-label-yield",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#11/fm-label-yield",
+      "rect": [
+        12.0,
+        435.1,
+        96.0,
+        13.8
+      ],
+      "role": "text",
+      "text": "yield"
+    },
+    {
+      "fill": "#08090cff",
+      "key": "fm-box-yield",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#11/fm-box-yield",
+      "radius": 4.0,
+      "rect": [
+        116.0,
+        428.0,
+        473.2,
+        28.0
+      ],
+      "role": "group"
+    },
+    {
+      "color": "#e6e9efff",
+      "key": "fm-yield",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#11/fm-box-yield/fm-yield",
+      "rect": [
+        122.0,
+        434.5,
+        461.2,
+        15.0
+      ],
+      "role": "textbox",
+      "text": ""
+    },
+    {
+      "color": "#8a93a3ff",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-form/#11/#2",
+      "rect": [
+        597.2,
+        435.1,
+        138.8,
+        13.8
+      ],
+      "role": "text",
+      "text": "Cooklang alias of servings"
+    },
+    {
+      "key": "editor-body-scroll",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll",
+      "rect": [
+        12.0,
+        464.0,
+        724.0,
+        284.0
+      ],
+      "role": "group"
+    },
+    {
+      "key": "editor-body-row",
+      "opacity": 1.0,
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row",
+      "rect": [
+        12.0,
+        464.0,
+        724.0,
+        284.0
       ],
       "role": "group"
     },
     {
       "key": "editor-gutter",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/#1/editor-gutter",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row/editor-gutter",
       "rect": [
         12.0,
-        436.0,
+        464.0,
         56.0,
-        312.0
+        284.0
       ],
       "role": "group"
     },
@@ -1076,12 +1143,12 @@
       "key": "editor-body",
       "label": "Markdown body",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-main/#1/editor-body",
+      "path": "kit-root/editor/editor-panes/editor-main/editor-body-scroll/editor-body-row/editor-body",
       "rect": [
         72.0,
-        436.0,
+        464.0,
         664.0,
-        312.0
+        284.0
       ],
       "role": "textbox",
       "text": "日本語お\n中文漢字\n한국어\n"
@@ -1172,10 +1239,10 @@
         748.0,
         123.3,
         340.0,
-        27.5
+        41.3
       ],
       "role": "text",
-      "text": "Not Boris output. The next build is authoritative; see the site in your browser via `boris watch --serve`."
+      "text": "Not Boris output. Refreshes when typing pauses; the next build is authoritative. See the site in your browser via `boris watch --serve`."
     },
     {
       "key": "sketch-body",
@@ -1183,18 +1250,19 @@
       "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body",
       "rect": [
         748.0,
-        154.8,
+        168.5,
         340.0,
-        593.3
+        579.5
       ],
       "role": "group"
     },
     {
+      "key": "editor-sketch-document",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body/#0",
+      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body/editor-sketch-document",
       "rect": [
         748.0,
-        154.8,
+        168.5,
         340.0,
         20.0
       ],
@@ -1204,10 +1272,10 @@
       "color": "#e6e9efff",
       "key": "b0",
       "opacity": 1.0,
-      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body/#0/b0",
+      "path": "kit-root/editor/editor-panes/editor-side/draft-sketch/sketch-body/editor-sketch-document/b0",
       "rect": [
         748.0,
-        154.8,
+        168.5,
         340.0,
         20.0
       ],

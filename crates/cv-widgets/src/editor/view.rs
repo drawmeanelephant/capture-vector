@@ -17,7 +17,8 @@ use cv_ui_editor::problems::Freshness;
 use cv_ui_editor::save::SaveStatus;
 use cv_ui_editor::sketch;
 use rune::{
-    Align, Cx, El, ScrollSpec, Side, Span, Transition, Tx, col, el, row, spacer, text, text_input,
+    Align, Cx, El, ScrollSpec, Side, Span, Transition, Tx, col, el, icon, row, spacer, text,
+    text_input,
 };
 use rune_kit::{Keybind, RollingText, Toolbar};
 
@@ -266,38 +267,116 @@ fn note(t: &Theme, n: usize, note: &Note) -> El {
         .child(label(t, detail).shrink().min_w(0.0))
 }
 
+fn form_header(s: &EditorWindow) -> El {
+    let t = &s.theme;
+    let open = s.form_open;
+    let filled: Vec<&str> = SCHEMA
+        .iter()
+        .zip(&s.fields)
+        .filter(|(_, edit)| !edit.text.trim().is_empty())
+        .map(|(spec, _)| spec.key)
+        .collect();
+    let summary = if filled.is_empty() {
+        format!("0 of {} fields filled", SCHEMA.len())
+    } else {
+        format!(
+            "{} of {} fields: {}",
+            filled.len(),
+            SCHEMA.len(),
+            filled.join(", ")
+        )
+    };
+    let field_names = SCHEMA
+        .iter()
+        .map(|spec| spec.key)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let action = if open { "Collapse" } else { "Expand" };
+    row()
+        .key("editor-form-toggle")
+        .role("button")
+        .label(format!("{action} Frontmatter"))
+        .description(format!("Frontmatter fields: {field_names}"))
+        .help(format!(
+            "{action} the frontmatter form. Fields: {field_names}"
+        ))
+        .expanded(open)
+        .focusable(true)
+        .w_full()
+        .min_h(t.spacing.row_h)
+        .px(t.spacing.unit)
+        .gap(t.spacing.unit)
+        .items_center()
+        .rounded(t, Size::Sm)
+        .states(t)
+        .on_key(|s: &mut EditorWindow, ev, tx| {
+            crate::value::activate_on_key(s, ev, tx, |s, _| s.toggle_form())
+        })
+        .on_press(|s: &mut EditorWindow| s.toggle_form())
+        .child(
+            icon(&icons::CHEVRON_RIGHT, 10.0)
+                .color(color(t.colors.text_dim))
+                .a11y_hidden()
+                .icon_rotation(if open {
+                    std::f32::consts::FRAC_PI_2
+                } else {
+                    0.0
+                })
+                .motion(theme::spring(t.motion.snap)),
+        )
+        .child(
+            text("Frontmatter")
+                .font(font(t.type_.label))
+                .color(color(t.colors.text))
+                .single_line(),
+        )
+        .child(
+            label(t, summary)
+                .key("editor-form-summary")
+                .single_line()
+                .truncate()
+                .shrink()
+                .min_w(0.0),
+        )
+}
+
 fn form(s: &EditorWindow) -> El {
     let t = &s.theme;
-    let mut f = col().key("editor-form").gap(t.spacing.unit * 1.5);
-    for (i, (spec, edit)) in SCHEMA.iter().zip(&s.fields).enumerate() {
-        let caption_key = format!("fm-label-{}", spec.key);
-        let field = text_input(edit, font(t.type_.body))
-            .key(format!("fm-{}", spec.key))
-            .labelled_by(caption_key.clone())
-            .single_line()
-            .grow(1.0)
-            .color(color(t.colors.text))
-            .on_edit(move |s: &mut EditorWindow| &mut s.fields[i])
-            .on_input_change(move |s: &mut EditorWindow, _| s.field_changed(i));
-        f = f.child(
-            row()
-                .gap(t.spacing.unit * 2.0)
-                .items_center()
-                .child(
-                    label(t, spec.key)
-                        .key(caption_key)
-                        .w(t.spacing.editor_label_w),
-                )
-                .child(field_box(t, format!("fm-box-{}", spec.key), field))
-                .child(
-                    label(t, spec.hint)
-                        .single_line()
-                        .truncate()
-                        .help_when_truncated(spec.hint)
-                        .shrink()
-                        .max_w(t.spacing.editor_hint_w),
-                ),
-        );
+    let mut f = col()
+        .key("editor-form")
+        .gap(t.spacing.unit * 1.5)
+        .child(form_header(s));
+    if s.form_open {
+        for (i, (spec, edit)) in SCHEMA.iter().zip(&s.fields).enumerate() {
+            let caption_key = format!("fm-label-{}", spec.key);
+            let field = text_input(edit, font(t.type_.body))
+                .key(format!("fm-{}", spec.key))
+                .labelled_by(caption_key.clone())
+                .single_line()
+                .grow(1.0)
+                .color(color(t.colors.text))
+                .on_edit(move |s: &mut EditorWindow| &mut s.fields[i])
+                .on_input_change(move |s: &mut EditorWindow, _| s.field_changed(i));
+            f = f.child(
+                row()
+                    .gap(t.spacing.unit * 2.0)
+                    .items_center()
+                    .child(
+                        label(t, spec.key)
+                            .key(caption_key)
+                            .w(t.spacing.editor_label_w),
+                    )
+                    .child(field_box(t, format!("fm-box-{}", spec.key), field))
+                    .child(
+                        label(t, spec.hint)
+                            .single_line()
+                            .truncate()
+                            .help_when_truncated(spec.hint)
+                            .shrink()
+                            .max_w(t.spacing.editor_hint_w),
+                    ),
+            );
+        }
     }
     let form = frontmatter::read(
         &s.session
@@ -359,35 +438,53 @@ fn gutter(s: &EditorWindow) -> El {
     g
 }
 
-fn body(s: &EditorWindow) -> El {
+fn body(s: &EditorWindow, cx: &mut Cx<EditorWindow>) -> El {
     let t = &s.theme;
+    // The viewport height is independent of document length. Reading its
+    // previous-frame size lets a short document fill recovered space without
+    // making a long document feed back into layout.
+    let viewport_h = cx
+        .layout_size("editor-body-scroll")
+        .map_or(t.spacing.editor_body_min_h, |[_, h]| h);
     let mut field = text_input(&s.body, font(t.type_.mono))
         .key("editor-body")
         .label_static("Markdown body")
         .grow(1.0)
-        .min_h(t.spacing.editor_body_min_h)
+        .min_h(viewport_h.max(t.spacing.editor_body_min_h))
         .color(color(t.colors.text))
         .on_edit(|s: &mut EditorWindow| &mut s.body)
-        .on_input_change(|s: &mut EditorWindow, _| s.body_changed())
+        .reveal_caret_on_focus(true)
+        .on_input_change(|s: &mut EditorWindow, tx| s.body_typed(tx))
         // Plain Return submits a rune field; in a document it breaks lines.
-        .on_submit(|s: &mut EditorWindow, _| {
+        .on_submit(|s: &mut EditorWindow, tx| {
             let nl = if s.text().contains("\r\n") {
                 "\r\n"
             } else {
                 "\n"
             };
             s.body.insert(nl);
-            s.body_changed();
+            s.body_typed(tx);
         })
         .on_input_key(|s: &mut EditorWindow, ev, _| s.key(ev));
     if s.decorations {
         field = field.decorations(wikilink_spans(&s.body.text, t));
     }
-    row()
+    col()
+        .key("editor-body-scroll")
+        .w_full()
         .grow(1.0)
-        .gap(t.spacing.unit)
-        .child(gutter(s))
-        .child(field)
+        .min_h(0.0)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
+        .child(
+            row()
+                .key("editor-body-row")
+                .w_full()
+                .gap(t.spacing.unit)
+                .child(gutter(s))
+                .child(field),
+        )
 }
 
 /// Wikilink candidates in a floating list under the caret. The first row
@@ -535,12 +632,16 @@ fn draft_sketch(s: &EditorWindow) -> El {
                 .scroll(ScrollSpec {
                     stick_bottom: false,
                 })
-                .child(
-                    rune_kit::Markdown::new(s.sketch.source.clone())
-                        .selectable(true)
-                        .render(&crate::theme::markdown(t))
-                        .selection_enabled(false),
-                ),
+                .child(rune::memo(
+                    "editor-sketch-document",
+                    s.sketch.revision,
+                    || {
+                        rune_kit::Markdown::new(s.sketch.source.clone())
+                            .selectable(true)
+                            .render(&crate::theme::markdown(t))
+                            .selection_enabled(false)
+                    },
+                )),
         )
 }
 
@@ -562,7 +663,7 @@ pub fn view(s: &EditorWindow, cx: &mut Cx<EditorWindow>) -> El {
                 .min_h(0.0)
                 .gap(t.spacing.unit * 2.0)
                 .child(form(s))
-                .child(body(s)),
+                .child(body(s, cx)),
         )
         .child(
             col()
