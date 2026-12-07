@@ -11,6 +11,7 @@ use cv_engine::locate::Locator;
 use cv_model::dialog::{DialogKind, Input};
 use cv_model::workbench::{ShellRequest, Workbench};
 use cv_notes::{Capture, Target};
+use cv_ui_editor::save::{FsWriter, SaveStatus, save_blocking};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -207,6 +208,69 @@ fn append_external_change_preserving_identity(disk: &Path) -> String {
     let changed = format!("{before}\nchanged elsewhere\n");
     std::fs::write(disk, &changed).unwrap();
     changed
+}
+
+fn save_editor_buffer(root: &Path, id: cv_ui_editor::BufferId) -> SaveStatus {
+    let ses = cv_widgets::editor::host::session();
+    let ticket = ses.borrow_mut().begin_save(id).unwrap();
+    let result = save_blocking(&FsWriter::new(root), &ticket);
+    ses.borrow_mut()
+        .finish_save(id, &ticket, result)
+        .cloned()
+        .unwrap()
+}
+
+#[test]
+fn startup_editor_open_before_identity_pinning_saves_the_next_user_edit() {
+    let ws = workspace();
+    let (_bin_dir, bin) = fake();
+    let recent = tempfile::tempdir().unwrap();
+    let env = WorkspaceEnv {
+        locator: Some(Locator {
+            env_override: Some(bin),
+            ..Locator::default()
+        }),
+        lab_locator: Some(Locator::default()),
+        content_audit_locator: None,
+        oliver_locator: None,
+        recent_file: Some(recent.path().join("recent.json")),
+    };
+    let mut wb = init();
+    let opening = open_workspace(&mut wb, ws.path().into(), &env).unwrap();
+    // Matches CV_EDIT startup order: the buffer exists before the async
+    // workspace-open effect can even spawn the engine boot that pins ids.
+    cv_app::editor::open_page(&mut wb, ws.path(), "content/index.md").unwrap();
+    opening.join().unwrap();
+    let boot_deadline = Instant::now() + BOOT_TIMEOUT;
+    wait_until(&mut wb, "initial build", boot_deadline, |wb| {
+        activity_has(wb, "Build succeeded")
+    });
+    wait_until(&mut wb, "identity pinning", boot_deadline, |wb| {
+        activity_has(wb, "Page identities pinned")
+    });
+
+    let ses = cv_widgets::editor::host::session();
+    let id = ses.borrow().find("content/index.md").unwrap();
+    let len = {
+        let ses = ses.borrow();
+        let buffer = &ses.get(id).unwrap().buffer;
+        assert!(!buffer.is_dirty());
+        assert!(buffer.text().contains("id: \"index\""), "{}", buffer.text());
+        buffer.len_bytes()
+    };
+    ses.borrow_mut()
+        .get_mut(id)
+        .unwrap()
+        .buffer
+        .insert(len, "typed after startup pinning\n")
+        .unwrap();
+
+    let status = save_editor_buffer(ws.path(), id);
+
+    assert!(matches!(status, SaveStatus::Saved { .. }), "{status:?}");
+    let disk = std::fs::read_to_string(ws.path().join("content/index.md")).unwrap();
+    assert!(disk.contains("id: \"index\""), "{disk}");
+    assert!(disk.contains("typed after startup pinning"), "{disk}");
 }
 
 fn seed_page_backlink(root: &Path) -> StableId {
