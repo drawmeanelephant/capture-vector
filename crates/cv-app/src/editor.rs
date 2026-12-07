@@ -3,7 +3,7 @@
 //! command/boot path, never inside a frame.
 
 use cv_core::diagnostic::{Diagnostic, StderrDiagnostic};
-use cv_core::engine::{Engine, Verb};
+use cv_core::engine::{Engine, Fingerprint, Verb};
 use cv_core::events::BuildId;
 use cv_fixtures::stub_engine::StubEngine;
 use cv_model::windows::WindowId;
@@ -51,6 +51,38 @@ pub fn open_page(wb: &mut Workbench, root: &Path, rel: &str) -> std::io::Result<
     }
     host::set_writer(Arc::new(FsWriter::new(root)));
     Ok(wb.windows.open_companion(editor::MODULE, rel, rel))
+}
+
+/// Reconcile a clean buffer with bytes Capture Vector itself just wrote.
+/// The writer is off the UI thread while editor sessions are thread-local,
+/// so the write's path, bytes, and fingerprints arrive here as a shell
+/// effect. Only the buffer generation the write replaced may reconcile: a
+/// newer clean reload already carries later disk truth, and a dirty buffer
+/// is user work. A later external write still conflicts honestly because
+/// the next save compares the result fingerprint with live disk.
+pub(crate) fn reconcile_system_write(
+    root: &Path,
+    rel: &str,
+    body: &str,
+    base: Fingerprint,
+    fingerprint: Fingerprint,
+) {
+    let ses = host::session();
+    let Some(id) = crate::file_identity::buffer_for(root, rel) else {
+        return;
+    };
+    {
+        let ses = ses.borrow();
+        let Some(entry) = ses.get(id) else {
+            return;
+        };
+        if entry.buffer.is_dirty() || entry.buffer.base() != Some(base) {
+            return;
+        }
+    }
+    if let Some(e) = ses.borrow_mut().get_mut(id) {
+        e.buffer.reload(body, Some(fingerprint));
+    }
 }
 
 /// Open a Pages row for editing: `page` is relative to the workspace's
