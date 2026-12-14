@@ -110,6 +110,7 @@ pub struct LayoutRelation {
 pub(crate) enum ViewportLayout {
     Corpus { starter: bool },
     Neighborhood,
+    Path,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -162,6 +163,7 @@ pub struct ViewportModel {
     pub detail: ViewportDetail,
     pub nodes: Vec<ViewportNode>,
     pub edges: Vec<ViewportEdge>,
+    pub show_edge_labels: bool,
     pub hidden: ViewportHidden,
     pub status: String,
 }
@@ -209,6 +211,8 @@ pub enum ViewportInputOutcome {
     Unchanged,
     ViewChanged,
     ListIdentityChanged,
+    /// The node corresponds to a stable row in the current list.
+    SelectRow(usize),
 }
 
 impl ViewportInputOutcome {
@@ -400,7 +404,7 @@ pub(crate) fn plan_viewport(
                 clustered_nodes += members.len();
                 let key = format!("cluster:{cx}:{cy}");
                 let center = match layout {
-                    ViewportLayout::Corpus { .. } => {
+                    ViewportLayout::Corpus { .. } | ViewportLayout::Path => {
                         // A partial cell's geometric center can fall
                         // outside the fitted corpus bounds.
                         let sum = members.iter().fold([0.0, 0.0], |[x, y], &i| {
@@ -526,6 +530,8 @@ pub(crate) fn plan_viewport(
         detail,
         nodes: out_nodes,
         edges,
+        show_edge_labels: matches!(layout, ViewportLayout::Path)
+            && detail != ViewportDetail::Aggregate,
         hidden,
         status,
     }

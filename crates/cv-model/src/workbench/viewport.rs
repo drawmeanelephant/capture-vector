@@ -33,7 +33,9 @@ impl Workbench {
                     .map(|port| port.viewport_input(nav.as_deref(), input))
             })
             .unwrap_or(ViewportInputOutcome::Unchanged);
-        if outcome.invalidates_list_identity() {
+        if let ViewportInputOutcome::SelectRow(i) = outcome {
+            self.select_row(i);
+        } else if outcome.invalidates_list_identity() {
             self.bump_list_revision();
             self.reclamp_rows();
         }

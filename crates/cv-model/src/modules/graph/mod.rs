@@ -6,6 +6,7 @@
 //! from `GraphNavIndex`'s positional index over it. Search and focus state are
 //! presentation state only.
 
+mod path;
 mod search;
 mod viewport;
 
@@ -28,6 +29,7 @@ use crate::viewport::{
 use cv_contracts::graph::{Endpoint, EndpointType};
 use cv_core::events::Envelope;
 use cv_core::id::{AccountId, AttrValue, NounAttrRow, NounId};
+use path::PagePath;
 use search::{GraphFilter, RoleFilter};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -36,6 +38,7 @@ pub const ID: &str = "graph";
 
 const CORPUS: &str = "corpus";
 const NEIGHBORHOOD: &str = "neighborhood";
+const PATH: &str = "path";
 const SEARCH: &str = "search";
 const PROJECTION_ROW: &str = "graph-projection-state";
 const NEIGHBOR_ROWS: usize = 18;
@@ -45,6 +48,7 @@ const GRID_W: f32 = 132.0;
 const GRID_H: f32 = 108.0;
 const STARTER_CORPUS_MAX_NODES: usize = 3;
 
+pub const PATH_COMMAND: &str = "graph.path";
 pub const SEARCH_COMMAND: &str = "graph.search";
 pub const CLEAR_SEARCH_COMMAND: &str = "graph.search.clear";
 pub const PARENT_COMMAND: &str = "graph.parent";
@@ -99,6 +103,7 @@ pub struct GraphModule {
     position_by_id: BTreeMap<String, usize>,
     focus: Option<String>,
     selected: Option<String>,
+    path: Option<PagePath>,
     filter: GraphFilter,
     search_results: Vec<String>,
     nav_cache: NavCache,
@@ -602,8 +607,8 @@ impl Module for GraphModule {
     }
 
     fn nav(&self) -> NavModel {
-        self.nav_cache.get_or_build(|| NavModel {
-            items: vec![
+        self.nav_cache.get_or_build(|| {
+            let mut items = vec![
                 NavItem {
                     key: CORPUS.into(),
                     label: "Corpus".into(),
@@ -619,13 +624,22 @@ impl Module for GraphModule {
                     label: "Search/filter".into(),
                     count: Some(self.search_results.len() as u64),
                 },
-            ],
+            ];
+            if let Some(path) = &self.path {
+                items.push(NavItem {
+                    key: PATH.into(),
+                    label: "Shortest path".into(),
+                    count: Some(path.nodes.len() as u64),
+                });
+            }
+            NavModel { items }
         })
     }
 
     fn list_len(&self, nav: Option<&str>) -> usize {
         match nav.unwrap_or(CORPUS) {
             NEIGHBORHOOD => self.cached_neighborhood_ids().len(),
+            PATH => self.path.as_ref().map_or(0, |p| p.nodes.len()),
             SEARCH => self.search_results.len(),
             _ if self.order.is_empty() => 1,
             _ => self.order.len(),
@@ -643,6 +657,13 @@ impl Module for GraphModule {
         }
         let id = match nav {
             NEIGHBORHOOD => self.cached_neighborhood_ids().get(index).cloned(),
+            PATH => {
+                return self
+                    .path
+                    .as_ref()
+                    .and_then(|p| p.row(self, index))
+                    .unwrap_or_default();
+            }
             SEARCH => self.search_results.get(index).cloned(),
             _ => self.order.get(index).cloned(),
         };
@@ -655,6 +676,7 @@ impl Module for GraphModule {
                 .cached_neighborhood_ids()
                 .iter()
                 .position(|id| id == key),
+            PATH => self.path.as_ref()?.nodes.iter().position(|n| n.id == key),
             SEARCH => self.search_results.iter().position(|id| id == key),
             _ if self.order.is_empty() => (key == PROJECTION_ROW).then_some(0),
             _ => self.position_by_id.get(key).copied(),
@@ -838,6 +860,9 @@ impl SnapshotLoadPort for GraphModule {
         self.rebuild_order();
         self.rebuild_layout();
         self.repair_identity();
+        if let Some(path) = &mut self.path {
+            path.rebuild(&self.index);
+        }
         self.reset_cameras();
         self.refresh_search();
         self.invalidate_navigation();
@@ -907,6 +932,9 @@ impl CommandPort for GraphModule {
             CommandSpec::new(SEARCH_COMMAND, "Graph: Search/filter…")
                 .chord("mod+f")
                 .disabled(self.no_graph()),
+            CommandSpec::new(PATH_COMMAND, "Graph: Find shortest path…")
+                .chord("mod+shift+f")
+                .disabled(self.no_graph()),
             CommandSpec::new(CLEAR_SEARCH_COMMAND, "Graph: Clear search/filter").disabled(
                 if self.no_graph().is_some() {
                     self.no_graph()
@@ -921,6 +949,7 @@ impl CommandPort for GraphModule {
 
     fn run(&mut self, command: &str) -> Vec<Intent> {
         match command {
+            PATH_COMMAND => vec![Intent::dialog(self.path_form(None))],
             SEARCH_COMMAND => vec![Intent::dialog(self.search_form(None))],
             CLEAR_SEARCH_COMMAND => {
                 self.apply_filter(GraphFilter::default());
@@ -957,6 +986,9 @@ impl CommandPort for GraphModule {
 
 impl DialogPort for GraphModule {
     fn answer(&mut self, command: &str, answer: &DialogAnswer) -> Vec<Intent> {
+        if command == PATH_COMMAND && answer.is("find") {
+            return self.find_path(answer);
+        }
         if command != SEARCH_COMMAND || answer.action.is_none() {
             return Vec::new();
         }
@@ -985,7 +1017,24 @@ impl ViewportPort for GraphModule {
         let selected = self.selected.as_deref();
         let focused = self.focused_id();
         let viewport = self.viewport;
-        let model = if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
+        let model = if nav == Some(PATH) {
+            let path = self.path.as_ref()?;
+            let mut model = plan_viewport(
+                &path.nodes,
+                &path.edges,
+                camera,
+                viewport,
+                selected,
+                focused,
+                ViewportLayout::Path,
+            );
+            model.status = if path.nodes.is_empty() {
+                "Path no longer available in this graph".into()
+            } else {
+                format!("{} · {}", path.status(), model.status)
+            };
+            model
+        } else if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
             let (nodes, relations) = self.neighborhood_layout();
             plan_viewport(
                 &nodes,
@@ -1053,7 +1102,11 @@ impl ViewportPort for GraphModule {
             }
             ViewportInput::Activate { key } => self.activate_key(nav, &key),
             ViewportInput::Reset => {
-                if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
+                if nav == Some(PATH)
+                    && let Some(path) = &mut self.path
+                {
+                    path.camera = None;
+                } else if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
                     self.neighborhood_camera = Some(Camera::new([0.0, 0.0], 1.0));
                 } else {
                     self.corpus_camera = None;
