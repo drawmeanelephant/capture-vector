@@ -21,6 +21,41 @@ fn edge_shape(t: &Theme, m: &ViewportModel) -> Shape {
     shape
 }
 
+fn edge_labels(t: &Theme, model: &ViewportModel) -> Vec<El> {
+    if !model.show_edge_labels {
+        return Vec::new();
+    }
+    let width = (model.viewport[0] - 16.0).clamp(1.0, 192.0);
+    model
+        .edges
+        .iter()
+        .filter_map(|edge| {
+            // Leave room for both node labels when zoomed out.
+            if (edge.to[1] - edge.from[1]).abs() < 60.0 {
+                return None;
+            }
+            let x = (edge.from[0] + edge.to[0] - width) / 2.0;
+            let y = (edge.from[1] + edge.to[1]) / 2.0 - 11.0;
+            Some(
+                col()
+                    .key(format!("graph-{}", edge.key))
+                    .absolute(x, y)
+                    .size(width, 22.0)
+                    .center()
+                    .fill(color(t.colors.bg))
+                    .help(edge.kind.clone())
+                    .child(
+                        text(edge.kind.clone())
+                            .font(font(t.type_.label))
+                            .color(color(t.colors.accent))
+                            .single_line()
+                            .truncate(),
+                    ),
+            )
+        })
+        .collect()
+}
+
 fn node_fill(t: &Theme, n: &ViewportNode) -> Color {
     if n.is_cluster() {
         theme::tint(t.colors.warn, 0x38)
@@ -241,6 +276,7 @@ pub(crate) fn pane(s: &Workbench) -> El {
                     Some(0.0),
                     Some(0.0),
                 ))
+                .children(edge_labels(t, &m))
                 .children(nodes)
                 .child(controls(t, &m)),
         )

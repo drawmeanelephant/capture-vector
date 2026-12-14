@@ -348,3 +348,121 @@ fn stable_page_identity_survives_rename_and_reparent_in_the_graph() {
     assert_eq!(wb.selected_key(), Some("renamed/a.md"));
     assert_eq!(wb.app.selection.noun.as_ref(), Some(&noun));
 }
+
+fn find_path(wb: &mut Workbench, destination: &str) {
+    wb.run_command("graph.path");
+    assert!(wb.dialogs.is_open());
+    for ch in destination.chars() {
+        assert!(key(wb, KeyInput::Char(ch)));
+    }
+    assert!(key(wb, KeyInput::Enter));
+}
+
+#[test]
+fn shortest_path_keeps_original_direction_and_walks_in_travel_order() {
+    let mut wb = workbench();
+    activate(&mut wb, GRAPH_ID);
+    wb.select_key("b");
+    find_path(&mut wb, "gam");
+    assert_eq!(wb.active_nav(), Some("path"));
+    assert_eq!(wb.list_len(), 3);
+    assert_eq!(wb.selected_key(), Some("b"));
+    assert_eq!(wb.row(1).key, "a");
+    assert!(wb.row(1).detail.contains("incoming · relates_to"));
+    assert!(wb.row(2).detail.contains("outgoing · implements"));
+    assert!(key(&mut wb, KeyInput::Down));
+    assert_eq!(wb.selected_key(), Some("a"));
+    assert_eq!(wb.row(0).key, "b");
+    assert!(key(&mut wb, KeyInput::Down));
+    wb.follow_link();
+    assert_eq!(wb.selected_key(), Some("c.md"));
+}
+
+#[test]
+fn ambiguous_destination_keeps_the_form_and_previous_path_intact() {
+    let mut wb = workbench();
+    activate(&mut wb, GRAPH_ID);
+    wb.select_key("root");
+    find_path(&mut wb, "c");
+    assert_eq!(wb.list_len(), 3);
+    assert!(wb.row(1).detail.contains("satellite"));
+    find_path(&mut wb, "ta");
+    let form = wb.dialogs.open().unwrap();
+    assert_eq!(form.spec.error_field.as_deref(), Some("to"));
+    assert_eq!(form.fields()[0].editable_text(), Some("ta"));
+    wb.dialog_cancel();
+    assert_eq!(wb.row(2).key, "c");
+}
+
+#[test]
+fn outgoing_paths_refuse_reverse_traversal_and_can_retry_in_either_direction() {
+    let mut wb = workbench();
+    activate(&mut wb, GRAPH_ID);
+    wb.select_key("b");
+    assert!(key_shift(&mut wb, KeyInput::Command('f'), true));
+    assert!(key(&mut wb, KeyInput::Char('d')));
+    wb.dialog_field(2, Some(2));
+    wb.dialog_act("find");
+    let form = wb.dialogs.open().unwrap();
+    assert!(form.spec.error.as_deref().unwrap().contains("No path"));
+    assert_eq!(
+        form.fields()[2].value(),
+        Value::Choice("Outgoing only".into())
+    );
+    wb.dialog_field(2, Some(1));
+    wb.dialog_act("find");
+    assert_eq!(wb.active_nav(), Some("path"));
+    assert_eq!(wb.row(1).key, "a");
+    assert!(wb.row(2).detail.contains("incoming · depends_on"));
+}
+
+#[test]
+fn paths_recompute_by_page_id_when_the_frozen_graph_changes() {
+    let mut wb = workbench();
+    activate(&mut wb, GRAPH_ID);
+    wb.select_key("d");
+    find_path(&mut wb, "Gamma");
+    assert_eq!(wb.list_len(), 3);
+    let mut graph = walking_graph();
+    graph.nodes[3].title = Some("Renamed".into());
+    graph.relations.push(relation("d", "c", "shortcut"));
+    wb.load_snapshot(&snapshot(graph));
+    assert_eq!(wb.list_len(), 2);
+    assert_eq!(wb.row(1).title, "Renamed");
+    assert!(wb.row(1).detail.contains("outgoing · shortcut"));
+    let mut graph = walking_graph();
+    graph.nodes.remove(3);
+    wb.load_snapshot(&snapshot(graph));
+    assert_eq!(wb.list_len(), 0);
+    assert!(
+        wb.active_viewport()
+            .unwrap()
+            .status
+            .contains("no longer available")
+    );
+    assert!(wb.selected_key().is_none());
+    wb.load_snapshot(&snapshot(walking_graph()));
+    assert_eq!(wb.list_len(), 3);
+}
+
+#[test]
+fn relations_only_paths_ignore_nonpage_endpoints_and_hierarchy() {
+    let mut wb = workbench();
+    let mut graph = walking_graph();
+    let mut edge = relation("a", "root", "unrelated");
+    edge.to.kind = EndpointType::Source;
+    graph.relations.push(edge);
+    wb.load_snapshot(&snapshot(graph));
+    activate(&mut wb, GRAPH_ID);
+    wb.select_key("a");
+    wb.run_command("graph.path");
+    for ch in "root".chars() {
+        key(&mut wb, KeyInput::Char(ch));
+    }
+    wb.dialog_field(2, Some(1));
+    wb.dialog_act("find");
+    assert!(wb.dialogs.open().unwrap().spec.error.is_some());
+    wb.dialog_field(2, Some(0));
+    wb.dialog_act("find");
+    assert_eq!(wb.row(1).detail, "parent · root");
+}

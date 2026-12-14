@@ -112,6 +112,8 @@ pub struct EditorWindow {
     /// Deferred problem-jump focus. The selection commits first; focusing on
     /// a later frame makes the caret reveal use that committed layout.
     jump_focus_at: Option<f64>,
+    /// Body bytes to lay out eagerly for the last problem jump.
+    jump_line: Option<std::ops::Range<usize>>,
     seen: (u64, u64),
     fault: Option<EditorError>,
 }
@@ -150,6 +152,7 @@ impl EditorWindow {
             drawn_closing: Closing::Open,
             pending: None,
             jump_focus_at: None,
+            jump_line: None,
             seen: (u64::MAX, u64::MAX),
             fault: None,
         };
@@ -253,6 +256,7 @@ impl EditorWindow {
     /// advisory sketch. Typing uses this cheap half; the sketch has its own
     /// explicit debounce state.
     fn sync_widgets(&mut self) {
+        self.jump_line = None;
         self.seen = self.stamp();
         let text = self.text();
         let form = frontmatter::read(&text);
@@ -527,6 +531,10 @@ impl EditorWindow {
         }
         self.body.anchor = target.start - off;
         self.body.focus = target.end - off;
+        let line = self
+            .body
+            .line_range(self.body.line_of_byte(self.body.focus));
+        self.jump_line = (!line.is_empty()).then_some(line);
         true
     }
 

@@ -160,6 +160,12 @@ Doctor run **Copy Oliver recovery command** to copy exactly
 4. Drive at least one interaction:
    - `mod+K` opens the command palette; run **Go to Outputs**.
    - `mod+1` … `mod+9` switch the first nine mailboxes.
+   - In **Graph**, select a page in the list and press `mod+Shift+F`
+     (**Graph: Find shortest path…**). Enter a destination by exact page ID
+     or a unique part of its title. The default includes hierarchy and
+     page relations in either direction. **Relations only** skips hierarchy.
+     **Outgoing only** follows page relations forward. Click a node or use
+     ↑ and ↓ to walk the result. The last path updates when the graph rebuilds.
    - `mod+O` follows the selected linked noun.
    - Click a row or press `Enter` to open it in a companion window.
    - With `CV_EDIT`, type in the editor and press `mod+S`; the status

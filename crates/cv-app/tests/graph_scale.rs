@@ -573,3 +573,62 @@ fn graph_scale_surface_interactions_have_bounded_mounts_and_frame_evidence() {
          deterministic synthetic in-memory input, not a Boris capture."
     );
 }
+
+#[test]
+fn a_shortest_path_at_scale_links_canvas_steps_to_the_page_selection() {
+    let mut wb = graph_workbench(5_000);
+    wb.select_key("page-00000");
+    let mut h = Harness::new(wb);
+    h.script(&[
+        "key:mod+k",
+        "key:text:shortest path",
+        "key:enter",
+        "key:text:page-04999",
+        "key:enter",
+    ]);
+    assert_eq!(h.state().active_nav(), Some("path"));
+    assert_eq!(h.state().list_len(), 2);
+    assert_eq!(mounted_viewport_nodes(&h), 2);
+    assert!(h.texts().iter().any(|s| s == "incoming · supersedes"));
+    assert!(h.click("graph-node:page-04999"));
+    assert_eq!(h.state().selected_key(), Some("page-04999"));
+    h.key("up");
+    assert_eq!(h.state().selected_key(), Some("page-00000"));
+    assert_viewport_bounded(&h);
+}
+
+#[test]
+fn walking_a_long_directed_path_reveals_the_selected_step_without_mounting_the_whole_route() {
+    // Keep just the synthetic ring so reaching the last page takes 4,999 hops.
+    let mut graph = cv_fixtures::graph_scale::synthetic_scale_graph();
+    graph.relations.retain(|r| {
+        let i = r
+            .from
+            .value
+            .strip_prefix("page-")
+            .unwrap()
+            .parse::<usize>()
+            .unwrap();
+        r.to.value == cv_fixtures::graph_scale::page_id((i + 1) % 5_000)
+    });
+    let mut wb = init();
+    wb.load_snapshot(&ProjectSnapshot {
+        ir_graph: Some(Arc::new(graph)),
+        ..Default::default()
+    });
+    wb.run_command("shell.goto.graph");
+    wb.select_key("page-00000");
+    let mut h = Harness::new(wb);
+    h.script(&["cmd:graph.path", "key:text:page-04999"]);
+    h.state_mut().dialog_field(2, Some(2));
+    h.key("enter");
+    assert_eq!(h.state().list_len(), 5_000);
+    assert!(h.has("graph-node:page-00000"));
+    assert_viewport_bounded(&h);
+    h.state_mut().select_key("page-04999");
+    h.settle();
+    assert!(h.has("graph-node:page-04999"));
+    assert!(!h.has("graph-node:page-00000"));
+    assert!(mounted_graph_rows(&h) < 200);
+    assert_viewport_bounded(&h);
+}

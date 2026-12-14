@@ -490,9 +490,21 @@ fn body(s: &EditorWindow, cx: &mut Cx<EditorWindow>) -> El {
             s.body_typed(tx);
         })
         .on_input_key(|s: &mut EditorWindow, ev, _| s.key(ev));
-    if s.decorations {
-        field = field.decorations(wikilink_spans(&s.body.text, t));
+    let mut spans = if s.decorations {
+        wikilink_spans(&s.body.text, t)
+    } else {
+        Vec::new()
+    };
+    // Rune initially groups unshaped ASCII lines. A layout span at the
+    // body's own size gives the jump line exact caret geometry on focus
+    // without changing its appearance or shaping the whole document.
+    if let Some(line) = &s.jump_line {
+        spans.push(Span {
+            size: Some(t.type_.mono.size),
+            ..Span::new(line.start, line.end)
+        });
     }
+    field = field.decorations(spans);
     col()
         .key("editor-body-scroll")
         .w_full()

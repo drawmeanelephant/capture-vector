@@ -3,6 +3,7 @@ use super::*;
 impl GraphModule {
     pub(super) fn camera(&self, nav: Option<&str>) -> Camera {
         match nav.unwrap_or(CORPUS) {
+            PATH if let Some(path) = &self.path => path.camera(self.viewport),
             NEIGHBORHOOD => self
                 .neighborhood_camera
                 .unwrap_or(Camera::new([0.0, 0.0], 1.0)),
@@ -14,7 +15,11 @@ impl GraphModule {
 
     pub(super) fn camera_mut(&mut self, nav: Option<&str>) -> &mut Camera {
         let camera = self.camera(nav);
-        let stored = if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
+        let stored = if nav == Some(PATH)
+            && let Some(path) = &mut self.path
+        {
+            &mut path.camera
+        } else if nav.unwrap_or(CORPUS) == NEIGHBORHOOD {
             &mut self.neighborhood_camera
         } else {
             &mut self.corpus_camera
@@ -105,6 +110,17 @@ impl GraphModule {
         self.focus = Some(id.into());
         self.invalidate_navigation();
         self.neighborhood_camera = Some(Camera::new([0.0, 0.0], 1.0));
+        if self.viewport[1] > 1.0
+            && let Some(path) = &mut self.path
+            && let Some(node) = path.nodes.iter().find(|n| n.id == id)
+        {
+            let mut camera = path.camera(self.viewport);
+            if camera.zoom < 0.75 || path.camera.is_some() {
+                camera.center = node.position;
+                camera.zoom = camera.zoom.max(0.75);
+                path.camera = Some(camera);
+            }
+        }
         if self.corpus_camera.is_none() && self.is_starter_corpus() {
             return;
         }
@@ -204,6 +220,12 @@ impl GraphModule {
 
     pub(super) fn activate_key(&mut self, nav: Option<&str>, key: &str) -> ViewportInputOutcome {
         if let Some(id) = key.strip_prefix("node:") {
+            if nav == Some(PATH) {
+                return self.index_of_key(nav, id).map_or(
+                    ViewportInputOutcome::Unchanged,
+                    ViewportInputOutcome::SelectRow,
+                );
+            }
             if self.index.node(id).is_none() {
                 return ViewportInputOutcome::Unchanged;
             }
