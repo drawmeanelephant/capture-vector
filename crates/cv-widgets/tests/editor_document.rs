@@ -41,6 +41,10 @@ fn settle(rt: &mut Runtime<EditorWindow>) {
 
 fn click(rt: &mut Runtime<EditorWindow>, key: &str) {
     settle(rt);
+    click_now(rt, key);
+}
+
+fn click_now(rt: &mut Runtime<EditorWindow>, key: &str) {
     let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
@@ -541,6 +545,17 @@ fn expanded_frontmatter_compacts_instead_of_starving_the_body_in_a_short_window(
 
 #[test]
 fn problem_jump_focuses_the_body_and_reveals_an_offscreen_target() {
+    check_problem_jump(settle);
+}
+
+#[test]
+fn problem_jump_stays_visible_when_clicked_on_the_first_frame() {
+    check_problem_jump(|rt| {
+        rt.frame(1.0 / 30.0);
+    });
+}
+
+fn check_problem_jump(prepare: impl FnOnce(&mut Runtime<EditorWindow>)) {
     let page = long_page(180);
     let needle = "Padding line 0100";
     let start = page.find(needle).unwrap();
@@ -564,10 +579,10 @@ fn problem_jump_focuses_the_body_and_reveals_an_offscreen_target() {
     }];
     ses.borrow_mut().ingest_build(build, &diags);
     let mut rt = window(&ses, 1, buf);
-    settle(&mut rt);
+    prepare(&mut rt);
     let before_body_y = rect(&rt, "editor-body")[1];
 
-    click(&mut rt, "problem-0");
+    click_now(&mut rt, "problem-0");
 
     assert_eq!(focused_key(&rt).as_deref(), Some("editor-body"));
     let (a, b) = rt.state.body.range();
